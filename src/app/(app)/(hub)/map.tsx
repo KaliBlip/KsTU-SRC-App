@@ -1,5 +1,13 @@
 import { Image } from 'expo-image';
-import { ChevronDown, ChevronUp, MapPin, Navigation, Search } from 'lucide-react-native';
+import {
+  ChevronDown,
+  ChevronUp,
+  LayoutGrid,
+  Map as MapIcon,
+  MapPin,
+  Navigation,
+  Search,
+} from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,6 +25,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { CampusType } from '@/api/campus-map';
 import type { CampusLandmark } from '@/api/types';
+import { CampusMapView } from '@/components/CampusMapView';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import {
@@ -225,6 +234,7 @@ function LandmarkCard({
 export default function CampusMapScreen() {
   const theme = useTheme();
   const [campus, setCampus] = useState<CampusType>('main');
+  const [viewMode, setViewMode] = useState<'map' | 'grid'>('map');
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
@@ -241,7 +251,49 @@ export default function CampusMapScreen() {
     <SafeAreaView
       style={[styles.safe, { backgroundColor: theme.background }]}
       edges={['top']}>
-      <TopHeader title="Campus Map" subtitle="Main & Adako Landmarks" />
+      <TopHeader
+        title="Campus Map"
+        subtitle="Main & Adako Landmarks"
+        rightSlot={
+          <View
+            style={[
+              styles.viewToggle,
+              {
+                backgroundColor: theme.surfaceSubtle,
+                borderColor: theme.border,
+              },
+            ]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Map view"
+              onPress={() => setViewMode('map')}
+              style={[
+                styles.viewToggleBtn,
+                viewMode === 'map' && { backgroundColor: theme.primary },
+              ]}>
+              <MapIcon
+                size={16}
+                color={viewMode === 'map' ? '#FFFFFF' : theme.secondary}
+                strokeWidth={1.9}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Grid view"
+              onPress={() => setViewMode('grid')}
+              style={[
+                styles.viewToggleBtn,
+                viewMode === 'grid' && { backgroundColor: theme.primary },
+              ]}>
+              <LayoutGrid
+                size={16}
+                color={viewMode === 'grid' ? '#FFFFFF' : theme.secondary}
+                strokeWidth={1.9}
+              />
+            </Pressable>
+          </View>
+        }
+      />
 
       {/* Campus switcher & search */}
       <View style={styles.controls}>
@@ -307,56 +359,83 @@ export default function CampusMapScreen() {
         </View>
       </View>
 
-      <FlatList
-        data={filtered}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
-          <LandmarkCard
-            item={item}
-            expanded={expandedId === item.id}
-            onToggle={() =>
-              setExpandedId((prev) => (prev === item.id ? null : item.id))
-            }
+      {viewMode === 'map' ? (
+        landmarksQuery.isLoading ? (
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color={theme.primary} />
+          </View>
+        ) : (
+          <CampusMapView
+            landmarks={filtered}
+            onOpenDirections={openDirections}
           />
-        )}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingBottom: BottomTabInset + 24 },
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={landmarksQuery.isRefetching}
-            onRefresh={() => void landmarksQuery.refetch()}
-            tintColor={theme.primary}
-          />
-        }
-        ListEmptyComponent={
-          landmarksQuery.isLoading ? (
-            <View style={styles.center}>
-              <ActivityIndicator size="large" color={theme.primary} />
-            </View>
-          ) : (
-            <View style={styles.center}>
-              <Text
-                style={[
-                  styles.emptyText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                No landmarks match your search.
-              </Text>
-            </View>
-          )
-        }
-      />
+        )
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={({ item }) => (
+            <LandmarkCard
+              item={item}
+              expanded={expandedId === item.id}
+              onToggle={() =>
+                setExpandedId((prev) => (prev === item.id ? null : item.id))
+              }
+            />
+          )}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: BottomTabInset + 24 },
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={landmarksQuery.isRefetching}
+              onRefresh={() => void landmarksQuery.refetch()}
+              tintColor={theme.primary}
+            />
+          }
+          ListEmptyComponent={
+            landmarksQuery.isLoading ? (
+              <View style={styles.center}>
+                <ActivityIndicator size="large" color={theme.primary} />
+              </View>
+            ) : (
+              <View style={styles.center}>
+                <Text
+                  style={[
+                    styles.emptyText,
+                    {
+                      color: theme.secondary,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}>
+                  No landmarks match your search.
+                </Text>
+              </View>
+            )
+          }
+        />
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  viewToggle: {
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: roofiRadii.pill,
+    borderWidth: 1,
+    gap: 2,
+  },
+  viewToggleBtn: {
+    width: 34,
+    height: 32,
+    borderRadius: roofiRadii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   controls: {
     paddingHorizontal: roofiSpacing[5],
     paddingBottom: roofiSpacing[3],
