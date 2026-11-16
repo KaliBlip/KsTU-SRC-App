@@ -22,6 +22,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { downloadAndSharePdf } from '@/lib/files';
+import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
@@ -34,6 +35,7 @@ type Props = {
 export function FormsDownloadScreen({ title, subtitle, query }: Props) {
   const theme = useTheme();
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
 
   const handleDownload = async (item: ApplicationType) => {
     if (!item.pdf_file_url) {
@@ -69,8 +71,8 @@ export function FormsDownloadScreen({ title, subtitle, query }: Props) {
         ]}
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
             tintColor={theme.primary}
           />
         }

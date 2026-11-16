@@ -28,6 +28,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
+import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { firstName, userImageUrl } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
@@ -64,11 +65,9 @@ export default function HubHomeScreen() {
   const avatarUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
 
-  const refreshing = noticesQuery.isRefetching || trendingQuery.isRefetching;
-  const handleRefresh = () => {
-    void noticesQuery.refetch();
-    void trendingQuery.refetch();
-  };
+  const { refreshing, onRefresh: handleRefresh } = useManualRefresh(() =>
+    Promise.all([noticesQuery.refetch(), trendingQuery.refetch()]),
+  );
 
   return (
     <SafeAreaView

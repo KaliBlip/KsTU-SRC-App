@@ -13,6 +13,7 @@ import type { Announcement, Paginator } from '@/api/types';
 import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { BottomTabInset, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
@@ -23,6 +24,7 @@ type Props = {
 
 export function AnnouncementListScreen({ title, subtitle, query }: Props) {
   const theme = useTheme();
+  const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
 
   const items =
     query.data?.pages.flatMap((page) => page.data) ?? [];
@@ -51,8 +53,8 @@ export function AnnouncementListScreen({ title, subtitle, query }: Props) {
         onEndReachedThreshold={0.4}
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching && !query.isFetchingNextPage}
-            onRefresh={() => void query.refetch()}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
             tintColor={theme.primary}
           />
         }

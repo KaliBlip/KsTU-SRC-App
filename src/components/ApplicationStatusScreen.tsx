@@ -17,6 +17,7 @@ import {
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
+import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useTheme } from '@/theme/useTheme';
 
 export type StatusListItem = {
@@ -42,6 +43,7 @@ export function ApplicationStatusScreen({
   query,
 }: Props) {
   const theme = useTheme();
+  const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
 
   const badgeStyleFor = (raw?: string | null) => {
     const normalized = (raw ?? 'pending').toLowerCase();
@@ -81,8 +83,8 @@ export function ApplicationStatusScreen({
         ]}
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
             tintColor={theme.primary}
           />
         }
