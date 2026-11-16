@@ -1,5 +1,13 @@
 import { Image } from 'expo-image';
-import { ChevronDown, ChevronUp, MapPin, Navigation, X } from 'lucide-react-native';
+import * as Location from 'expo-location';
+import {
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  Navigation,
+  User as UserIcon,
+  X,
+} from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -8,7 +16,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import type { CampusLandmark } from '@/api/types';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
@@ -20,14 +28,35 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { useLandmarkPlaces } from '@/hooks/use-campus-map';
-import { landmarkImageUrl } from '@/lib/format';
+import { landmarkImageUrl, userImageUrl } from '@/lib/format';
+import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
-function parseCoords(item: CampusLandmark) {
+type LatLng = { latitude: number; longitude: number };
+
+function parseCoords(item: CampusLandmark): LatLng | null {
   const latitude = parseFloat(item.latitude.trim());
   const longitude = parseFloat(item.longitude.trim());
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   return { latitude, longitude };
+}
+
+function formatDistance(meters: number): string {
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toFixed(1)} km`;
+}
+
+function haversineMeters(a: LatLng, b: LatLng): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLon = toRad(b.longitude - a.longitude);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLon = Math.sin(dLon / 2);
+  const h =
+    sinLat * sinLat +
+    Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * sinLon * sinLon;
+  return 2 * R * Math.asin(Math.sqrt(h));
 }
 
 export function CampusMapView({
@@ -38,16 +67,23 @@ export function CampusMapView({
   onOpenDirections: (item: CampusLandmark) => void;
 }) {
   const theme = useTheme();
+  const user = useAuthStore((s) => s.user);
+  const userPhoto = userImageUrl(user?.user_img);
   const mapRef = useRef<MapView | null>(null);
+
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showPlaces, setShowPlaces] = useState(false);
+  const [userLocation, setUserLocation] = useState<LatLng | null>(null);
+  const [routeCoords, setRouteCoords] = useState<LatLng[]>([]);
+  const [routeSummary, setRouteSummary] = useState<string | null>(null);
+  const [isFallbackLine, setIsFallbackLine] = useState(false);
 
   const validPoints = useMemo(
     () =>
       landmarks
         .map((item) => ({ item, coord: parseCoords(item) }))
         .filter(
-          (entry): entry is { item: CampusLandmark; coord: { latitude: number; longitude: number } } =>
+          (entry): entry is { item: CampusLandmark; coord: LatLng } =>
             entry.coord !== null,
         ),
     [landmarks],
@@ -62,9 +98,119 @@ export function CampusMapView({
     showPlaces && selected ? selected.item.id : null,
   );
 
+  // Track user location for the human avatar pin
   useEffect(() => {
-    if (validPoints.length === 0) return;
+    let sub: Location.LocationSubscription | null = null;
+    let active = true;
+
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted' || !active) return;
+
+        const current = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        if (active) {
+          setUserLocation({
+            latitude: current.coords.latitude,
+            longitude: current.coords.longitude,
+          });
+        }
+
+        sub = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.Balanced,
+            distanceInterval: 10,
+          },
+          (loc) => {
+            if (active) {
+              setUserLocation({
+                latitude: loc.coords.latitude,
+                longitude: loc.coords.longitude,
+              });
+            }
+          },
+        );
+      } catch {
+        // Location unavailable
+      }
+    })();
+
+    return () => {
+      active = false;
+      sub?.remove();
+    };
+  }, []);
+
+  // Fetch walking route when user taps a landmark pin
+  useEffect(() => {
+    if (!selectedId || !userLocation || !selected) {
+      setRouteCoords([]);
+      setRouteSummary(null);
+      setIsFallbackLine(false);
+      return;
+    }
+
+    const dest = selected.coord;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const url = `https://router.project-osrm.org/route/v1/foot/${userLocation.longitude},${userLocation.latitude};${dest.longitude},${dest.latitude}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const json = (await res.json()) as {
+          code?: string;
+          routes?: {
+            distance: number;
+            duration: number;
+            geometry?: { coordinates: [number, number][] };
+          }[];
+        };
+
+        const route = json.routes?.[0];
+        if (!cancelled && route?.geometry?.coordinates?.length) {
+          const coords = route.geometry.coordinates.map(([lng, lat]) => ({
+            latitude: lat,
+            longitude: lng,
+          }));
+          const mins = Math.max(1, Math.round(route.duration / 60));
+          setRouteCoords(coords);
+          setRouteSummary(`${formatDistance(route.distance)} · ${mins} min walk`);
+          setIsFallbackLine(false);
+          mapRef.current?.fitToCoordinates([userLocation, ...coords, dest], {
+            edgePadding: { top: 70, right: 45, bottom: 230, left: 45 },
+            animated: true,
+          });
+          return;
+        }
+      } catch {
+        // Fallback to direct line
+      }
+
+      if (!cancelled) {
+        const dist = haversineMeters(userLocation, dest);
+        const mins = Math.max(1, Math.round(dist / 80));
+        setRouteCoords([userLocation, dest]);
+        setRouteSummary(`${formatDistance(dist)} · ~${mins} min`);
+        setIsFallbackLine(true);
+        mapRef.current?.fitToCoordinates([userLocation, dest], {
+          edgePadding: { top: 70, right: 45, bottom: 230, left: 45 },
+          animated: true,
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, selected, userLocation]);
+
+  // Fit all landmarks when switching campuses (and no active route selected)
+  useEffect(() => {
+    if (selectedId !== null || validPoints.length === 0) return;
     const coords = validPoints.map((p) => p.coord);
+    if (userLocation) coords.push(userLocation);
     const timer = setTimeout(() => {
       mapRef.current?.fitToCoordinates(coords, {
         edgePadding: { top: 60, right: 40, bottom: 220, left: 40 },
@@ -72,7 +218,7 @@ export function CampusMapView({
       });
     }, 150);
     return () => clearTimeout(timer);
-  }, [validPoints]);
+  }, [validPoints, selectedId, userLocation]);
 
   const initialRegion = validPoints[0]?.coord
     ? {
@@ -95,8 +241,53 @@ export function CampusMapView({
         ref={mapRef}
         style={styles.map}
         initialRegion={initialRegion}
-        showsUserLocation
-        showsMyLocationButton>
+        showsUserLocation={false}>
+        {/* Route from user to selected landmark */}
+        {routeCoords.length >= 2 ? (
+          <Polyline
+            coordinates={routeCoords}
+            strokeColor={brandPalette.ultramarineBlue}
+            strokeWidth={4}
+            lineDashPattern={isFallbackLine ? [6, 6] : undefined}
+          />
+        ) : null}
+
+        {/* User human avatar marker */}
+        {userLocation ? (
+          <Marker
+            coordinate={userLocation}
+            title={user?.name?.trim() || 'You'}
+            description="Your current location"
+            anchor={{ x: 0.5, y: 0.5 }}
+            zIndex={10}>
+            <View
+              style={[
+                styles.userPinOuter,
+                {
+                  backgroundColor: brandPalette.golden,
+                  borderColor: '#FFFFFF',
+                },
+              ]}>
+              {userPhoto ? (
+                <Image
+                  source={{ uri: userPhoto }}
+                  style={styles.userPinPhoto}
+                  contentFit="cover"
+                />
+              ) : (
+                <View
+                  style={[
+                    styles.userPinInner,
+                    { backgroundColor: brandPalette.ultramarineBlue },
+                  ]}>
+                  <UserIcon size={18} color="#FFFFFF" strokeWidth={2.2} />
+                </View>
+              )}
+            </View>
+          </Marker>
+        ) : null}
+
+        {/* Campus landmark pins */}
         {validPoints.map(({ item, coord }) => {
           const isSelected = selected?.item.id === item.id;
           return (
@@ -144,16 +335,36 @@ export function CampusMapView({
               )}
 
               <View style={styles.cardInfo}>
-                <Text
-                  style={[
-                    styles.campusTag,
-                    {
-                      color: theme.primary,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  {selected.item.campus.toUpperCase()}
-                </Text>
+                <View style={styles.tagRow}>
+                  <Text
+                    style={[
+                      styles.campusTag,
+                      {
+                        color: theme.primary,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                      },
+                    ]}>
+                    {selected.item.campus.toUpperCase()}
+                  </Text>
+                  {routeSummary ? (
+                    <View
+                      style={[
+                        styles.routeBadge,
+                        { backgroundColor: theme.personal.surface },
+                      ]}>
+                      <Text
+                        style={[
+                          styles.routeBadgeText,
+                          {
+                            color: theme.personal.ink,
+                            fontFamily: roofiTypography.fontFamily.bodyBold,
+                          },
+                        ]}>
+                        {routeSummary}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
                 <Text
                   numberOfLines={2}
                   style={[
@@ -285,6 +496,32 @@ export function CampusMapView({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   map: { flex: 1 },
+  userPinOuter: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2.5,
+    padding: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#171717',
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 5,
+  },
+  userPinPhoto: {
+    width: 31,
+    height: 31,
+    borderRadius: 15.5,
+  },
+  userPinInner: {
+    width: 31,
+    height: 31,
+    borderRadius: 15.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   floatingWrap: {
     position: 'absolute',
     left: roofiSpacing[4],
@@ -312,7 +549,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardInfo: { flex: 1, gap: 2 },
+  tagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
   campusTag: { fontSize: 10, letterSpacing: 0.6 },
+  routeBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: roofiRadii.pill,
+  },
+  routeBadgeText: { fontSize: 10 },
   landmarkName: { fontSize: 16, lineHeight: 20 },
   closeBtn: {
     width: 28,
