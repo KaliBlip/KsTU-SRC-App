@@ -1,7 +1,8 @@
+import { DrawerActions } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
-import { Camera, Lock } from 'lucide-react-native';
+import { router, useNavigation } from 'expo-router';
+import { Lock, LogOut, Menu, Pencil, Plus } from 'lucide-react-native';
 import {
   ActivityIndicator,
   Pressable,
@@ -13,14 +14,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TopHeader } from '@/components/ui/TopHeader';
 import {
   brandPalette,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
-import { useUpdateProfilePhoto } from '@/hooks/use-auth';
+import { useLogout, useUpdateProfilePhoto } from '@/hooks/use-auth';
 import { formatIndexNumber, userImageUrl } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
@@ -28,16 +28,22 @@ import { useTheme } from '@/theme/useTheme';
 
 export default function ProfileScreen() {
   const theme = useTheme();
+  const navigation = useNavigation();
   const user = useAuthStore((s) => s.user);
   const photoMutation = useUpdateProfilePhoto();
+  const logoutMutation = useLogout();
 
   const photoUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
+  const indexFormatted = formatIndexNumber(user?.index_no);
 
   const handlePickPhoto = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      toast.warning('Permission Needed', 'Allow photo library access to update your photo.');
+      toast.warning(
+        'Permission Needed',
+        'Allow photo library access to update your photo.',
+      );
       return;
     }
 
@@ -68,79 +74,204 @@ export default function ProfileScreen() {
     );
   };
 
+  const stats = [
+    { value: user?.current_level || '—', label: 'Level' },
+    { value: user?.current_sem ? String(user.current_sem) : '—', label: 'Semester' },
+    { value: user?.yr_of_completion || '—', label: 'Grad Year' },
+  ];
+
   const rows = [
-    { label: 'Full Name', value: user?.name?.trim() || '—' },
-    { label: 'Index Number', value: formatIndexNumber(user?.index_no) || '—' },
-    { label: 'Student Email', value: user?.email || '—' },
-    { label: 'Phone', value: user?.phone || '—' },
     { label: 'Faculty', value: user?.faculty_name || '—' },
     { label: 'Department', value: user?.dept_name || '—' },
     { label: 'Programme', value: user?.program_name || '—' },
-    { label: 'Level', value: user?.current_level || '—' },
+    { label: 'Phone', value: user?.phone || '—' },
+    { label: 'Admission Year', value: user?.yr_of_admission || '—' },
   ];
 
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: theme.background }]}
       edges={['top']}>
-      <TopHeader title="My Profile" subtitle="Account · Student Record" />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.avatarSection}>
-          <Pressable
-            onPress={() => void handlePickPhoto()}
-            disabled={photoMutation.isPending}
-            style={({ pressed }) => [styles.avatarWrap, pressed && styles.pressed]}>
-            {photoUrl ? (
-              <Image
-                source={{ uri: photoUrl }}
-                style={[styles.avatar, { backgroundColor: theme.surfaceSubtle }]}
-                contentFit="cover"
-              />
-            ) : (
-              <View
-                style={[
-                  styles.avatarPlaceholder,
-                  { backgroundColor: brandPalette.ultramarineBlue },
-                ]}>
-                <Text
-                  style={[
-                    styles.avatarInitial,
-                    { fontFamily: roofiTypography.fontFamily.display },
-                  ]}>
-                  {initials}
-                </Text>
-              </View>
-            )}
+      {/* Top Action Bar */}
+      <View style={styles.topBar}>
+        <Pressable
+          onPress={() => router.push('/(app)/update-password')}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Change password"
+          style={({ pressed }) => [styles.topIconBtn, pressed && styles.pressed]}>
+          <Pencil size={21} color={theme.foreground} strokeWidth={1.8} />
+        </Pressable>
 
-            <View
+        <Pressable
+          onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Open menu"
+          style={({ pressed }) => [styles.topIconBtn, pressed && styles.pressed]}>
+          <Menu size={23} color={theme.foreground} strokeWidth={1.9} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}>
+        {/* Asymmetric Profile Header */}
+        <View style={styles.heroRow}>
+          {/* Left: Name, Handle, Stats, Email */}
+          <View style={styles.leftCol}>
+            <View style={styles.nameRow}>
+              <Text
+                style={[
+                  styles.nameText,
+                  {
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.display,
+                  },
+                ]}>
+                {user?.name?.trim() || 'KsTU Student'}
+              </Text>
+              <View
+                style={[styles.statusDot, { backgroundColor: theme.success }]}
+              />
+            </View>
+
+            <Text
               style={[
-                styles.cameraBadge,
+                styles.handleText,
                 {
-                  backgroundColor: brandPalette.golden,
-                  borderColor: theme.background,
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.body,
                 },
               ]}>
-              {photoMutation.isPending ? (
-                <ActivityIndicator size="small" color={brandPalette.chineseBlack} />
-              ) : (
-                <Camera size={15} color={brandPalette.chineseBlack} strokeWidth={2.2} />
-              )}
-            </View>
-          </Pressable>
+              @{indexFormatted || 'student'}
+            </Text>
 
-          <Text
-            style={[
-              styles.tapHint,
-              {
-                color: theme.secondary,
-                fontFamily: roofiTypography.fontFamily.body,
-              },
-            ]}>
-            Tap photo to update
-          </Text>
+            <View style={styles.statsRow}>
+              {stats.map((stat) => (
+                <View key={stat.label} style={styles.statItem}>
+                  <Text
+                    style={[
+                      styles.statValue,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                      },
+                    ]}>
+                    {stat.value}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.statLabel,
+                      {
+                        color: theme.mutedText,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}>
+                    {stat.label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            {user?.email ? (
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.emailText,
+                  {
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                  },
+                ]}>
+                {user.email}
+              </Text>
+            ) : null}
+          </View>
+
+          {/* Right: Bubble + Avatar with Blue + Badge */}
+          <View style={styles.rightCol}>
+            <View
+              style={[
+                styles.bubble,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                },
+              ]}>
+              <Text
+                style={[
+                  styles.bubbleText,
+                  {
+                    color: theme.secondary,
+                    fontFamily: roofiTypography.fontFamily.body,
+                  },
+                ]}>
+                {user?.program_name
+                  ? user.program_name.split(' ').slice(0, 2).join(' ')
+                  : 'KsTU SRC'}
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={() => void handlePickPhoto()}
+              disabled={photoMutation.isPending}
+              style={({ pressed }) => [
+                styles.avatarWrap,
+                pressed && styles.pressed,
+              ]}>
+              {photoUrl ? (
+                <Image
+                  source={{ uri: photoUrl }}
+                  style={[styles.avatar, { backgroundColor: theme.surfaceSubtle }]}
+                  contentFit="cover"
+                />
+              ) : (
+                <View
+                  style={[
+                    styles.avatarPlaceholder,
+                    { backgroundColor: brandPalette.ultramarineBlue },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.avatarInitial,
+                      { fontFamily: roofiTypography.fontFamily.display },
+                    ]}>
+                    {initials}
+                  </Text>
+                </View>
+              )}
+
+              <View
+                style={[
+                  styles.plusBadge,
+                  {
+                    backgroundColor: brandPalette.ultramarineBlue,
+                    borderColor: theme.background,
+                  },
+                ]}>
+                {photoMutation.isPending ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Plus size={16} color="#FFFFFF" strokeWidth={2.8} />
+                )}
+              </View>
+            </Pressable>
+          </View>
         </View>
 
+        {/* Academic Record Card */}
         <SurfaceCard style={styles.card}>
+          <Text
+            style={[
+              styles.cardHeading,
+              {
+                color: theme.foreground,
+                fontFamily: roofiTypography.fontFamily.display,
+              },
+            ]}>
+            Academic Record
+          </Text>
           {rows.map((row, idx) => (
             <View
               key={row.label}
@@ -176,28 +307,55 @@ export default function ProfileScreen() {
           ))}
         </SurfaceCard>
 
-        <Pressable
-          onPress={() => router.push('/(app)/update-password')}
-          style={({ pressed }) => [
-            styles.passwordBtn,
-            {
-              backgroundColor: theme.surfaceSubtle,
-              borderColor: theme.border,
-            },
-            pressed && styles.pressed,
-          ]}>
-          <Lock size={17} color={theme.primary} strokeWidth={1.9} />
-          <Text
-            style={[
-              styles.passwordBtnText,
+        {/* Account Actions */}
+        <View style={styles.actionsRow}>
+          <Pressable
+            onPress={() => router.push('/(app)/update-password')}
+            style={({ pressed }) => [
+              styles.actionBtn,
               {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
+                backgroundColor: theme.surfaceSubtle,
+                borderColor: theme.border,
               },
+              pressed && styles.pressed,
             ]}>
-            Change Password
-          </Text>
-        </Pressable>
+            <Lock size={16} color={theme.primary} strokeWidth={1.9} />
+            <Text
+              style={[
+                styles.actionBtnText,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.bodyBold,
+                },
+              ]}>
+              Password
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => logoutMutation.mutate()}
+            disabled={logoutMutation.isPending}
+            style={({ pressed }) => [
+              styles.actionBtn,
+              {
+                backgroundColor: theme.errorSurface,
+                borderColor: theme.errorSurface,
+              },
+              pressed && styles.pressed,
+            ]}>
+            <LogOut size={16} color={theme.error} strokeWidth={1.9} />
+            <Text
+              style={[
+                styles.actionBtnText,
+                {
+                  color: theme.error,
+                  fontFamily: roofiTypography.fontFamily.bodyBold,
+                },
+              ]}>
+              Sign Out
+            </Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -205,48 +363,123 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: {
-    padding: roofiSpacing[5],
-    gap: roofiSpacing[4],
-    paddingBottom: roofiSpacing[8],
-  },
-  avatarSection: {
+  topBar: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[2],
-    marginBottom: roofiSpacing[1],
+    justifyContent: 'space-between',
+    paddingHorizontal: roofiSpacing[5],
+    paddingVertical: roofiSpacing[3],
+  },
+  topIconBtn: {
+    padding: 4,
+  },
+  content: {
+    paddingHorizontal: roofiSpacing[5],
+    paddingTop: roofiSpacing[2],
+    paddingBottom: roofiSpacing[8],
+    gap: roofiSpacing[5],
+  },
+  heroRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: roofiSpacing[4],
+  },
+  leftCol: {
+    flex: 1,
+    gap: 6,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  nameText: {
+    fontSize: 24,
+    lineHeight: 29,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  handleText: {
+    fontSize: 14,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[5],
+    marginTop: roofiSpacing[2],
+  },
+  statItem: {
+    gap: 1,
+  },
+  statValue: {
+    fontSize: 18,
+  },
+  statLabel: {
+    fontSize: 12,
+  },
+  emailText: {
+    fontSize: 13,
+    marginTop: roofiSpacing[2],
+  },
+  rightCol: {
+    alignItems: 'center',
+    position: 'relative',
+    paddingTop: 18,
+  },
+  bubble: {
+    position: 'absolute',
+    top: 0,
+    zIndex: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: roofiRadii.pill,
+    borderWidth: 1,
+  },
+  bubbleText: {
+    fontSize: 11,
   },
   avatarWrap: {
     position: 'relative',
   },
   avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+    width: 92,
+    height: 92,
+    borderRadius: 46,
   },
   avatarPlaceholder: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+    width: 92,
+    height: 92,
+    borderRadius: 46,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarInitial: {
     color: '#FFFFFF',
-    fontSize: 36,
+    fontSize: 34,
   },
-  cameraBadge: {
+  plusBadge: {
     position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 2,
+    right: -2,
+    bottom: -2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tapHint: { fontSize: 12 },
-  card: { gap: roofiSpacing[3] },
+  card: {
+    gap: roofiSpacing[3],
+  },
+  cardHeading: {
+    fontSize: 17,
+    marginBottom: 2,
+  },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -254,15 +487,20 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 13 },
   value: { fontSize: 13, flexShrink: 1, textAlign: 'right' },
-  passwordBtn: {
+  actionsRow: {
+    flexDirection: 'row',
+    gap: roofiSpacing[3],
+  },
+  actionBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: roofiSpacing[2],
+    gap: 8,
     paddingVertical: 14,
     borderRadius: roofiRadii.pill,
     borderWidth: 1,
   },
-  passwordBtnText: { fontSize: 14 },
-  pressed: { opacity: 0.78 },
+  actionBtnText: { fontSize: 14 },
+  pressed: { opacity: 0.75 },
 });
