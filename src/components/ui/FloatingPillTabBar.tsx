@@ -39,6 +39,17 @@ export function FloatingPillTabBar({
     return options?.href !== null;
   });
 
+  const dockBg = isDark ? brandPalette.golden : roofiNavigation.background;
+  const activePillBg = isDark
+    ? brandPalette.chineseBlack
+    : roofiNavigation.activeSurface;
+  const activeFg = '#FFFFFF';
+  const inactiveFg = isDark
+    ? 'rgba(23, 23, 23, 0.72)'
+    : roofiNavigation.inactive;
+  const menuBg = isDark ? brandPalette.ultramarineBlue : brandPalette.golden;
+  const menuFg = isDark ? '#FFFFFF' : brandPalette.chineseBlack;
+
   return (
     <View
       pointerEvents="box-none"
@@ -63,7 +74,7 @@ export function FloatingPillTabBar({
           paddingHorizontal: 7,
           paddingVertical: 6,
           borderRadius: 28,
-          backgroundColor: roofiNavigation.background,
+          backgroundColor: dockBg,
           borderWidth: 1,
           borderColor: isDark
             ? 'rgba(255,255,255,0.12)'
@@ -91,13 +102,13 @@ export function FloatingPillTabBar({
             })}>
             <Home
               size={17}
-              color={roofiNavigation.inactive}
+              color={inactiveFg}
               strokeWidth={1.7}
             />
             <Text
               numberOfLines={1}
               style={{
-                color: roofiNavigation.inactive,
+                color: inactiveFg,
                 fontFamily: roofiTypography.fontFamily.body,
                 fontSize: 12.5,
                 letterSpacing: -0.2,
@@ -161,20 +172,20 @@ export function FloatingPillTabBar({
                   paddingHorizontal: 12,
                   paddingVertical: 8,
                   borderRadius: roofiRadii.pill,
-                  backgroundColor: roofiNavigation.activeSurface,
+                  backgroundColor: activePillBg,
                   opacity: pressed ? 0.85 : 1,
                 })}>
                 {Icon ? (
                   <Icon
                     size={17}
-                    color={roofiNavigation.foreground}
+                    color={activeFg}
                     strokeWidth={2.1}
                   />
                 ) : null}
                 <Text
                   numberOfLines={1}
                   style={{
-                    color: roofiNavigation.foreground,
+                    color: activeFg,
                     fontFamily: roofiTypography.fontFamily.bodyBold,
                     fontSize: 13,
                     letterSpacing: -0.2,
@@ -205,14 +216,14 @@ export function FloatingPillTabBar({
               {Icon ? (
                 <Icon
                   size={17}
-                  color={roofiNavigation.inactive}
+                  color={inactiveFg}
                   strokeWidth={1.7}
                 />
               ) : null}
               <Text
                 numberOfLines={1}
                 style={{
-                  color: roofiNavigation.inactive,
+                  color: inactiveFg,
                   fontFamily: roofiTypography.fontFamily.body,
                   fontSize: 12.5,
                   letterSpacing: -0.2,
@@ -235,7 +246,7 @@ export function FloatingPillTabBar({
           borderRadius: 23,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: brandPalette.golden,
+          backgroundColor: menuBg,
           borderWidth: 2,
           borderColor: isDark ? '#171717' : '#FFFFFF',
           elevation: 8,
@@ -245,7 +256,7 @@ export function FloatingPillTabBar({
           shadowOffset: { width: 0, height: 4 },
           opacity: pressed ? 0.82 : 1,
         })}>
-        <Menu size={20} color={brandPalette.chineseBlack} strokeWidth={2.2} />
+        <Menu size={20} color={menuFg} strokeWidth={2.2} />
       </Pressable>
     </View>
   );
