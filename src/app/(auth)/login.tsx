@@ -37,7 +37,7 @@ import { useLogin } from '@/hooks/use-auth';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
-const SRC_AVATAR = require('@/assets/images/src-avatar.jpg');
+const SRC_CRESTS = require('@/assets/images/kstu-src-crests.png');
 
 export default function LoginScreen() {
   const theme = useTheme();
@@ -87,15 +87,11 @@ export default function LoginScreen() {
           {/* Editorial Hero Header */}
           <View style={styles.hero}>
             <View style={styles.brandRow}>
-              <View
-                style={[
-                  styles.crestWrap,
-                  { borderColor: brandPalette.golden },
-                ]}>
+              <View style={styles.crestBadge}>
                 <Image
-                  source={SRC_AVATAR}
+                  source={SRC_CRESTS}
                   style={styles.crestImg}
-                  contentFit="cover"
+                  contentFit="contain"
                 />
               </View>
               <View
@@ -369,12 +365,15 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[3],
     marginBottom: roofiSpacing[1],
   },
-  crestWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 2,
-    overflow: 'hidden',
+  crestBadge: {
+    height: 54,
+    width: 112,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: roofiRadii.xl,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   crestImg: {
     width: '100%',
