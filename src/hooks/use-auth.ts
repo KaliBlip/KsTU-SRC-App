@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import * as authApi from '@/api/auth';
 import { useAuthStore } from '@/stores/auth-store';
@@ -48,5 +48,13 @@ export function useUpdatePassword() {
   return useMutation({
     mutationFn: (v: { oldPassword: string; password: string; confirmation: string }) =>
       authApi.updatePassword(v.oldPassword, v.password, v.confirmation),
+  });
+}
+
+export function useUpdateProfilePhoto() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (image: authApi.PickedImage) => authApi.updateProfilePhoto(image),
+    onSuccess: () => qc.invalidateQueries({ queryKey: authKeys.me }),
   });
 }

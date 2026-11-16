@@ -6,9 +6,18 @@ import {
   MapPin,
   Megaphone,
 } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import {
@@ -18,6 +27,7 @@ import {
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
+import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
 import { firstName, formatIndexNumber } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
@@ -25,35 +35,30 @@ import { useTheme } from '@/theme/useTheme';
 const QUICK_ACTIONS = [
   {
     label: 'Notice Board',
-    subtitle: 'Official memos',
     href: '/(app)/(hub)/notices',
     icon: Megaphone,
     tone: 'personal' as const,
   },
   {
     label: 'Trending',
-    subtitle: 'Campus news',
     href: '/(app)/(hub)/trending',
     icon: Flame,
     tone: 'gold' as const,
   },
   {
     label: 'Campus Map',
-    subtitle: 'Main & Adako',
     href: '/(app)/(hub)/map',
     icon: MapPin,
     tone: 'sage' as const,
   },
   {
     label: 'Scholarships',
-    subtitle: 'Apply & track',
     href: '/(app)/(scholarships)',
     icon: GraduationCap,
     tone: 'personal' as const,
   },
   {
     label: 'Claims',
-    subtitle: 'Insurance support',
     href: '/(app)/(claims)',
     icon: HeartHandshake,
     tone: 'company' as const,
@@ -63,6 +68,17 @@ const QUICK_ACTIONS = [
 export default function HubHomeScreen() {
   const theme = useTheme();
   const user = useAuthStore((s) => s.user);
+  const noticesQuery = useNoticeBoard();
+  const trendingQuery = useTrendingNews();
+
+  const latestNotices = (noticesQuery.data?.pages[0]?.data ?? []).slice(0, 2);
+  const latestTrending = (trendingQuery.data?.pages[0]?.data ?? []).slice(0, 2);
+
+  const refreshing = noticesQuery.isRefetching || trendingQuery.isRefetching;
+  const handleRefresh = () => {
+    void noticesQuery.refetch();
+    void trendingQuery.refetch();
+  };
 
   return (
     <SafeAreaView
@@ -72,7 +88,8 @@ export default function HubHomeScreen() {
         title={`Hi, ${firstName(user?.name) || 'Student'}`}
         subtitle="KsTU SRC · Campus Hub"
         rightSlot={
-          <View
+          <Pressable
+            onPress={() => router.push('/(app)/profile')}
             style={[
               styles.levelPill,
               { backgroundColor: brandPalette.golden },
@@ -87,7 +104,7 @@ export default function HubHomeScreen() {
               ]}>
               {user?.current_level ? `L${user.current_level}` : 'SRC'}
             </Text>
-          </View>
+          </Pressable>
         }
       />
 
@@ -96,6 +113,13 @@ export default function HubHomeScreen() {
           styles.content,
           { paddingBottom: BottomTabInset + 24 },
         ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={theme.primary}
+          />
+        }
         showsVerticalScrollIndicator={false}>
         {/* Hero Student Banner */}
         <View
@@ -149,31 +173,11 @@ export default function HubHomeScreen() {
           </View>
         </View>
 
-        {/* Quick Navigation Grid */}
-        <View style={styles.sectionHeader}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.display,
-              },
-            ]}>
-            Explore Features
-          </Text>
-          <Text
-            style={[
-              styles.sectionHint,
-              {
-                color: theme.mutedText,
-                fontFamily: roofiTypography.fontFamily.body,
-              },
-            ]}>
-            Switch groups via menu or tap below
-          </Text>
-        </View>
-
-        <View style={styles.grid}>
+        {/* Horizontal Quick Access Strip */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.quickStrip}>
           {QUICK_ACTIONS.map((action) => {
             const Icon = action.icon;
             const palette = theme[action.tone];
@@ -181,11 +185,8 @@ export default function HubHomeScreen() {
               <Pressable
                 key={action.href}
                 onPress={() => router.push(action.href as never)}
-                style={({ pressed }) => [
-                  styles.gridItem,
-                  pressed && styles.pressed,
-                ]}>
-                <SurfaceCard style={styles.actionCard}>
+                style={({ pressed }) => [pressed && styles.pressed]}>
+                <SurfaceCard style={styles.quickPill}>
                   <View
                     style={[
                       styles.iconWrap,
@@ -194,11 +195,11 @@ export default function HubHomeScreen() {
                         borderColor: palette.edge,
                       },
                     ]}>
-                    <Icon size={20} color={palette.ink} strokeWidth={1.8} />
+                    <Icon size={17} color={palette.ink} strokeWidth={1.8} />
                   </View>
                   <Text
                     style={[
-                      styles.actionTitle,
+                      styles.quickLabel,
                       {
                         color: theme.foreground,
                         fontFamily: roofiTypography.fontFamily.bodyBold,
@@ -206,20 +207,82 @@ export default function HubHomeScreen() {
                     ]}>
                     {action.label}
                   </Text>
-                  <Text
-                    style={[
-                      styles.actionSub,
-                      {
-                        color: theme.secondary,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {action.subtitle}
-                  </Text>
                 </SurfaceCard>
               </Pressable>
             );
           })}
+        </ScrollView>
+
+        {/* Latest Notice Board */}
+        <View style={styles.feedSection}>
+          <View style={styles.sectionHeaderRow}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.display,
+                },
+              ]}>
+              Latest Notices
+            </Text>
+            <Pressable onPress={() => router.push('/(app)/(hub)/notices')}>
+              <Text
+                style={[
+                  styles.seeAll,
+                  {
+                    color: theme.primary,
+                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                  },
+                ]}>
+                See All
+              </Text>
+            </Pressable>
+          </View>
+
+          {noticesQuery.isLoading ? (
+            <ActivityIndicator color={theme.primary} />
+          ) : (
+            latestNotices.map((item) => (
+              <AnnouncementCard key={item.id} item={item} />
+            ))
+          )}
+        </View>
+
+        {/* Trending News */}
+        <View style={styles.feedSection}>
+          <View style={styles.sectionHeaderRow}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.display,
+                },
+              ]}>
+              Trending News
+            </Text>
+            <Pressable onPress={() => router.push('/(app)/(hub)/trending')}>
+              <Text
+                style={[
+                  styles.seeAll,
+                  {
+                    color: theme.primary,
+                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                  },
+                ]}>
+                See All
+              </Text>
+            </Pressable>
+          </View>
+
+          {trendingQuery.isLoading ? (
+            <ActivityIndicator color={theme.primary} />
+          ) : (
+            latestTrending.map((item) => (
+              <AnnouncementCard key={item.id} item={item} />
+            ))
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -227,9 +290,7 @@ export default function HubHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-  },
+  safe: { flex: 1 },
   content: {
     paddingHorizontal: roofiSpacing[5],
     paddingTop: roofiSpacing[2],
@@ -284,43 +345,35 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.6,
   },
-  sectionHeader: {
-    gap: 2,
-  },
-  sectionTitle: {
-    fontSize: 20,
-  },
-  sectionHint: {
-    fontSize: 13,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: roofiSpacing[3],
-  },
-  gridItem: {
-    width: '48%',
-  },
-  actionCard: {
-    padding: roofiSpacing[4],
+  quickStrip: {
     gap: roofiSpacing[2],
   },
+  quickPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[2],
+    paddingHorizontal: roofiSpacing[3],
+    paddingVertical: roofiSpacing[2],
+    borderRadius: roofiRadii.pill,
+  },
   iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: roofiRadii.lg,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: roofiSpacing[1],
   },
-  actionTitle: {
-    fontSize: 15,
+  quickLabel: { fontSize: 13 },
+  feedSection: {
+    gap: roofiSpacing[3],
   },
-  actionSub: {
-    fontSize: 12,
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  pressed: {
-    opacity: 0.78,
-  },
+  sectionTitle: { fontSize: 20 },
+  seeAll: { fontSize: 13 },
+  pressed: { opacity: 0.78 },
 });
