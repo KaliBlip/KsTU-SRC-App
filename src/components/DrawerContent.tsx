@@ -268,6 +268,10 @@ export function DrawerContent(props: DrawerContentProps) {
             ))}
           </View>
         </View>
+
+        <SocialLinksGrid
+          onOpenLink={() => props.navigation.dispatch(DrawerActions.closeDrawer())}
+        />
       </ScrollView>
 
       {/* Sign Out */}
