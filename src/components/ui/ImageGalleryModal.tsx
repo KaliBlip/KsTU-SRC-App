@@ -17,9 +17,13 @@ import {
   GestureHandlerRootView,
 } from 'react-native-gesture-handler';
 import Animated, {
+  interpolate,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,37 +42,185 @@ type Props = {
 };
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const CONTAINER_WIDTH = SCREEN_WIDTH;
+const CONTAINER_HEIGHT = SCREEN_HEIGHT * 0.82;
+const MAX_SCALE = 3.5;
 
-function ZoomableSlide({ uri }: { uri: string }) {
+function clamp(val: number, min: number, max: number) {
+  'worklet';
+  return Math.min(Math.max(val, min), max);
+}
+
+function ZoomableSlide({
+  uri,
+  isActive,
+  onZoomChange,
+  onDismiss,
+  dismissProgress,
+}: {
+  uri: string;
+  isActive: boolean;
+  onZoomChange: (zoomed: boolean) => void;
+  onDismiss: () => void;
+  dismissProgress: SharedValue<number>;
+}) {
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
+  const savedTranslateX = useSharedValue(0);
+  const savedTranslateY = useSharedValue(0);
+  const focalOffsetX = useSharedValue(0);
+  const focalOffsetY = useSharedValue(0);
+  const dismissY = useSharedValue(0);
+
+  useEffect(() => {
+    if (!isActive) {
+      scale.value = 1;
+      savedScale.value = 1;
+      translateX.value = 0;
+      translateY.value = 0;
+      savedTranslateX.value = 0;
+      savedTranslateY.value = 0;
+      dismissY.value = 0;
+    }
+  }, [
+    isActive,
+    scale,
+    savedScale,
+    translateX,
+    translateY,
+    savedTranslateX,
+    savedTranslateY,
+    dismissY,
+  ]);
+
+  const clampPan = (tx: number, ty: number, s: number) => {
+    'worklet';
+    const maxX = Math.max(0, (CONTAINER_WIDTH * s - CONTAINER_WIDTH) / 2);
+    const maxY = Math.max(0, (CONTAINER_HEIGHT * s - CONTAINER_HEIGHT) / 2);
+    return {
+      x: clamp(tx, -maxX, maxX),
+      y: clamp(ty, -maxY, maxY),
+    };
+  };
 
   const pinch = Gesture.Pinch()
+    .onStart((e) => {
+      focalOffsetX.value = e.focalX - CONTAINER_WIDTH / 2;
+      focalOffsetY.value = e.focalY - CONTAINER_HEIGHT / 2;
+    })
     .onUpdate((e) => {
-      const next = savedScale.value * e.scale;
-      scale.value = Math.max(1, Math.min(next, 3.5));
+      const nextScale = clamp(savedScale.value * e.scale, 1, MAX_SCALE);
+      const scaleRatio = nextScale / savedScale.value;
+      const rawX =
+        savedTranslateX.value + focalOffsetX.value * (1 - scaleRatio);
+      const rawY =
+        savedTranslateY.value + focalOffsetY.value * (1 - scaleRatio);
+      const clamped = clampPan(rawX, rawY, nextScale);
+      scale.value = nextScale;
+      translateX.value = clamped.x;
+      translateY.value = clamped.y;
     })
     .onEnd(() => {
       if (scale.value < 1.08) {
         scale.value = withTiming(1);
         savedScale.value = 1;
+        translateX.value = withTiming(0);
+        translateY.value = withTiming(0);
+        savedTranslateX.value = 0;
+        savedTranslateY.value = 0;
+        runOnJS(onZoomChange)(false);
       } else {
         savedScale.value = scale.value;
+        savedTranslateX.value = translateX.value;
+        savedTranslateY.value = translateY.value;
+        runOnJS(onZoomChange)(true);
+      }
+    });
+
+  // 1-finger pan when zoomed in (moves freely across all edges)
+  const zoomedPan = Gesture.Pan()
+    .maxPointers(1)
+    .onUpdate((e) => {
+      if (savedScale.value <= 1.05) return;
+      const clamped = clampPan(
+        savedTranslateX.value + e.translationX,
+        savedTranslateY.value + e.translationY,
+        scale.value,
+      );
+      translateX.value = clamped.x;
+      translateY.value = clamped.y;
+    })
+    .onEnd(() => {
+      if (savedScale.value <= 1.05) return;
+      savedTranslateX.value = translateX.value;
+      savedTranslateY.value = translateY.value;
+    });
+
+  // 1-finger swipe down to dismiss when at 1x scale; horizontal swipes fail so FlatList pages
+  const dismissPan = Gesture.Pan()
+    .maxPointers(1)
+    .activeOffsetY([16, 9999])
+    .failOffsetX([-18, 18])
+    .onUpdate((e) => {
+      if (savedScale.value > 1.05) return;
+      const dy = Math.max(0, e.translationY);
+      dismissY.value = dy;
+      dismissProgress.value = clamp(dy / 220, 0, 1);
+    })
+    .onEnd((e) => {
+      if (savedScale.value > 1.05) return;
+      if (e.translationY > 110 || e.velocityY > 750) {
+        dismissProgress.value = withTiming(1, { duration: 140 });
+        dismissY.value = withTiming(SCREEN_HEIGHT * 0.45, { duration: 140 }, () => {
+          runOnJS(onDismiss)();
+        });
+      } else {
+        dismissY.value = withSpring(0, { damping: 18, stiffness: 220 });
+        dismissProgress.value = withTiming(0, { duration: 160 });
       }
     });
 
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
-    .onEnd(() => {
-      const target = savedScale.value > 1.2 ? 1 : 2.2;
-      scale.value = withTiming(target);
-      savedScale.value = target;
+    .onEnd((e) => {
+      if (savedScale.value > 1.08) {
+        scale.value = withTiming(1);
+        savedScale.value = 1;
+        translateX.value = withTiming(0);
+        translateY.value = withTiming(0);
+        savedTranslateX.value = 0;
+        savedTranslateY.value = 0;
+        runOnJS(onZoomChange)(false);
+      } else {
+        const targetScale = 2.5;
+        const tapOffsetX = e.x - CONTAINER_WIDTH / 2;
+        const tapOffsetY = e.y - CONTAINER_HEIGHT / 2;
+        const clamped = clampPan(
+          -tapOffsetX * (targetScale - 1),
+          -tapOffsetY * (targetScale - 1),
+          targetScale,
+        );
+        scale.value = withTiming(targetScale);
+        savedScale.value = targetScale;
+        translateX.value = withTiming(clamped.x);
+        translateY.value = withTiming(clamped.y);
+        savedTranslateX.value = clamped.x;
+        savedTranslateY.value = clamped.y;
+        runOnJS(onZoomChange)(true);
+      }
     });
 
-  const composed = Gesture.Simultaneous(pinch, doubleTap);
+  const panCombined = Gesture.Race(zoomedPan, dismissPan);
+  const composed = Gesture.Simultaneous(pinch, panCombined, doubleTap);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+    transform: [
+      { translateX: translateX.value },
+      { translateY: translateY.value + dismissY.value },
+      { scale: scale.value },
+    ],
   }));
 
   return (
@@ -95,25 +247,38 @@ export function ImageGalleryModal({
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<GalleryImageItem>>(null);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
+  const [isZoomed, setIsZoomed] = useState(false);
+  const dismissProgress = useSharedValue(0);
 
   useEffect(() => {
     if (!visible) return;
+    setIsZoomed(false);
+    dismissProgress.value = 0;
     const clamped = Math.max(0, Math.min(initialIndex, images.length - 1));
     setActiveIndex(clamped);
     const timer = setTimeout(() => {
       listRef.current?.scrollToIndex({ index: clamped, animated: false });
     }, 0);
     return () => clearTimeout(timer);
-  }, [visible, initialIndex, images.length]);
+  }, [visible, initialIndex, images.length, dismissProgress]);
 
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: Array<{ index?: number | null }> }) => {
       const idx = viewableItems[0]?.index;
       if (idx !== null && idx !== undefined) {
         setActiveIndex(idx);
+        setIsZoomed(false);
       }
     },
   ).current;
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    backgroundColor: `rgba(0,0,0,${interpolate(
+      dismissProgress.value,
+      [0, 1],
+      [1, 0.25],
+    )})`,
+  }));
 
   const currentItem = images[activeIndex];
   const currentCaption = currentItem?.caption;
@@ -136,11 +301,13 @@ export function ImageGalleryModal({
   return (
     <Modal
       visible={visible}
-      transparent={false}
+      transparent
       animationType="fade"
       statusBarTranslucent
       onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
+        <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]} />
+
         {/* Top Overlay Controls */}
         <View
           style={[
@@ -191,6 +358,7 @@ export function ImageGalleryModal({
           keyExtractor={(item, idx) => `${item.uri}-${idx}`}
           horizontal
           pagingEnabled
+          scrollEnabled={!isZoomed}
           showsHorizontalScrollIndicator={false}
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
@@ -199,7 +367,15 @@ export function ImageGalleryModal({
             offset: SCREEN_WIDTH * index,
             index,
           })}
-          renderItem={({ item }) => <ZoomableSlide uri={item.uri} />}
+          renderItem={({ item, index }) => (
+            <ZoomableSlide
+              uri={item.uri}
+              isActive={index === activeIndex}
+              onZoomChange={setIsZoomed}
+              onDismiss={onClose}
+              dismissProgress={dismissProgress}
+            />
+          )}
         />
 
         {/* Optional Bottom Caption */}
@@ -227,7 +403,6 @@ export function ImageGalleryModal({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#000000',
   },
   topBar: {
     position: 'absolute',
@@ -271,8 +446,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fullImageWrap: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT * 0.82,
+    width: CONTAINER_WIDTH,
+    height: CONTAINER_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
   },
