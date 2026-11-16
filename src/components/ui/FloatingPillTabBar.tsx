@@ -39,16 +39,18 @@ export function FloatingPillTabBar({
     return options?.href !== null;
   });
 
-  const dockBg = isDark ? brandPalette.golden : roofiNavigation.background;
+  const dockBg = isDark
+    ? brandPalette.ultramarineBlue
+    : roofiNavigation.background;
   const activePillBg = isDark
     ? brandPalette.chineseBlack
     : roofiNavigation.activeSurface;
   const activeFg = '#FFFFFF';
   const inactiveFg = isDark
-    ? 'rgba(23, 23, 23, 0.72)'
+    ? 'rgba(255, 255, 255, 0.78)'
     : roofiNavigation.inactive;
-  const menuBg = isDark ? brandPalette.ultramarineBlue : brandPalette.golden;
-  const menuFg = isDark ? '#FFFFFF' : brandPalette.chineseBlack;
+  const menuBg = brandPalette.golden;
+  const menuFg = brandPalette.chineseBlack;
 
   return (
     <View
