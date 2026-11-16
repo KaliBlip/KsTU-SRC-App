@@ -1,9 +1,9 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Eye, Heart } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Announcement } from '@/api/types';
+import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { announcementImageUrl } from '@/lib/format';
@@ -25,11 +25,9 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
       style={({ pressed }) => [pressed && styles.pressed]}>
       <SurfaceCard style={styles.card}>
         {imgUrl ? (
-          <Image
-            source={{ uri: imgUrl }}
-            style={[styles.image, { backgroundColor: theme.surfaceSubtle }]}
-            contentFit="cover"
-            transition={200}
+          <AutoHeightImage
+            uri={imgUrl}
+            style={{ backgroundColor: theme.surfaceSubtle }}
           />
         ) : null}
 
@@ -99,10 +97,6 @@ const styles = StyleSheet.create({
   card: {
     padding: 0,
     overflow: 'hidden',
-  },
-  image: {
-    width: '100%',
-    height: 170,
   },
   body: {
     padding: roofiSpacing[4],

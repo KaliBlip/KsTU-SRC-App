@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { Eye, Heart } from 'lucide-react-native';
 import {
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
@@ -73,11 +73,9 @@ export default function AnnouncementDetailScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}>
           {heroUrl ? (
-            <Image
-              source={{ uri: heroUrl }}
+            <AutoHeightImage
+              uri={heroUrl}
               style={[styles.heroImage, { backgroundColor: theme.surfaceSubtle }]}
-              contentFit="cover"
-              transition={200}
             />
           ) : null}
 
@@ -175,13 +173,12 @@ export default function AnnouncementDetailScreen() {
                 return (
                   <SurfaceCard key={moment.id} style={styles.momentCard}>
                     {mImg ? (
-                      <Image
-                        source={{ uri: mImg }}
+                      <AutoHeightImage
+                        uri={mImg}
                         style={[
                           styles.momentImage,
                           { backgroundColor: theme.surfaceSubtle },
                         ]}
-                        contentFit="cover"
                       />
                     ) : null}
                     {moment.image_sub_title ? (
@@ -234,8 +231,6 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[5],
   },
   heroImage: {
-    width: '100%',
-    height: 230,
     borderRadius: roofiRadii['2xl'],
   },
   headerBlock: {
@@ -275,8 +270,6 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[2],
   },
   momentImage: {
-    width: '100%',
-    height: 190,
     borderRadius: roofiRadii.xl,
     marginBottom: roofiSpacing[1],
   },
