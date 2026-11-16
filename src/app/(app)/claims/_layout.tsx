@@ -12,7 +12,9 @@ const CLAIMS_ICONS: TabIconMap = {
 export default function ClaimsTabsLayout() {
   return (
     <Tabs
-      tabBar={(props) => <FloatingPillTabBar {...props} icons={CLAIMS_ICONS} />}
+      tabBar={(props) => (
+        <FloatingPillTabBar {...props} icons={CLAIMS_ICONS} showHomeTab />
+      )}
       screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" options={{ title: 'Apply' }} />
       <Tabs.Screen name="status" options={{ title: 'Status' }} />

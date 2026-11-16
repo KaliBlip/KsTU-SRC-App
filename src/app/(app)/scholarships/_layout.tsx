@@ -13,7 +13,7 @@ export default function ScholarshipsTabsLayout() {
   return (
     <Tabs
       tabBar={(props) => (
-        <FloatingPillTabBar {...props} icons={SCHOLARSHIP_ICONS} />
+        <FloatingPillTabBar {...props} icons={SCHOLARSHIP_ICONS} showHomeTab />
       )}
       screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" options={{ title: 'Apply' }} />

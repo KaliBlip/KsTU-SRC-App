@@ -1,12 +1,11 @@
 import { DrawerActions } from '@react-navigation/native';
-import { useNavigation, type Tabs } from 'expo-router';
-import type { LucideIcon } from 'lucide-react-native';
+import { router, useNavigation, type Tabs } from 'expo-router';
+import { Home, Menu, type LucideIcon } from 'lucide-react-native';
+import React from 'react';
 
 type BottomTabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
 >[0];
-import { Menu } from 'lucide-react-native';
-import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -26,7 +25,8 @@ export function FloatingPillTabBar({
   emitter,
   navigateToTab,
   icons,
-}: BottomTabBarProps & { icons: TabIconMap }) {
+  showHomeTab = false,
+}: BottomTabBarProps & { icons: TabIconMap; showHomeTab?: boolean }) {
   const { scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const drawerNav = useNavigation();
@@ -75,6 +75,38 @@ export function FloatingPillTabBar({
           shadowOffset: { width: 0, height: 4 },
           gap: 2,
         }}>
+        {showHomeTab ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Home"
+            onPress={() => router.navigate('/(app)/(hub)')}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              paddingHorizontal: 10,
+              paddingVertical: 8,
+              borderRadius: roofiRadii.pill,
+              opacity: pressed ? 0.6 : 1,
+            })}>
+            <Home
+              size={17}
+              color={roofiNavigation.inactive}
+              strokeWidth={1.7}
+            />
+            <Text
+              numberOfLines={1}
+              style={{
+                color: roofiNavigation.inactive,
+                fontFamily: roofiTypography.fontFamily.body,
+                fontSize: 12.5,
+                letterSpacing: -0.2,
+              }}>
+              Home
+            </Text>
+          </Pressable>
+        ) : null}
+
         {visibleRoutes.map((route) => {
           const routeIndex = state.routes.findIndex((r) => r.key === route.key);
           const options = descriptors[route.key]?.options as
