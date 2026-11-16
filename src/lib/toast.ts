@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { sileo } from 'sileo-native';
 import type { SileoOptions, SileoState, SileoVariant } from 'sileo-native';
+import { sileo } from 'sileo-native';
 
 export type ToastInput = string | SileoOptions;
 
