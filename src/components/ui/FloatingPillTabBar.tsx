@@ -1,5 +1,5 @@
-import { DrawerActions, useNavigation } from '@react-navigation/native';
-import type { Tabs } from 'expo-router';
+import { DrawerActions } from '@react-navigation/native';
+import { useNavigation, type Tabs } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 
 type BottomTabBarProps = Parameters<
