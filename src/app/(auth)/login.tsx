@@ -23,6 +23,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
+import { AuthBackdrop } from '@/components/auth/AuthBackdrop';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import {
   brandPalette,
@@ -71,8 +72,9 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}>
+    <View style={styles.root}>
+      <AuthBackdrop />
+      <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -116,7 +118,7 @@ export default function LoginScreen() {
               style={[
                 styles.heroTitle,
                 {
-                  color: theme.foreground,
+                  color: '#FFFFFF',
                   fontFamily: roofiTypography.fontFamily.display,
                 },
               ]}>
@@ -126,7 +128,7 @@ export default function LoginScreen() {
               style={[
                 styles.subtitle,
                 {
-                  color: theme.secondary,
+                  color: 'rgba(255,255,255,0.84)',
                   fontFamily: roofiTypography.fontFamily.body,
                 },
               ]}>
@@ -296,12 +298,16 @@ export default function LoginScreen() {
 
           {/* Trust / Portal Note */}
           <View style={styles.footerNote}>
-            <ShieldCheck size={15} color={theme.mutedText} strokeWidth={1.8} />
+            <ShieldCheck
+              size={15}
+              color="rgba(255,255,255,0.78)"
+              strokeWidth={1.8}
+            />
             <Text
               style={[
                 styles.footerText,
                 {
-                  color: theme.mutedText,
+                  color: 'rgba(255,255,255,0.78)',
                   fontFamily: roofiTypography.fontFamily.body,
                 },
               ]}>
@@ -310,11 +316,13 @@ export default function LoginScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   safeArea: { flex: 1 },
   flex: { flex: 1 },
   scrollContent: {

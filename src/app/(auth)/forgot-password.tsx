@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
   KeyRound,
   Mail,
 } from 'lucide-react-native';
@@ -20,8 +21,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
+import { AuthBackdrop } from '@/components/auth/AuthBackdrop';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TopHeader } from '@/components/ui/TopHeader';
 import {
   brandPalette,
   roofiRadii,
@@ -62,14 +63,38 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={['top', 'bottom']}>
-      <TopHeader
-        title="Reset Password"
-        subtitle="Account Recovery"
-        leftMode="back"
-      />
+    <View style={styles.root}>
+      <AuthBackdrop />
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <View style={styles.headerBar}>
+          <Pressable
+            onPress={() => router.back()}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            style={({ pressed }) => [
+              styles.backIconBtn,
+              pressed && styles.buttonPressed,
+            ]}>
+            <ChevronLeft size={22} color="#FFFFFF" strokeWidth={2} />
+          </Pressable>
+          <View>
+            <Text
+              style={[
+                styles.headerSub,
+                { fontFamily: roofiTypography.fontFamily.body },
+              ]}>
+              ACCOUNT RECOVERY
+            </Text>
+            <Text
+              style={[
+                styles.headerTitle,
+                { fontFamily: roofiTypography.fontFamily.display },
+              ]}>
+              Reset Password
+            </Text>
+          </View>
+        </View>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -89,7 +114,7 @@ export default function ForgotPasswordScreen() {
               style={[
                 styles.heroTitle,
                 {
-                  color: theme.foreground,
+                  color: '#FFFFFF',
                   fontFamily: roofiTypography.fontFamily.displayMedium,
                 },
               ]}>
@@ -99,7 +124,7 @@ export default function ForgotPasswordScreen() {
               style={[
                 styles.description,
                 {
-                  color: theme.secondary,
+                  color: 'rgba(255,255,255,0.84)',
                   fontFamily: roofiTypography.fontFamily.body,
                 },
               ]}>
@@ -229,12 +254,42 @@ export default function ForgotPasswordScreen() {
           </SurfaceCard>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   safeArea: { flex: 1 },
+  headerBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[3],
+    paddingHorizontal: roofiSpacing[5],
+    paddingTop: roofiSpacing[2],
+    paddingBottom: roofiSpacing[3],
+  },
+  backIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerSub: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 10,
+    letterSpacing: 1.2,
+  },
+  headerTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    lineHeight: 26,
+  },
   flex: { flex: 1 },
   content: {
     paddingHorizontal: roofiSpacing[5],
