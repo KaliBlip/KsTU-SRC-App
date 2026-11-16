@@ -1,11 +1,16 @@
 import { DrawerActions } from '@react-navigation/native';
+import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { router, useNavigation } from 'expo-router';
 import { ChevronLeft, Menu } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
+
+export const TOP_HEADER_HEIGHT = 64;
 
 type TopHeaderProps = {
   title: string;
@@ -13,6 +18,8 @@ type TopHeaderProps = {
   /** 'menu' opens the flyout drawer; 'back' pops the stack; 'none' hides the left button. */
   leftMode?: 'menu' | 'back' | 'none';
   rightSlot?: ReactNode;
+  /** Float transparently over scrolling content so content refracts behind the glass. */
+  floating?: boolean;
 };
 
 export function TopHeader({
@@ -20,9 +27,13 @@ export function TopHeader({
   subtitle,
   leftMode = 'menu',
   rightSlot,
+  floating = false,
 }: TopHeaderProps) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  const useLiquidGlass = isLiquidGlassAvailable();
+  const isDark = theme.scheme === 'dark';
 
   const handleLeftPress = () => {
     if (leftMode === 'menu') {
@@ -32,8 +43,18 @@ export function TopHeader({
     }
   };
 
-  return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+  const glassBorderColor = isDark
+    ? 'rgba(255, 255, 255, 0.14)'
+    : 'rgba(255, 255, 255, 0.55)';
+  const fallbackBg = isDark
+    ? 'rgba(23, 23, 23, 0.68)'
+    : 'rgba(255, 255, 255, 0.68)';
+  const buttonBg = isDark
+    ? 'rgba(255, 255, 255, 0.10)'
+    : 'rgba(0, 0, 0, 0.05)';
+
+  const innerContent = (
+    <View style={styles.innerRow}>
       <View style={styles.leftGroup}>
         {leftMode !== 'none' ? (
           <Pressable
@@ -43,8 +64,8 @@ export function TopHeader({
             style={({ pressed }) => [
               styles.iconButton,
               {
-                backgroundColor: theme.surfaceSubtle,
-                borderColor: theme.border,
+                backgroundColor: buttonBg,
+                borderColor: glassBorderColor,
               },
               pressed && styles.pressed,
             ]}>
@@ -87,47 +108,101 @@ export function TopHeader({
       {rightSlot ? <View style={styles.rightSlot}>{rightSlot}</View> : null}
     </View>
   );
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.outer,
+        floating
+          ? [
+              styles.floatingOuter,
+              { paddingTop: Math.max(insets.top, roofiSpacing[2]) + 4 },
+            ]
+          : styles.inlineOuter,
+      ]}>
+      {useLiquidGlass ? (
+        <GlassView
+          glassEffectStyle="regular"
+          colorScheme={theme.scheme}
+          style={[styles.glassBar, { borderColor: glassBorderColor }]}>
+          {innerContent}
+        </GlassView>
+      ) : (
+        <BlurView
+          intensity={65}
+          tint={isDark ? 'dark' : 'light'}
+          style={[
+            styles.glassBar,
+            {
+              borderColor: glassBorderColor,
+              backgroundColor: fallbackBg,
+            },
+          ]}>
+          {innerContent}
+        </BlurView>
+      )}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  outer: {
+    paddingHorizontal: roofiSpacing[4],
+  },
+  inlineOuter: {
+    paddingTop: roofiSpacing[1],
+    paddingBottom: roofiSpacing[2],
+  },
+  floatingOuter: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+  },
+  glassBar: {
+    borderRadius: roofiRadii.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  innerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: roofiSpacing[5],
-    paddingTop: roofiSpacing[2],
-    paddingBottom: roofiSpacing[3],
+    paddingHorizontal: roofiSpacing[3],
+    paddingVertical: 10,
     gap: roofiSpacing[3],
   },
   leftGroup: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: roofiSpacing[3],
-    flex: 1,
   },
   iconButton: {
     width: 40,
     height: 40,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
   titleStack: {
     flex: 1,
+    gap: 1,
   },
   subtitle: {
-    fontSize: roofiTypography.fontSize.caption,
-    lineHeight: roofiTypography.lineHeight.caption,
-    letterSpacing: 0.8,
+    fontSize: 10,
+    letterSpacing: 1.1,
   },
   title: {
-    fontSize: roofiTypography.fontSize.screenTitle,
-    lineHeight: roofiTypography.lineHeight.screenTitle,
-    letterSpacing: -0.3,
+    fontSize: 20,
+    lineHeight: 24,
   },
   rightSlot: {
-    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   pressed: {
     opacity: 0.72,

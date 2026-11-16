@@ -7,12 +7,12 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Announcement, Paginator } from '@/api/types';
 import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
-import { TopHeader } from '@/components/ui/TopHeader';
+import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import { BottomTabInset, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useTheme } from '@/theme/useTheme';
@@ -25,7 +25,9 @@ type Props = {
 
 export function AnnouncementListScreen({ title, subtitle, query }: Props) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
+  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
 
   const items =
     query.data?.pages.flatMap((page) => page.data) ?? [];
@@ -37,10 +39,8 @@ export function AnnouncementListScreen({ title, subtitle, query }: Props) {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={['top']}>
-      <TopHeader title={title} subtitle={subtitle} />
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
+      <TopHeader floating title={title} subtitle={subtitle} />
 
       <FlatList
         data={items}
@@ -48,7 +48,7 @@ export function AnnouncementListScreen({ title, subtitle, query }: Props) {
         renderItem={({ item }) => <AnnouncementCard item={item} />}
         contentContainerStyle={[
           styles.listContent,
-          { paddingBottom: BottomTabInset + 24 },
+          { paddingTop: topInset, paddingBottom: BottomTabInset + 24 },
         ]}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.4}
@@ -57,6 +57,7 @@ export function AnnouncementListScreen({ title, subtitle, query }: Props) {
             refreshing={refreshing}
             onRefresh={onRefresh}
             tintColor={theme.primary}
+            progressViewOffset={topInset}
           />
         }
         ListEmptyComponent={
@@ -92,7 +93,7 @@ export function AnnouncementListScreen({ title, subtitle, query }: Props) {
           ) : undefined
         }
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

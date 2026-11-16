@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
@@ -19,7 +19,7 @@ import {
   type GalleryImageItem,
 } from '@/components/ui/ImageGalleryModal';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TopHeader } from '@/components/ui/TopHeader';
+import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   roofiRadii,
   roofiSpacing,
@@ -33,6 +33,7 @@ import { useTheme } from '@/theme/useTheme';
 
 export default function AnnouncementDetailScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const numericId = Number(id);
 
@@ -92,11 +93,12 @@ export default function AnnouncementDetailScreen() {
     }
   };
 
+  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
+
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={['top', 'bottom']}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <TopHeader
+        floating
         title="Announcement"
         subtitle="Campus Hub · Details"
         leftMode="back"
@@ -132,7 +134,13 @@ export default function AnnouncementDetailScreen() {
         />
       ) : (
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingTop: topInset,
+              paddingBottom: Math.max(insets.bottom, roofiSpacing[6]) + 16,
+            },
+          ]}
           showsVerticalScrollIndicator={false}>
           {/* Full-bleed Hero Poster */}
           {heroUrl ? (
@@ -338,7 +346,7 @@ export default function AnnouncementDetailScreen() {
         initialIndex={galleryIndex ?? 0}
         onClose={() => setGalleryIndex(null)}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

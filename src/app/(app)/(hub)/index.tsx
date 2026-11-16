@@ -14,12 +14,12 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { NoticeStoriesStrip } from '@/components/NoticeStoriesStrip';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TopHeader } from '@/components/ui/TopHeader';
+import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
   brandPalette,
@@ -56,6 +56,7 @@ const QUICK_ACTIONS = [
 
 export default function HubHomeScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const noticesQuery = useNoticeBoard();
   const trendingQuery = useTrendingNews();
@@ -69,11 +70,12 @@ export default function HubHomeScreen() {
     Promise.all([noticesQuery.refetch(), trendingQuery.refetch()]),
   );
 
+  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
+
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={['top']}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <TopHeader
+        floating
         title={`Hi, ${firstName(user?.name) || 'Student'}`}
         subtitle="KsTU SRC · Campus Hub"
         rightSlot={
@@ -114,13 +116,14 @@ export default function HubHomeScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: BottomTabInset + 24 },
+          { paddingTop: topInset, paddingBottom: BottomTabInset + 24 },
         ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
             tintColor={theme.primary}
+            progressViewOffset={topInset}
           />
         }
         showsVerticalScrollIndicator={false}>
@@ -206,7 +209,7 @@ export default function HubHomeScreen() {
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
