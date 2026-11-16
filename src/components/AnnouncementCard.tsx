@@ -1,12 +1,15 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Eye, Heart } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Announcement } from '@/api/types';
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
-import { brandPalette, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
 import { announcementImageUrl } from '@/lib/format';
+
+const SRC_AVATAR = require('@/assets/images/src-avatar.jpg');
 
 export function AnnouncementCard({ item }: { item: Announcement }) {
   const theme = useTheme();
@@ -31,19 +34,11 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
       ]}>
       {/* Instagram-style compact post header */}
       <View style={styles.postHeader}>
-        <View
-          style={[
-            styles.avatarDot,
-            { backgroundColor: brandPalette.chineseBlack },
-          ]}>
-          <Text
-            style={[
-              styles.avatarText,
-              { fontFamily: roofiTypography.fontFamily.bodyBold },
-            ]}>
-            SRC
-          </Text>
-        </View>
+        <Image
+          source={SRC_AVATAR}
+          style={[styles.avatar, { borderColor: theme.border }]}
+          contentFit="cover"
+        />
         <View style={styles.headerMeta}>
           <Text
             style={[
@@ -140,17 +135,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: roofiSpacing[4],
     paddingVertical: roofiSpacing[3],
   },
-  avatarDot: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    color: brandPalette.golden,
-    fontSize: 9,
-    letterSpacing: 0.4,
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   headerMeta: {
     flex: 1,
