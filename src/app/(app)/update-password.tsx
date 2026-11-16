@@ -61,7 +61,11 @@ export default function UpdatePasswordScreen() {
     <SafeAreaView
       style={[styles.safe, { backgroundColor: theme.background }]}
       edges={['top', 'bottom']}>
-      <TopHeader title="Update Password" subtitle="Account · Security" />
+      <TopHeader
+        title="Update Password"
+        subtitle="Account · Security"
+        leftMode="back"
+      />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

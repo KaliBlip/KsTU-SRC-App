@@ -5,6 +5,7 @@ import { router, useNavigation } from 'expo-router';
 import {
   BookOpen,
   Building2,
+  ChevronLeft,
   GraduationCap,
   Menu,
   Pencil,
@@ -123,22 +124,33 @@ export default function ProfileScreen() {
       {/* Top Action Bar */}
       <View style={styles.topBar}>
         <Pressable
-          onPress={() => router.push('/(app)/update-password')}
+          onPress={() => router.back()}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel="Change password"
+          accessibilityLabel="Go back"
           style={({ pressed }) => [styles.topIconBtn, pressed && styles.pressed]}>
-          <Pencil size={21} color={theme.foreground} strokeWidth={1.8} />
+          <ChevronLeft size={24} color={theme.foreground} strokeWidth={2} />
         </Pressable>
 
-        <Pressable
-          onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Open menu"
-          style={({ pressed }) => [styles.topIconBtn, pressed && styles.pressed]}>
-          <Menu size={23} color={theme.foreground} strokeWidth={1.9} />
-        </Pressable>
+        <View style={styles.topRightActions}>
+          <Pressable
+            onPress={() => router.push('/(app)/update-password')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Change password"
+            style={({ pressed }) => [styles.topIconBtn, pressed && styles.pressed]}>
+            <Pencil size={21} color={theme.foreground} strokeWidth={1.8} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Open menu"
+            style={({ pressed }) => [styles.topIconBtn, pressed && styles.pressed]}>
+            <Menu size={23} color={theme.foreground} strokeWidth={1.9} />
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -431,6 +443,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: roofiSpacing[5],
     paddingVertical: roofiSpacing[3],
+  },
+  topRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[3],
   },
   topIconBtn: {
     padding: 4,
