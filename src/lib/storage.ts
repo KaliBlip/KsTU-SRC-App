@@ -1,6 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-import { createMMKV } from 'react-native-mmkv';
 
 type SimpleStorage = {
   getString: (key: string) => string | undefined;
@@ -10,11 +9,15 @@ type SimpleStorage = {
 
 function createSafeStorage(): SimpleStorage {
   try {
+    // Lazy-require inside try/catch because react-native-nitro-modules throws
+    // at module evaluation time when running inside Expo Go.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { createMMKV } = require('react-native-mmkv') as typeof import('react-native-mmkv');
     return createMMKV({ id: 'kstu-src' });
   } catch (err) {
     if (__DEV__) {
       console.warn(
-        '[storage] MMKV native module unavailable (running in Expo Go?). Using in-memory fallback; use `npx expo run:ios` or a development build for persistence.',
+        '[storage] MMKV native module unavailable (Expo Go); using in-memory fallback.',
         err,
       );
     }
