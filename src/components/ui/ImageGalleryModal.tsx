@@ -1,15 +1,26 @@
 import { Image } from 'expo-image';
-import { X } from 'lucide-react-native';
+import { Share2, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
   Dimensions,
   FlatList,
   Modal,
   Pressable,
+  Share,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView,
+} from 'react-native-gesture-handler';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
@@ -27,6 +38,53 @@ type Props = {
 };
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+function ZoomableSlide({ uri }: { uri: string }) {
+  const scale = useSharedValue(1);
+  const savedScale = useSharedValue(1);
+
+  const pinch = Gesture.Pinch()
+    .onUpdate((e) => {
+      const next = savedScale.value * e.scale;
+      scale.value = Math.max(1, Math.min(next, 3.5));
+    })
+    .onEnd(() => {
+      if (scale.value < 1.08) {
+        scale.value = withTiming(1);
+        savedScale.value = 1;
+      } else {
+        savedScale.value = scale.value;
+      }
+    });
+
+  const doubleTap = Gesture.Tap()
+    .numberOfTaps(2)
+    .onEnd(() => {
+      const target = savedScale.value > 1.2 ? 1 : 2.2;
+      scale.value = withTiming(target);
+      savedScale.value = target;
+    });
+
+  const composed = Gesture.Simultaneous(pinch, doubleTap);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <View style={styles.slide}>
+      <GestureDetector gesture={composed}>
+        <Animated.View style={[styles.fullImageWrap, animatedStyle]}>
+          <Image
+            source={{ uri }}
+            style={styles.fullImage}
+            contentFit="contain"
+          />
+        </Animated.View>
+      </GestureDetector>
+    </View>
+  );
+}
 
 export function ImageGalleryModal({
   visible,
@@ -57,7 +115,23 @@ export function ImageGalleryModal({
     },
   ).current;
 
-  const currentCaption = images[activeIndex]?.caption;
+  const currentItem = images[activeIndex];
+  const currentCaption = currentItem?.caption;
+
+  const handleShare = async () => {
+    if (!currentItem) return;
+    try {
+      await Share.share({
+        title: currentCaption || 'KsTU SRC',
+        message: currentCaption
+          ? `${currentCaption}\n${currentItem.uri}`
+          : currentItem.uri,
+        url: currentItem.uri,
+      });
+    } catch {
+      // User dismissed share sheet
+    }
+  };
 
   return (
     <Modal
@@ -66,7 +140,7 @@ export function ImageGalleryModal({
       animationType="fade"
       statusBarTranslucent
       onRequestClose={onClose}>
-      <View style={styles.root}>
+      <GestureHandlerRootView style={styles.root}>
         {/* Top Overlay Controls */}
         <View
           style={[
@@ -83,17 +157,31 @@ export function ImageGalleryModal({
             </Text>
           </View>
 
-          <Pressable
-            onPress={onClose}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Close full screen image"
-            style={({ pressed }) => [
-              styles.closeBtn,
-              pressed && styles.pressed,
-            ]}>
-            <X size={20} color="#FFFFFF" strokeWidth={2} />
-          </Pressable>
+          <View style={styles.topRight}>
+            <Pressable
+              onPress={() => void handleShare()}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Share image"
+              style={({ pressed }) => [
+                styles.iconBtn,
+                pressed && styles.pressed,
+              ]}>
+              <Share2 size={18} color="#FFFFFF" strokeWidth={2} />
+            </Pressable>
+
+            <Pressable
+              onPress={onClose}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Close full screen image"
+              style={({ pressed }) => [
+                styles.iconBtn,
+                pressed && styles.pressed,
+              ]}>
+              <X size={20} color="#FFFFFF" strokeWidth={2} />
+            </Pressable>
+          </View>
         </View>
 
         {/* Horizontal Swipeable Gallery */}
@@ -111,15 +199,7 @@ export function ImageGalleryModal({
             offset: SCREEN_WIDTH * index,
             index,
           })}
-          renderItem={({ item }) => (
-            <View style={styles.slide}>
-              <Image
-                source={{ uri: item.uri }}
-                style={styles.fullImage}
-                contentFit="contain"
-              />
-            </View>
-          )}
+          renderItem={({ item }) => <ZoomableSlide uri={item.uri} />}
         />
 
         {/* Optional Bottom Caption */}
@@ -139,7 +219,7 @@ export function ImageGalleryModal({
             </Text>
           </View>
         ) : null}
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -170,7 +250,12 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
   },
-  closeBtn: {
+  topRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[2],
+  },
+  iconBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
@@ -183,10 +268,17 @@ const styles = StyleSheet.create({
     height: SCREEN_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  fullImage: {
+  fullImageWrap: {
     width: SCREEN_WIDTH,
     height: SCREEN_HEIGHT * 0.82,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fullImage: {
+    width: '100%',
+    height: '100%',
   },
   captionBar: {
     position: 'absolute',

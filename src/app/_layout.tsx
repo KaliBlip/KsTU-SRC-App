@@ -2,15 +2,18 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Toaster } from 'sileo-native';
 
 import { AnimatedSplashOverlay } from '@/components/auth/AnimatedSplashOverlay';
+import { BiometricLockOverlay } from '@/components/auth/BiometricLockOverlay';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { queryClient, wireQueryClientToApp } from '@/lib/query-client';
 import { initPush } from '@/services/push';
 import { useAuthStore } from '@/stores/auth-store';
+import { useSettingsStore } from '@/stores/settings-store';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 wireQueryClientToApp();
@@ -20,7 +23,14 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
   const status = useAuthStore((s) => s.status);
   const hydrate = useAuthStore((s) => s.hydrate);
+  const passkeyEnabled = useSettingsStore((s) => s.passkeyEnabled);
   const [splashDone, setSplashDone] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const lockOnLaunchRef = useRef<boolean | null>(null);
+
+  if (status !== 'hydrating' && lockOnLaunchRef.current === null) {
+    lockOnLaunchRef.current = status === 'signedIn' && passkeyEnabled;
+  }
 
   const [fontsLoaded, fontError] = useFonts({
     'OliveDisplay-Bold': require('../../assets/fonts/OliveDisplay-Bold.ttf'),
@@ -58,11 +68,19 @@ export default function RootLayout() {
               <Stack.Screen name="(auth)" />
             </Stack.Protected>
           </Stack>
+          <OfflineBanner />
           <Toaster
             position="top-center"
             theme="system"
             options={{ duration: 6000 }}
           />
+          {splashDone &&
+          signedIn &&
+          passkeyEnabled &&
+          lockOnLaunchRef.current &&
+          !unlocked ? (
+            <BiometricLockOverlay onUnlocked={() => setUnlocked(true)} />
+          ) : null}
           {!splashDone ? (
             <AnimatedSplashOverlay
               ready={ready}

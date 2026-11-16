@@ -8,6 +8,7 @@ import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useToggleLike } from '@/hooks/use-announcements';
 import { announcementImageUrl } from '@/lib/format';
+import { hapticLight } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
@@ -28,6 +29,7 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
 
   const handleLike = () => {
     if (likeMutation.isPending) return;
+    hapticLight();
     likeMutation.mutate(!isLiked, {
       onError: (err) => {
         toast.error('Could not update like', err.message);

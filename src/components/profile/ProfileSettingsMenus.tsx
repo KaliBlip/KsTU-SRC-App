@@ -28,6 +28,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { useLogout } from '@/hooks/use-auth';
+import { hapticSelection } from '@/lib/haptics';
 import { queryClient } from '@/lib/query-client';
 import { toast } from '@/lib/toast';
 import { requestPushPermission } from '@/services/push';
@@ -231,7 +232,10 @@ function MenuToggleRow({
       </View>
       <Switch
         value={value}
-        onValueChange={onValueChange}
+        onValueChange={(next) => {
+          hapticSelection();
+          onValueChange(next);
+        }}
         trackColor={{
           false: theme.border,
           true: brandPalette.ultramarineBlue,

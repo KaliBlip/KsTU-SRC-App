@@ -15,6 +15,7 @@ import {
   roofiRadii,
   roofiTypography,
 } from '@/constants/theme';
+import { hapticSelection } from '@/lib/haptics';
 import { useTheme } from '@/theme/useTheme';
 
 export type TabIconMap = Record<string, LucideIcon>;
@@ -147,6 +148,7 @@ export function FloatingPillTabBar({
               canPreventDefault: true,
             });
             if (!isFocused && !event.defaultPrevented) {
+              hapticSelection();
               navigateToTab(route.key);
             }
           };

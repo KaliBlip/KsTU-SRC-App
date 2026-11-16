@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import {
@@ -167,6 +168,11 @@ export function ApplicationStatusScreen({
             <View style={styles.center}>
               <ActivityIndicator size="large" color={theme.primary} />
             </View>
+          ) : query.isError ? (
+            <ErrorRetryState
+              message={query.error.message}
+              onRetry={() => void query.refetch()}
+            />
           ) : (
             <View style={styles.center}>
               <Text

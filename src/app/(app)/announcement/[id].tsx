@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import {
   ImageGalleryModal,
   type GalleryImageItem,
@@ -26,6 +27,7 @@ import {
 } from '@/constants/theme';
 import { useAnnouncementDetail, useToggleLike } from '@/hooks/use-announcements';
 import { announcementImageUrl, momentImageUrl } from '@/lib/format';
+import { hapticLight } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
@@ -70,6 +72,7 @@ export default function AnnouncementDetailScreen() {
 
   const handleLike = () => {
     if (!item || likeMutation.isPending) return;
+    hapticLight();
     likeMutation.mutate(!isLiked, {
       onError: (err) => {
         toast.error('Action Failed', err.message);
@@ -123,18 +126,10 @@ export default function AnnouncementDetailScreen() {
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
       ) : detailQuery.isError || !item ? (
-        <View style={styles.center}>
-          <Text
-            style={[
-              styles.errorText,
-              {
-                color: theme.error,
-                fontFamily: roofiTypography.fontFamily.body,
-              },
-            ]}>
-            {detailQuery.error?.message ?? 'Could not load announcement.'}
-          </Text>
-        </View>
+        <ErrorRetryState
+          message={detailQuery.error?.message ?? 'Could not load announcement.'}
+          onRetry={() => void detailQuery.refetch()}
+        />
       ) : (
         <ScrollView
           contentContainerStyle={styles.content}

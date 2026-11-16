@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ApplicationType } from '@/api/types';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import {
@@ -158,6 +159,11 @@ export function FormsDownloadScreen({ title, subtitle, query }: Props) {
             <View style={styles.center}>
               <ActivityIndicator size="large" color={theme.primary} />
             </View>
+          ) : query.isError ? (
+            <ErrorRetryState
+              message={query.error.message}
+              onRetry={() => void query.refetch()}
+            />
           ) : (
             <View style={styles.center}>
               <Text

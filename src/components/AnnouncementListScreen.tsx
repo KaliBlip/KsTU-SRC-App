@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Announcement, Paginator } from '@/api/types';
 import { AnnouncementCard } from '@/components/AnnouncementCard';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { BottomTabInset, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
@@ -64,18 +65,10 @@ export function AnnouncementListScreen({ title, subtitle, query }: Props) {
               <ActivityIndicator size="large" color={theme.primary} />
             </View>
           ) : query.isError ? (
-            <View style={styles.center}>
-              <Text
-                style={[
-                  styles.emptyText,
-                  {
-                    color: theme.error,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
-                  },
-                ]}>
-                {query.error.message}
-              </Text>
-            </View>
+            <ErrorRetryState
+              message={query.error.message}
+              onRetry={() => void query.refetch()}
+            />
           ) : (
             <View style={styles.center}>
               <Text
