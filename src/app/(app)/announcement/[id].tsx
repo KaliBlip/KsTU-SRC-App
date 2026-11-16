@@ -1,6 +1,5 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { Calendar, Eye, Heart, Share2 } from 'lucide-react-native';
+import { Eye, Heart, Share2 } from 'lucide-react-native';
 import {
   ActivityIndicator,
   Pressable,
@@ -16,7 +15,6 @@ import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import {
-  brandPalette,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
@@ -25,8 +23,6 @@ import { useAnnouncementDetail, useToggleLike } from '@/hooks/use-announcements'
 import { announcementImageUrl, momentImageUrl } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
-
-const SRC_AVATAR = require('@/assets/images/src-avatar.jpg');
 
 export default function AnnouncementDetailScreen() {
   const theme = useTheme();
@@ -112,59 +108,6 @@ export default function AnnouncementDetailScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}>
-          {/* Publisher Strip */}
-          <View style={styles.publisherRow}>
-            <View style={styles.publisherLeft}>
-              <Image
-                source={SRC_AVATAR}
-                style={[styles.avatar, { borderColor: theme.border }]}
-                contentFit="cover"
-              />
-              <View style={styles.publisherMeta}>
-                <Text
-                  style={[
-                    styles.publisherName,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  KsTU SRC
-                </Text>
-                <View style={styles.dateRow}>
-                  <Calendar size={12} color={theme.mutedText} strokeWidth={1.8} />
-                  <Text
-                    style={[
-                      styles.dateText,
-                      {
-                        color: theme.mutedText,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {item.created_at_formatted}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <View
-              style={[
-                styles.badgePill,
-                { backgroundColor: brandPalette.golden },
-              ]}>
-              <Text
-                style={[
-                  styles.badgeText,
-                  {
-                    color: brandPalette.chineseBlack,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
-                  },
-                ]}>
-                UPDATE
-              </Text>
-            </View>
-          </View>
-
           {/* Full-bleed Hero Poster */}
           {heroUrl ? (
             <AutoHeightImage
@@ -248,6 +191,17 @@ export default function AnnouncementDetailScreen() {
                 </Pressable>
               </View>
             </View>
+
+            <Text
+              style={[
+                styles.dateText,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
+              ]}>
+              {item.created_at_formatted}
+            </Text>
 
             <Text
               style={[
@@ -364,46 +318,8 @@ const styles = StyleSheet.create({
     paddingBottom: roofiSpacing[8],
     gap: roofiSpacing[4],
   },
-  publisherRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: roofiSpacing[5],
-    paddingTop: roofiSpacing[1],
-  },
-  publisherLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[3],
-  },
-  avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  publisherMeta: {
-    gap: 2,
-  },
-  publisherName: {
-    fontSize: 14,
-  },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
   dateText: {
     fontSize: 12,
-  },
-  badgePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
-  },
-  badgeText: {
-    fontSize: 10,
-    letterSpacing: 0.8,
   },
   bodySection: {
     paddingHorizontal: roofiSpacing[5],
