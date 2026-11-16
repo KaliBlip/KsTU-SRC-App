@@ -2,13 +2,41 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 
+type SimpleStorage = {
+  getString: (key: string) => string | undefined;
+  set: (key: string, value: string) => void;
+  remove: (key: string) => void;
+};
+
+function createSafeStorage(): SimpleStorage {
+  try {
+    return createMMKV({ id: 'kstu-src' });
+  } catch (err) {
+    if (__DEV__) {
+      console.warn(
+        '[storage] MMKV native module unavailable (running in Expo Go?). Using in-memory fallback; use `npx expo run:ios` or a development build for persistence.',
+        err,
+      );
+    }
+    const mem = new Map<string, string>();
+    return {
+      getString: (key) => mem.get(key),
+      set: (key, value) => mem.set(key, value),
+      remove: (key) => {
+        mem.delete(key);
+      },
+    };
+  }
+}
+
 /**
  * Two storage tiers:
  * - SecureStore (Keychain / Keystore) for the bearer token — fixes Flutter B-33
  *   where the JWT sat in plain SharedPreferences.
- * - MMKV for fast, synchronous, non-sensitive data (cached profile, flags).
+ * - MMKV for fast, synchronous, non-sensitive data (cached profile, flags),
+ *   with an in-memory fallback if opened in Expo Go without native modules.
  */
-export const storage = createMMKV({ id: 'kstu-src' });
+export const storage = createSafeStorage();
 
 const TOKEN_KEY = 'auth_token';
 
