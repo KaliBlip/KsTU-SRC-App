@@ -1,31 +1,33 @@
 import { router } from 'expo-router';
-import { Platform } from 'react-native';
-import { LogLevel, OneSignal, type NotificationClickEvent } from 'react-native-onesignal';
+import { Platform, TurboModuleRegistry } from 'react-native';
+import type { NotificationClickEvent } from 'react-native-onesignal';
 
 import { ONESIGNAL_APP_ID } from '@/config/env';
 
-/**
- * OneSignal is a native module: unavailable on web and in Expo Go.
- * Every call is guarded so the JS app still runs there (just without push).
- */
-const pushSupported = Platform.OS === 'ios' || Platform.OS === 'android';
+type OneSignalModule = typeof import('react-native-onesignal');
+
 let initialized = false;
 let pendingAnnouncementId: number | null = null;
 let navigationReady = false;
 
-function safe(fn: () => void) {
-  if (!pushSupported) return;
+/**
+ * Lazy-load react-native-onesignal only when the native OneSignal TurboModule
+ * is linked (i.e. dev/release builds, NOT Expo Go where getEnforcing throws).
+ */
+function getOneSignal(): OneSignalModule | null {
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return null;
+  if (!TurboModuleRegistry.get('OneSignal')) return null;
   try {
-    fn();
-  } catch (err) {
-    if (__DEV__) console.warn('[push] OneSignal unavailable (Expo Go?):', err);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('react-native-onesignal') as OneSignalModule;
+  } catch {
+    return null;
   }
 }
 
 function parseAnnouncementId(data: unknown): number | null {
   if (!data || typeof data !== 'object') return null;
   const record = data as Record<string, unknown>;
-  // Backend historically sends the typo `announcemet_id`; accept both (Flutter B-11).
   const raw = record.announcement_id ?? record.announcemet_id;
   if (raw === undefined || raw === null) return null;
   const id = typeof raw === 'number' ? raw : parseInt(String(raw), 10);
@@ -40,21 +42,26 @@ export function initPush() {
   if (initialized) return;
   initialized = true;
 
-  safe(() => {
-    OneSignal.Debug.setLogLevel(__DEV__ ? LogLevel.Warn : LogLevel.None);
-    OneSignal.initialize(ONESIGNAL_APP_ID);
+  const mod = getOneSignal();
+  if (!mod) {
+    if (__DEV__) {
+      console.info('[push] OneSignal native module not linked (Expo Go); skipping init.');
+    }
+    return;
+  }
 
-    OneSignal.Notifications.addEventListener('click', (event: NotificationClickEvent) => {
-      const id = parseAnnouncementId(event.notification.additionalData);
-      if (id === null) return;
-      // Cold start: the tap can arrive before the signed-in navigator is mounted.
-      if (navigationReady) openAnnouncement(id);
-      else pendingAnnouncementId = id;
-    });
+  const { OneSignal, LogLevel } = mod;
+  OneSignal.Debug.setLogLevel(__DEV__ ? LogLevel.Warn : LogLevel.None);
+  OneSignal.initialize(ONESIGNAL_APP_ID);
+
+  OneSignal.Notifications.addEventListener('click', (event: NotificationClickEvent) => {
+    const id = parseAnnouncementId(event.notification.additionalData);
+    if (id === null) return;
+    if (navigationReady) openAnnouncement(id);
+    else pendingAnnouncementId = id;
   });
 }
 
-/** Call once the authenticated stack is mounted; flushes a tap from cold start. */
 export function markNavigationReady() {
   navigationReady = true;
   if (pendingAnnouncementId !== null) {
@@ -69,16 +76,19 @@ export function markNavigationNotReady() {
 }
 
 export function requestPushPermission() {
-  safe(() => {
-    void OneSignal.Notifications.requestPermission(true);
-  });
+  const mod = getOneSignal();
+  if (!mod) return;
+  void mod.OneSignal.Notifications.requestPermission(true);
 }
 
-/** Link this device to the student's id — matches Flutter's OneSignal.login(userId) so Admin targeting by External ID keeps working. */
 export function identifyPushUser(userId: number) {
-  safe(() => OneSignal.login(String(userId)));
+  const mod = getOneSignal();
+  if (!mod) return;
+  mod.OneSignal.login(String(userId));
 }
 
 export function resetPushUser() {
-  safe(() => OneSignal.logout());
+  const mod = getOneSignal();
+  if (!mod) return;
+  mod.OneSignal.logout();
 }
