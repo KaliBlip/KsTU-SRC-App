@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Eye, Heart } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Eye, Heart, Share2 } from 'lucide-react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import type { Announcement } from '@/api/types';
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { roofiSpacing, roofiTypography } from '@/constants/theme';
-import { useTheme } from '@/theme/useTheme';
+import { useToggleLike } from '@/hooks/use-announcements';
 import { announcementImageUrl } from '@/lib/format';
+import { toast } from '@/lib/toast';
+import { useTheme } from '@/theme/useTheme';
 
 const SRC_AVATAR = require('@/assets/images/src-avatar.jpg');
 
@@ -15,25 +17,48 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
   const theme = useTheme();
   const imgUrl = announcementImageUrl(item.featured_image ?? item.featured_image_min);
   const isLiked = Boolean(item.liked_by_auth_user);
+  const likeMutation = useToggleLike(item.id);
+
+  const openDetail = () => {
+    router.push({
+      pathname: '/announcement/[id]',
+      params: { id: String(item.id) },
+    });
+  };
+
+  const handleLike = () => {
+    if (likeMutation.isPending) return;
+    likeMutation.mutate(!isLiked, {
+      onError: (err) => {
+        toast.error('Could not update like', err.message);
+      },
+    });
+  };
+
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        title: item.title,
+        message: `${item.title}\n\nShared from KsTU SRC App`,
+      });
+    } catch {
+      // User dismissed share sheet
+    }
+  };
 
   return (
-    <Pressable
-      onPress={() =>
-        router.push({
-          pathname: '/announcement/[id]',
-          params: { id: String(item.id) },
-        })
-      }
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.post,
         {
           backgroundColor: theme.background,
           borderBottomColor: theme.divider,
         },
-        pressed && styles.pressed,
       ]}>
-      {/* Instagram-style compact post header */}
-      <View style={styles.postHeader}>
+      {/* Post Header */}
+      <Pressable
+        onPress={openDetail}
+        style={({ pressed }) => [styles.postHeader, pressed && styles.pressed]}>
         <Image
           source={SRC_AVATAR}
           style={[styles.avatar, { borderColor: theme.border }]}
@@ -61,39 +86,67 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
             {item.created_at_formatted}
           </Text>
         </View>
-      </View>
+      </Pressable>
 
       {/* Full-bleed device-width dynamic image */}
       {imgUrl ? (
-        <AutoHeightImage
-          uri={imgUrl}
-          style={{ backgroundColor: theme.surfaceSubtle }}
-        />
+        <Pressable
+          onPress={openDetail}
+          style={({ pressed }) => [pressed && styles.pressed]}>
+          <AutoHeightImage
+            uri={imgUrl}
+            style={{ backgroundColor: theme.surfaceSubtle }}
+          />
+        </Pressable>
       ) : null}
 
-      {/* Actions & Title */}
+      {/* Interactive Action Bar & Title */}
       <View style={styles.footer}>
         <View style={styles.metaRow}>
-          <View style={styles.metaChip}>
-            <Heart
-              size={19}
-              color={isLiked ? theme.error : theme.foreground}
-              fill={isLiked ? theme.error : 'transparent'}
-              strokeWidth={1.8}
-            />
-            <Text
-              style={[
-                styles.metaText,
-                {
-                  color: isLiked ? theme.error : theme.foreground,
-                  fontFamily: roofiTypography.fontFamily.bodyBold,
-                },
+          <View style={styles.leftActions}>
+            <Pressable
+              onPress={handleLike}
+              disabled={likeMutation.isPending}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={isLiked ? 'Unlike announcement' : 'Like announcement'}
+              style={({ pressed }) => [
+                styles.actionBtn,
+                pressed && styles.pressed,
               ]}>
-              {item.likes_count_formatted}
-            </Text>
+              <Heart
+                size={21}
+                color={isLiked ? theme.error : theme.foreground}
+                fill={isLiked ? theme.error : 'transparent'}
+                strokeWidth={1.8}
+              />
+              <Text
+                style={[
+                  styles.metaText,
+                  {
+                    color: isLiked ? theme.error : theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                  },
+                ]}>
+                {item.likes_count_formatted}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => void handleShare()}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Share announcement"
+              style={({ pressed }) => [
+                styles.actionBtn,
+                pressed && styles.pressed,
+              ]}>
+              <Share2 size={20} color={theme.foreground} strokeWidth={1.8} />
+            </Pressable>
           </View>
-          <View style={styles.metaChip}>
-            <Eye size={19} color={theme.secondary} strokeWidth={1.8} />
+
+          <View style={styles.actionBtn}>
+            <Eye size={18} color={theme.secondary} strokeWidth={1.8} />
             <Text
               style={[
                 styles.metaText,
@@ -107,19 +160,23 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
           </View>
         </View>
 
-        <Text
-          numberOfLines={2}
-          style={[
-            styles.title,
-            {
-              color: theme.foreground,
-              fontFamily: roofiTypography.fontFamily.display,
-            },
-          ]}>
-          {item.title}
-        </Text>
+        <Pressable
+          onPress={openDetail}
+          style={({ pressed }) => [pressed && styles.pressed]}>
+          <Text
+            numberOfLines={2}
+            style={[
+              styles.title,
+              {
+                color: theme.foreground,
+                fontFamily: roofiTypography.fontFamily.display,
+              },
+            ]}>
+            {item.title}
+          </Text>
+        </Pressable>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -155,17 +212,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: roofiSpacing[4],
     paddingTop: roofiSpacing[3],
     paddingBottom: roofiSpacing[4],
-    gap: 6,
+    gap: 8,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[4],
+    justifyContent: 'space-between',
   },
-  metaChip: {
+  leftActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: roofiSpacing[5],
+  },
+  actionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   metaText: {
     fontSize: 13,
@@ -175,6 +237,6 @@ const styles = StyleSheet.create({
     lineHeight: 23,
   },
   pressed: {
-    opacity: 0.9,
+    opacity: 0.72,
   },
 });
