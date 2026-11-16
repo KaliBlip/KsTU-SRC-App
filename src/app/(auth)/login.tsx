@@ -1,10 +1,12 @@
 import { Image } from 'expo-image';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { Link } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
   ArrowRight,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
   ShieldCheck,
   User as UserIcon,
@@ -34,6 +36,10 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { useLogin } from '@/hooks/use-auth';
+import {
+  getPasskeyCredentials,
+  setPasskeyCredentials,
+} from '@/lib/storage';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
@@ -62,6 +68,7 @@ export default function LoginScreen() {
       { identifier, password },
       {
         onSuccess: ({ user }) => {
+          void setPasskeyCredentials(identifier.trim(), password);
           toast.success('Welcome back', user.name.trim());
         },
         onError: (err) => {
@@ -71,6 +78,51 @@ export default function LoginScreen() {
         },
       },
     );
+  };
+
+  const handlePasskeyLogin = async () => {
+    try {
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+
+      if (!hasHardware || !isEnrolled) {
+        toast.warning(
+          'Biometrics Unavailable',
+          'Set up Face ID, Touch ID, or a device passcode in system settings first.',
+        );
+        return;
+      }
+
+      const creds = await getPasskeyCredentials();
+      if (!creds) {
+        toast.info(
+          'Passkey Not Set Up',
+          'Sign in once with your password on this device to enable Passkey sign-in.',
+        );
+        return;
+      }
+
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Sign in to KsTU SRC with Passkey',
+        cancelLabel: 'Cancel',
+        fallbackLabel: 'Use Passcode',
+      });
+
+      if (!result.success) return;
+
+      loginMutation.mutate(creds, {
+        onSuccess: ({ user }) => {
+          toast.success('Welcome back', user.name.trim());
+        },
+        onError: (err) => {
+          const msg =
+            err instanceof ApiError ? err.message : err?.message ?? 'Login failed';
+          toast.error('Passkey Sign In Failed', msg);
+        },
+      });
+    } catch {
+      toast.error('Passkey Error', 'Could not verify device biometrics.');
+    }
   };
 
   return (
@@ -276,6 +328,30 @@ export default function LoginScreen() {
                   </>
                 )}
               </Pressable>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.passkeyButton,
+                  {
+                    backgroundColor: theme.surfaceSubtle,
+                    borderColor: theme.border,
+                  },
+                  (loginMutation.isPending || pressed) && styles.buttonPressed,
+                ]}
+                onPress={() => void handlePasskeyLogin()}
+                disabled={loginMutation.isPending}>
+                <KeyRound size={17} color={theme.foreground} strokeWidth={1.9} />
+                <Text
+                  style={[
+                    styles.passkeyButtonText,
+                    {
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}>
+                  Sign in with Passkey
+                </Text>
+              </Pressable>
             </SurfaceCard>
 
             {/* Register Prompt */}
@@ -427,6 +503,18 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
+  },
+  passkeyButton: {
+    height: 50,
+    borderRadius: roofiRadii.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  passkeyButtonText: {
+    fontSize: 15,
   },
   registerRow: {
     flexDirection: 'row',

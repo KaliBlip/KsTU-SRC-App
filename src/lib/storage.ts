@@ -42,6 +42,12 @@ function createSafeStorage(): SimpleStorage {
 export const storage = createSafeStorage();
 
 const TOKEN_KEY = 'auth_token';
+const PASSKEY_CREDS_KEY = 'passkey_credentials';
+
+export type PasskeyCredentials = {
+  identifier: string;
+  password: string;
+};
 
 export const StorageKeys = {
   user: 'auth_user',
@@ -70,6 +76,40 @@ export async function clearToken(): Promise<void> {
     return;
   }
   await SecureStore.deleteItemAsync(TOKEN_KEY);
+}
+
+export async function getPasskeyCredentials(): Promise<PasskeyCredentials | null> {
+  try {
+    const raw = secureAvailable
+      ? await SecureStore.getItemAsync(PASSKEY_CREDS_KEY)
+      : storage.getString(PASSKEY_CREDS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PasskeyCredentials>;
+    if (!parsed.identifier || !parsed.password) return null;
+    return { identifier: parsed.identifier, password: parsed.password };
+  } catch {
+    return null;
+  }
+}
+
+export async function setPasskeyCredentials(
+  identifier: string,
+  password: string,
+): Promise<void> {
+  const payload = JSON.stringify({ identifier, password });
+  if (!secureAvailable) {
+    storage.set(PASSKEY_CREDS_KEY, payload);
+    return;
+  }
+  await SecureStore.setItemAsync(PASSKEY_CREDS_KEY, payload);
+}
+
+export async function clearPasskeyCredentials(): Promise<void> {
+  if (!secureAvailable) {
+    storage.remove(PASSKEY_CREDS_KEY);
+    return;
+  }
+  await SecureStore.deleteItemAsync(PASSKEY_CREDS_KEY);
 }
 
 export function getJSON<T>(key: string): T | null {
