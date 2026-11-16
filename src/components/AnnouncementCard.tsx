@@ -103,7 +103,21 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
       {/* Interactive Action Bar & Title */}
       <View style={styles.footer}>
         <View style={styles.metaRow}>
-          <View style={styles.leftActions}>
+          <View style={styles.actionBtn}>
+            <Eye size={18} color={theme.secondary} strokeWidth={1.8} />
+            <Text
+              style={[
+                styles.metaText,
+                {
+                  color: theme.secondary,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
+              ]}>
+              {item.views_count_formatted}
+            </Text>
+          </View>
+
+          <View style={styles.rightActions}>
             <Pressable
               onPress={handleLike}
               disabled={likeMutation.isPending}
@@ -143,20 +157,6 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
               ]}>
               <Share2 size={20} color={theme.foreground} strokeWidth={1.8} />
             </Pressable>
-          </View>
-
-          <View style={styles.actionBtn}>
-            <Eye size={18} color={theme.secondary} strokeWidth={1.8} />
-            <Text
-              style={[
-                styles.metaText,
-                {
-                  color: theme.secondary,
-                  fontFamily: roofiTypography.fontFamily.body,
-                },
-              ]}>
-              {item.views_count_formatted}
-            </Text>
           </View>
         </View>
 
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  leftActions: {
+  rightActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: roofiSpacing[5],
