@@ -67,10 +67,12 @@ function LandmarkCard({
   item,
   expanded,
   onToggle,
+  onShowOnMap,
 }: {
   item: CampusLandmark;
   expanded: boolean;
   onToggle: () => void;
+  onShowOnMap: () => void;
 }) {
   const theme = useTheme();
   const imgUrl = landmarkImageUrl(item.img);
@@ -150,7 +152,7 @@ function LandmarkCard({
         </Pressable>
 
         <Pressable
-          onPress={() => openDirections(item)}
+          onPress={onShowOnMap}
           style={({ pressed }) => [
             styles.actionPill,
             {
@@ -235,6 +237,7 @@ export default function CampusMapScreen() {
   const theme = useTheme();
   const [campus, setCampus] = useState<CampusType>('main');
   const [viewMode, setViewMode] = useState<'map' | 'grid'>('map');
+  const [selectedLandmarkId, setSelectedLandmarkId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
@@ -313,6 +316,7 @@ export default function CampusMapScreen() {
                 onPress={() => {
                   setCampus(key);
                   setExpandedId(null);
+                  setSelectedLandmarkId(null);
                 }}
                 style={[
                   styles.segmentBtn,
@@ -367,6 +371,8 @@ export default function CampusMapScreen() {
         ) : (
           <CampusMapView
             landmarks={filtered}
+            selectedId={selectedLandmarkId}
+            onSelectLandmark={setSelectedLandmarkId}
             onOpenDirections={openDirections}
           />
         )
@@ -381,6 +387,10 @@ export default function CampusMapScreen() {
               onToggle={() =>
                 setExpandedId((prev) => (prev === item.id ? null : item.id))
               }
+              onShowOnMap={() => {
+                setSelectedLandmarkId(item.id);
+                setViewMode('map');
+              }}
             />
           )}
           contentContainerStyle={[

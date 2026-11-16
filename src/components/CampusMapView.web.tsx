@@ -8,6 +8,8 @@ export function CampusMapView({
   landmarks,
 }: {
   landmarks: CampusLandmark[];
+  selectedId: number | null;
+  onSelectLandmark: (id: number | null) => void;
   onOpenDirections: (item: CampusLandmark) => void;
 }) {
   const theme = useTheme();

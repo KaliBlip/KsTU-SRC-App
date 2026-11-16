@@ -11,6 +11,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -61,9 +62,13 @@ function haversineMeters(a: LatLng, b: LatLng): number {
 
 export function CampusMapView({
   landmarks,
+  selectedId,
+  onSelectLandmark,
   onOpenDirections,
 }: {
   landmarks: CampusLandmark[];
+  selectedId: number | null;
+  onSelectLandmark: (id: number | null) => void;
   onOpenDirections: (item: CampusLandmark) => void;
 }) {
   const theme = useTheme();
@@ -71,7 +76,6 @@ export function CampusMapView({
   const userPhoto = userImageUrl(user?.user_img);
   const mapRef = useRef<MapView | null>(null);
 
-  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showPlaces, setShowPlaces] = useState(false);
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
   const [routeCoords, setRouteCoords] = useState<LatLng[]>([]);
@@ -302,7 +306,7 @@ export function CampusMapView({
                   : brandPalette.chineseBlack
               }
               onPress={() => {
-                setSelectedId(item.id);
+                onSelectLandmark(item.id);
                 setShowPlaces(false);
               }}
             />
@@ -381,7 +385,7 @@ export function CampusMapView({
               {selectedId !== null ? (
                 <Pressable
                   onPress={() => {
-                    setSelectedId(null);
+                    onSelectLandmark(null);
                     setShowPlaces(false);
                   }}
                   hitSlop={8}
@@ -438,7 +442,7 @@ export function CampusMapView({
                       fontFamily: roofiTypography.fontFamily.bodyBold,
                     },
                   ]}>
-                  Directions
+                  {Platform.OS === 'ios' ? 'Apple Maps' : 'Google Maps'}
                 </Text>
               </Pressable>
             </View>
