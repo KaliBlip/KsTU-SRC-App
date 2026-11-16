@@ -24,7 +24,13 @@ export default function AppLayout() {
       screenOptions={{
         headerShown: false,
         drawerType: 'front',
-        drawerStyle: { width: 300 },
+        drawerStyle: {
+          width: 300,
+          borderTopRightRadius: 28,
+          borderBottomRightRadius: 28,
+          overflow: 'hidden',
+          backgroundColor: 'transparent',
+        },
       }}>
       <Drawer.Screen name="(hub)" options={{ title: 'Campus Hub' }} />
       <Drawer.Screen name="scholarships" options={{ title: 'Scholarships' }} />

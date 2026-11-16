@@ -316,6 +316,9 @@ export function DrawerContent(props: DrawerContentProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    borderTopRightRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
   },
   profileCard: {
     marginHorizontal: roofiSpacing[4],
