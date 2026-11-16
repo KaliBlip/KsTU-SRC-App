@@ -11,7 +11,7 @@
       "bundleIdentifier": "com.kstu.src",
       "appleTeamId": "T6277BM4RJ",
       "buildNumber": "1",
-      "supportsTablet": false,
+      "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Used to show your location on the KsTU campus map and draw walking routes to landmarks.",
         "NSPhotoLibraryUsageDescription": "Used to update your student profile photo and attach supporting documents to applications.",
