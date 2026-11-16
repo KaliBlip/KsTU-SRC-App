@@ -7,10 +7,7 @@ type DrawerContentProps = Parameters<
 >[0];
 import * as WebBrowser from 'expo-web-browser';
 import {
-  Award,
   ExternalLink,
-  FileText,
-  Flame,
   GraduationCap,
   HeartHandshake,
   Home,
@@ -18,8 +15,6 @@ import {
   Lock,
   LogOut,
   MapPin,
-  Megaphone,
-  ShieldCheck,
   User as UserIcon,
 } from 'lucide-react-native';
 import React from 'react';
@@ -33,6 +28,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SocialLinksGrid } from '@/components/SocialLinksGrid';
 import {
   brandPalette,
   roofiRadii,
@@ -53,21 +49,12 @@ type DrawerItemConfig = {
 
 const CAMPUS_HUB_ITEMS: DrawerItemConfig[] = [
   { label: 'Dashboard', href: '/(app)/(hub)', icon: Home },
-  { label: 'Notice Board', href: '/(app)/(hub)/notices', icon: Megaphone },
-  { label: 'Trending News', href: '/(app)/(hub)/trending', icon: Flame },
   { label: 'Campus Map', href: '/(app)/(hub)/map', icon: MapPin },
 ];
 
-const SCHOLARSHIP_ITEMS: DrawerItemConfig[] = [
-  { label: 'Apply for Scholarship', href: '/(app)/scholarships', icon: GraduationCap },
-  { label: 'Scholarship Status', href: '/(app)/scholarships/status', icon: Award },
-  { label: 'Scholarship Forms', href: '/(app)/scholarships/forms', icon: FileText },
-];
-
 const CLAIMS_ITEMS: DrawerItemConfig[] = [
-  { label: 'Apply for Claim', href: '/(app)/claims', icon: HeartHandshake },
-  { label: 'Claim Status', href: '/(app)/claims/status', icon: ShieldCheck },
-  { label: 'Claim Forms', href: '/(app)/claims/forms', icon: FileText },
+  { label: 'Apply for Scholarship', href: '/(app)/scholarships', icon: GraduationCap },
+  { label: 'Insurance Claims', href: '/(app)/claims', icon: HeartHandshake },
 ];
 
 const ACCOUNT_ITEMS: DrawerItemConfig[] = [
@@ -241,8 +228,7 @@ export function DrawerContent(props: DrawerContentProps) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
         {renderGroup('Campus Hub', CAMPUS_HUB_ITEMS)}
-        {renderGroup('Scholarships', SCHOLARSHIP_ITEMS)}
-        {renderGroup('Insurance Claims', CLAIMS_ITEMS)}
+        {renderGroup('Claims', CLAIMS_ITEMS)}
         {renderGroup('Account & Info', ACCOUNT_ITEMS)}
 
         {/* External Portals */}
