@@ -58,7 +58,11 @@ export default function RootLayout() {
               <Stack.Screen name="(auth)" />
             </Stack.Protected>
           </Stack>
-          <Toaster position="top-center" theme="system" />
+          <Toaster
+            position="top-center"
+            theme="system"
+            options={{ duration: 6000 }}
+          />
           {!splashDone ? (
             <AnimatedSplashOverlay
               ready={ready}

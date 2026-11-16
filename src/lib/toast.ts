@@ -4,17 +4,21 @@ import type { SileoOptions, SileoState, SileoVariant } from 'sileo-native';
 
 export type ToastInput = string | SileoOptions;
 
+const DEFAULT_TOAST_DURATION_MS = 6000;
+
 function toOptions(input: ToastInput, description?: ReactNode): SileoOptions {
   if (typeof input === 'string') {
     return {
       title: input,
+      duration: DEFAULT_TOAST_DURATION_MS,
       ...(description !== undefined ? { description } : {}),
     };
   }
-  if (description !== undefined && !input.description) {
-    return { ...input, description };
-  }
-  return input;
+  return {
+    duration: DEFAULT_TOAST_DURATION_MS,
+    ...input,
+    ...(description !== undefined && !input.description ? { description } : {}),
+  };
 }
 
 export const toast = {
