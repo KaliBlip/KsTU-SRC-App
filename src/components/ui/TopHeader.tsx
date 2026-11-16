@@ -64,7 +64,7 @@ export function TopHeader({
                 styles.subtitle,
                 {
                   color: theme.secondary,
-                  fontFamily: roofiTypography.fontFamily.bodyBold,
+                  fontFamily: roofiTypography.fontFamily.body,
                 },
               ]}>
               {subtitle.toUpperCase()}

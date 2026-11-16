@@ -50,7 +50,7 @@ function MenuSectionHeader({ title }: { title: string }) {
         styles.sectionTitle,
         {
           color: theme.mutedText,
-          fontFamily: roofiTypography.fontFamily.bodyBold,
+          fontFamily: roofiTypography.fontFamily.body,
         },
       ]}>
       {title}
@@ -127,7 +127,7 @@ function MenuActionRow({
             styles.rowLabel,
             {
               color: destructive ? theme.error : theme.foreground,
-              fontFamily: roofiTypography.fontFamily.bodyBold,
+              fontFamily: roofiTypography.fontFamily.body,
             },
           ]}>
           {label}
@@ -160,7 +160,7 @@ function MenuActionRow({
               styles.valuePillText,
               {
                 color: theme.secondary,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
+                fontFamily: roofiTypography.fontFamily.body,
               },
             ]}>
             {rightText}
@@ -211,7 +211,7 @@ function MenuToggleRow({
             styles.rowLabel,
             {
               color: theme.foreground,
-              fontFamily: roofiTypography.fontFamily.bodyBold,
+              fontFamily: roofiTypography.fontFamily.body,
             },
           ]}>
           {label}

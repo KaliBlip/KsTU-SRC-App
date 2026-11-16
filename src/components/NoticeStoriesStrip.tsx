@@ -45,7 +45,7 @@ export function NoticeStoriesStrip({
               styles.seeAll,
               {
                 color: theme.primary,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
+                fontFamily: roofiTypography.fontFamily.body,
               },
             ]}>
             See All
@@ -118,7 +118,7 @@ export function NoticeStoriesStrip({
                   numberOfLines={2}
                   style={[
                     styles.storyTitle,
-                    { fontFamily: roofiTypography.fontFamily.bodyBold },
+                    { fontFamily: roofiTypography.fontFamily.body },
                   ]}>
                   {item.title}
                 </Text>

@@ -159,7 +159,7 @@ export default function HubHomeScreen() {
                       styles.quickLabel,
                       {
                         color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                        fontFamily: roofiTypography.fontFamily.body,
                       },
                     ]}>
                     {action.label}
@@ -189,7 +189,7 @@ export default function HubHomeScreen() {
                   styles.seeAll,
                   {
                     color: theme.primary,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                    fontFamily: roofiTypography.fontFamily.body,
                   },
                 ]}>
                 See All

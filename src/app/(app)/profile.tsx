@@ -220,7 +220,7 @@ export default function ProfileScreen() {
                   styles.emailText,
                   {
                     color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                    fontFamily: roofiTypography.fontFamily.body,
                   },
                 ]}>
                 {user.email}
@@ -321,7 +321,7 @@ export default function ProfileScreen() {
                   styles.enrolledText,
                   {
                     color: theme.sage.ink,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                    fontFamily: roofiTypography.fontFamily.body,
                   },
                 ]}>
                 ENROLLED
@@ -351,7 +351,7 @@ export default function ProfileScreen() {
                     styles.tileLabel,
                     {
                       color: theme.personal.ink,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
+                      fontFamily: roofiTypography.fontFamily.body,
                     },
                   ]}>
                   PROGRAMME
@@ -361,7 +361,7 @@ export default function ProfileScreen() {
                     styles.programmeTitle,
                     {
                       color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.display,
+                      fontFamily: roofiTypography.fontFamily.displayMedium,
                     },
                   ]}>
                   {user?.program_name || 'Kumasi Technical University'}
@@ -406,7 +406,7 @@ export default function ProfileScreen() {
                       styles.tileLabel,
                       {
                         color: theme.mutedText,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                        fontFamily: roofiTypography.fontFamily.body,
                       },
                     ]}>
                     {tile.label.toUpperCase()}
@@ -417,7 +417,7 @@ export default function ProfileScreen() {
                       styles.tileValue,
                       {
                         color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                        fontFamily: roofiTypography.fontFamily.body,
                       },
                     ]}>
                     {tile.value}

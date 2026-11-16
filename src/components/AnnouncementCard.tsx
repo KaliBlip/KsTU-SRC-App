@@ -70,7 +70,7 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
               styles.author,
               {
                 color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
+                fontFamily: roofiTypography.fontFamily.body,
               },
             ]}>
             KsTU SRC
@@ -169,7 +169,7 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
               styles.title,
               {
                 color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.display,
+                fontFamily: roofiTypography.fontFamily.displayMedium,
               },
             ]}>
             {item.title}
