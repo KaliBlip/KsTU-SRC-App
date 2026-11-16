@@ -3,8 +3,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronLeft,
-  KeyRound,
-  Mail,
+  Mail
 } from 'lucide-react-native';
 import { useState } from 'react';
 import {
@@ -95,165 +94,165 @@ export default function ForgotPasswordScreen() {
             </Text>
           </View>
         </View>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          <View style={styles.heroBlock}>
-            <View
-              style={[
-                styles.heroIconWrap,
-                { backgroundColor: theme.gold.surface },
-              ]}>
-              <KeyRound size={24} color={theme.gold.ink} strokeWidth={1.9} />
-            </View>
-            <Text
-              style={[
-                styles.heroTitle,
-                {
-                  color: '#FFFFFF',
-                  fontFamily: roofiTypography.fontFamily.displayMedium,
-                },
-              ]}>
-              Recover Your Access
-            </Text>
-            <Text
-              style={[
-                styles.description,
-                {
-                  color: 'rgba(255,255,255,0.84)',
-                  fontFamily: roofiTypography.fontFamily.body,
-                },
-              ]}>
-              Enter your KsTU student email or index number and we will send a
-              new password to your registered phone number.
-            </Text>
-          </View>
-
-          <SurfaceCard style={styles.card}>
-            {successMessage ? (
-              <View
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            <View style={styles.heroBlock}>
+              {/* <View
                 style={[
-                  styles.successBox,
-                  {
-                    backgroundColor: theme.successSurface,
-                    borderColor: theme.success,
-                  },
+                  styles.heroIconWrap,
+                  { backgroundColor: theme.gold.surface },
                 ]}>
-                <View style={styles.successHeader}>
-                  <CheckCircle2
-                    size={18}
-                    color={theme.success}
-                    strokeWidth={2}
-                  />
-                  <Text
-                    style={[
-                      styles.successText,
-                      {
-                        color: theme.success,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {successMessage}
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() => router.back()}
-                  style={({ pressed }) => [
-                    styles.backBtn,
-                    { backgroundColor: theme.surface },
-                    pressed && styles.buttonPressed,
-                  ]}>
-                  <Text
-                    style={[
-                      styles.backBtnText,
-                      {
-                        color: theme.primary,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
-                    ]}>
-                    Return to Sign In
-                  </Text>
-                </Pressable>
-              </View>
-            ) : null}
-
-            <View style={styles.fieldGroup}>
+                <KeyRound size={24} color={theme.gold.ink} strokeWidth={1.9} />
+              </View> */}
               <Text
                 style={[
-                  styles.label,
+                  styles.heroTitle,
                   {
-                    color: theme.secondary,
+                    color: '#FFFFFF',
+                    fontFamily: roofiTypography.fontFamily.displayMedium,
+                  },
+                ]}>
+                Recover Your Access
+              </Text>
+              <Text
+                style={[
+                  styles.description,
+                  {
+                    color: 'rgba(255,255,255,0.84)',
                     fontFamily: roofiTypography.fontFamily.body,
                   },
                 ]}>
-                Student Email or Index Number
+                Enter your KsTU student email or index number and we will send a
+                new password to your registered phone number.
               </Text>
-              <View
-                style={[
-                  styles.inputWrap,
-                  {
-                    backgroundColor: theme.surfaceSubtle,
-                    borderColor: focused ? theme.primary : theme.border,
-                  },
-                ]}>
-                <Mail
-                  size={18}
-                  color={focused ? theme.primary : theme.mutedText}
-                  strokeWidth={1.8}
-                />
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}
-                  value={identifier}
-                  onChangeText={setIdentifier}
-                  onFocus={() => setFocused(true)}
-                  onBlur={() => setFocused(false)}
-                  placeholder="052242620003 or email@kstu.edu.gh"
-                  placeholderTextColor={theme.mutedText}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="email-address"
-                  returnKeyType="done"
-                  onSubmitEditing={handleSubmit}
-                />
-              </View>
             </View>
 
-            <Pressable
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: brandPalette.ultramarineBlue },
-                (forgotMutation.isPending || pressed) && styles.buttonPressed,
-              ]}
-              onPress={handleSubmit}
-              disabled={forgotMutation.isPending}>
-              {forgotMutation.isPending ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <>
-                  <Text
-                    style={[
-                      styles.buttonText,
-                      { fontFamily: roofiTypography.fontFamily.bodyBold },
+            <SurfaceCard style={styles.card}>
+              {successMessage ? (
+                <View
+                  style={[
+                    styles.successBox,
+                    {
+                      backgroundColor: theme.successSurface,
+                      borderColor: theme.success,
+                    },
+                  ]}>
+                  <View style={styles.successHeader}>
+                    <CheckCircle2
+                      size={18}
+                      color={theme.success}
+                      strokeWidth={2}
+                    />
+                    <Text
+                      style={[
+                        styles.successText,
+                        {
+                          color: theme.success,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
+                      ]}>
+                      {successMessage}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => router.back()}
+                    style={({ pressed }) => [
+                      styles.backBtn,
+                      { backgroundColor: theme.surface },
+                      pressed && styles.buttonPressed,
                     ]}>
-                    Send Reset Password
-                  </Text>
-                  <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.2} />
-                </>
-              )}
-            </Pressable>
-          </SurfaceCard>
-        </ScrollView>
-      </KeyboardAvoidingView>
+                    <Text
+                      style={[
+                        styles.backBtnText,
+                        {
+                          color: theme.primary,
+                          fontFamily: roofiTypography.fontFamily.bodyBold,
+                        },
+                      ]}>
+                      Return to Sign In
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              <View style={styles.fieldGroup}>
+                <Text
+                  style={[
+                    styles.label,
+                    {
+                      color: theme.secondary,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}>
+                  Student Email or Index Number
+                </Text>
+                <View
+                  style={[
+                    styles.inputWrap,
+                    {
+                      backgroundColor: theme.surfaceSubtle,
+                      borderColor: focused ? theme.primary : theme.border,
+                    },
+                  ]}>
+                  <Mail
+                    size={18}
+                    color={focused ? theme.primary : theme.mutedText}
+                    strokeWidth={1.8}
+                  />
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}
+                    value={identifier}
+                    onChangeText={setIdentifier}
+                    onFocus={() => setFocused(true)}
+                    onBlur={() => setFocused(false)}
+                    placeholder="052242620003 or email@kstu.edu.gh"
+                    placeholderTextColor={theme.mutedText}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="email-address"
+                    returnKeyType="done"
+                    onSubmitEditing={handleSubmit}
+                  />
+                </View>
+              </View>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.button,
+                  { backgroundColor: brandPalette.ultramarineBlue },
+                  (forgotMutation.isPending || pressed) && styles.buttonPressed,
+                ]}
+                onPress={handleSubmit}
+                disabled={forgotMutation.isPending}>
+                {forgotMutation.isPending ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Text
+                      style={[
+                        styles.buttonText,
+                        { fontFamily: roofiTypography.fontFamily.bodyBold },
+                      ]}>
+                      Send Reset Password
+                    </Text>
+                    <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.2} />
+                  </>
+                )}
+              </Pressable>
+            </SurfaceCard>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
   );
