@@ -2,7 +2,18 @@ import { DrawerActions } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useNavigation } from 'expo-router';
-import { Lock, LogOut, Menu, Pencil, Plus } from 'lucide-react-native';
+import {
+  BookOpen,
+  Building2,
+  GraduationCap,
+  Lock,
+  LogOut,
+  Menu,
+  Pencil,
+  Phone,
+  Plus,
+  ShieldCheck,
+} from 'lucide-react-native';
 import {
   ActivityIndicator,
   Pressable,
@@ -80,12 +91,31 @@ export default function ProfileScreen() {
     { value: user?.yr_of_completion || '—', label: 'Grad Year' },
   ];
 
-  const rows = [
-    { label: 'Faculty', value: user?.faculty_name || '—' },
-    { label: 'Department', value: user?.dept_name || '—' },
-    { label: 'Programme', value: user?.program_name || '—' },
-    { label: 'Phone', value: user?.phone || '—' },
-    { label: 'Admission Year', value: user?.yr_of_admission || '—' },
+  const bentoTiles = [
+    {
+      label: 'Faculty',
+      value: user?.faculty_name || '—',
+      icon: Building2,
+      tone: 'personal' as const,
+    },
+    {
+      label: 'Department',
+      value: user?.dept_name || '—',
+      icon: BookOpen,
+      tone: 'sage' as const,
+    },
+    {
+      label: 'Phone',
+      value: user?.phone || '—',
+      icon: Phone,
+      tone: 'gold' as const,
+    },
+    {
+      label: 'Status',
+      value: user?.status === 1 ? 'Active Student' : 'Inactive',
+      icon: ShieldCheck,
+      tone: 'company' as const,
+    },
   ];
 
   return (
@@ -260,52 +290,137 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Academic Record Card */}
-        <SurfaceCard style={styles.card}>
-          <Text
-            style={[
-              styles.cardHeading,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.display,
-              },
-            ]}>
-            Academic Record
-          </Text>
-          {rows.map((row, idx) => (
-            <View
-              key={row.label}
+        {/* Academic Record Bento Section */}
+        <View style={styles.recordSection}>
+          <View style={styles.sectionHeaderRow}>
+            <Text
               style={[
-                styles.row,
-                idx < rows.length - 1 && {
-                  borderBottomWidth: 1,
-                  borderBottomColor: theme.divider,
-                  paddingBottom: roofiSpacing[3],
+                styles.cardHeading,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.display,
                 },
+              ]}>
+              Academic Record
+            </Text>
+            <View
+              style={[
+                styles.enrolledBadge,
+                { backgroundColor: theme.sage.surface },
               ]}>
               <Text
                 style={[
-                  styles.label,
+                  styles.enrolledText,
                   {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                {row.label}
-              </Text>
-              <Text
-                style={[
-                  styles.value,
-                  {
-                    color: theme.foreground,
+                    color: theme.sage.ink,
                     fontFamily: roofiTypography.fontFamily.bodyBold,
                   },
                 ]}>
-                {row.value}
+                ENROLLED
               </Text>
             </View>
-          ))}
-        </SurfaceCard>
+          </View>
+
+          {/* Featured Programme Card */}
+          <SurfaceCard
+            style={[
+              styles.programmeCard,
+              {
+                backgroundColor: theme.personal.surface,
+                borderColor: theme.personal.edge,
+              },
+            ]}>
+            <View style={styles.programmeTop}>
+              <View
+                style={[
+                  styles.tileIconBox,
+                  { backgroundColor: brandPalette.ultramarineBlue },
+                ]}>
+                <GraduationCap size={20} color="#FFFFFF" strokeWidth={1.9} />
+              </View>
+              <View style={styles.programmeMeta}>
+                <Text
+                  style={[
+                    styles.tileLabel,
+                    {
+                      color: theme.personal.ink,
+                      fontFamily: roofiTypography.fontFamily.bodyBold,
+                    },
+                  ]}>
+                  PROGRAMME
+                </Text>
+                <Text
+                  style={[
+                    styles.programmeTitle,
+                    {
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.display,
+                    },
+                  ]}>
+                  {user?.program_name || 'Kumasi Technical University'}
+                </Text>
+              </View>
+            </View>
+
+            <View
+              style={[
+                styles.timelinePill,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}>
+              <Text
+                style={[
+                  styles.timelineText,
+                  {
+                    color: theme.secondary,
+                    fontFamily: roofiTypography.fontFamily.mono,
+                  },
+                ]}>
+                Admitted {user?.yr_of_admission || '—'} → Class of{' '}
+                {user?.yr_of_completion || '—'}
+              </Text>
+            </View>
+          </SurfaceCard>
+
+          {/* 2-Column Bento Grid */}
+          <View style={styles.bentoGrid}>
+            {bentoTiles.map((tile) => {
+              const Icon = tile.icon;
+              const palette = theme[tile.tone];
+              return (
+                <SurfaceCard key={tile.label} style={styles.bentoTile}>
+                  <View
+                    style={[
+                      styles.tileIconBox,
+                      { backgroundColor: palette.surface },
+                    ]}>
+                    <Icon size={18} color={palette.ink} strokeWidth={1.9} />
+                  </View>
+                  <Text
+                    style={[
+                      styles.tileLabel,
+                      {
+                        color: theme.mutedText,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                      },
+                    ]}>
+                    {tile.label.toUpperCase()}
+                  </Text>
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      styles.tileValue,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                      },
+                    ]}>
+                    {tile.value}
+                  </Text>
+                </SurfaceCard>
+              );
+            })}
+          </View>
+        </View>
 
         {/* Account Actions */}
         <View style={styles.actionsRow}>
@@ -473,20 +588,79 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: {
+  recordSection: {
     gap: roofiSpacing[3],
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   cardHeading: {
-    fontSize: 17,
-    marginBottom: 2,
+    fontSize: 18,
   },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  enrolledBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: roofiRadii.pill,
+  },
+  enrolledText: {
+    fontSize: 10,
+    letterSpacing: 0.7,
+  },
+  programmeCard: {
+    padding: roofiSpacing[4],
     gap: roofiSpacing[3],
   },
-  label: { fontSize: 13 },
-  value: { fontSize: 13, flexShrink: 1, textAlign: 'right' },
+  programmeTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[3],
+  },
+  programmeMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  programmeTitle: {
+    fontSize: 18,
+    lineHeight: 23,
+  },
+  timelinePill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: roofiSpacing[3],
+    paddingVertical: 6,
+    borderRadius: roofiRadii.pill,
+    borderWidth: 1,
+  },
+  timelineText: {
+    fontSize: 12,
+  },
+  bentoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: roofiSpacing[3],
+  },
+  bentoTile: {
+    width: '48%',
+    padding: roofiSpacing[4],
+    gap: 6,
+  },
+  tileIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: roofiRadii.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  tileLabel: {
+    fontSize: 10,
+    letterSpacing: 0.7,
+  },
+  tileValue: {
+    fontSize: 14,
+    lineHeight: 19,
+  },
   actionsRow: {
     flexDirection: 'row',
     gap: roofiSpacing[3],
