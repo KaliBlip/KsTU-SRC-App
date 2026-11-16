@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import {
   Dimensions,
   FlatList,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -74,7 +75,10 @@ export default function OnboardingScreen() {
   const listRef = useRef<FlatList<(typeof SLIDES)[number]>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  if (storage.getString(StorageKeys.hasOnboarded) === '1') {
+  if (
+    (Platform.OS !== 'web' || typeof window !== 'undefined') &&
+    storage.getString(StorageKeys.hasOnboarded) === '1'
+  ) {
     return <Redirect href="/login" />;
   }
 

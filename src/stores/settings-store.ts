@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { getJSON, setJSON } from '@/lib/storage';
@@ -23,6 +24,9 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 function loadInitialSettings(): AppSettings {
+  if (Platform.OS === 'web' && typeof window === 'undefined') {
+    return DEFAULT_SETTINGS;
+  }
   const saved = getJSON<Partial<AppSettings>>(SETTINGS_KEY);
   if (!saved) return DEFAULT_SETTINGS;
   return { ...DEFAULT_SETTINGS, ...saved };

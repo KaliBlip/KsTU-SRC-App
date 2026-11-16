@@ -73,12 +73,11 @@ export async function clearToken(): Promise<void> {
 }
 
 export function getJSON<T>(key: string): T | null {
-  const raw = storage.getString(key);
-  if (!raw) return null;
   try {
+    const raw = storage.getString(key);
+    if (!raw) return null;
     return JSON.parse(raw) as T;
   } catch {
-    storage.remove(key);
     return null;
   }
 }
