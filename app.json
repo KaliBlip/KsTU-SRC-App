@@ -9,6 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.kstu.src",
+      "appleTeamId": "T6277BM4RJ",
       "buildNumber": "1",
       "supportsTablet": false
     },
@@ -35,6 +36,15 @@
           "backgroundColor": "#002147",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      "expo-sharing",
+      "expo-secure-store",
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "development",
+          "disableLocation": true
         }
       ]
     ],
