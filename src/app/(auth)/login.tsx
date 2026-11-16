@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import {
   ArrowRight,
   Eye,
@@ -25,6 +26,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/client';
 import { AuthBackdrop } from '@/components/auth/AuthBackdrop';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { ASSET_BASE_URL } from '@/config/env';
 import {
   brandPalette,
   roofiRadii,
@@ -296,6 +298,31 @@ export default function LoginScreen() {
             </Pressable>
           </SurfaceCard>
 
+          {/* Register Prompt */}
+          <View style={styles.registerRow}>
+            <Text
+              style={[
+                styles.registerPrompt,
+                { fontFamily: roofiTypography.fontFamily.body },
+              ]}>
+              Don&apos;t have an account?{' '}
+            </Text>
+            <Pressable
+              onPress={() =>
+                void WebBrowser.openBrowserAsync(`${ASSET_BASE_URL}/user/register`)
+              }
+              hitSlop={8}
+              style={({ pressed }) => [pressed && styles.buttonPressed]}>
+              <Text
+                style={[
+                  styles.registerLink,
+                  { fontFamily: roofiTypography.fontFamily.bodyBold },
+                ]}>
+                Register here
+              </Text>
+            </Pressable>
+          </View>
+
           {/* Trust / Portal Note */}
           <View style={styles.footerNote}>
             <ShieldCheck
@@ -417,6 +444,19 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
+  },
+  registerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  registerPrompt: {
+    color: 'rgba(255,255,255,0.86)',
+    fontSize: 14,
+  },
+  registerLink: {
+    color: brandPalette.golden,
+    fontSize: 14,
   },
   footerNote: {
     flexDirection: 'row',
