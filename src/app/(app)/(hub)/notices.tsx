@@ -1,12 +1,13 @@
-import { FeaturePlaceholder } from '@/components/ui/FeaturePlaceholder';
+import { AnnouncementListScreen } from '@/components/AnnouncementListScreen';
+import { useNoticeBoard } from '@/hooks/use-announcements';
 
 export default function NoticesScreen() {
+  const query = useNoticeBoard();
   return (
-    <FeaturePlaceholder
+    <AnnouncementListScreen
       title="Notice Board"
       subtitle="Campus Hub · Official"
-      description="Paginated SRC announcements and official university notices."
-      endpointHint="GET /announcements/notice-board?page=N"
+      query={query}
     />
   );
 }

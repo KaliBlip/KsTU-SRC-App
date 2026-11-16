@@ -1,6 +1,6 @@
 /**
  * Types derived from live production fixtures in
- * src_kstu_app/review-docs/api-fixtures/ (01-post-login.json, 02-get-me.json).
+ * src_kstu_app/review-docs/api-fixtures/ (01-post-login.json .. 10-get-landmark-places.json).
  */
 
 export type User = {
@@ -59,4 +59,79 @@ export type Paginator<T> = {
   prev_page_url: string | null;
   to: number | null;
   total: number;
+};
+
+export type AnnouncementKeyMoment = {
+  id: number;
+  announcement_id: number;
+  image_sub_title: string | null;
+  /** Can be null for text-only key moments — never construct a storage URL when null/empty. */
+  image: string | null;
+  image_description: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Announcement = {
+  id: number;
+  featured_image: string | null;
+  featured_image_min: string | null;
+  title: string;
+  status: number;
+  views: number;
+  admin_id: number;
+  category_id: number;
+  created_at: string;
+  updated_at: string;
+  likes_count: number;
+  likes_count_formatted: string;
+  views_count_formatted: string;
+  liked_by_auth_user: boolean | number;
+  created_at_formatted: string;
+  get_announcement_key_moments?: AnnouncementKeyMoment[];
+};
+
+export type AnnouncementsPageEnvelope = {
+  success: boolean;
+  announcements: Paginator<Announcement>;
+};
+
+export type AnnouncementDetailEnvelope = {
+  status: string;
+  message: string;
+  data: Announcement;
+};
+
+export type CampusLandmark = {
+  id: number;
+  img: string | null;
+  /** May contain leading/trailing whitespace — always .trim() before parsing. */
+  latitude: string;
+  longitude: string;
+  name: string;
+  campus_id: number;
+  status: number;
+  created_at: string;
+  updated_at: string;
+  campus: string;
+};
+
+export type CampusLandmarksEnvelope = {
+  success: boolean;
+  campus_landmarks: Paginator<CampusLandmark>;
+};
+
+export type LandmarkPlace = {
+  id: number;
+  name: string;
+  landmark_id: string | number;
+  status: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type LandmarkPlacesEnvelope = {
+  status: string;
+  message: string;
+  data: LandmarkPlace[];
 };

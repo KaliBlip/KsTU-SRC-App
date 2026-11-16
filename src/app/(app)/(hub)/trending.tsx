@@ -1,12 +1,13 @@
-import { FeaturePlaceholder } from '@/components/ui/FeaturePlaceholder';
+import { AnnouncementListScreen } from '@/components/AnnouncementListScreen';
+import { useTrendingNews } from '@/hooks/use-announcements';
 
 export default function TrendingScreen() {
+  const query = useTrendingNews();
   return (
-    <FeaturePlaceholder
+    <AnnouncementListScreen
       title="Trending News"
       subtitle="Campus Hub · Updates"
-      description="Latest campus stories, highlights, and key moments."
-      endpointHint="GET /announcements/trending-news?page=N"
+      query={query}
     />
   );
 }

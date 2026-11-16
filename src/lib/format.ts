@@ -12,6 +12,24 @@ export function userImageUrl(fileName?: string | null): string | null {
   return `${StoragePaths.userImages}${fileName}`;
 }
 
+/** Full URL for an announcement image, or null if none set. */
+export function announcementImageUrl(fileName?: string | null): string | null {
+  if (!fileName) return null;
+  return `${StoragePaths.announcementImages}${fileName}`;
+}
+
+/** Full URL for a key moment image, or null when text-only (image: null). */
+export function momentImageUrl(fileName?: string | null): string | null {
+  if (!fileName) return null;
+  return `${StoragePaths.momentImages}${fileName}`;
+}
+
+/** Full URL for a campus landmark image, or null if none set. */
+export function landmarkImageUrl(fileName?: string | null): string | null {
+  if (!fileName) return null;
+  return `${StoragePaths.landmarkImages}${fileName}`;
+}
+
 export function firstName(fullName?: string | null): string {
   return (fullName ?? '').trim().split(/\s+/)[0] ?? '';
 }
