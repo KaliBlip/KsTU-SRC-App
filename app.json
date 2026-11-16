@@ -21,6 +21,11 @@
     "android": {
       "package": "com.kstu.src",
       "versionCode": 1,
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyAOW_NkAAieVe_fOkwRkEfwTP7RATcqL3I"
+        }
+      },
       "adaptiveIcon": {
         "backgroundColor": "#002147",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
