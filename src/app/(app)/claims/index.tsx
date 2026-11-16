@@ -13,7 +13,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ApplicationType } from '@/api/types';
 import { DocumentPickerField } from '@/components/DocumentPickerField';
@@ -45,6 +45,7 @@ function ClaimApplyModal({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const submitMutation = useSubmitClaim();
 
@@ -137,10 +138,16 @@ function ClaimApplyModal({
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView
+      <View
         style={[styles.modalSafe, { backgroundColor: theme.background }]}>
         <View
-          style={[styles.modalHeader, { borderBottomColor: theme.divider }]}>
+          style={[
+            styles.modalHeader,
+            {
+              borderBottomColor: theme.divider,
+              paddingTop: Math.max(insets.top, roofiSpacing[4]) + roofiSpacing[2],
+            },
+          ]}>
           <View style={styles.modalTitleWrap}>
             <Text
               style={[
@@ -321,7 +328,7 @@ function ClaimApplyModal({
             </Pressable>
           </ScrollView>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }
