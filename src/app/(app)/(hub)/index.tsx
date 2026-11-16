@@ -18,6 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnnouncementCard } from '@/components/AnnouncementCard';
+import { NoticeStoriesStrip } from '@/components/NoticeStoriesStrip';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import {
@@ -28,7 +29,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
-import { firstName, formatIndexNumber } from '@/lib/format';
+import { firstName } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
@@ -67,13 +68,12 @@ const QUICK_ACTIONS = [
 
 export default function HubHomeScreen() {
   const theme = useTheme();
-  const isDark = theme.scheme === 'dark';
   const user = useAuthStore((s) => s.user);
   const noticesQuery = useNoticeBoard();
   const trendingQuery = useTrendingNews();
 
-  const latestNotices = (noticesQuery.data?.pages[0]?.data ?? []).slice(0, 2);
-  const latestTrending = (trendingQuery.data?.pages[0]?.data ?? []).slice(0, 2);
+  const noticeStories = noticesQuery.data?.pages[0]?.data ?? [];
+  const latestTrending = trendingQuery.data?.pages[0]?.data ?? [];
 
   const refreshing = noticesQuery.isRefetching || trendingQuery.isRefetching;
   const handleRefresh = () => {
@@ -122,70 +122,11 @@ export default function HubHomeScreen() {
           />
         }
         showsVerticalScrollIndicator={false}>
-        {/* Hero Student Banner */}
-        <View style={styles.paddedSection}>
-          <View
-            style={[
-              styles.heroCard,
-              {
-                backgroundColor: isDark
-                  ? brandPalette.ultramarineBlue
-                  : brandPalette.chineseBlack,
-              },
-            ]}>
-            <Text
-              style={[
-                styles.heroLabel,
-                { fontFamily: roofiTypography.fontFamily.bodyBold },
-              ]}>
-              STUDENT PORTAL PASS
-            </Text>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.heroName,
-                { fontFamily: roofiTypography.fontFamily.display },
-              ]}>
-              {user?.name?.trim() || 'KsTU Student'}
-            </Text>
-            <Text
-              style={[
-                styles.heroProgram,
-                {
-                  color: isDark ? '#EBF1FF' : '#B4B6BE',
-                  fontFamily: roofiTypography.fontFamily.body,
-                },
-              ]}>
-              {user?.program_name || 'Kumasi Technical University'}
-            </Text>
-            <View style={styles.heroFooter}>
-              <Text
-                style={[
-                  styles.heroIndex,
-                  { fontFamily: roofiTypography.fontFamily.mono },
-                ]}>
-                {formatIndexNumber(user?.index_no) || user?.email || '—'}
-              </Text>
-              <View
-                style={[
-                  styles.activeChip,
-                  {
-                    backgroundColor: isDark
-                      ? brandPalette.chineseBlack
-                      : brandPalette.ultramarineBlue,
-                  },
-                ]}>
-                <Text
-                  style={[
-                    styles.activeChipText,
-                    { fontFamily: roofiTypography.fontFamily.bodyBold },
-                  ]}>
-                  ACTIVE
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
+        {/* WhatsApp Status-style Notices Strip */}
+        <NoticeStoriesStrip
+          notices={noticeStories}
+          isLoading={noticesQuery.isLoading}
+        />
 
         {/* Horizontal Quick Access Strip */}
         <ScrollView
@@ -227,43 +168,7 @@ export default function HubHomeScreen() {
           })}
         </ScrollView>
 
-        {/* Latest Notice Board (continuous edge-to-edge feed) */}
-        <View style={styles.feedSection}>
-          <View style={styles.sectionHeaderRow}>
-            <Text
-              style={[
-                styles.sectionTitle,
-                {
-                  color: theme.foreground,
-                  fontFamily: roofiTypography.fontFamily.display,
-                },
-              ]}>
-              Latest Notices
-            </Text>
-            <Pressable onPress={() => router.push('/(app)/(hub)/notices')}>
-              <Text
-                style={[
-                  styles.seeAll,
-                  {
-                    color: theme.primary,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
-                  },
-                ]}>
-                See All
-              </Text>
-            </Pressable>
-          </View>
-
-          {noticesQuery.isLoading ? (
-            <ActivityIndicator color={theme.primary} />
-          ) : (
-            latestNotices.map((item) => (
-              <AnnouncementCard key={item.id} item={item} />
-            ))
-          )}
-        </View>
-
-        {/* Trending News (continuous edge-to-edge feed) */}
+        {/* Continuous Instagram-style Trending News Feed */}
         <View style={styles.feedSection}>
           <View style={styles.sectionHeaderRow}>
             <Text
@@ -309,9 +214,6 @@ const styles = StyleSheet.create({
     paddingTop: roofiSpacing[2],
     gap: roofiSpacing[4],
   },
-  paddedSection: {
-    paddingHorizontal: roofiSpacing[5],
-  },
   levelPill: {
     paddingHorizontal: roofiSpacing[3],
     paddingVertical: 6,
@@ -320,46 +222,6 @@ const styles = StyleSheet.create({
   levelPillText: {
     fontSize: 12,
     letterSpacing: 0.4,
-  },
-  heroCard: {
-    borderRadius: roofiRadii['2xl'],
-    padding: roofiSpacing[5],
-    gap: roofiSpacing[1],
-  },
-  heroLabel: {
-    color: brandPalette.golden,
-    fontSize: 11,
-    letterSpacing: 1,
-  },
-  heroName: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    lineHeight: 30,
-    marginTop: 2,
-  },
-  heroProgram: {
-    color: '#B4B6BE',
-    fontSize: 13,
-  },
-  heroFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: roofiSpacing[4],
-  },
-  heroIndex: {
-    color: '#EFEFEF',
-    fontSize: 13,
-  },
-  activeChip: {
-    paddingHorizontal: roofiSpacing[3],
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
-  },
-  activeChipText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    letterSpacing: 0.6,
   },
   quickStrip: {
     paddingHorizontal: roofiSpacing[5],
@@ -389,7 +251,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: roofiSpacing[4],
+    paddingHorizontal: roofiSpacing[5],
     paddingVertical: roofiSpacing[2],
   },
   sectionTitle: { fontSize: 20 },
