@@ -180,7 +180,10 @@ export function DrawerContent(props: DrawerContentProps) {
         style={[
           styles.profileCard,
           {
-            backgroundColor: brandPalette.chineseBlack,
+            backgroundColor:
+              theme.scheme === 'dark'
+                ? brandPalette.ultramarineBlue
+                : brandPalette.chineseBlack,
           },
         ]}>
         <View style={styles.profileRow}>

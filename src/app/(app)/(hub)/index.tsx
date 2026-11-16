@@ -67,6 +67,7 @@ const QUICK_ACTIONS = [
 
 export default function HubHomeScreen() {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const user = useAuthStore((s) => s.user);
   const noticesQuery = useNoticeBoard();
   const trendingQuery = useTrendingNews();
@@ -126,7 +127,11 @@ export default function HubHomeScreen() {
           <View
             style={[
               styles.heroCard,
-              { backgroundColor: brandPalette.chineseBlack },
+              {
+                backgroundColor: isDark
+                  ? brandPalette.ultramarineBlue
+                  : brandPalette.chineseBlack,
+              },
             ]}>
             <Text
               style={[
@@ -146,7 +151,10 @@ export default function HubHomeScreen() {
             <Text
               style={[
                 styles.heroProgram,
-                { fontFamily: roofiTypography.fontFamily.body },
+                {
+                  color: isDark ? '#EBF1FF' : '#B4B6BE',
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
               ]}>
               {user?.program_name || 'Kumasi Technical University'}
             </Text>
@@ -161,7 +169,11 @@ export default function HubHomeScreen() {
               <View
                 style={[
                   styles.activeChip,
-                  { backgroundColor: brandPalette.ultramarineBlue },
+                  {
+                    backgroundColor: isDark
+                      ? brandPalette.chineseBlack
+                      : brandPalette.ultramarineBlue,
+                  },
                 ]}>
                 <Text
                   style={[
