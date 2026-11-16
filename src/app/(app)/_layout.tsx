@@ -6,7 +6,7 @@ import { useMe } from '@/hooks/use-auth';
 import { markNavigationNotReady, markNavigationReady } from '@/services/push';
 
 export const unstable_settings = {
-  initialRouteName: '(hub)',
+  anchor: '(hub)',
 };
 
 export default function AppLayout() {
