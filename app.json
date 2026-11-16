@@ -2,7 +2,7 @@
   "expo": {
     "name": "KSTU SRC",
     "slug": "src-kstu-mobile",
-    "version": "1.2.6",
+    "version": "1.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kstusrc",
@@ -14,7 +14,8 @@
       "supportsTablet": false,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Used to show your location on the KsTU campus map and draw walking routes to landmarks.",
-        "NSPhotoLibraryUsageDescription": "Used to update your student profile photo and attach supporting documents to applications."
+        "NSPhotoLibraryUsageDescription": "Used to update your student profile photo and attach supporting documents to applications.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -55,6 +56,33 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "OneSignalNotificationServiceExtension",
+                  "bundleIdentifier": "com.kstu.src.OneSignalNotificationServiceExtension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.kstu.src.onesignal"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "73dc755a-4180-4a37-9b3c-b258ebc197ec"
+      }
     }
   }
 }
