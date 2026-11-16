@@ -53,13 +53,13 @@ const QUICK_ACTIONS = [
   },
   {
     label: 'Scholarships',
-    href: '/(app)/(scholarships)',
+    href: '/(app)/scholarships',
     icon: GraduationCap,
     tone: 'personal' as const,
   },
   {
     label: 'Claims',
-    href: '/(app)/(claims)',
+    href: '/(app)/claims',
     icon: HeartHandshake,
     tone: 'company' as const,
   },

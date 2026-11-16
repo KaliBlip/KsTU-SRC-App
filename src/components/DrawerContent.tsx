@@ -59,15 +59,15 @@ const CAMPUS_HUB_ITEMS: DrawerItemConfig[] = [
 ];
 
 const SCHOLARSHIP_ITEMS: DrawerItemConfig[] = [
-  { label: 'Apply for Scholarship', href: '/(app)/(scholarships)', icon: GraduationCap },
-  { label: 'Scholarship Status', href: '/(app)/(scholarships)/status', icon: Award },
-  { label: 'Scholarship Forms', href: '/(app)/(scholarships)/forms', icon: FileText },
+  { label: 'Apply for Scholarship', href: '/(app)/scholarships', icon: GraduationCap },
+  { label: 'Scholarship Status', href: '/(app)/scholarships/status', icon: Award },
+  { label: 'Scholarship Forms', href: '/(app)/scholarships/forms', icon: FileText },
 ];
 
 const CLAIMS_ITEMS: DrawerItemConfig[] = [
-  { label: 'Apply for Claim', href: '/(app)/(claims)', icon: HeartHandshake },
-  { label: 'Claim Status', href: '/(app)/(claims)/status', icon: ShieldCheck },
-  { label: 'Claim Forms', href: '/(app)/(claims)/forms', icon: FileText },
+  { label: 'Apply for Claim', href: '/(app)/claims', icon: HeartHandshake },
+  { label: 'Claim Status', href: '/(app)/claims/status', icon: ShieldCheck },
+  { label: 'Claim Forms', href: '/(app)/claims/forms', icon: FileText },
 ];
 
 const ACCOUNT_ITEMS: DrawerItemConfig[] = [

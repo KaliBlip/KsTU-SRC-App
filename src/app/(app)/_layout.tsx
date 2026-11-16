@@ -27,8 +27,8 @@ export default function AppLayout() {
         drawerStyle: { width: 300 },
       }}>
       <Drawer.Screen name="(hub)" options={{ title: 'Campus Hub' }} />
-      <Drawer.Screen name="(scholarships)" options={{ title: 'Scholarships' }} />
-      <Drawer.Screen name="(claims)" options={{ title: 'Insurance Claims' }} />
+      <Drawer.Screen name="scholarships" options={{ title: 'Scholarships' }} />
+      <Drawer.Screen name="claims" options={{ title: 'Insurance Claims' }} />
       <Drawer.Screen name="profile" options={{ title: 'My Profile' }} />
       <Drawer.Screen name="update-password" options={{ title: 'Update Password' }} />
       <Drawer.Screen name="about" options={{ title: 'About KsTU SRC' }} />
