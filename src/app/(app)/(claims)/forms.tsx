@@ -1,12 +1,13 @@
-import { FeaturePlaceholder } from '@/components/ui/FeaturePlaceholder';
+import { FormsDownloadScreen } from '@/components/FormsDownloadScreen';
+import { useClaimTypes } from '@/hooks/use-services';
 
 export default function ClaimFormsScreen() {
+  const query = useClaimTypes();
   return (
-    <FeaturePlaceholder
+    <FormsDownloadScreen
       title="Claim Forms"
       subtitle="Insurance Claims · Downloads"
-      description="Download official insurance claim PDF forms and share or print them cleanly."
-      endpointHint="GET /claims/types (pdf_file_url)"
+      query={query}
     />
   );
 }

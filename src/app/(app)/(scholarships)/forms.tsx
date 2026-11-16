@@ -1,12 +1,13 @@
-import { FeaturePlaceholder } from '@/components/ui/FeaturePlaceholder';
+import { FormsDownloadScreen } from '@/components/FormsDownloadScreen';
+import { useScholarshipTypes } from '@/hooks/use-services';
 
 export default function ScholarshipFormsScreen() {
+  const query = useScholarshipTypes();
   return (
-    <FeaturePlaceholder
+    <FormsDownloadScreen
       title="Scholarship Forms"
       subtitle="Scholarships · Downloads"
-      description="Download official scholarship PDF forms and open them directly via the system share sheet."
-      endpointHint="GET /scholarships/types (pdf_file_url)"
+      query={query}
     />
   );
 }
