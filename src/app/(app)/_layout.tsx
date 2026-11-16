@@ -1,11 +1,12 @@
-import { Stack } from 'expo-router';
+import { Drawer } from 'expo-router/drawer';
 import { useEffect } from 'react';
 
+import { DrawerContent } from '@/components/DrawerContent';
 import { useMe } from '@/hooks/use-auth';
 import { markNavigationNotReady, markNavigationReady } from '@/services/push';
 
 export default function AppLayout() {
-  // Refresh the profile in the background on every launch (token is never touched).
+  // Refresh profile in the background on every launch (token is never touched).
   useMe();
 
   useEffect(() => {
@@ -14,9 +15,26 @@ export default function AppLayout() {
   }, []);
 
   return (
-    <Stack>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="announcement/[id]" options={{ title: 'Announcement', headerBackTitle: 'Back' }} />
-    </Stack>
+    <Drawer
+      drawerContent={(props) => <DrawerContent {...props} />}
+      screenOptions={{
+        headerShown: false,
+        drawerType: 'front',
+        drawerStyle: { width: 300 },
+      }}>
+      <Drawer.Screen name="(hub)" options={{ title: 'Campus Hub' }} />
+      <Drawer.Screen name="(scholarships)" options={{ title: 'Scholarships' }} />
+      <Drawer.Screen name="(claims)" options={{ title: 'Insurance Claims' }} />
+      <Drawer.Screen name="profile" options={{ title: 'My Profile' }} />
+      <Drawer.Screen name="update-password" options={{ title: 'Update Password' }} />
+      <Drawer.Screen name="about" options={{ title: 'About KsTU SRC' }} />
+      <Drawer.Screen
+        name="announcement/[id]"
+        options={{
+          title: 'Announcement',
+          drawerItemStyle: { display: 'none' },
+        }}
+      />
+    </Drawer>
   );
 }

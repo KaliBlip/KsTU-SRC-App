@@ -4,10 +4,7 @@ export default function AuthLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="login" />
-      <Stack.Screen
-        name="forgot-password"
-        options={{ headerShown: true, title: 'Reset Password', headerBackTitle: 'Back' }}
-      />
+      <Stack.Screen name="forgot-password" />
     </Stack>
   );
 }

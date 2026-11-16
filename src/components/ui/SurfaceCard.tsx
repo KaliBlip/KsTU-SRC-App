@@ -1,0 +1,40 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { CardShadow, roofiRadii, roofiSpacing } from '@/constants/theme';
+import { useTheme } from '@/theme/useTheme';
+
+export function SurfaceCard({
+  children,
+  style,
+  subtle = false,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  subtle?: boolean;
+}) {
+  const theme = useTheme();
+
+  return (
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: subtle ? theme.surfaceSubtle : theme.surface,
+          borderColor: theme.border,
+        },
+        !subtle && CardShadow,
+        style,
+      ]}>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: roofiRadii['2xl'],
+    borderWidth: 1,
+    padding: roofiSpacing[5],
+  },
+});
