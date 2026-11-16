@@ -148,7 +148,6 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}>
         {/* Asymmetric Profile Header */}
         <View style={styles.heroRow}>
-          {/* Left: Name, Handle, Stats, Email */}
           <View style={styles.leftCol}>
             <View style={styles.nameRow}>
               <Text
@@ -219,7 +218,6 @@ export default function ProfileScreen() {
             ) : null}
           </View>
 
-          {/* Right: Bubble + Avatar with Blue + Badge */}
           <View style={styles.rightCol}>
             <View
               style={[
@@ -321,7 +319,6 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* Featured Programme Card */}
           <SurfaceCard
             style={[
               styles.programmeCard,
@@ -381,7 +378,6 @@ export default function ProfileScreen() {
             </View>
           </SurfaceCard>
 
-          {/* 2-Column Bento Grid */}
           <View style={styles.bentoGrid}>
             {bentoTiles.map((tile) => {
               const Icon = tile.icon;
