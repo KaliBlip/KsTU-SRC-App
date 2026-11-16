@@ -1,10 +1,8 @@
 import { router } from 'expo-router';
 import {
-  Flame,
   GraduationCap,
   HeartHandshake,
   MapPin,
-  Megaphone,
 } from 'lucide-react-native';
 import {
   ActivityIndicator,
@@ -34,18 +32,6 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
 const QUICK_ACTIONS = [
-  {
-    label: 'Notice Board',
-    href: '/(app)/(hub)/notices',
-    icon: Megaphone,
-    tone: 'personal' as const,
-  },
-  {
-    label: 'Trending',
-    href: '/(app)/(hub)/trending',
-    icon: Flame,
-    tone: 'gold' as const,
-  },
   {
     label: 'Campus Map',
     href: '/(app)/(hub)/map',
