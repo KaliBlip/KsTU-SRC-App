@@ -11,7 +11,7 @@ import { useTheme } from '@/theme/useTheme';
 
 export function AnnouncementCard({ item }: { item: Announcement }) {
   const theme = useTheme();
-  const imgUrl = announcementImageUrl(item.featured_image_min ?? item.featured_image);
+  const imgUrl = announcementImageUrl(item.featured_image ?? item.featured_image_min);
   const isLiked = Boolean(item.liked_by_auth_user);
 
   return (
