@@ -1,4 +1,10 @@
 import { router } from 'expo-router';
+import {
+  ArrowRight,
+  CheckCircle2,
+  KeyRound,
+  Mail,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -16,7 +22,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/client';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
-import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import {
+  brandPalette,
+  roofiRadii,
+  roofiSpacing,
+  roofiTypography,
+} from '@/constants/theme';
 import { useForgotPassword } from '@/hooks/use-auth';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
@@ -24,6 +35,7 @@ import { useTheme } from '@/theme/useTheme';
 export default function ForgotPasswordScreen() {
   const theme = useTheme();
   const [identifier, setIdentifier] = useState('');
+  const [focused, setFocused] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const forgotMutation = useForgotPassword();
@@ -63,8 +75,26 @@ export default function ForgotPasswordScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled">
-          <SurfaceCard style={styles.card}>
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <View style={styles.heroBlock}>
+            <View
+              style={[
+                styles.heroIconWrap,
+                { backgroundColor: theme.gold.surface },
+              ]}>
+              <KeyRound size={24} color={theme.gold.ink} strokeWidth={1.9} />
+            </View>
+            <Text
+              style={[
+                styles.heroTitle,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.displayMedium,
+                },
+              ]}>
+              Recover Your Access
+            </Text>
             <Text
               style={[
                 styles.description,
@@ -76,7 +106,9 @@ export default function ForgotPasswordScreen() {
               Enter your KsTU student email or index number and we will send a
               new password to your registered phone number.
             </Text>
+          </View>
 
+          <SurfaceCard style={styles.card}>
             {successMessage ? (
               <View
                 style={[
@@ -86,17 +118,30 @@ export default function ForgotPasswordScreen() {
                     borderColor: theme.success,
                   },
                 ]}>
-                <Text
-                  style={[
-                    styles.successText,
-                    {
-                      color: theme.success,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
+                <View style={styles.successHeader}>
+                  <CheckCircle2
+                    size={18}
+                    color={theme.success}
+                    strokeWidth={2}
+                  />
+                  <Text
+                    style={[
+                      styles.successText,
+                      {
+                        color: theme.success,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}>
+                    {successMessage}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => router.back()}
+                  style={({ pressed }) => [
+                    styles.backBtn,
+                    { backgroundColor: theme.surface },
+                    pressed && styles.buttonPressed,
                   ]}>
-                  {successMessage}
-                </Text>
-                <Pressable onPress={() => router.back()} style={styles.backBtn}>
                   <Text
                     style={[
                       styles.backBtnText,
@@ -116,38 +161,52 @@ export default function ForgotPasswordScreen() {
                 style={[
                   styles.label,
                   {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                    color: theme.secondary,
+                    fontFamily: roofiTypography.fontFamily.body,
                   },
                 ]}>
                 Student Email or Index Number
               </Text>
-              <TextInput
+              <View
                 style={[
-                  styles.input,
+                  styles.inputWrap,
                   {
                     backgroundColor: theme.surfaceSubtle,
-                    borderColor: theme.border,
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.body,
+                    borderColor: focused ? theme.primary : theme.border,
                   },
-                ]}
-                value={identifier}
-                onChangeText={setIdentifier}
-                placeholder="e.g. 052242620003 or email@kstu.edu.gh"
-                placeholderTextColor={theme.mutedText}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="email-address"
-                returnKeyType="done"
-                onSubmitEditing={handleSubmit}
-              />
+                ]}>
+                <Mail
+                  size={18}
+                  color={focused ? theme.primary : theme.mutedText}
+                  strokeWidth={1.8}
+                />
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}
+                  value={identifier}
+                  onChangeText={setIdentifier}
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
+                  placeholder="052242620003 or email@kstu.edu.gh"
+                  placeholderTextColor={theme.mutedText}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  returnKeyType="done"
+                  onSubmitEditing={handleSubmit}
+                />
+              </View>
             </View>
 
             <Pressable
               style={({ pressed }) => [
                 styles.button,
-                { backgroundColor: theme.primary },
+                { backgroundColor: brandPalette.ultramarineBlue },
                 (forgotMutation.isPending || pressed) && styles.buttonPressed,
               ]}
               onPress={handleSubmit}
@@ -155,13 +214,16 @@ export default function ForgotPasswordScreen() {
               {forgotMutation.isPending ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text
-                  style={[
-                    styles.buttonText,
-                    { fontFamily: roofiTypography.fontFamily.bodyBold },
-                  ]}>
-                  Send Reset Request
-                </Text>
+                <>
+                  <Text
+                    style={[
+                      styles.buttonText,
+                      { fontFamily: roofiTypography.fontFamily.bodyBold },
+                    ]}>
+                    Send Reset Password
+                  </Text>
+                  <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.2} />
+                </>
               )}
             </Pressable>
           </SurfaceCard>
@@ -174,32 +236,89 @@ export default function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   flex: { flex: 1 },
-  content: { padding: roofiSpacing[5] },
-  card: { gap: roofiSpacing[4] },
-  description: { fontSize: 14, lineHeight: 20 },
+  content: {
+    paddingHorizontal: roofiSpacing[5],
+    paddingTop: roofiSpacing[4],
+    paddingBottom: roofiSpacing[8],
+    gap: roofiSpacing[5],
+  },
+  heroBlock: {
+    gap: roofiSpacing[2],
+  },
+  heroIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: roofiRadii.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  heroTitle: {
+    fontSize: 24,
+    lineHeight: 29,
+  },
+  description: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  card: {
+    padding: roofiSpacing[5],
+    gap: roofiSpacing[4],
+  },
   successBox: {
     borderWidth: 1,
     borderRadius: roofiRadii.xl,
     padding: roofiSpacing[4],
+    gap: roofiSpacing[3],
+  },
+  successHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: roofiSpacing[2],
   },
-  successText: { fontSize: 14 },
-  backBtn: { alignSelf: 'flex-start' },
-  backBtnText: { fontSize: 13, textDecorationLine: 'underline' },
-  fieldGroup: { gap: 6 },
-  label: { fontSize: 13 },
-  input: {
+  successText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  backBtn: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: roofiSpacing[4],
+    paddingVertical: 8,
+    borderRadius: roofiRadii.pill,
+  },
+  backBtnText: {
+    fontSize: 13,
+  },
+  fieldGroup: {
+    gap: 8,
+  },
+  label: {
+    fontSize: 13,
+  },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[3],
     borderWidth: 1,
     borderRadius: roofiRadii.xl,
     paddingHorizontal: roofiSpacing[4],
-    paddingVertical: 13,
+    height: 52,
+  },
+  input: {
+    flex: 1,
     fontSize: 15,
+    paddingVertical: 0,
   },
   button: {
+    marginTop: roofiSpacing[2],
+    height: 54,
     borderRadius: roofiRadii.pill,
-    paddingVertical: 15,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
-  buttonPressed: { opacity: 0.8 },
+  buttonPressed: { opacity: 0.85 },
   buttonText: { color: '#FFFFFF', fontSize: 15 },
 });

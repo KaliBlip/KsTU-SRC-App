@@ -1,4 +1,13 @@
+import { Image } from 'expo-image';
 import { Link } from 'expo-router';
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Lock,
+  ShieldCheck,
+  User as UserIcon,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -25,11 +34,14 @@ import { useLogin } from '@/hooks/use-auth';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
+const SRC_AVATAR = require('@/assets/images/src-avatar.jpg');
+
 export default function LoginScreen() {
   const theme = useTheme();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<'id' | 'pw' | null>(null);
 
   const loginMutation = useLogin();
 
@@ -66,24 +78,40 @@ export default function LoginScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled">
-          <View style={styles.header}>
-            <View
-              style={[
-                styles.brandPill,
-                { backgroundColor: brandPalette.golden },
-              ]}>
-              <Text
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          {/* Editorial Hero Header */}
+          <View style={styles.hero}>
+            <View style={styles.brandRow}>
+              <View
                 style={[
-                  styles.brandPillText,
-                  {
-                    color: brandPalette.chineseBlack,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
-                  },
+                  styles.crestWrap,
+                  { borderColor: brandPalette.golden },
                 ]}>
-                KSTU SRC
-              </Text>
+                <Image
+                  source={SRC_AVATAR}
+                  style={styles.crestImg}
+                  contentFit="cover"
+                />
+              </View>
+              <View
+                style={[
+                  styles.brandPill,
+                  { backgroundColor: brandPalette.golden },
+                ]}>
+                <Text
+                  style={[
+                    styles.brandPillText,
+                    {
+                      color: brandPalette.chineseBlack,
+                      fontFamily: roofiTypography.fontFamily.bodyBold,
+                    },
+                  ]}>
+                  KSTU SRC
+                </Text>
+              </View>
             </View>
+
             <Text
               style={[
                 styles.heroTitle,
@@ -92,7 +120,7 @@ export default function LoginScreen() {
                   fontFamily: roofiTypography.fontFamily.display,
                 },
               ]}>
-              Student Portal
+              Welcome Back
             </Text>
             <Text
               style={[
@@ -102,68 +130,114 @@ export default function LoginScreen() {
                   fontFamily: roofiTypography.fontFamily.body,
                 },
               ]}>
-              Sign in with your KsTU index number or student email.
+              Sign in with your KsTU index number or student email to access
+              notices, campus map, scholarships, and claims.
             </Text>
           </View>
 
+          {/* Sign In Card */}
           <SurfaceCard style={styles.card}>
             <View style={styles.fieldGroup}>
               <Text
                 style={[
                   styles.label,
                   {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                    color: theme.secondary,
+                    fontFamily: roofiTypography.fontFamily.body,
                   },
                 ]}>
                 Index Number or Email
               </Text>
-              <TextInput
+              <View
                 style={[
-                  styles.input,
+                  styles.inputWrap,
                   {
                     backgroundColor: theme.surfaceSubtle,
-                    borderColor: theme.border,
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}
-                value={identifier}
-                onChangeText={setIdentifier}
-                placeholder="e.g. 052242620003 or email@kstu.edu.gh"
-                placeholderTextColor={theme.mutedText}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="email-address"
-                returnKeyType="next"
-              />
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text
-                style={[
-                  styles.label,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                    borderColor:
+                      focusedField === 'id' ? theme.primary : theme.border,
                   },
                 ]}>
-                Password
-              </Text>
-              <View style={styles.passwordRow}>
+                <UserIcon
+                  size={18}
+                  color={focusedField === 'id' ? theme.primary : theme.mutedText}
+                  strokeWidth={1.8}
+                />
                 <TextInput
                   style={[
                     styles.input,
-                    styles.passwordInput,
                     {
-                      backgroundColor: theme.surfaceSubtle,
-                      borderColor: theme.border,
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}
+                  value={identifier}
+                  onChangeText={setIdentifier}
+                  onFocus={() => setFocusedField('id')}
+                  onBlur={() => setFocusedField(null)}
+                  placeholder="052242620003 or email@kstu.edu.gh"
+                  placeholderTextColor={theme.mutedText}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  returnKeyType="next"
+                />
+              </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <View style={styles.labelRow}>
+                <Text
+                  style={[
+                    styles.label,
+                    {
+                      color: theme.secondary,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}>
+                  Password
+                </Text>
+                <Link href="/forgot-password" asChild>
+                  <Pressable hitSlop={8}>
+                    <Text
+                      style={[
+                        styles.forgotInline,
+                        {
+                          color: theme.primary,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
+                      ]}>
+                      Forgot password?
+                    </Text>
+                  </Pressable>
+                </Link>
+              </View>
+
+              <View
+                style={[
+                  styles.inputWrap,
+                  {
+                    backgroundColor: theme.surfaceSubtle,
+                    borderColor:
+                      focusedField === 'pw' ? theme.primary : theme.border,
+                  },
+                ]}>
+                <Lock
+                  size={18}
+                  color={focusedField === 'pw' ? theme.primary : theme.mutedText}
+                  strokeWidth={1.8}
+                />
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
                       color: theme.foreground,
                       fontFamily: roofiTypography.fontFamily.body,
                     },
                   ]}
                   value={password}
                   onChangeText={setPassword}
+                  onFocus={() => setFocusedField('pw')}
+                  onBlur={() => setFocusedField(null)}
                   placeholder="Enter your password"
                   placeholderTextColor={theme.mutedText}
                   secureTextEntry={!showPassword}
@@ -172,38 +246,33 @@ export default function LoginScreen() {
                   onSubmitEditing={handleLogin}
                 />
                 <Pressable
-                  style={styles.toggleBtn}
-                  onPress={() => setShowPassword((prev) => !prev)}>
-                  <Text
-                    style={[
-                      styles.toggleText,
-                      {
-                        color: theme.primary,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
-                    ]}>
-                    {showPassword ? 'Hide' : 'Show'}
-                  </Text>
+                  onPress={() => setShowPassword((v) => !v)}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showPassword ? 'Hide password' : 'Show password'
+                  }>
+                  {showPassword ? (
+                    <EyeOff
+                      size={18}
+                      color={theme.mutedText}
+                      strokeWidth={1.8}
+                    />
+                  ) : (
+                    <Eye
+                      size={18}
+                      color={theme.mutedText}
+                      strokeWidth={1.8}
+                    />
+                  )}
                 </Pressable>
               </View>
             </View>
 
-            <Link
-              href="/forgot-password"
-              style={[
-                styles.forgotLink,
-                {
-                  color: theme.primary,
-                  fontFamily: roofiTypography.fontFamily.bodyBold,
-                },
-              ]}>
-              Forgot Password?
-            </Link>
-
             <Pressable
               style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: theme.primary },
+                styles.primaryButton,
+                { backgroundColor: brandPalette.ultramarineBlue },
                 (loginMutation.isPending || pressed) && styles.buttonPressed,
               ]}
               onPress={handleLogin}
@@ -211,16 +280,34 @@ export default function LoginScreen() {
               {loginMutation.isPending ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text
-                  style={[
-                    styles.buttonText,
-                    { fontFamily: roofiTypography.fontFamily.bodyBold },
-                  ]}>
-                  Sign In
-                </Text>
+                <>
+                  <Text
+                    style={[
+                      styles.primaryButtonText,
+                      { fontFamily: roofiTypography.fontFamily.bodyBold },
+                    ]}>
+                    Sign In
+                  </Text>
+                  <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.2} />
+                </>
               )}
             </Pressable>
           </SurfaceCard>
+
+          {/* Trust / Portal Note */}
+          <View style={styles.footerNote}>
+            <ShieldCheck size={15} color={theme.mutedText} strokeWidth={1.8} />
+            <Text
+              style={[
+                styles.footerText,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
+              ]}>
+              Kumasi Technical University · Official SRC Portal
+            </Text>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -232,78 +319,104 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
+    paddingHorizontal: roofiSpacing[5],
+    paddingTop: roofiSpacing[8],
+    paddingBottom: roofiSpacing[8],
     justifyContent: 'center',
-    padding: roofiSpacing[6],
+    gap: roofiSpacing[6],
   },
-  header: {
-    marginBottom: roofiSpacing[6],
-    gap: roofiSpacing[2],
+  hero: {
+    gap: roofiSpacing[3],
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[3],
+    marginBottom: roofiSpacing[1],
+  },
+  crestWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 2,
+    overflow: 'hidden',
+  },
+  crestImg: {
+    width: '100%',
+    height: '100%',
   },
   brandPill: {
-    alignSelf: 'flex-start',
     paddingHorizontal: roofiSpacing[3],
     paddingVertical: 5,
     borderRadius: roofiRadii.pill,
   },
   brandPillText: {
     fontSize: 11,
-    letterSpacing: 1,
+    letterSpacing: 1.1,
   },
   heroTitle: {
     fontSize: 34,
-    lineHeight: 38,
-    letterSpacing: -0.5,
+    lineHeight: 39,
   },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
   },
   card: {
+    padding: roofiSpacing[5],
     gap: roofiSpacing[4],
   },
   fieldGroup: {
-    gap: 6,
+    gap: 8,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   label: {
     fontSize: 13,
   },
-  input: {
+  forgotInline: {
+    fontSize: 13,
+  },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[3],
     borderWidth: 1,
     borderRadius: roofiRadii.xl,
     paddingHorizontal: roofiSpacing[4],
-    paddingVertical: 13,
+    height: 52,
+  },
+  input: {
+    flex: 1,
     fontSize: 15,
+    paddingVertical: 0,
   },
-  passwordRow: {
-    position: 'relative',
-    justifyContent: 'center',
-  },
-  passwordInput: {
-    paddingRight: 64,
-  },
-  toggleBtn: {
-    position: 'absolute',
-    right: 14,
-    paddingVertical: 6,
-  },
-  toggleText: {
-    fontSize: 13,
-  },
-  forgotLink: {
-    alignSelf: 'flex-end',
-    fontSize: 13,
-  },
-  button: {
+  primaryButton: {
+    marginTop: roofiSpacing[2],
+    height: 54,
     borderRadius: roofiRadii.pill,
-    paddingVertical: 15,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: roofiSpacing[1],
+    justifyContent: 'center',
+    gap: 8,
   },
   buttonPressed: {
-    opacity: 0.8,
+    opacity: 0.85,
   },
-  buttonText: {
+  primaryButtonText: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 16,
+  },
+  footerNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  footerText: {
+    fontSize: 12,
   },
 });
