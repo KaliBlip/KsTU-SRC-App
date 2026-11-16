@@ -1,0 +1,488 @@
+import { Image } from 'expo-image';
+import * as LocalAuthentication from 'expo-local-authentication';
+import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import {
+  Bell,
+  ChevronRight,
+  ExternalLink,
+  Flame,
+  Info,
+  KeyRound,
+  Lock,
+  LogOut,
+  Megaphone,
+  Moon,
+  ShieldCheck,
+  Sun,
+  Trash2,
+} from 'lucide-react-native';
+import React from 'react';
+import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import {
+  brandPalette,
+  roofiRadii,
+  roofiSpacing,
+  roofiTypography,
+} from '@/constants/theme';
+import { useLogout } from '@/hooks/use-auth';
+import { queryClient } from '@/lib/query-client';
+import { toast } from '@/lib/toast';
+import { requestPushPermission } from '@/services/push';
+import { useSettingsStore } from '@/stores/settings-store';
+import { useTheme } from '@/theme/useTheme';
+
+type ToneKey = 'personal' | 'sage' | 'gold' | 'company';
+
+type IconComponent = React.ComponentType<{
+  size?: number;
+  color?: string;
+  strokeWidth?: number;
+}>;
+
+function MenuSectionHeader({ title }: { title: string }) {
+  const theme = useTheme();
+  return (
+    <Text
+      style={[
+        styles.sectionTitle,
+        {
+          color: theme.mutedText,
+          fontFamily: roofiTypography.fontFamily.bodyBold,
+        },
+      ]}>
+      {title}
+    </Text>
+  );
+}
+
+function MenuIconBadge({
+  icon: Icon,
+  tone,
+  destructive,
+}: {
+  icon: IconComponent;
+  tone?: ToneKey;
+  destructive?: boolean;
+}) {
+  const theme = useTheme();
+  const bg = destructive
+    ? theme.errorSurface
+    : tone
+      ? theme[tone].surface
+      : theme.surfaceSubtle;
+  const fg = destructive
+    ? theme.error
+    : tone
+      ? theme[tone].ink
+      : theme.foreground;
+
+  return (
+    <View style={[styles.iconBadge, { backgroundColor: bg }]}>
+      <Icon size={17} color={fg} strokeWidth={1.9} />
+    </View>
+  );
+}
+
+function MenuActionRow({
+  icon,
+  tone,
+  label,
+  subtitle,
+  rightText,
+  destructive,
+  showDivider = true,
+  disabled,
+  onPress,
+}: {
+  icon: IconComponent;
+  tone?: ToneKey;
+  label: string;
+  subtitle?: string;
+  rightText?: string;
+  destructive?: boolean;
+  showDivider?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.row,
+        showDivider && {
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: theme.divider,
+        },
+        pressed && styles.pressed,
+      ]}>
+      <MenuIconBadge icon={icon} tone={tone} destructive={destructive} />
+      <View style={styles.rowTextWrap}>
+        <Text
+          style={[
+            styles.rowLabel,
+            {
+              color: destructive ? theme.error : theme.foreground,
+              fontFamily: roofiTypography.fontFamily.bodyBold,
+            },
+          ]}>
+          {label}
+        </Text>
+        {subtitle ? (
+          <Text
+            style={[
+              styles.rowSubtitle,
+              {
+                color: theme.mutedText,
+                fontFamily: roofiTypography.fontFamily.body,
+              },
+            ]}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+
+      {rightText ? (
+        <View
+          style={[
+            styles.valuePill,
+            {
+              backgroundColor: theme.surfaceSubtle,
+              borderColor: theme.border,
+            },
+          ]}>
+          <Text
+            style={[
+              styles.valuePillText,
+              {
+                color: theme.secondary,
+                fontFamily: roofiTypography.fontFamily.bodyBold,
+              },
+            ]}>
+            {rightText}
+          </Text>
+        </View>
+      ) : null}
+
+      <ChevronRight
+        size={17}
+        color={destructive ? theme.error : theme.mutedText}
+        strokeWidth={1.9}
+      />
+    </Pressable>
+  );
+}
+
+function MenuToggleRow({
+  icon,
+  tone,
+  label,
+  subtitle,
+  value,
+  showDivider = true,
+  onValueChange,
+}: {
+  icon: IconComponent;
+  tone?: ToneKey;
+  label: string;
+  subtitle?: string;
+  value: boolean;
+  showDivider?: boolean;
+  onValueChange: (next: boolean) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View
+      style={[
+        styles.row,
+        showDivider && {
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: theme.divider,
+        },
+      ]}>
+      <MenuIconBadge icon={icon} tone={tone} />
+      <View style={styles.rowTextWrap}>
+        <Text
+          style={[
+            styles.rowLabel,
+            {
+              color: theme.foreground,
+              fontFamily: roofiTypography.fontFamily.bodyBold,
+            },
+          ]}>
+          {label}
+        </Text>
+        {subtitle ? (
+          <Text
+            style={[
+              styles.rowSubtitle,
+              {
+                color: theme.mutedText,
+                fontFamily: roofiTypography.fontFamily.body,
+              },
+            ]}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{
+          false: theme.border,
+          true: brandPalette.ultramarineBlue,
+        }}
+        thumbColor="#FFFFFF"
+      />
+    </View>
+  );
+}
+
+export function ProfileSettingsMenus() {
+  const theme = useTheme();
+  const logoutMutation = useLogout();
+  const {
+    pushEnabled,
+    noticeAlerts,
+    newsAlerts,
+    passkeyEnabled,
+    themePreference,
+    setSetting,
+    cycleThemePreference,
+  } = useSettingsStore();
+
+  const handleTogglePush = (next: boolean) => {
+    setSetting('pushEnabled', next);
+    if (next) {
+      requestPushPermission();
+      toast.success('Notifications Enabled', 'You will receive campus push alerts.');
+    } else {
+      toast.info('Notifications Muted', 'Push alerts are paused on this device.');
+    }
+  };
+
+  const handleTogglePasskey = async (next: boolean) => {
+    if (!next) {
+      setSetting('passkeyEnabled', false);
+      toast.info('Passkey Disabled', 'Biometric / passkey lock turned off.');
+      return;
+    }
+
+    try {
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+
+      if (!hasHardware || !isEnrolled) {
+        toast.warning(
+          'Biometrics Unavailable',
+          'Set up Face ID, Touch ID, or a device passcode in system settings first.',
+        );
+        return;
+      }
+
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Verify your identity to enable Passkey lock',
+        cancelLabel: 'Cancel',
+        fallbackLabel: 'Use Passcode',
+      });
+
+      if (result.success) {
+        setSetting('passkeyEnabled', true);
+        toast.success('Passkey Enabled', 'Biometric verification is now active.');
+      } else {
+        toast.info('Verification Cancelled', 'Passkey lock was not enabled.');
+      }
+    } catch {
+      toast.error('Passkey Error', 'Could not verify device biometrics.');
+    }
+  };
+
+  const handleClearCache = async () => {
+    queryClient.clear();
+    await Image.clearMemoryCache();
+    toast.success('Cache Cleared', 'Feed and image caches have been refreshed.');
+  };
+
+  const themeLabel =
+    themePreference === 'system'
+      ? 'System'
+      : themePreference === 'dark'
+        ? 'Dark'
+        : 'Light';
+
+  return (
+    <View style={styles.container}>
+      {/* Notifications */}
+      <View style={styles.group}>
+        <MenuSectionHeader title="NOTIFICATIONS" />
+        <SurfaceCard style={styles.card}>
+          <MenuToggleRow
+            icon={Bell}
+            tone="personal"
+            label="Push Notifications"
+            subtitle="Important SRC & university updates"
+            value={pushEnabled}
+            onValueChange={handleTogglePush}
+          />
+          <MenuToggleRow
+            icon={Megaphone}
+            tone="gold"
+            label="Notice Board Alerts"
+            subtitle="Instant circulars and deadline reminders"
+            value={noticeAlerts}
+            onValueChange={(v) => setSetting('noticeAlerts', v)}
+          />
+          <MenuToggleRow
+            icon={Flame}
+            tone="company"
+            label="Trending & Events"
+            subtitle="Campus stories, highlights & activities"
+            value={newsAlerts}
+            showDivider={false}
+            onValueChange={(v) => setSetting('newsAlerts', v)}
+          />
+        </SurfaceCard>
+      </View>
+
+      {/* Security */}
+      <View style={styles.group}>
+        <MenuSectionHeader title="SECURITY" />
+        <SurfaceCard style={styles.card}>
+          <MenuToggleRow
+            icon={KeyRound}
+            tone="sage"
+            label="Passkey & Biometrics"
+            subtitle="Face ID, Touch ID, or device passcode"
+            value={passkeyEnabled}
+            onValueChange={(v) => void handleTogglePasskey(v)}
+          />
+          <MenuActionRow
+            icon={Lock}
+            tone="personal"
+            label="Change Password"
+            subtitle="Update your student account password"
+            onPress={() => router.push('/(app)/update-password')}
+          />
+          <MenuActionRow
+            icon={ShieldCheck}
+            tone="sage"
+            label="App Permissions"
+            subtitle="Manage location, photos & notifications"
+            showDivider={false}
+            onPress={() => void Linking.openSettings()}
+          />
+        </SurfaceCard>
+      </View>
+
+      {/* Others */}
+      <View style={styles.group}>
+        <MenuSectionHeader title="OTHERS" />
+        <SurfaceCard style={styles.card}>
+          <MenuActionRow
+            icon={theme.scheme === 'dark' ? Moon : Sun}
+            tone="gold"
+            label="Appearance"
+            subtitle="Switch between System, Light & Dark"
+            rightText={themeLabel}
+            onPress={() => {
+              const next = cycleThemePreference();
+              toast.info(
+                'Theme Updated',
+                `Appearance set to ${next.charAt(0).toUpperCase() + next.slice(1)}.`,
+              );
+            }}
+          />
+          <MenuActionRow
+            icon={ExternalLink}
+            tone="personal"
+            label="Student Portal"
+            subtitle="Open student.kstu.edu.gh"
+            onPress={() =>
+              void WebBrowser.openBrowserAsync('https://student.kstu.edu.gh/login')
+            }
+          />
+          <MenuActionRow
+            icon={Trash2}
+            tone="company"
+            label="Clear Cached Data"
+            subtitle="Refresh stored announcements & images"
+            onPress={() => void handleClearCache()}
+          />
+          <MenuActionRow
+            icon={Info}
+            tone="sage"
+            label="About KsTU SRC"
+            subtitle="App version, team & SRC info"
+            onPress={() => router.push('/(app)/about')}
+          />
+          <MenuActionRow
+            icon={LogOut}
+            destructive
+            label={logoutMutation.isPending ? 'Signing Out…' : 'Sign Out'}
+            subtitle="Sign out of your student session"
+            showDivider={false}
+            disabled={logoutMutation.isPending}
+            onPress={() => logoutMutation.mutate()}
+          />
+        </SurfaceCard>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    gap: roofiSpacing[5],
+  },
+  group: {
+    gap: roofiSpacing[2],
+  },
+  sectionTitle: {
+    fontSize: 11,
+    letterSpacing: 0.9,
+    paddingHorizontal: roofiSpacing[1],
+  },
+  card: {
+    paddingVertical: 2,
+    paddingHorizontal: roofiSpacing[4],
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[3],
+    paddingVertical: 13,
+  },
+  iconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: roofiRadii.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowTextWrap: {
+    flex: 1,
+    gap: 1,
+  },
+  rowLabel: {
+    fontSize: 14,
+  },
+  rowSubtitle: {
+    fontSize: 12,
+  },
+  valuePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: roofiRadii.pill,
+    borderWidth: 1,
+  },
+  valuePillText: {
+    fontSize: 11,
+  },
+  pressed: {
+    opacity: 0.72,
+  },
+});

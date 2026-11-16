@@ -6,8 +6,6 @@ import {
   BookOpen,
   Building2,
   GraduationCap,
-  Lock,
-  LogOut,
   Menu,
   Pencil,
   Phone,
@@ -24,6 +22,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ProfileSettingsMenus } from '@/components/profile/ProfileSettingsMenus';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import {
   brandPalette,
@@ -31,7 +30,7 @@ import {
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
-import { useLogout, useUpdateProfilePhoto } from '@/hooks/use-auth';
+import { useUpdateProfilePhoto } from '@/hooks/use-auth';
 import { formatIndexNumber, userImageUrl } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
@@ -42,7 +41,6 @@ export default function ProfileScreen() {
   const navigation = useNavigation();
   const user = useAuthStore((s) => s.user);
   const photoMutation = useUpdateProfilePhoto();
-  const logoutMutation = useLogout();
 
   const photoUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
@@ -418,55 +416,8 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Account Actions */}
-        <View style={styles.actionsRow}>
-          <Pressable
-            onPress={() => router.push('/(app)/update-password')}
-            style={({ pressed }) => [
-              styles.actionBtn,
-              {
-                backgroundColor: theme.surfaceSubtle,
-                borderColor: theme.border,
-              },
-              pressed && styles.pressed,
-            ]}>
-            <Lock size={16} color={theme.primary} strokeWidth={1.9} />
-            <Text
-              style={[
-                styles.actionBtnText,
-                {
-                  color: theme.foreground,
-                  fontFamily: roofiTypography.fontFamily.bodyBold,
-                },
-              ]}>
-              Password
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => logoutMutation.mutate()}
-            disabled={logoutMutation.isPending}
-            style={({ pressed }) => [
-              styles.actionBtn,
-              {
-                backgroundColor: theme.errorSurface,
-                borderColor: theme.errorSurface,
-              },
-              pressed && styles.pressed,
-            ]}>
-            <LogOut size={16} color={theme.error} strokeWidth={1.9} />
-            <Text
-              style={[
-                styles.actionBtnText,
-                {
-                  color: theme.error,
-                  fontFamily: roofiTypography.fontFamily.bodyBold,
-                },
-              ]}>
-              Sign Out
-            </Text>
-          </Pressable>
-        </View>
+        {/* Settings & Account Menus */}
+        <ProfileSettingsMenus />
       </ScrollView>
     </SafeAreaView>
   );
@@ -657,20 +608,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 19,
   },
-  actionsRow: {
-    flexDirection: 'row',
-    gap: roofiSpacing[3],
-  },
-  actionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
-  },
-  actionBtnText: { fontSize: 14 },
   pressed: { opacity: 0.75 },
 });
