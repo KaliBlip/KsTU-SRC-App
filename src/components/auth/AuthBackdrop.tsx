@@ -2,7 +2,7 @@ import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
-const SRC_BG = require('@/assets/images/src.jpeg');
+const SRC_BG = require('@/assets/images/kstu-campus-backdrop.jpg');
 
 export function AuthBackdrop() {
   return (
