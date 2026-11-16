@@ -122,53 +122,55 @@ export default function HubHomeScreen() {
         }
         showsVerticalScrollIndicator={false}>
         {/* Hero Student Banner */}
-        <View
-          style={[
-            styles.heroCard,
-            { backgroundColor: brandPalette.chineseBlack },
-          ]}>
-          <Text
+        <View style={styles.paddedSection}>
+          <View
             style={[
-              styles.heroLabel,
-              { fontFamily: roofiTypography.fontFamily.bodyBold },
+              styles.heroCard,
+              { backgroundColor: brandPalette.chineseBlack },
             ]}>
-            STUDENT PORTAL PASS
-          </Text>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.heroName,
-              { fontFamily: roofiTypography.fontFamily.display },
-            ]}>
-            {user?.name?.trim() || 'KsTU Student'}
-          </Text>
-          <Text
-            style={[
-              styles.heroProgram,
-              { fontFamily: roofiTypography.fontFamily.body },
-            ]}>
-            {user?.program_name || 'Kumasi Technical University'}
-          </Text>
-          <View style={styles.heroFooter}>
             <Text
               style={[
-                styles.heroIndex,
-                { fontFamily: roofiTypography.fontFamily.mono },
+                styles.heroLabel,
+                { fontFamily: roofiTypography.fontFamily.bodyBold },
               ]}>
-              {formatIndexNumber(user?.index_no) || user?.email || '—'}
+              STUDENT PORTAL PASS
             </Text>
-            <View
+            <Text
+              numberOfLines={1}
               style={[
-                styles.activeChip,
-                { backgroundColor: brandPalette.ultramarineBlue },
+                styles.heroName,
+                { fontFamily: roofiTypography.fontFamily.display },
               ]}>
+              {user?.name?.trim() || 'KsTU Student'}
+            </Text>
+            <Text
+              style={[
+                styles.heroProgram,
+                { fontFamily: roofiTypography.fontFamily.body },
+              ]}>
+              {user?.program_name || 'Kumasi Technical University'}
+            </Text>
+            <View style={styles.heroFooter}>
               <Text
                 style={[
-                  styles.activeChipText,
-                  { fontFamily: roofiTypography.fontFamily.bodyBold },
+                  styles.heroIndex,
+                  { fontFamily: roofiTypography.fontFamily.mono },
                 ]}>
-                ACTIVE
+                {formatIndexNumber(user?.index_no) || user?.email || '—'}
               </Text>
+              <View
+                style={[
+                  styles.activeChip,
+                  { backgroundColor: brandPalette.ultramarineBlue },
+                ]}>
+                <Text
+                  style={[
+                    styles.activeChipText,
+                    { fontFamily: roofiTypography.fontFamily.bodyBold },
+                  ]}>
+                  ACTIVE
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -213,7 +215,7 @@ export default function HubHomeScreen() {
           })}
         </ScrollView>
 
-        {/* Latest Notice Board */}
+        {/* Latest Notice Board (continuous edge-to-edge feed) */}
         <View style={styles.feedSection}>
           <View style={styles.sectionHeaderRow}>
             <Text
@@ -249,7 +251,7 @@ export default function HubHomeScreen() {
           )}
         </View>
 
-        {/* Trending News */}
+        {/* Trending News (continuous edge-to-edge feed) */}
         <View style={styles.feedSection}>
           <View style={styles.sectionHeaderRow}>
             <Text
@@ -292,9 +294,11 @@ export default function HubHomeScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: {
-    paddingHorizontal: roofiSpacing[5],
     paddingTop: roofiSpacing[2],
-    gap: roofiSpacing[5],
+    gap: roofiSpacing[4],
+  },
+  paddedSection: {
+    paddingHorizontal: roofiSpacing[5],
   },
   levelPill: {
     paddingHorizontal: roofiSpacing[3],
@@ -346,6 +350,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   quickStrip: {
+    paddingHorizontal: roofiSpacing[5],
     gap: roofiSpacing[2],
   },
   quickPill: {
@@ -366,12 +371,14 @@ const styles = StyleSheet.create({
   },
   quickLabel: { fontSize: 13 },
   feedSection: {
-    gap: roofiSpacing[3],
+    gap: 0,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: roofiSpacing[4],
+    paddingVertical: roofiSpacing[2],
   },
   sectionTitle: { fontSize: 20 },
   seeAll: { fontSize: 13 },

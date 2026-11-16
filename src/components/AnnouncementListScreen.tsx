@@ -104,9 +104,8 @@ export function AnnouncementListScreen({ title, subtitle, query }: Props) {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   listContent: {
-    paddingHorizontal: roofiSpacing[5],
-    paddingTop: roofiSpacing[2],
-    gap: roofiSpacing[4],
+    paddingTop: 0,
+    gap: 0,
   },
   center: {
     paddingVertical: 64,
