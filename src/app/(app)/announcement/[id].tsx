@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Eye, Heart, Share2 } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,6 +13,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
+import {
+  ImageGalleryModal,
+  type GalleryImageItem,
+} from '@/components/ui/ImageGalleryModal';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import {
@@ -36,6 +41,32 @@ export default function AnnouncementDetailScreen() {
   const heroUrl = announcementImageUrl(item?.featured_image);
   const isLiked = Boolean(item?.liked_by_auth_user);
   const moments = item?.get_announcement_key_moments ?? [];
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
+
+  const galleryImages = useMemo<GalleryImageItem[]>(() => {
+    const list: GalleryImageItem[] = [];
+    const seen = new Set<string>();
+    if (heroUrl) {
+      seen.add(heroUrl);
+      list.push({ uri: heroUrl, caption: item?.title });
+    }
+    for (const moment of moments) {
+      const mImg = momentImageUrl(moment.image);
+      if (mImg && !seen.has(mImg)) {
+        seen.add(mImg);
+        list.push({
+          uri: mImg,
+          caption: moment.image_sub_title || item?.title,
+        });
+      }
+    }
+    return list;
+  }, [heroUrl, moments, item?.title]);
+
+  const openImageAt = (uri: string) => {
+    const idx = galleryImages.findIndex((img) => img.uri === uri);
+    setGalleryIndex(idx >= 0 ? idx : 0);
+  };
 
   const handleLike = () => {
     if (!item || likeMutation.isPending) return;
@@ -110,10 +141,16 @@ export default function AnnouncementDetailScreen() {
           showsVerticalScrollIndicator={false}>
           {/* Full-bleed Hero Poster */}
           {heroUrl ? (
-            <AutoHeightImage
-              uri={heroUrl}
-              style={{ backgroundColor: theme.surfaceSubtle }}
-            />
+            <Pressable
+              onPress={() => openImageAt(heroUrl)}
+              accessibilityRole="button"
+              accessibilityLabel="View full screen image"
+              style={({ pressed }) => [pressed && styles.pressed]}>
+              <AutoHeightImage
+                uri={heroUrl}
+                style={{ backgroundColor: theme.surfaceSubtle }}
+              />
+            </Pressable>
           ) : null}
 
           {/* Engagement Bar + Title */}
@@ -234,13 +271,19 @@ export default function AnnouncementDetailScreen() {
                 return (
                   <SurfaceCard key={moment.id} style={styles.momentCard}>
                     {mImg ? (
-                      <AutoHeightImage
-                        uri={mImg}
-                        style={[
-                          styles.momentImage,
-                          { backgroundColor: theme.surfaceSubtle },
-                        ]}
-                      />
+                      <Pressable
+                        onPress={() => openImageAt(mImg)}
+                        accessibilityRole="button"
+                        accessibilityLabel="View full screen moment image"
+                        style={({ pressed }) => [pressed && styles.pressed]}>
+                        <AutoHeightImage
+                          uri={mImg}
+                          style={[
+                            styles.momentImage,
+                            { backgroundColor: theme.surfaceSubtle },
+                          ]}
+                        />
+                      </Pressable>
                     ) : null}
 
                     {moment.image_sub_title ? (
@@ -293,6 +336,13 @@ export default function AnnouncementDetailScreen() {
           ) : null}
         </ScrollView>
       )}
+
+      <ImageGalleryModal
+        visible={galleryIndex !== null}
+        images={galleryImages}
+        initialIndex={galleryIndex ?? 0}
+        onClose={() => setGalleryIndex(null)}
+      />
     </SafeAreaView>
   );
 }
