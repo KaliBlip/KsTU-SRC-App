@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import {
   GraduationCap,
@@ -27,7 +28,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
-import { firstName } from '@/lib/format';
+import { firstName, userImageUrl } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
@@ -60,6 +61,8 @@ export default function HubHomeScreen() {
 
   const noticeStories = noticesQuery.data?.pages[0]?.data ?? [];
   const latestTrending = trendingQuery.data?.pages[0]?.data ?? [];
+  const avatarUrl = userImageUrl(user?.user_img);
+  const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
 
   const refreshing = noticesQuery.isRefetching || trendingQuery.isRefetching;
   const handleRefresh = () => {
@@ -77,20 +80,34 @@ export default function HubHomeScreen() {
         rightSlot={
           <Pressable
             onPress={() => router.push('/(app)/profile')}
-            style={[
-              styles.levelPill,
-              { backgroundColor: brandPalette.golden },
+            accessibilityRole="button"
+            accessibilityLabel="Open profile"
+            style={({ pressed }) => [
+              styles.avatarButton,
+              { borderColor: theme.border, backgroundColor: theme.surfaceSubtle },
+              pressed && styles.pressed,
             ]}>
-            <Text
-              style={[
-                styles.levelPillText,
-                {
-                  color: brandPalette.chineseBlack,
-                  fontFamily: roofiTypography.fontFamily.bodyBold,
-                },
-              ]}>
-              {user?.current_level ? `L${user.current_level}` : 'SRC'}
-            </Text>
+            {avatarUrl ? (
+              <Image
+                source={{ uri: avatarUrl }}
+                style={styles.avatarImage}
+                contentFit="cover"
+              />
+            ) : (
+              <View
+                style={[
+                  styles.avatarFallback,
+                  { backgroundColor: brandPalette.ultramarineBlue },
+                ]}>
+                <Text
+                  style={[
+                    styles.avatarInitial,
+                    { fontFamily: roofiTypography.fontFamily.display },
+                  ]}>
+                  {initials}
+                </Text>
+              </View>
+            )}
           </Pressable>
         }
       />
@@ -200,14 +217,28 @@ const styles = StyleSheet.create({
     paddingTop: roofiSpacing[2],
     gap: roofiSpacing[4],
   },
-  levelPill: {
-    paddingHorizontal: roofiSpacing[3],
-    paddingVertical: 6,
-    borderRadius: roofiRadii.pill,
+  avatarButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  levelPillText: {
-    fontSize: 12,
-    letterSpacing: 0.4,
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  avatarFallback: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarInitial: {
+    color: '#FFFFFF',
+    fontSize: 16,
   },
   quickStrip: {
     paddingHorizontal: roofiSpacing[5],
