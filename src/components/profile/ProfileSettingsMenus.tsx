@@ -28,6 +28,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { useLogout } from '@/hooks/use-auth';
+import { clearAnnouncementCache } from '@/lib/announcement-cache';
 import { hapticSelection } from '@/lib/haptics';
 import { queryClient } from '@/lib/query-client';
 import { toast } from '@/lib/toast';
@@ -307,7 +308,9 @@ export function ProfileSettingsMenus() {
 
   const handleClearCache = async () => {
     queryClient.clear();
+    clearAnnouncementCache();
     await Image.clearMemoryCache();
+    await Image.clearDiskCache();
     toast.success('Cache Cleared', 'Feed and image caches have been refreshed.');
   };
 
