@@ -2,6 +2,7 @@
   "expo": {
     "name": "KSTU SRC",
     "slug": "src-kstu-mobile",
+    "owner": "kstu-src-app",
     "version": "1.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -81,12 +82,30 @@
                       "group.com.kstu.src.onesignal"
                     ]
                   }
+                },
+                {
+                  "targetName": "OneSignalNotificationServiceExtension",
+                  "bundleIdentifier": "com.kstu.src.OneSignalNotificationServiceExtension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.kstu.src.onesignal"
+                    ]
+                  }
+                },
+                {
+                  "targetName": "OneSignalNotificationServiceExtension",
+                  "bundleIdentifier": "com.kstu.src.OneSignalNotificationServiceExtension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.kstu.src.onesignal"
+                    ]
+                  }
                 }
               ]
             }
           }
         },
-        "projectId": "73dc755a-4180-4a37-9b3c-b258ebc197ec"
+        "projectId": "9fb6d69a-06cf-4064-a9bb-37645f8ece97"
       }
     }
   }
