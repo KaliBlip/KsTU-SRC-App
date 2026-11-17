@@ -10,7 +10,7 @@
     "ios": {
       "bundleIdentifier": "com.kstu.src",
       "appleTeamId": "T6277BM4RJ",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Used to show your location on the KsTU campus map and draw walking routes to landmarks.",
