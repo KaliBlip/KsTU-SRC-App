@@ -1,56 +1,39 @@
-# Welcome to your Expo app 👋
+# KsTU SRC Platform Monorepo
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Monorepo housing the KsTU SRC mobile application, admin dashboard, public landing site, shared types, Supabase backend definitions, Cloudflare Workers, and architecture documentation.
 
-## Get started
+## Workspace Layout
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+.
+├── apps/
+│   ├── mobile/          # Expo / React Native mobile app (@kstu-src/mobile)
+│   ├── admin/           # Next.js static Admin Dashboard -> admin.src-kstu.com
+│   └── web/             # Public landing page & policy routes -> src-kstu.com
+├── packages/
+│   └── shared/          # Shared TypeScript types & domain constants (@kstu-src/shared)
+├── supabase/            # PostgreSQL migrations, RLS policies, triggers & Edge Functions
+├── workers/             # Cloudflare Workers (api.src-kstu.com proxy & src-kstu.com/a/:id share router)
+└── docs/                # Architecture specs, migration guides, & API fixtures
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Common Commands
 
-### Other setup steps
+```bash
+# Install all workspace dependencies from the repo root
+npm install
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+# Run the Expo mobile app
+npm run mobile
 
-## Learn more
+# Typecheck & lint the mobile app
+npm run mobile:typecheck
+npm run mobile:lint
 
-To learn more about developing your project with Expo, look at the following resources:
+# Run EAS builds from inside the mobile workspace
+cd apps/mobile && eas build --platform all
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Documentation
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Start with [`docs/target-architecture/README.md`](./docs/target-architecture/README.md) for the Supabase + Microsoft Entra (`kstu.edu.gh`) + Cloudflare architecture and implementation guides.

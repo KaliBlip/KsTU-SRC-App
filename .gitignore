@@ -9,6 +9,17 @@ dist/
 web-build/
 expo-env.d.ts
 
+# Next.js / Cloudflare
+.next/
+out/
+.open-next/
+.wrangler/
+.dev.vars
+
+# Supabase
+supabase/.branches/
+supabase/.temp/
+
 # Native
 .kotlin/
 *.orig.*
@@ -31,6 +42,7 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
@@ -39,5 +51,7 @@ yarn-error.*
 example
 
 # generated native folders
+apps/*/ios/
+apps/*/android/
 /ios
 /android
