@@ -1,0 +1,11 @@
+# Default owner for the 2-collaborator monorepo.
+# Once your second collaborator joins, append their GitHub @handle on the
+# paths they maintain or across `*` so GitHub auto-requests their review.
+#
+# Example:
+#   *                    @KaliBlip @second-dev
+#   /apps/admin/         @second-dev
+#   /apps/mobile/        @KaliBlip
+#   /supabase/           @KaliBlip @second-dev
+
+* @KaliBlip

@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Workspace Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed workspaces
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="origin/${{ github.base_ref }}"
+          else
+            BASE="HEAD~1"
+          fi
+
+          if git rev-parse --verify "$BASE" >/dev/null 2>&1; then
+            CHANGED=$(git diff --name-only "$BASE" HEAD)
+          else
+            CHANGED=$(git ls-files)
+          fi
+
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          if echo "$CHANGED" | grep -qE '^(apps/mobile/|packages/shared/|package\.json|package-lock\.json)'; then
+            echo "mobile=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "mobile=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ -f apps/admin/package.json ] && echo "$CHANGED" | grep -qE '^(apps/admin/|packages/shared/|package\.json|package-lock\.json)'; then
+            echo "admin=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "admin=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ -f apps/web/package.json ] && echo "$CHANGED" | grep -qE '^(apps/web/|packages/shared/|package\.json|package-lock\.json)'; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "web=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.changes.outputs.mobile == 'true' || steps.changes.outputs.admin == 'true' || steps.changes.outputs.web == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install workspace dependencies
+        if: steps.changes.outputs.mobile == 'true' || steps.changes.outputs.admin == 'true' || steps.changes.outputs.web == 'true'
+        run: npm ci
+
+      - name: Mobile typecheck & Expo config
+        if: steps.changes.outputs.mobile == 'true'
+        run: |
+          npm run mobile:typecheck
+          cd apps/mobile && npx expo config --type public > /dev/null
+
+      - name: Admin build check
+        if: steps.changes.outputs.admin == 'true'
+        run: npm --prefix apps/admin run build
+
+      - name: Web build check
+        if: steps.changes.outputs.web == 'true'
+        run: npm --prefix apps/web run build
