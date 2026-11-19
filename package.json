@@ -2,7 +2,7 @@
   "name": "kstu-src-monorepo",
   "private": true,
   "workspaces": [
-    "apps/mobile",
+    "apps/*",
     "packages/*"
   ],
   "scripts": {
@@ -11,6 +11,10 @@
     "mobile:android": "npm --workspace=@kstu-src/mobile run android",
     "mobile:lint": "npm --workspace=@kstu-src/mobile run lint",
     "mobile:typecheck": "npm --workspace=@kstu-src/mobile run typecheck",
-    "typecheck": "npm --workspace=@kstu-src/mobile run typecheck"
+    "admin": "npm --workspace=@kstu-src/admin run dev",
+    "admin:build": "npm --workspace=@kstu-src/admin run build",
+    "admin:lint": "npm --workspace=@kstu-src/admin run lint",
+    "admin:typecheck": "npm --workspace=@kstu-src/admin run typecheck",
+    "typecheck": "npm run mobile:typecheck && npm run admin:typecheck"
   }
 }
