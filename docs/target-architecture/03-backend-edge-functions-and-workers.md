@@ -231,7 +231,6 @@ Keeps Cloudflare R2 credentials (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) str
 - Enforces allowed MIME types (`image/jpeg`, `image/png`, `image/webp`, `application/pdf` for forms) and returns `{ uploadUrl, objectKey, publicUrl }`. Client uploads binary directly to R2 via HTTP `PUT`, then saves `objectKey` to Postgres.
 
 ### 3.3 `manage-exec-role`
-Clean annual handover tool restricted strictly to `role = 'admin'`:
-- Accepts `{ targetEmailOrId, newRole: 'student' | 'exec' | 'admin' }`.
-- Verifies caller is `admin` and refuses to let the last remaining `admin` demote themselves.
-- Updates `public.profiles.role`, automatically generating an `audit_logs` entry via the Postgres trigger.
+Clean annual handover tool restricted strictly to `role = 'admin'` (using `SUPABASE_SERVICE_ROLE_KEY`):
+- **Invite new executive / admin:** Calls `supabaseAdmin.auth.admin.inviteUserByEmail(email, { data: { full_name: name }, redirectTo: 'https://admin.src-kstu.com/auth/callback' })` (or `createUser` / updates `app_metadata.role`) so invited officers set their password without needing public signup enabled.
+- **Update or revoke existing staff:** Updates `public.profiles.role` (`'student' | 'exec' | 'admin'`), and optionally bans/removes outgoing staff accounts from `auth.users`, automatically generating an `audit_logs` entry via the Postgres trigger. Refuses to let the last remaining `admin` demote or ban themselves.

@@ -2,7 +2,7 @@
 
 > **Status:** Approved architecture specification for rebuilding the KsTU SRC backend, admin dashboard, public landing/share pages, and integrating [src_kstu_rn](file:///Users/kaliblip/Developer/KsTU%20SRC/src_kstu_rn).
 >
-> **Core Stack:** **Supabase** (Auth + PostgreSQL + RLS + Edge Functions + Private Storage) · **Microsoft Entra ID** (`kstu.edu.gh` single-tenant SSO) · **Cloudflare** (DNS, Workers proxy, R2 public media, Pages for Admin & Landing).
+> **Core Stack:** **Supabase** (Auth + PostgreSQL + RLS + Edge Functions + Private Storage) · **Split Auth** (Microsoft Entra `kstu.edu.gh` for Mobile + Invite-Only Supabase Email Auth for Admin) · **Cloudflare** (DNS, Workers proxy, R2 public media, Pages for Admin & Landing).
 
 ---
 
@@ -10,11 +10,11 @@
 
 | Document | Covers |
 |---|---|
-| **[01-database-schema-rls-and-triggers.md](file:///Users/kaliblip/Developer/KsTU%20SRC/src_kstu_app/review-docs/target-architecture/01-database-schema-rls-and-triggers.md)** | Complete PostgreSQL DDL, Row-Level Security (RLS) policies, tamper-proof `SECURITY DEFINER` RPCs, automatic `audit_logs` triggers, storage bucket design, and fixture seed plan |
-| **[02-microsoft-entra-auth-guide.md](file:///Users/kaliblip/Developer/KsTU%20SRC/src_kstu_app/review-docs/target-architecture/02-microsoft-entra-auth-guide.md)** | KsTU `kstu.edu.gh` Azure App Registration, Supabase GoTrue integration, DB-level tenant/domain locks, Mobile & Web login flows, profile onboarding, and Store Review rules |
-| **[03-backend-edge-functions-and-workers.md](file:///Users/kaliblip/Developer/KsTU%20SRC/src_kstu_app/review-docs/target-architecture/03-backend-edge-functions-and-workers.md)** | Cloudflare Workers (`api.src-kstu.com` proxy, `src-kstu.com/a/:id` WhatsApp OG previews & Universal Links) and Supabase Edge Functions (`send-announcement-push`, `r2-presign-upload`, `manage-exec-role`) |
-| **[04-admin-dashboard-and-landing-page.md](file:///Users/kaliblip/Developer/KsTU%20SRC/src_kstu_app/review-docs/target-architecture/04-admin-dashboard-and-landing-page.md)** | Static Next.js Admin Dashboard (`admin.src-kstu.com`), Public Landing Page (`src-kstu.com`), Cloudflare Pages + GitHub Org CI/CD workflow, and Cloudflare Access setup |
-| **[05-mobile-client-integration-guide.md](file:///Users/kaliblip/Developer/KsTU%20SRC/src_kstu_app/review-docs/target-architecture/05-mobile-client-integration-guide.md)** | Exact refactoring plan for `src_kstu_rn` (`@supabase/supabase-js`, PKCE SSO, `complete-profile`, R2 URLs, preserving the 20-item offline cache, and Universal/App Links) |
+| **[01-database-schema-rls-and-triggers.md](./01-database-schema-rls-and-triggers.md)** | Complete PostgreSQL DDL, Row-Level Security (RLS) policies, tamper-proof `SECURITY DEFINER` RPCs, automatic `audit_logs` triggers, storage bucket design, and fixture seed plan |
+| **[02-microsoft-entra-auth-guide.md](./02-microsoft-entra-auth-guide.md)** | Split auth architecture: Microsoft Entra (`kstu.edu.gh`) for Mobile + invite-only Supabase Email/MFA for Admin, provider-aware DB sync trigger, `complete-profile`, and Store Review rules |
+| **[03-backend-edge-functions-and-workers.md](./03-backend-edge-functions-and-workers.md)** | Cloudflare Workers (`api.src-kstu.com` proxy, `src-kstu.com/a/:id` WhatsApp OG previews & Universal Links) and Supabase Edge Functions (`send-announcement-push`, `r2-presign-upload`, `manage-exec-role`) |
+| **[04-admin-dashboard-and-landing-page.md](./04-admin-dashboard-and-landing-page.md)** | Static Next.js Admin Dashboard (`admin.src-kstu.com`), Public Landing Page (`src-kstu.com`), Cloudflare Pages + GitHub Org CI/CD workflow, and Cloudflare Access setup |
+| **[05-mobile-client-integration-guide.md](./05-mobile-client-integration-guide.md)** | Exact refactoring plan for `apps/mobile` (`@supabase/supabase-js`, PKCE SSO, `complete-profile`, R2 URLs, preserving the 20-item offline cache, and Universal/App Links) |
 
 ---
 
@@ -51,11 +51,10 @@ flowchart TB
     OS["OneSignal Push Service"]
 
     RN -- "OAuth PKCE" --> ENTRA
-    ADMIN -- "OAuth PKCE" --> ENTRA
     ENTRA -- "Callback" --> CF_PROXY
     RN -- "Supabase SDK" --> CF_PROXY
     ADMIN -- "CF Access -> Static UI" --> CF_ACCESS --> CF_PAGES
-    ADMIN -- "Supabase SDK (role=exec/admin)" --> CF_PROXY
+    ADMIN -- "Email/Password + TOTP MFA" --> CF_PROXY
     WA -- "https://src-kstu.com/a/:id" --> CF_SHARE
     WEB --> CF_PAGES
 
@@ -75,26 +74,29 @@ flowchart TB
 |---|---|---|---|
 | `src-kstu.com/` (`/privacy`, `/terms`) | Cloudflare Pages | Public app landing page, store download buttons, Apple/Google store policy pages | Public |
 | `src-kstu.com/a/:id` & `/.well-known/*` | Cloudflare Worker | WhatsApp/social OG preview metadata (`featured_image_min`) + iOS Universal Links & Android App Links | Public (narrow preview RPC only) |
-| `admin.src-kstu.com` | Cloudflare Pages (`output: 'export'`) | SRC Executive Admin Dashboard (announcements, scholarship/claim review, landmarks, audit logs) | Microsoft SSO (`role IN ('exec', 'admin')`) + optional Cloudflare Access |
+| `admin.src-kstu.com` | Cloudflare Pages (`output: 'export'`) | SRC Executive Admin Dashboard (announcements, scholarship/claim review, landmarks, audit logs) | Invite-only Supabase Email + Password & optional TOTP MFA (`role IN ('exec', 'admin')`) + optional Cloudflare Access |
 | `api.src-kstu.com` | Cloudflare Worker Proxy (Free) → Supabase Custom Domain (Pro) → VPS (if self-hosted) | Unified Supabase API endpoint (`auth`, `rest`, `storage`, `functions`) — prevents hardcoding `<ref>.supabase.co` | Authenticated JWT + RLS |
 | `media.src-kstu.com` | Cloudflare R2 | Public media (`announcement_imgs/`, `moment_imgs/`, `landmark_imgs/`, `user_imgs/`) | Public read, **\$0 egress**; presigned uploads only via Edge Function |
 
 ---
 
-## 2. Repository & Team Collaboration Model (`kstu-src` GitHub Org)
+## 2. Monorepo & Team Collaboration Model
 
-All code lives inside the **`kstu-src` GitHub Organization**, allowing student developers to collaborate with feature branches and Pull Requests while keeping hosting free on Cloudflare:
+All apps, shared types, Supabase SQL/Edge Functions, and Cloudflare Workers live in **one monorepo** on GitHub (`KaliBlip/KsTU-SRC-App`, 2 collaborators: `@KaliBlip` & `@upperm0on`):
 
 ```
-kstu-src (GitHub Organization)
-├── src-kstu-mobile        # Expo / React Native app (src_kstu_rn) — EAS builds (kstu-src-app org)
-├── src-kstu-backend       # Supabase SQL migrations, RLS, Edge Functions + Cloudflare Workers
-├── src-kstu-admin         # Next.js (output: 'export') Admin Dashboard -> admin.src-kstu.com
-└── src-kstu-web           # Static Landing Page -> src-kstu.com (can share monorepo with admin)
+.
+├── apps/mobile          # Expo / React Native app (@kstu-src/mobile) — EAS builds (kstu-src-app org)
+├── apps/admin           # Next.js (output: 'export') Admin Dashboard -> admin.src-kstu.com
+├── apps/web             # Public Landing Page & Policy routes -> src-kstu.com
+├── packages/shared      # Shared TypeScript types & constants (@kstu-src/shared)
+├── supabase/            # Postgres migrations, RLS policies, triggers & Edge Functions
+├── workers/             # Cloudflare Workers (api-proxy & share-router)
+└── docs/                # Specs, migration guides & API fixtures
 ```
 
-- **Why Cloudflare Pages instead of Vercel Hobby:** Private `kstu-src` org repos and unlimited collaborator PR previews work natively on Cloudflare Pages for **GH₵ 0/mo** (Vercel Hobby blocks private org repos and collaborator commit authors unless paying `$20/seat/mo`).
-- **Database & Edge Function versioning:** All Postgres tables, RLS policies, triggers, and Edge Functions live as tracked SQL migrations in `src-kstu-backend/supabase/migrations/` and deploy via GitHub Actions (`supabase db push`, `supabase functions deploy`, `wrangler deploy`). Never rely on untracked manual edits in the Supabase dashboard.
+- **Why Cloudflare Pages instead of Vercel Hobby:** Private organization/collaborator repos and unlimited collaborator PR previews work natively on Cloudflare Pages for **GH₵ 0/mo** (Vercel Hobby blocks collaborator commit authors unless paying `$20/seat/mo`).
+- **Database & Edge Function versioning:** All Postgres tables, RLS policies, triggers, and Edge Functions live as tracked SQL migrations in `supabase/migrations/` and deploy cleanly (`supabase db push`, `supabase functions deploy`, `wrangler deploy`). Never rely on untracked manual edits in the Supabase dashboard.
 
 ---
 

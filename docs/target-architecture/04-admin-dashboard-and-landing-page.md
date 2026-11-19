@@ -9,7 +9,7 @@
 | Concern | How It Works Without SSR / Server Actions |
 |---|---|
 | **Auth & Route Security** | Static bundle contains UI only (no secrets or student data). Every API call uses the logged-in executive's Supabase JWT; Postgres RLS blocks every query unless `role IN ('exec', 'admin')`. |
-| **Network-Level Hardening** | Optional **Cloudflare Access** (Free for up to 50 users) restricts `admin.src-kstu.com` to `@kstu.edu.gh` executives before the static JS even loads. |
+| **Network-Level Hardening** | Optional **Cloudflare Access** (Free for up to 50 users) restricts `admin.src-kstu.com` at the edge before the static JS even loads. |
 | **Audit Logging** | Postgres `AFTER` triggers automatically write tamper-proof `audit_logs` rows using `auth.uid()`. |
 | **Secret Keys (OneSignal, R2)** | Isolated inside **Supabase Edge Functions** (`send-announcement-push`, `r2-presign-upload`). |
 | **WhatsApp Rich Previews** | Handled independently on `src-kstu.com/a/:id` by the Share Cloudflare Worker (`03-backend-edge-functions-and-workers.md`). |
@@ -35,13 +35,13 @@ export default nextConfig;
 
 | Route | Allowed Roles | Supabase / R2 Operations |
 |---|---|---|
-| `/login`, `/auth/callback` | Public shell | `signInWithOAuth({ provider: 'azure', options: { redirectTo: 'https://admin.src-kstu.com/auth/callback' } })` |
+| `/login`, `/auth/callback`, `/reset-password` | Public shell | Supabase **invite-only** Email + Password login (`signInWithPassword`), password reset (`resetPasswordForEmail`), invite link callback (`exchangeCodeForSession`), + optional TOTP MFA check |
 | `/announcements` | `exec`, `admin` | CRUD `announcements` + `announcement_key_moments`; uploads images via `r2-presign-upload` (generates/validates `<300 KB` `featured_image_min` client-side in Canvas/browser before upload!); toggles `status = 1` + sends push |
 | `/scholarships` | `exec`, `admin` | Filterable queue (`pending` / `approved` / `rejected`); downloads private `application_documents` via `supabase.storage.from('scholarship_documents').createSignedUrl(path, 120)`; approves/rejects via `rpc('review_scholarship_application')` |
 | `/claims` | `exec`, `admin` | Same review workflow using `claim_documents` signed URLs and `rpc('review_claim')` |
 | `/campus-map` | `exec`, `admin` | Manage Main & Adako campus landmarks (`latitude`, `longitude`), upload landmark photo to R2, manage nested `landmark_places` |
 | `/academics` | `admin` | Manage `faculties`, `departments`, `programs`, `scholarship_types`, `claim_types` |
-| `/handover` | `admin` only | Search student by `@kstu.edu.gh` email or `index_no` and promote/demote `exec` via `manage-exec-role` Edge Function |
+| `/handover` | `admin` only | Invite incoming SRC executives via email (`manage-exec-role` Edge Function), promote/demote roles, or revoke outgoing staff access |
 | `/audit-logs` | `admin` only | Read-only searchable feed of `public.audit_logs` (who approved/rejected what, role changes, deleted announcements) |
 
 ### 2.3 Client-Side Thumbnail Generation (Zero Server Cost)
