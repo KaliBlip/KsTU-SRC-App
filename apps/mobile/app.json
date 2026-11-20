@@ -13,6 +13,9 @@
       "appleTeamId": "T6277BM4RJ",
       "buildNumber": "2",
       "supportsTablet": true,
+      "associatedDomains": [
+        "applinks:src-kstu.com"
+      ],
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Used to show your location on the KsTU campus map and draw walking routes to landmarks.",
         "NSPhotoLibraryUsageDescription": "Used to update your student profile photo and attach supporting documents to applications.",
@@ -22,6 +25,23 @@
     "android": {
       "package": "com.kstu.src",
       "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "src-kstu.com",
+              "pathPrefix": "/a"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyAOW_NkAAieVe_fOkwRkEfwTP7RATcqL3I"

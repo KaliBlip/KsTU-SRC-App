@@ -21,6 +21,7 @@ import React from 'react';
 import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { SHARE_BASE_URL } from '@/config/env';
 import {
   brandPalette,
   roofiRadii,
@@ -370,9 +371,11 @@ export function ProfileSettingsMenus() {
           <MenuActionRow
             icon={Lock}
             tone="personal"
-            label="Change Password"
-            subtitle="Update your student account password"
-            onPress={() => router.push('/(app)/update-password')}
+            label="Privacy Policy & Data Rights"
+            subtitle="View data disclosures or request account deletion"
+            onPress={() =>
+              void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/privacy`)
+            }
           />
           <MenuActionRow
             icon={ShieldCheck}

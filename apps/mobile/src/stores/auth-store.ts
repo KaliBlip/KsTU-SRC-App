@@ -4,20 +4,41 @@ import * as authApi from '@/api/auth';
 import { setUnauthorizedHandler } from '@/api/client';
 import type { User } from '@/api/types';
 import { queryClient } from '@/lib/query-client';
-import { clearToken, getJSON, getToken, setJSON, setToken, storage, StorageKeys } from '@/lib/storage';
-import { identifyPushUser, requestPushPermission, resetPushUser } from '@/services/push';
+import {
+  clearToken,
+  getJSON,
+  getToken,
+  setJSON,
+  setToken,
+  storage,
+  StorageKeys,
+} from '@/lib/storage';
+import { supabase } from '@/lib/supabase';
+import {
+  identifyPushUser,
+  requestPushPermission,
+  resetPushUser,
+} from '@/services/push';
 
-type AuthStatus = 'hydrating' | 'signedOut' | 'signedIn';
+export type AuthStatus =
+  | 'hydrating'
+  | 'signedOut'
+  | 'needsProfile'
+  | 'signedIn';
+
+function resolveStatusForUser(user: User): 'needsProfile' | 'signedIn' {
+  return user.profile_completed === false ? 'needsProfile' : 'signedIn';
+}
 
 type AuthState = {
   status: AuthStatus;
   token: string | null;
   user: User | null;
-  /** Read persisted session on app start. */
+  /** Read persisted Supabase session + cached profile on app start. */
   hydrate: () => Promise<void>;
-  /** Only path that writes the token — called after POST /login. */
+  /** Persist session token & profile after Microsoft SSO or Reviewer Sign-In. */
   signIn: (token: string, user: User) => Promise<void>;
-  /** Profile refresh from GET /me. NEVER touches the token (its token is ""). */
+  /** Update profile in store (automatically promotes needsProfile -> signedIn when completed). */
   setUser: (user: User) => void;
   signOut: (options?: { remote?: boolean }) => Promise<void>;
 };
@@ -28,12 +49,50 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
 
   hydrate: async () => {
-    const token = await getToken();
-    const user = getJSON<User>(StorageKeys.user);
-    if (token && user) {
-      set({ status: 'signedIn', token, user });
-      identifyPushUser(user.id);
-    } else {
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const cachedUser = getJSON<User>(StorageKeys.user);
+      const storedToken = session?.access_token ?? (await getToken());
+
+      if (session?.access_token) {
+        await setToken(session.access_token);
+        try {
+          const freshUser = await authApi.fetchMe();
+          setJSON(StorageKeys.user, freshUser);
+          set({
+            status: resolveStatusForUser(freshUser),
+            token: session.access_token,
+            user: freshUser,
+          });
+          identifyPushUser(freshUser.id);
+          return;
+        } catch {
+          if (cachedUser) {
+            set({
+              status: resolveStatusForUser(cachedUser),
+              token: session.access_token,
+              user: cachedUser,
+            });
+            identifyPushUser(cachedUser.id);
+            return;
+          }
+        }
+      }
+
+      if (storedToken && cachedUser) {
+        set({
+          status: resolveStatusForUser(cachedUser),
+          token: storedToken,
+          user: cachedUser,
+        });
+        identifyPushUser(cachedUser.id);
+      } else {
+        set({ status: 'signedOut', token: null, user: null });
+      }
+    } catch {
       set({ status: 'signedOut', token: null, user: null });
     }
   },
@@ -41,21 +100,30 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signIn: async (token, user) => {
     await setToken(token);
     setJSON(StorageKeys.user, user);
-    set({ status: 'signedIn', token, user });
+    set({
+      status: resolveStatusForUser(user),
+      token,
+      user,
+    });
     identifyPushUser(user.id);
     requestPushPermission();
   },
 
   setUser: (user) => {
     setJSON(StorageKeys.user, user);
-    set({ user });
+    set((state) => ({
+      user,
+      status:
+        state.status === 'signedOut'
+          ? 'signedOut'
+          : resolveStatusForUser(user),
+    }));
   },
 
   signOut: async ({ remote = true } = {}) => {
     if (get().status === 'signedOut') return;
     if (remote) await authApi.logoutRemote();
     await clearToken();
-    // Remove only auth data — keep onboarding flag & caches (Flutter wiped everything — B-07).
     storage.remove(StorageKeys.user);
     resetPushUser();
     queryClient.clear();
@@ -63,7 +131,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 }));
 
-// Any 401 from an authenticated request → local sign-out (token already invalid, skip remote call).
+// Keep local token synchronized when Supabase refreshes the JWT
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'TOKEN_REFRESHED' && session?.access_token) {
+    void setToken(session.access_token);
+    useAuthStore.setState({ token: session.access_token });
+  } else if (event === 'SIGNED_OUT') {
+    void useAuthStore.getState().signOut({ remote: false });
+  }
+});
+
 setUnauthorizedHandler(() => {
   void useAuthStore.getState().signOut({ remote: false });
 });

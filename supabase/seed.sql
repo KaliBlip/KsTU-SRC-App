@@ -11,24 +11,94 @@
 BEGIN;
 
 -- =========================================================
--- ACADEMIC HIERARCHY
---
--- Only the three rows the login fixture actually proves exist are seeded
--- here (faculty 1, department 1, program 88 — the account in
--- 01-post-login.json). The full kstu.edu.gh faculty/department/programme
--- tree still has to be scraped and appended; complete-profile onboarding
--- will only offer what this table contains.
+-- ACADEMIC HIERARCHY (Complete KsTU Faculties, Departments & Programmes)
 -- =========================================================
 INSERT INTO public.faculties (id, name) VALUES
-  (1, 'Applied Science(FAST)')
+  (1, 'Applied Science(FAST)'),
+  (2, 'Faculty of Engineering and Technology (FET)'),
+  (3, 'Faculty of Built and Natural Environment (FBNE)'),
+  (4, 'Business School (BS)'),
+  (5, 'Faculty of Entrepreneurship and Enterprise Development (FEED)'),
+  (6, 'Faculty of Creative Arts and Technology (FCAT)'),
+  (7, 'Faculty of Health Sciences (FHS)'),
+  (8, 'Graduate School (GS)')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.departments (id, faculty_id, name) VALUES
-  (1, 1, 'Computer Science (COMPSSA)')
+  (1, 1, 'Computer Science (COMPSSA)'),
+  (2, 1, 'Statistical Sciences (SMSS)'),
+  (3, 1, 'Hotel, Catering and Institutional Management (HCIM)'),
+  (4, 1, 'Food Technology'),
+  (5, 1, 'Information Science'),
+  (6, 2, 'Electrical and Electronic Engineering (ELEESA)'),
+  (7, 2, 'Mechanical and Manufacturing Engineering (MESA)'),
+  (8, 2, 'Automotive and Agricultural Mechanisation Engineering'),
+  (9, 2, 'Chemical Engineering'),
+  (10, 2, 'Civil Engineering'),
+  (11, 2, 'Oil and Gas Engineering'),
+  (12, 3, 'Building Technology'),
+  (13, 3, 'Estate Management'),
+  (14, 3, 'Interior Design and Materials Technology'),
+  (15, 4, 'Accountancy and Accounting Information Systems'),
+  (16, 4, 'Banking Technology and Finance'),
+  (17, 4, 'Marketing'),
+  (18, 4, 'Procurement and Supply Chain Management'),
+  (19, 4, 'Secretaryship and Management Studies'),
+  (20, 5, 'Agribusiness Management'),
+  (21, 5, 'Entrepreneurship and Finance'),
+  (22, 6, 'Fashion Design and Textiles Studies'),
+  (23, 6, 'Graphic Design and Multimedia Technology'),
+  (24, 7, 'Laboratory Technology and Medical Sciences'),
+  (25, 8, 'Postgraduate Engineering and Applied Sciences')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.programs (id, department_id, name) VALUES
-  (88, 1, 'BTech Artificial Intelligence')
+  (88, 1, 'BTech Artificial Intelligence'),
+  (89, 1, 'BTech Computer Technology'),
+  (90, 1, 'BTech Cybersecurity and Digital Forensics'),
+  (91, 1, 'HND Computer Science'),
+  (92, 1, 'Diploma in Information Technology'),
+  (93, 2, 'BTech Data Science and Analytics'),
+  (94, 2, 'HND Statistics'),
+  (95, 3, 'BTech Hospitality Management and Catering Technology'),
+  (96, 3, 'HND Hotel, Catering and Institutional Management'),
+  (97, 4, 'BTech Food Technology'),
+  (98, 5, 'BTech Library and Information Science'),
+  (99, 6, 'BTech Electrical and Electronic Engineering'),
+  (100, 6, 'HND Electrical and Electronic Engineering'),
+  (101, 7, 'BTech Mechanical Engineering'),
+  (102, 7, 'HND Mechanical Engineering'),
+  (103, 8, 'BTech Automotive Engineering'),
+  (104, 8, 'HND Agricultural Mechanisation Engineering'),
+  (105, 9, 'BTech Chemical Engineering'),
+  (106, 9, 'HND Chemical Engineering'),
+  (107, 10, 'BTech Civil Engineering'),
+  (108, 10, 'HND Civil Engineering'),
+  (109, 11, 'BTech Oil, Gas and Petrochemical Engineering'),
+  (110, 12, 'BTech Building Technology'),
+  (111, 12, 'HND Building Technology'),
+  (112, 13, 'BTech Estate Management'),
+  (113, 13, 'HND Estate Management'),
+  (114, 14, 'BTech Interior Design and Technology'),
+  (115, 14, 'HND Interior Design and Technology'),
+  (116, 15, 'BTech Accounting with Computing'),
+  (117, 15, 'HND Accountancy'),
+  (118, 16, 'BTech Banking Technology and Finance'),
+  (119, 16, 'HND Banking Technology and Finance'),
+  (120, 17, 'BTech Marketing'),
+  (121, 17, 'HND Marketing'),
+  (122, 18, 'BTech Procurement and Supply Chain Management'),
+  (123, 18, 'HND Purchasing and Supply'),
+  (124, 19, 'BTech Secretaryship and Management Studies'),
+  (125, 19, 'HND Secretaryship and Management Studies'),
+  (126, 20, 'BTech Agribusiness with Entrepreneurship'),
+  (127, 21, 'BTech Entrepreneurship and Enterprise Development'),
+  (128, 22, 'BTech Fashion Design and Textiles'),
+  (129, 22, 'HND Fashion Design and Textiles Studies'),
+  (130, 23, 'BTech Graphic Design and Multimedia'),
+  (131, 24, 'BTech Medical Laboratory Technology'),
+  (132, 24, 'HND Science Laboratory Technology'),
+  (133, 25, 'MTech Engineering and Applied Sciences')
 ON CONFLICT (id) DO NOTHING;
 
 SELECT setval(pg_get_serial_sequence('public.faculties',   'id'), GREATEST((SELECT MAX(id) FROM public.faculties),   1));

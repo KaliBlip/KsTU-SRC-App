@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   GraduationCap,
   Menu,
-  Pencil,
   Phone,
   Plus,
   ShieldCheck,
@@ -133,15 +132,6 @@ export default function ProfileScreen() {
         </Pressable>
 
         <View style={styles.topRightActions}>
-          <Pressable
-            onPress={() => router.push('/(app)/update-password')}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Change password"
-            style={({ pressed }) => [styles.topIconBtn, pressed && styles.pressed]}>
-            <Pencil size={21} color={theme.foreground} strokeWidth={1.8} />
-          </Pressable>
-
           <Pressable
             onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
             hitSlop={10}

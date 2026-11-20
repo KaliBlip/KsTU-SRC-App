@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Redirect, router } from 'expo-router';
+import { type Href, Redirect, router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import {
@@ -22,6 +22,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { storage, StorageKeys } from '@/lib/storage';
+import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
 const SRC_CRESTS = require('@/assets/images/kstu-src-crests.png');
@@ -72,8 +73,13 @@ const SLIDES = [
 
 export default function OnboardingScreen() {
   const theme = useTheme();
+  const status = useAuthStore((s) => s.status);
   const listRef = useRef<FlatList<(typeof SLIDES)[number]>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  if (status === 'needsProfile') {
+    return <Redirect href={'/(auth)/complete-profile' as Href} />;
+  }
 
   if (
     (Platform.OS !== 'web' || typeof window !== 'undefined') &&

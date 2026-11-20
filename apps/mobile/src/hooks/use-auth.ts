@@ -5,30 +5,73 @@ import { useAuthStore } from '@/stores/auth-store';
 
 export const authKeys = {
   me: ['auth', 'me'] as const,
+  academicHierarchy: ['auth', 'academic-hierarchy'] as const,
 };
 
-export function useLogin() {
+/**
+ * Primary student sign-in hook using Microsoft Entra ID (`@kstu.edu.gh`) OAuth 2.0 PKCE.
+ */
+export function useMicrosoftLogin() {
   const signIn = useAuthStore((s) => s.signIn);
   return useMutation({
-    mutationFn: ({ identifier, password }: { identifier: string; password: string }) =>
-      authApi.login(identifier, password),
+    mutationFn: () => authApi.signInWithMicrosoftEntra(),
     onSuccess: async ({ token, user }) => {
       await signIn(token, user);
     },
   });
 }
 
-/** Refreshes the profile from GET /me and updates only `user` in the store. */
+/**
+ * Reviewer / test account email+password sign-in hook (`appreview@src-kstu.com`).
+ */
+export function useLogin() {
+  const signIn = useAuthStore((s) => s.signIn);
+  return useMutation({
+    mutationFn: ({
+      identifier,
+      password,
+    }: {
+      identifier: string;
+      password: string;
+    }) => authApi.login(identifier, password),
+    onSuccess: async ({ token, user }) => {
+      await signIn(token, user);
+    },
+  });
+}
+
+/** Refreshes the profile from `public.profiles` and updates `user` in the store. */
 export function useMe() {
   const status = useAuthStore((s) => s.status);
   const setUser = useAuthStore((s) => s.setUser);
   return useQuery({
     queryKey: authKeys.me,
-    enabled: status === 'signedIn',
+    enabled: status === 'signedIn' || status === 'needsProfile',
     queryFn: async () => {
       const user = await authApi.fetchMe();
       setUser(user);
       return user;
+    },
+  });
+}
+
+export function useAcademicHierarchy() {
+  return useQuery({
+    queryKey: authKeys.academicHierarchy,
+    queryFn: authApi.fetchAcademicHierarchy,
+    staleTime: 1000 * 60 * 30,
+  });
+}
+
+export function useCompleteProfile() {
+  const setUser = useAuthStore((s) => s.setUser);
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: authApi.CompleteProfileInput) =>
+      authApi.completeAcademicProfile(input),
+    onSuccess: (updatedUser) => {
+      setUser(updatedUser);
+      void qc.invalidateQueries({ queryKey: authKeys.me });
     },
   });
 }
@@ -38,23 +81,11 @@ export function useLogout() {
   return useMutation({ mutationFn: () => signOut() });
 }
 
-export function useForgotPassword() {
-  return useMutation({
-    mutationFn: (identifier: string) => authApi.forgotPassword(identifier),
-  });
-}
-
-export function useUpdatePassword() {
-  return useMutation({
-    mutationFn: (v: { oldPassword: string; password: string; confirmation: string }) =>
-      authApi.updatePassword(v.oldPassword, v.password, v.confirmation),
-  });
-}
-
 export function useUpdateProfilePhoto() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (image: authApi.PickedImage) => authApi.updateProfilePhoto(image),
+    mutationFn: (image: authApi.PickedImage) =>
+      authApi.updateProfilePhoto(image),
     onSuccess: () => qc.invalidateQueries({ queryKey: authKeys.me }),
   });
 }

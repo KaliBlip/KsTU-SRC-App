@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/ImageGalleryModal';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
+import { SHARE_BASE_URL } from '@/config/env';
 import {
   roofiRadii,
   roofiSpacing,
@@ -83,10 +84,12 @@ export default function AnnouncementDetailScreen() {
 
   const handleShare = async () => {
     if (!item) return;
+    const shareUrl = `${SHARE_BASE_URL}/a/${item.id}`;
     try {
       await Share.share({
         title: item.title,
-        message: `${item.title}\n\nShared from KsTU SRC App`,
+        url: shareUrl,
+        message: `${item.title}\n\nRead on KsTU SRC Connect: ${shareUrl}`,
       });
     } catch {
       // User dismissed share sheet
