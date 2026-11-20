@@ -11,6 +11,7 @@ import type { ExecutiveStaffRecord } from '@kstu-src/shared';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { Sparkline } from '@/components/ui/Sparkline';
+import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import {
   FormField,
   FormSelect,
@@ -33,6 +34,7 @@ export default function ExecutiveHandoverPage() {
   const [roster, setRoster] = useState<ExecutiveStaffRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'invited' | 'revoked'>('all');
+  const [viewMode, setViewMode] = useViewMode('handover', 'table');
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -283,12 +285,12 @@ export default function ExecutiveHandoverPage() {
         </div>
       </div>
 
-      {/* Segmented Pill Tab Bar */}
-      <div className="w-full overflow-x-auto no-scrollbar py-1">
+      {/* Segmented Pill Tab Bar + View Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-3 py-1">
         <div
           role="tablist"
           aria-label="Executive roster status filters"
-          className="inline-flex items-center p-1 sm:p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs gap-1 min-w-max"
+          className="inline-flex items-center p-1 sm:p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs gap-1 min-w-max overflow-x-auto"
         >
           {(['all', 'active', 'invited', 'revoked'] as const).map((st) => (
             <button
@@ -308,13 +310,88 @@ export default function ExecutiveHandoverPage() {
             </button>
           ))}
         </div>
+        <ViewModeToggle value={viewMode} onChange={setViewMode} />
       </div>
 
-      {/* Roster Table Card */}
+      {/* Roster Table / Cards Container */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
         {loading ? (
           <div className="py-16 text-center">
             <Loader2 className="h-7 w-7 text-[#1E45FB] animate-spin mx-auto" />
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {filteredRoster.map((exec) => (
+              <article
+                key={exec.id}
+                className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3 hover:border-[#1E45FB]/40 transition-colors"
+              >
+                <header className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`px-2 py-0.5 rounded-md font-mono font-bold text-[10px] uppercase ${
+                        exec.role === 'admin'
+                          ? 'bg-[#1E45FB] text-white'
+                          : 'bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400'
+                      }`}
+                    >
+                      {exec.role}
+                    </span>
+                    <StatusBadge
+                      status={
+                        exec.status === 'active'
+                          ? 'Active'
+                          : exec.status === 'invited'
+                            ? 'Invited'
+                            : 'Revoked'
+                      }
+                    />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-display text-slate-900 dark:text-white">
+                      {exec.full_name}
+                    </h3>
+                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      {exec.email}
+                    </p>
+                  </div>
+                </header>
+
+                <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2.5 text-xs space-y-0.5">
+                  <p className="font-semibold text-slate-900 dark:text-white">{exec.portfolio}</p>
+                  <p className="text-[11px] font-mono text-slate-400">Term: {exec.academic_year}</p>
+                </div>
+
+                <footer className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-end gap-2">
+                  {exec.status !== 'revoked' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void handleRoleToggle(exec)}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 text-[11px] font-semibold hover:bg-blue-100 cursor-pointer"
+                      >
+                        {exec.role === 'admin' ? 'Demote to Exec' : 'Promote Admin'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleStatusToggle(exec)}
+                        className="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 text-[11px] font-semibold hover:bg-rose-100 cursor-pointer"
+                      >
+                        Revoke
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void handleStatusToggle(exec)}
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold hover:bg-emerald-100 cursor-pointer"
+                    >
+                      Restore Access
+                    </button>
+                  )}
+                </footer>
+              </article>
+            ))}
           </div>
         ) : (
           <div
