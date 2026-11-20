@@ -1,12 +1,55 @@
+/**
+ * Canonical types for the KsTU SRC platform, shared by apps/mobile,
+ * apps/admin, apps/web, and the Cloudflare Workers.
+ *
+ * These mirror the Postgres schema in supabase/migrations/. When a column
+ * changes there, change it here in the same commit.
+ */
+
+// =========================================================
+// ENUMS & LOOKUPS
+// =========================================================
+
 export type UserRole = 'student' | 'exec' | 'admin';
 
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
 
+export type Gender = 'male' | 'female';
+
+/** `announcements.status` / `*_types.status` / `campus_landmarks.status`. */
+export const RecordStatus = {
+  draft: 0,
+  published: 1,
+  archived: 2,
+} as const;
+
+export type RecordStatusValue = (typeof RecordStatus)[keyof typeof RecordStatus];
+
+/** Fixed `categories` rows, inserted by the initial_schema migration. */
+export const CATEGORY = {
+  noticeBoard: 1,
+  trendingNews: 2,
+} as const;
+
+/** Fixed `campuses` rows, inserted by the initial_schema migration. */
+export const CAMPUS = {
+  main: 1,
+  adakoJachie: 2,
+} as const;
+
+// =========================================================
+// MEDIA
+// =========================================================
+
+/**
+ * Folder prefixes inside the public Cloudflare R2 bucket and private storage buckets.
+ */
 export const MEDIA_FOLDERS = {
   announcements: 'announcement_imgs',
   moments: 'moment_imgs',
   landmarks: 'landmark_imgs',
   avatars: 'user_imgs',
+  forms: 'forms',
   scholarshipDocs: 'scholarship_documents',
   claimDocs: 'claim_documents',
   scholarshipPdfs: 'scholarship_pdfs',
@@ -14,6 +57,148 @@ export const MEDIA_FOLDERS = {
 } as const;
 
 export type MediaFolder = (typeof MEDIA_FOLDERS)[keyof typeof MEDIA_FOLDERS];
+
+/** Private Supabase Storage buckets, created by the rls_and_security migration. */
+export const PRIVATE_BUCKETS = {
+  scholarshipDocuments: 'scholarship_documents',
+  claimDocuments: 'claim_documents',
+} as const;
+
+/**
+ * Resolve a stored media value to a URL.
+ *
+ * Columns such as `featured_image_min` may hold either a bare R2 object key
+ * or an absolute URL, depending on whether the row was written by the admin
+ * dashboard or carried over from the legacy Laravel data. Absolute values are
+ * returned untouched.
+ */
+export function mediaUrl(
+  baseUrl: string,
+  folder: MediaFolder,
+  key: string | null | undefined,
+): string | null {
+  if (!key) return null;
+  if (/^https?:\/\//i.test(key)) return key;
+
+  const base = baseUrl.replace(/\/+$/, '');
+  const path = key.replace(/^\/+/, '');
+
+  return path.startsWith(`${folder}/`)
+    ? `${base}/${path}`
+    : `${base}/${folder}/${path}`;
+}
+
+/** Storage path convention for private attachments: `<uid>/<app_id>/<file>`. */
+export function privateDocumentPath(
+  userId: string,
+  applicationId: number | string,
+  filename: string,
+): string {
+  return `${userId}/${applicationId}/${filename}`;
+}
+
+// =========================================================
+// ACADEMIC HIERARCHY & STUDENT DIRECTORY
+// =========================================================
+
+export interface Faculty {
+  id: number;
+  name: string;
+  code: string;
+  status: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Department {
+  id: number;
+  faculty_id: number;
+  faculty_name?: string;
+  name: string;
+  code: string;
+  status: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Program {
+  id: number;
+  department_id: number;
+  name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AcademicProgram extends Program {
+  department_name?: string;
+  faculty_name?: string;
+  degree_type: 'BTech' | 'HND' | 'MTech' | 'Diploma';
+  duration_years: number;
+  status: number;
+}
+
+// =========================================================
+// PROFILES
+// =========================================================
+
+export interface Profile {
+  id: string;
+  microsoft_oid: string | null;
+  microsoft_tid: string | null;
+  email: string;
+  name: string;
+  role: UserRole;
+  profile_completed: boolean;
+  index_no: string | null;
+  gender: Gender | null;
+  user_img: string | null;
+  phone: string | null;
+  current_level: string | null;
+  current_sem: number | null;
+  faculty_id: number | null;
+  dept_id: number | null;
+  program_id: number | null;
+  yr_of_admission: string | null;
+  yr_of_completion: string | null;
+  status: number;
+  last_seen: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Fields a student may set during complete-profile onboarding. */
+export type ProfileOnboardingInput = Pick<
+  Profile,
+  | 'index_no'
+  | 'gender'
+  | 'phone'
+  | 'current_level'
+  | 'current_sem'
+  | 'faculty_id'
+  | 'dept_id'
+  | 'program_id'
+  | 'yr_of_admission'
+  | 'yr_of_completion'
+>;
+
+export interface StudentProfileRecord {
+  id: string;
+  full_name: string;
+  email: string;
+  index_no: string;
+  contact: string;
+  faculty_name: string;
+  department_name: string;
+  program_name: string;
+  current_level: '100' | '200' | '300' | '400';
+  role: UserRole;
+  microsoft_oid?: string | null;
+  created_at: string;
+}
+
+// =========================================================
+// ANNOUNCEMENTS
+// =========================================================
 
 export interface AnnouncementCategory {
   id: number;
@@ -32,6 +217,7 @@ export const ANNOUNCEMENT_CATEGORIES: AnnouncementCategory[] = [
 export interface AnnouncementMoment {
   id?: number;
   announcement_id?: number;
+  sort_order?: number;
   image_sub_title: string;
   image?: string | null;
   image_description: string;
@@ -39,16 +225,28 @@ export interface AnnouncementMoment {
   updated_at?: string;
 }
 
+export interface AnnouncementKeyMoment {
+  id: number;
+  announcement_id: number;
+  sort_order: number;
+  image_sub_title: string;
+  image: string | null;
+  image_description: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Announcement {
   id: number;
+  category_id: number;
+  category_name?: string;
+  author_id?: string | null;
+  admin_id?: number | string | null;
   title: string;
   featured_image: string | null;
   featured_image_min: string | null;
-  status: number; // 0 = draft, 1 = published
+  status: number;
   views: number;
-  admin_id?: number | string | null;
-  category_id: number;
-  category_name?: string;
   pinned?: boolean;
   push_sent_at?: string | null;
   target_audience?: 'all' | 'faculty' | 'department' | 'level';
@@ -60,6 +258,35 @@ export interface Announcement {
   get_announcement_key_moments?: AnnouncementMoment[];
 }
 
+export interface AnnouncementFeedRow {
+  id: number;
+  category_id: number;
+  title: string;
+  featured_image: string;
+  featured_image_min: string;
+  views: number;
+  likes_count: number;
+  liked_by_auth_user: boolean;
+  created_at: string;
+  updated_at: string;
+  total_count: number;
+}
+
+export type AnnouncementDetailRow = Omit<AnnouncementFeedRow, 'total_count'>;
+
+export interface AnnouncementLike {
+  announcement_id: number;
+  user_id: string;
+  created_at: string;
+}
+
+export interface AnnouncementSharePreview {
+  id: number;
+  title: string;
+  featured_image_min: string;
+  created_at: string;
+}
+
 export interface PushNotificationPayload {
   announcement_id: number;
   title: string;
@@ -69,6 +296,47 @@ export interface PushNotificationPayload {
   target_audience?: 'all' | 'faculty' | 'department' | 'level';
   target_filter?: string | null;
 }
+
+// =========================================================
+// CAMPUS MAP & LANDMARKS
+// =========================================================
+
+export interface Campus {
+  id: 1 | 2;
+  name: string;
+}
+
+export const KSTU_CAMPUSES: Campus[] = [
+  { id: 1, name: 'Main Campus (Amakom)' },
+  { id: 2, name: 'Adako Jachie Campus' },
+];
+
+export interface LandmarkPlace {
+  id: number;
+  landmark_id: number;
+  name: string;
+  status: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CampusLandmark {
+  id: number;
+  campus_id: 1 | 2;
+  campus?: string;
+  name: string;
+  img: string | null;
+  latitude: number;
+  longitude: number;
+  status: number;
+  places?: LandmarkPlace[];
+  created_at: string;
+  updated_at: string;
+}
+
+// =========================================================
+// SCHOLARSHIPS & CLAIMS
+// =========================================================
 
 export const DOCUMENT_TYPE_CATALOG = [
   { code: 'COMPLETED_FORM', label: 'Completed & Signed Application Form' },
@@ -85,28 +353,27 @@ export const DOCUMENT_TYPE_CATALOG = [
 
 export type DocumentTypeCode = (typeof DOCUMENT_TYPE_CATALOG)[number]['code'];
 
-export interface ScholarshipType {
+export interface ApplicationType {
   id: number;
   name: string;
   description: string | null;
   pdf_file: string | null;
   required_document_types: string[];
   optional_document_types: string[];
-  status: number; // 1 = active, 0 = inactive
+  status: number;
   created_at: string;
   updated_at: string;
 }
 
-export interface ClaimType {
-  id: number;
-  name: string;
-  description: string | null;
-  pdf_file: string | null;
-  required_document_types: string[];
-  optional_document_types: string[];
-  status: number; // 1 = active, 0 = inactive
-  created_at: string;
-  updated_at: string;
+export type ScholarshipType = ApplicationType;
+export type ClaimType = ApplicationType;
+
+export interface ReviewFields {
+  application_status: ApplicationStatus;
+  approved_by_id?: string | null;
+  approved_by_name: string | null;
+  approved_at: string | null;
+  rejection_reason: string | null;
 }
 
 export interface ApplicationDocument {
@@ -123,7 +390,15 @@ export interface ApplicationDocument {
   created_at?: string;
 }
 
-export interface ScholarshipApplication {
+export interface ScholarshipDocument extends ApplicationDocument {
+  application_id: number;
+}
+
+export interface ClaimDocument extends ApplicationDocument {
+  claim_id: number;
+}
+
+export interface ScholarshipApplication extends ReviewFields {
   id: number;
   student_id: string | number;
   scholarship_type_id?: number;
@@ -134,11 +409,6 @@ export interface ScholarshipApplication {
   parent_guardian_name: string;
   occupation: string;
   needy_reason: string;
-  application_status: ApplicationStatus;
-  approved_by_id?: string | null;
-  approved_by_name: string | null;
-  approved_at: string | null;
-  rejection_reason: string | null;
   is_parent_alive: boolean;
   number_of_siblings: number;
   benefited_previously: boolean;
@@ -146,12 +416,13 @@ export interface ScholarshipApplication {
   student_programme: string;
   department_name?: string | null;
   program_name?: string | null;
+  status?: number;
   documents?: ApplicationDocument[];
   created_at: string;
   updated_at: string;
 }
 
-export interface ClaimApplication {
+export interface ClaimApplication extends ReviewFields {
   id: number;
   student_id: string | number;
   claim_type_id?: number;
@@ -176,11 +447,7 @@ export interface ClaimApplication {
   student_programme: string;
   department_name?: string | null;
   program_name?: string | null;
-  application_status: ApplicationStatus;
-  approved_by_id?: string | null;
-  approved_by_name: string | null;
-  approved_at: string | null;
-  rejection_reason: string | null;
+  status?: number;
   documents?: ApplicationDocument[];
   created_at: string;
   updated_at: string;
@@ -193,95 +460,9 @@ export interface ApplicationReviewDecision {
 }
 
 // =========================================================
-// CAMPUS MAP & LANDMARKS
-// =========================================================
-export interface Campus {
-  id: 1 | 2;
-  name: string;
-}
-
-export const KSTU_CAMPUSES: Campus[] = [
-  { id: 1, name: 'Main Campus (Amakom)' },
-  { id: 2, name: 'Adako Jachie Campus' },
-];
-
-export interface LandmarkPlace {
-  id: number;
-  landmark_id: number;
-  name: string;
-  status: number; // 1 = active, 0 = hidden
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CampusLandmark {
-  id: number;
-  campus_id: 1 | 2;
-  campus?: string;
-  name: string;
-  img: string | null;
-  latitude: number;
-  longitude: number;
-  status: number; // 1 = active, 0 = hidden
-  places?: LandmarkPlace[];
-  created_at: string;
-  updated_at: string;
-}
-
-// =========================================================
-// ACADEMIC REGISTRY & STUDENT DIRECTORY
-// =========================================================
-export interface Faculty {
-  id: number;
-  name: string;
-  code: string;
-  status: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Department {
-  id: number;
-  faculty_id: number;
-  faculty_name?: string;
-  name: string;
-  code: string;
-  status: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface AcademicProgram {
-  id: number;
-  department_id: number;
-  department_name?: string;
-  faculty_name?: string;
-  name: string;
-  degree_type: 'BTech' | 'HND' | 'MTech' | 'Diploma';
-  duration_years: number;
-  status: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface StudentProfileRecord {
-  id: string;
-  full_name: string;
-  email: string;
-  index_no: string;
-  contact: string;
-  faculty_name: string;
-  department_name: string;
-  program_name: string;
-  current_level: '100' | '200' | '300' | '400';
-  role: UserRole;
-  microsoft_oid?: string | null;
-  created_at: string;
-}
-
-// =========================================================
 // EXECUTIVE HANDOVER & AUDIT LOGS
 // =========================================================
+
 export interface ExecutiveStaffRecord {
   id: string;
   full_name: string;
@@ -294,15 +475,18 @@ export interface ExecutiveStaffRecord {
   created_at: string;
 }
 
-export interface AuditLogEntry {
+export interface AuditLog {
   id: number;
   actor_id: string | null;
-  actor_name: string;
-  actor_email: string;
   table_name: string;
   record_id: string;
   action: 'INSERT' | 'UPDATE' | 'DELETE';
   old_data: Record<string, unknown> | null;
   new_data: Record<string, unknown> | null;
   created_at: string;
+}
+
+export interface AuditLogEntry extends AuditLog {
+  actor_name: string;
+  actor_email: string;
 }
