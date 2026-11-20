@@ -2,9 +2,10 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
-import { Loader2, ShieldCheck, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { Loader2, ShieldCheck, AlertCircle } from 'lucide-react';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -16,13 +17,16 @@ export default function AuthCallbackPage() {
 
     async function handleAuth() {
       try {
-        // Parse search params or hash
         const hash = typeof window !== 'undefined' ? window.location.hash : '';
-        const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+        const searchParams = new URLSearchParams(
+          typeof window !== 'undefined' ? window.location.search : '',
+        );
         const type = searchParams.get('type');
 
-        // Check if session is already established
-        const { data: { session }, error } = await supabase.auth.getSession();
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
 
         if (error) {
           if (!mounted) return;
@@ -54,8 +58,9 @@ export default function AuthCallbackPage() {
           return;
         }
 
-        // Wait brief moment for auth state to catch up if token exchange is in flight
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange((event, newSession) => {
           if (newSession) {
             subscription.unsubscribe();
             if (event === 'PASSWORD_RECOVERY') {
@@ -66,7 +71,6 @@ export default function AuthCallbackPage() {
           }
         });
 
-        // Timeout fallback after 4 seconds
         setTimeout(() => {
           if (mounted && status === 'verifying') {
             router.replace('/login');
@@ -79,7 +83,7 @@ export default function AuthCallbackPage() {
       }
     }
 
-    handleAuth();
+    void handleAuth();
 
     return () => {
       mounted = false;
@@ -87,48 +91,87 @@ export default function AuthCallbackPage() {
   }, [router, status]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-stone-950 text-stone-100 p-4">
-      <div className="max-w-md w-full bg-stone-900 border border-stone-800 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
-        {status === 'verifying' && (
+    <div
+      style={{ backgroundColor: 'var(--background)', color: 'var(--foreground)' }}
+      className="min-h-screen flex flex-col items-center justify-center p-4"
+    >
+      <SurfaceCard className="max-w-md w-full text-center space-y-4">
+        {status === 'verifying' ? (
           <>
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-              <Loader2 className="w-6 h-6 animate-spin" />
+            <div
+              style={{
+                backgroundColor: 'var(--primary-soft)',
+                color: 'var(--primary)',
+                borderRadius: 20,
+              }}
+              className="mx-auto w-14 h-14 flex items-center justify-center"
+            >
+              <Loader2 className="w-7 h-7 animate-spin" strokeWidth={1.8} />
             </div>
-            <h2 className="text-base font-semibold text-stone-100">Verifying Security Credentials</h2>
-            <p className="text-xs text-stone-400">
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22 }}>
+              Verifying Security Credentials
+            </h2>
+            <p style={{ color: 'var(--secondary)', fontSize: 13 }}>
               Validating executive session token with KsTU SRC Access Service...
             </p>
           </>
-        )}
+        ) : null}
 
-        {status === 'success' && (
+        {status === 'success' ? (
           <>
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <ShieldCheck className="w-6 h-6" />
+            <div
+              style={{
+                backgroundColor: 'var(--success-surface)',
+                color: 'var(--success)',
+                borderRadius: 20,
+              }}
+              className="mx-auto w-14 h-14 flex items-center justify-center"
+            >
+              <ShieldCheck className="w-7 h-7" strokeWidth={1.8} />
             </div>
-            <h2 className="text-base font-semibold text-stone-100">Executive Identity Verified</h2>
-            <p className="text-xs text-stone-400">Redirecting to executive workspace...</p>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22 }}>
+              Executive Identity Verified
+            </h2>
+            <p style={{ color: 'var(--secondary)', fontSize: 13 }}>
+              Redirecting to executive workspace...
+            </p>
           </>
-        )}
+        ) : null}
 
-        {status === 'error' && (
+        {status === 'error' ? (
           <>
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
-              <AlertCircle className="w-6 h-6" />
+            <div
+              style={{
+                backgroundColor: 'var(--error-surface)',
+                color: 'var(--error)',
+                borderRadius: 20,
+              }}
+              className="mx-auto w-14 h-14 flex items-center justify-center"
+            >
+              <AlertCircle className="w-7 h-7" strokeWidth={1.8} />
             </div>
-            <h2 className="text-base font-semibold text-stone-100">Verification Link Invalid or Expired</h2>
-            <p className="text-xs text-stone-400">{errorMessage}</p>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22 }}>
+              Verification Link Invalid or Expired
+            </h2>
+            <p style={{ color: 'var(--secondary)', fontSize: 13 }}>{errorMessage}</p>
             <div className="pt-2">
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-200 transition-colors"
+                style={{
+                  backgroundColor: 'var(--primary)',
+                  color: '#FFFFFF',
+                  fontFamily: 'var(--font-body-bold)',
+                  borderRadius: 9999,
+                  fontSize: 13,
+                }}
+                className="inline-flex items-center justify-center px-5 py-2.5"
               >
                 Return to Executive Login
               </Link>
             </div>
           </>
-        )}
-      </div>
+        ) : null}
+      </SurfaceCard>
     </div>
   );
 }

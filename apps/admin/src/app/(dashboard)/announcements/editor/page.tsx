@@ -8,16 +8,27 @@ import {
   saveAnnouncement,
   type SaveAnnouncementInput,
 } from '@/lib/announcements-api';
-import { processAnnouncementImage, uploadAnnouncementImages, type ProcessedImages } from '@/lib/image-processor';
-import { ANNOUNCEMENT_CATEGORIES } from '@kstu-src/shared';
 import {
-  ArrowLeft,
+  processAnnouncementImage,
+  uploadAnnouncementImages,
+  type ProcessedImages,
+} from '@/lib/image-processor';
+import { ANNOUNCEMENT_CATEGORIES } from '@kstu-src/shared';
+import { TopHeader } from '@/components/ui/TopHeader';
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import {
+  FormField,
+  FormSelect,
+  FormTextarea,
+  BooleanPillSelector,
+  PillButton,
+} from '@/components/ui/FormControls';
+import {
   Upload,
   Plus,
   Trash2,
   AlertCircle,
   Loader2,
-  BellRing,
   Image as ImageIcon,
 } from 'lucide-react';
 
@@ -31,22 +42,21 @@ function AnnouncementEditor() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Form Fields
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState<number>(1);
-  const [targetAudience, setTargetAudience] = useState<'all' | 'faculty' | 'department' | 'level'>('all');
+  const [targetAudience, setTargetAudience] = useState<
+    'all' | 'faculty' | 'department' | 'level'
+  >('all');
   const [targetFilter, setTargetFilter] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [pinned, setPinned] = useState(false);
   const [sendPush, setSendPush] = useState(true);
 
-  // Image Upload State
   const [processedImages, setProcessedImages] = useState<ProcessedImages | null>(null);
   const [existingFeaturedImage, setExistingFeaturedImage] = useState<string | null>(null);
   const [existingFeaturedImageMin, setExistingFeaturedImageMin] = useState<string | null>(null);
   const [imageProcessing, setImageProcessing] = useState(false);
 
-  // Key Moments Sections
   const [moments, setMoments] = useState<
     Array<{ image_sub_title: string; image_description: string; image?: string | null }>
   >([
@@ -56,7 +66,6 @@ function AnnouncementEditor() {
     },
   ]);
 
-  // Load existing announcement if editing
   useEffect(() => {
     if (typeof editId !== 'number') return;
     const currentId = editId;
@@ -72,8 +81,11 @@ function AnnouncementEditor() {
         setPinned(!!item.pinned);
         setExistingFeaturedImage(item.featured_image || null);
         setExistingFeaturedImageMin(item.featured_image_min || null);
-        setSendPush(!item.push_sent_at); // Default uncheck if already pushed
-        if (item.get_announcement_key_moments && item.get_announcement_key_moments.length > 0) {
+        setSendPush(!item.push_sent_at);
+        if (
+          item.get_announcement_key_moments &&
+          item.get_announcement_key_moments.length > 0
+        ) {
           setMoments(
             item.get_announcement_key_moments.map((m) => ({
               image_sub_title: m.image_sub_title,
@@ -86,7 +98,7 @@ function AnnouncementEditor() {
       setLoading(false);
     }
 
-    loadData();
+    void loadData();
   }, [editId]);
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -117,10 +129,12 @@ function AnnouncementEditor() {
     setMoments((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  const handleMomentChange = (index: number, field: 'image_sub_title' | 'image_description', val: string) => {
-    setMoments((prev) =>
-      prev.map((m, idx) => (idx === index ? { ...m, [field]: val } : m)),
-    );
+  const handleMomentChange = (
+    index: number,
+    field: 'image_sub_title' | 'image_description',
+    val: string,
+  ) => {
+    setMoments((prev) => prev.map((m, idx) => (idx === index ? { ...m, [field]: val } : m)));
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -144,7 +158,6 @@ function AnnouncementEditor() {
       let finalFeaturedImage = existingFeaturedImage;
       let finalFeaturedImageMin = existingFeaturedImageMin;
 
-      // Upload newly processed image if selected
       if (processedImages) {
         const uploadRes = await uploadAnnouncementImages(processedImages);
         finalFeaturedImage = uploadRes.featured_image;
@@ -174,7 +187,8 @@ function AnnouncementEditor() {
 
       router.push('/announcements');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unexpected error saving announcement.';
+      const msg =
+        err instanceof Error ? err.message : 'Unexpected error saving announcement.';
       setErrorMessage(msg);
       setSubmitting(false);
     }
@@ -182,157 +196,122 @@ function AnnouncementEditor() {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center text-stone-400">
-        <Loader2 className="w-8 h-8 animate-spin text-amber-500 mb-2" />
-        <p className="text-xs">Loading announcement data...</p>
-      </div>
+      <SurfaceCard className="py-16 text-center">
+        <Loader2 className="h-7 w-7 text-[#1E45FB] animate-spin mx-auto mb-2" />
+        <p className="text-xs text-slate-400">Loading announcement data...</p>
+      </SurfaceCard>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Top Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/announcements"
-            className="p-2 rounded-xl bg-stone-900 border border-stone-800 text-stone-400 hover:text-stone-100 hover:bg-stone-800 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-100">
-              {editId ? 'Edit Announcement' : 'Publish New Announcement'}
-            </h1>
-            <p className="text-xs text-stone-400 mt-0.5">
-              KsTU SRC Executive Notice Studio
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-6 pb-10">
+      <TopHeader
+        title={editId ? 'Edit Announcement' : 'Publish New Announcement'}
+        badge="Notice Studio"
+        subtitle="Draft structured communiqués with automatic <300 KB WhatsApp OG thumbnails and OneSignal push broadcast."
+        leftMode="back"
+        backHref="/announcements"
+      />
 
-      {/* Error alert */}
-      {errorMessage && (
+      {errorMessage ? (
         <div
           role="alert"
           aria-live="polite"
-          className="p-4 rounded-xl bg-red-950/60 border border-red-800/60 flex items-start gap-3 text-red-200 text-sm"
+          className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5 shadow-xs"
         >
-          <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-          <div className="flex-1 text-xs sm:text-sm">{errorMessage}</div>
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div className="flex-1 font-medium">{errorMessage}</div>
         </div>
-      )}
+      ) : null}
 
-      {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-        {/* Core Metadata Card */}
-        <div className="bg-stone-900 border border-stone-800 rounded-2xl p-6 space-y-5">
-          <h2 className="text-sm font-bold text-stone-100 uppercase tracking-wider border-b border-stone-800 pb-3">
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        {/* Core Metadata SurfaceCard */}
+        <SurfaceCard className="space-y-4">
+          <h2 className="text-base font-display text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
             Announcement Details
           </h2>
 
-          {/* Title */}
-          <div className="space-y-1.5">
-            <label htmlFor="title-input" className="block text-xs font-semibold uppercase tracking-wider text-stone-300">
-              Announcement Title <span className="text-red-400">*</span>
-            </label>
-            <input
-              id="title-input"
-              name="title"
-              type="text"
-              required
-              placeholder="e.g. Schedule for 2026/2027 SRC General Elections & Nomination Vetting"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-stone-950/60 border border-stone-800 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-stone-100 placeholder-stone-600 text-sm outline-none transition-colors"
-            />
-          </div>
+          <FormField
+            id="title-input"
+            name="title"
+            label="Announcement Title"
+            required
+            placeholder="e.g. Schedule for 2026/2027 SRC General Elections & Nomination Vetting"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
 
-          {/* Category & Audience Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label htmlFor="category-select" className="block text-xs font-semibold uppercase tracking-wider text-stone-300">
-                Category
-              </label>
-              <select
-                id="category-select"
-                value={categoryId}
-                onChange={(e) => setCategoryId(Number(e.target.value))}
-                className="w-full px-4 py-2.5 rounded-xl bg-stone-950/60 border border-stone-800 text-stone-100 text-sm focus:border-amber-500 outline-none cursor-pointer"
-              >
-                {ANNOUNCEMENT_CATEGORIES.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FormSelect
+              id="category-select"
+              label="Category"
+              value={categoryId}
+              onChange={(e) => setCategoryId(Number(e.target.value))}
+            >
+              {ANNOUNCEMENT_CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </FormSelect>
 
-            <div className="space-y-1.5">
-              <label htmlFor="audience-select" className="block text-xs font-semibold uppercase tracking-wider text-stone-300">
-                Target Audience
-              </label>
-              <select
-                id="audience-select"
-                value={targetAudience}
-                onChange={(e) => setTargetAudience(e.target.value as 'all' | 'faculty' | 'department' | 'level')}
-                className="w-full px-4 py-2.5 rounded-xl bg-stone-950/60 border border-stone-800 text-stone-100 text-sm focus:border-amber-500 outline-none cursor-pointer"
-              >
-                <option value="all">Entire Student Body (All KsTU)</option>
-                <option value="faculty">Specific Faculty</option>
-                <option value="department">Specific Department</option>
-                <option value="level">Specific Academic Level</option>
-              </select>
-            </div>
+            <FormSelect
+              id="audience-select"
+              label="Target Audience"
+              value={targetAudience}
+              onChange={(e) =>
+                setTargetAudience(
+                  e.target.value as 'all' | 'faculty' | 'department' | 'level',
+                )
+              }
+            >
+              <option value="all">Entire Student Body (All KsTU)</option>
+              <option value="faculty">Specific Faculty</option>
+              <option value="department">Specific Department</option>
+              <option value="level">Specific Academic Level</option>
+            </FormSelect>
           </div>
 
-          {/* Conditional Target Filter */}
-          {targetAudience !== 'all' && (
-            <div className="space-y-1.5 pt-1">
-              <label htmlFor="target-filter" className="block text-xs font-semibold uppercase tracking-wider text-amber-400">
-                Target Specific Filter ({targetAudience.toUpperCase()})
-              </label>
-              <input
-                id="target-filter"
-                type="text"
-                placeholder={
-                  targetAudience === 'faculty'
-                    ? 'e.g. Faculty of Applied Sciences and Technology (FAST)'
-                    : targetAudience === 'department'
+          {targetAudience !== 'all' ? (
+            <FormField
+              id="target-filter"
+              label={`Target Specific Filter (${targetAudience.toUpperCase()})`}
+              placeholder={
+                targetAudience === 'faculty'
+                  ? 'e.g. Faculty of Applied Sciences and Technology (FAST)'
+                  : targetAudience === 'department'
                     ? 'e.g. Computer Science'
                     : 'e.g. Level 100 & Level 200'
-                }
-                value={targetFilter}
-                onChange={(e) => setTargetFilter(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-stone-950/60 border border-stone-800 focus:border-amber-500 text-stone-100 placeholder-stone-600 text-sm outline-none"
-              />
-            </div>
-          )}
-        </div>
+              }
+              value={targetFilter}
+              onChange={(e) => setTargetFilter(e.target.value)}
+            />
+          ) : null}
+        </SurfaceCard>
 
-        {/* Poster Image Upload & Client Thumbnail Generator */}
-        <div className="bg-stone-900 border border-stone-800 rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-stone-800 pb-3">
+        {/* Poster Upload & <300 KB Thumbnail Generator */}
+        <SurfaceCard className="space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
-              <h2 className="text-sm font-bold text-stone-100 uppercase tracking-wider">
+              <h2 className="text-base font-display text-slate-900 dark:text-white">
                 Official Poster / Featured Image
               </h2>
-              <p className="text-xs text-stone-400 mt-0.5">
-                Automatically converted to WebP with dual resolutions (&lt;300 KB for fast WhatsApp and mobile card previews).
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Browser &lt;canvas&gt; resizes into dual WebP files (&lt;300 KB thumbnail for fast
+                WhatsApp OG previews).
               </p>
             </div>
-            {processedImages && (
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-800/60 text-emerald-300 text-[11px] font-mono">
+            {processedImages ? (
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono text-[11px] font-bold">
                 {processedImages.thumbnailSizeKb} KB WebP
               </span>
-            )}
+            ) : null}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            {/* Preview Box */}
-            <div className="w-full sm:w-48 h-40 rounded-xl border border-stone-700 bg-stone-950 overflow-hidden flex items-center justify-center shrink-0 relative">
+          <div className="flex flex-col sm:flex-row items-center gap-5">
+            <div className="w-full sm:w-52 h-40 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 overflow-hidden flex items-center justify-center shrink-0">
               {imageProcessing ? (
-                <Loader2 className="w-6 h-6 animate-spin text-amber-500" />
+                <Loader2 className="h-6 w-6 text-[#1E45FB] animate-spin" />
               ) : processedImages ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -342,27 +321,32 @@ function AnnouncementEditor() {
                 />
               ) : existingFeaturedImageMin ? (
                 <div className="p-3 text-center">
-                  <span className="text-[10px] text-emerald-400 font-mono block truncate">
+                  <span className="text-[#1E45FB] dark:text-blue-400 font-mono text-[11px] block truncate">
                     {existingFeaturedImageMin}
                   </span>
-                  <span className="text-[10px] text-stone-500 mt-1 block">Active Poster</span>
+                  <span className="text-slate-400 text-[11px] mt-1 block">
+                    Active Poster
+                  </span>
                 </div>
               ) : (
-                <div className="flex flex-col items-center gap-1.5 text-stone-500">
-                  <ImageIcon className="w-6 h-6" />
-                  <span className="text-[11px]">No image selected</span>
+                <div className="flex flex-col items-center gap-1.5 text-slate-400">
+                  <ImageIcon className="h-6 w-6" />
+                  <span className="text-xs">No image selected</span>
                 </div>
               )}
             </div>
 
-            {/* Upload Controls */}
             <div className="flex-1 w-full space-y-3">
               <label
                 htmlFor="image-file"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#EEF2FF] dark:bg-blue-950/50 text-[#1E45FB] dark:text-blue-300 border border-[#1E45FB]/25 hover:bg-blue-100 cursor-pointer transition-colors"
               >
-                <Upload className="w-4 h-4 text-amber-400" />
-                <span>{processedImages || existingFeaturedImageMin ? 'Replace Poster Image' : 'Select Poster Image'}</span>
+                <Upload className="h-4 w-4 text-[#1E45FB]" />
+                <span>
+                  {processedImages || existingFeaturedImageMin
+                    ? 'Replace Poster Image'
+                    : 'Select Poster Image'}
+                </span>
               </label>
               <input
                 id="image-file"
@@ -372,176 +356,136 @@ function AnnouncementEditor() {
                 className="hidden"
               />
 
-              <p className="text-xs text-stone-400 leading-relaxed">
-                Accepted formats: PNG, JPG, WEBP. The browser automatically compresses and resizes the image before upload to maintain zero server load.
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                Accepted formats: PNG, JPG, WEBP. Automatically produces both the 1200px full poster
+                and the &lt;300 KB 600px thumbnail for mobile offline caching.
               </p>
             </div>
           </div>
-        </div>
+        </SurfaceCard>
 
-        {/* Key Moments & Structured Notice Content */}
-        <div className="bg-stone-900 border border-stone-800 rounded-2xl p-6 space-y-5">
-          <div className="flex items-center justify-between border-b border-stone-800 pb-3">
+        {/* Key Moments Editor */}
+        <SurfaceCard className="space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
-              <h2 className="text-sm font-bold text-stone-100 uppercase tracking-wider">
-                Key Moments & Sections
+              <h2 className="text-base font-display text-slate-900 dark:text-white">
+                Key Moments &amp; Ordered Sections
               </h2>
-              <p className="text-xs text-stone-400 mt-0.5">
-                Break lengthy executive communiqués into clean, readable sections for student phones.
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Structure executive communiqués into scannable cards for the mobile app.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleAddMoment}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 text-amber-400" />
+            <PillButton type="button" variant="subtle" onClick={handleAddMoment}>
+              <Plus className="h-3.5 w-3.5 text-[#1E45FB]" />
               <span>Add Section</span>
-            </button>
+            </PillButton>
           </div>
 
           <div className="space-y-4">
             {moments.map((moment, idx) => (
-              <div key={idx} className="p-4 rounded-xl bg-stone-950/70 border border-stone-800 space-y-3">
+              <SurfaceCard key={idx} subtle className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#1E45FB] dark:text-blue-400">
                     Section {idx + 1}
                   </span>
-                  {moments.length > 1 && (
+                  {moments.length > 1 ? (
                     <button
                       type="button"
                       onClick={() => handleRemoveMoment(idx)}
                       aria-label="Remove this section"
-                      className="text-stone-500 hover:text-red-400 transition-colors cursor-pointer"
+                      className="text-rose-500 hover:text-rose-600 cursor-pointer"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
-                  )}
+                  ) : null}
                 </div>
 
-                <div className="space-y-1">
-                  <label htmlFor={`section-sub-${idx}`} className="block text-[11px] font-medium text-stone-400">
-                    Section Subtitle
-                  </label>
-                  <input
-                    id={`section-sub-${idx}`}
-                    type="text"
-                    required
-                    placeholder="e.g. Schedule of Activities / Important Instructions"
-                    value={moment.image_sub_title}
-                    onChange={(e) => handleMomentChange(idx, 'image_sub_title', e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-stone-900 border border-stone-800 focus:border-amber-500 text-stone-100 text-xs outline-none"
-                  />
-                </div>
+                <FormField
+                  id={`section-sub-${idx}`}
+                  label="Section Subtitle"
+                  required
+                  placeholder="e.g. Schedule of Activities / Important Instructions"
+                  value={moment.image_sub_title}
+                  onChange={(e) =>
+                    handleMomentChange(idx, 'image_sub_title', e.target.value)
+                  }
+                />
 
-                <div className="space-y-1">
-                  <label htmlFor={`section-desc-${idx}`} className="block text-[11px] font-medium text-stone-400">
-                    Section Content / Communiqué Body
-                  </label>
-                  <textarea
-                    id={`section-desc-${idx}`}
-                    required
-                    rows={4}
-                    placeholder="Write the full paragraph content for this section..."
-                    value={moment.image_description}
-                    onChange={(e) => handleMomentChange(idx, 'image_description', e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-stone-900 border border-stone-800 focus:border-amber-500 text-stone-100 text-xs outline-none leading-relaxed"
-                  />
-                </div>
-              </div>
+                <FormTextarea
+                  id={`section-desc-${idx}`}
+                  label="Section Content / Communiqué Body"
+                  required
+                  rows={4}
+                  placeholder="Write the full paragraph content for this section..."
+                  value={moment.image_description}
+                  onChange={(e) =>
+                    handleMomentChange(idx, 'image_description', e.target.value)
+                  }
+                />
+              </SurfaceCard>
             ))}
           </div>
-        </div>
+        </SurfaceCard>
 
-        {/* Publishing & Push Controls */}
-        <div className="bg-stone-900 border border-stone-800 rounded-2xl p-6 space-y-4">
-          <h2 className="text-sm font-bold text-stone-100 uppercase tracking-wider border-b border-stone-800 pb-3">
-            Publishing & Notification Controls
+        {/* Publishing & Notification Controls */}
+        <SurfaceCard className="space-y-4">
+          <h2 className="text-base font-display text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
+            Publishing &amp; Notification Controls
           </h2>
 
-          <div className="space-y-4">
-            {/* Published vs Draft */}
-            <label className="flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isPublished}
-                onChange={(e) => setIsPublished(e.target.checked)}
-                className="mt-1 w-4 h-4 rounded text-amber-500 focus:ring-amber-500 accent-amber-500"
-              />
-              <div>
-                <span className="text-xs font-semibold text-stone-200 block">
-                  Publish Immediately (Visible to Students)
-                </span>
-                <span className="text-[11px] text-stone-400 block mt-0.5">
-                  If unchecked, this announcement will be saved as an internal executive draft.
-                </span>
-              </div>
-            </label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <BooleanPillSelector
+              label="Publication Status"
+              value={isPublished}
+              onChange={setIsPublished}
+              yesLabel="Published"
+              noLabel="Draft"
+            />
 
-            {/* Pinned */}
-            <label className="flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={pinned}
-                onChange={(e) => setPinned(e.target.checked)}
-                className="mt-1 w-4 h-4 rounded text-amber-500 focus:ring-amber-500 accent-amber-500"
-              />
-              <div>
-                <span className="text-xs font-semibold text-stone-200 block">
-                  Pin to Top of Notice Board
-                </span>
-                <span className="text-[11px] text-stone-400 block mt-0.5">
-                  Featured prominently at the top of the mobile home screen.
-                </span>
-              </div>
-            </label>
+            <BooleanPillSelector
+              label="Pin to Top of Notice Board"
+              value={pinned}
+              onChange={setPinned}
+              yesLabel="Pinned"
+              noLabel="Standard"
+            />
 
-            {/* Push Notification */}
-            <label className="flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={sendPush}
-                onChange={(e) => setSendPush(e.target.checked)}
-                disabled={!isPublished}
-                className="mt-1 w-4 h-4 rounded text-amber-500 focus:ring-amber-500 accent-amber-500 disabled:opacity-50"
-              />
-              <div>
-                <span className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
-                  <BellRing className="w-3.5 h-3.5" />
-                  Dispatch Instant Push Notification via OneSignal
-                </span>
-                <span className="text-[11px] text-stone-400 block mt-0.5">
-                  Sends an immediate high-priority banner to all iOS and Android devices in the target audience.
-                </span>
-              </div>
-            </label>
+            <BooleanPillSelector
+              label="OneSignal Push Broadcast"
+              value={sendPush && isPublished}
+              onChange={setSendPush}
+              yesLabel="Send Push"
+              noLabel="Silent"
+            />
           </div>
-        </div>
+        </SurfaceCard>
 
-        {/* Submit Bar */}
-        <div className="flex items-center justify-end gap-3 pt-2">
+        {/* Submit Actions */}
+        <div className="flex items-center justify-end gap-2.5 pt-1">
           <Link
             href="/announcements"
-            className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-stone-900 hover:bg-stone-800 text-stone-300 border border-stone-800 transition-colors"
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-2xs transition-colors"
           >
             Cancel
           </Link>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 shadow-md shadow-amber-500/10 cursor-pointer disabled:opacity-50"
-          >
+          <PillButton type="submit" variant="primary" disabled={submitting}>
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 <span>Saving Communiqué...</span>
               </>
             ) : (
-              <span>{editId ? 'Save Changes' : isPublished ? 'Publish Announcement' : 'Save as Draft'}</span>
+              <span>
+                {editId
+                  ? 'Save Changes'
+                  : isPublished
+                    ? 'Publish Announcement'
+                    : 'Save as Draft'}
+              </span>
             )}
-          </button>
+          </PillButton>
         </div>
       </form>
     </div>
@@ -552,8 +496,8 @@ export default function AnnouncementEditorPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[50vh] flex items-center justify-center text-stone-400">
-          <Loader2 className="w-8 h-8 animate-spin text-amber-500" />
+        <div className="min-h-[50vh] flex items-center justify-center">
+          <Loader2 className="h-7 w-7 text-[#1E45FB] animate-spin" />
         </div>
       }
     >

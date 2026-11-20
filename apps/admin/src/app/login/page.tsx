@@ -4,11 +4,27 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { Shield, Eye, EyeOff, Loader2, AlertCircle, Lock, Mail } from 'lucide-react';
+import { AuthLayout } from '@/components/AuthLayout';
+import {
+  Eye,
+  EyeOff,
+  Loader2,
+  AlertTriangle,
+  Sparkles,
+  ArrowRight,
+  Lock,
+  Mail,
+} from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, isExecutive, loading: authLoading, signInWithPassword } = useAuth();
+  const {
+    user,
+    isExecutive,
+    loading: authLoading,
+    signInWithPassword,
+    enterDemoExecutiveMode,
+  } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,7 +32,6 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // If already authenticated as executive, forward to dashboard
   useEffect(() => {
     if (!authLoading && user && isExecutive) {
       router.replace('/');
@@ -38,153 +53,160 @@ export default function LoginPage() {
     setSubmitting(false);
 
     if (error) {
-      setErrorMessage(error.message || 'Invalid credentials or network failure. Please verify and try again.');
+      setErrorMessage(
+        error.message || 'Invalid credentials or network failure. Please verify and try again.',
+      );
     } else {
       router.replace('/');
     }
   };
 
+  const handleDemoPreview = () => {
+    enterDemoExecutiveMode('admin');
+    router.replace('/');
+  };
+
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center bg-stone-950 text-stone-100 px-4 py-12 sm:px-6 lg:px-8 selection:bg-amber-500/30 selection:text-amber-200">
-      <div className="w-full max-w-md space-y-8">
-        {/* Header Branding */}
-        <div className="text-center space-y-3">
-          <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-inner">
-            <Shield className="w-8 h-8" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-stone-100">
-              KsTU SRC Executive Portal
-            </h1>
-            <p className="text-sm text-stone-400 mt-1">
-              Kumasi Technical University • Students&apos; Representative Council
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-900 border border-stone-800 text-xs font-medium text-amber-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            Executive Access Only
-          </div>
+    <AuthLayout>
+      <div className="space-y-6">
+        {/* Clean Welcome Header */}
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-display tracking-tight text-slate-900 dark:text-white">
+            Welcome to KsTU SRC Portal
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
+            Enter your verified executive email and password to access the administration console.
+          </p>
         </div>
 
-        {/* Card Form */}
-        <div className="bg-stone-900/90 border border-stone-800 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-sm">
-          {errorMessage && (
-            <div
-              role="alert"
-              aria-live="polite"
-              className="mb-6 p-4 rounded-xl bg-red-950/60 border border-red-800/60 flex items-start gap-3 text-red-200 text-sm"
+        {/* Auth Error Banner */}
+        {errorMessage ? (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-600/60 text-amber-900 dark:text-amber-200 p-3.5 rounded-xl flex items-start gap-3 text-xs leading-relaxed shadow-xs"
+          >
+            <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <span className="font-semibold block text-amber-900 dark:text-amber-100 mb-0.5">
+                Authentication Denied
+              </span>
+              <span>{errorMessage}</span>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Login Form */}
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div>
+            <label
+              htmlFor="email-input"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-              <div className="flex-1 text-xs sm:text-sm">{errorMessage}</div>
+              Executive Email Address
+            </label>
+            <div className="relative flex rounded-lg shadow-xs border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden focus-within:border-[#1E45FB] focus-within:ring-2 focus-within:ring-[#1E45FB]/20 transition-all">
+              <div className="pl-3 flex items-center pointer-events-none text-slate-400">
+                <Mail className="h-4 w-4" />
+              </div>
+              <input
+                id="email-input"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                spellCheck={false}
+                placeholder="president@src-kstu.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={submitting}
+                aria-invalid={!!errorMessage}
+                className="w-full h-10 pl-2.5 pr-3 text-xs bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none disabled:opacity-50"
+              />
             </div>
-          )}
+          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-            {/* Email Field */}
-            <div className="space-y-1.5">
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
               <label
-                htmlFor="email-input"
-                className="block text-xs font-semibold uppercase tracking-wider text-stone-300"
+                htmlFor="password-input"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                Executive Email
+                Executive Password
               </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-500">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <input
-                  id="email-input"
-                  name="email"
-                  type="email"
-                  autoComplete="username"
-                  required
-                  spellCheck={false}
-                  placeholder="executive@kstu.edu.gh"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={submitting}
-                  aria-invalid={!!errorMessage}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stone-950/60 border border-stone-800 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-stone-100 placeholder-stone-600 text-sm outline-none transition-colors disabled:opacity-50"
-                />
-              </div>
+              <Link
+                href="/reset-password"
+                className="text-xs font-semibold text-[#1E45FB] dark:text-blue-400 hover:underline"
+              >
+                Forgot password?
+              </Link>
             </div>
-
-            {/* Password Field */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="password-input"
-                  className="block text-xs font-semibold uppercase tracking-wider text-stone-300"
-                >
-                  Password
-                </label>
-                <Link
-                  href="/reset-password"
-                  className="text-xs font-medium text-amber-400 hover:text-amber-300 transition-colors"
-                >
-                  Forgot password?
-                </Link>
+            <div className="relative flex rounded-lg shadow-xs border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden focus-within:border-[#1E45FB] focus-within:ring-2 focus-within:ring-[#1E45FB]/20 transition-all">
+              <div className="pl-3 flex items-center pointer-events-none text-slate-400">
+                <Lock className="h-4 w-4" />
               </div>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-500">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <input
-                  id="password-input"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  placeholder="••••••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={submitting}
-                  aria-invalid={!!errorMessage}
-                  className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-stone-950/60 border border-stone-800 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 text-stone-100 placeholder-stone-600 text-sm outline-none transition-colors disabled:opacity-50"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-500 hover:text-stone-300 transition-colors focus:outline-none"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+              <input
+                id="password-input"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                placeholder="••••••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={submitting}
+                aria-invalid={!!errorMessage}
+                className="w-full h-10 pl-2.5 pr-10 text-xs bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none disabled:opacity-50"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
+          </div>
 
-            {/* Submit Button */}
+          <div className="pt-2 space-y-2.5">
             <button
               type="submit"
               disabled={submitting || authLoading}
-              className="w-full mt-2 py-3 px-4 rounded-xl font-semibold text-sm bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 shadow-lg shadow-amber-500/10 focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-stone-900 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full h-10 px-4 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-xs shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
             >
               {submitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Authenticating...</span>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Authenticating Session...</span>
                 </>
               ) : (
-                <span>Sign In to Executive Dashboard</span>
+                <>
+                  <span>Authorize Executive Access</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
               )}
             </button>
-          </form>
 
-          {/* Institutional Security Notice */}
-          <div className="mt-6 pt-5 border-t border-stone-800/80 text-center">
-            <p className="text-xs text-stone-500 leading-relaxed">
-              Executive accounts are provisioned exclusively by the KsTU SRC IT Directorate.
-              Public registration is disabled.
-            </p>
+            <button
+              type="button"
+              onClick={handleDemoPreview}
+              className="w-full h-10 px-4 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-[#1E45FB] dark:text-blue-300 border border-[#1E45FB]/25 font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4 text-[#1E45FB] dark:text-blue-400" />
+              <span>Quick Preview Console (Executive Dev Mode)</span>
+            </button>
           </div>
-        </div>
+        </form>
 
-        {/* Footer info */}
-        <div className="text-center text-xs text-stone-600 space-y-1">
-          <p>© {new Date().getFullYear()} Students&apos; Representative Council, Kumasi Technical University.</p>
-          <p>Protected by KsTU Executive Access Control.</p>
+        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          <span className="font-mono font-bold text-slate-700 dark:text-slate-300 block mb-0.5">
+            INVITE-ONLY ACCESS POLICY
+          </span>
+          Executive credentials are provisioned exclusively by the KsTU SRC IT Directorate via
+          Supabase Auth. Regular students authenticate on the mobile app via Microsoft Entra ID.
         </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

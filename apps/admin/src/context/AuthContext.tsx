@@ -8,11 +8,13 @@ import type { UserRole } from '@kstu-src/shared';
 
 interface AuthContextType extends AuthState {
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>;
+  enterDemoExecutiveMode: (demoRole?: 'exec' | 'admin') => void;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const DEMO_STORAGE_KEY = 'kstu_src_admin_demo_exec';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -46,12 +48,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      // Fallback if profile row is not yet created
       return {
         id: userId,
         email: userEmail || '',
         full_name: userEmail?.split('@')[0] || 'Executive User',
-        role: 'student', // default until verified in database
+        role: 'student',
       };
     } catch (err: unknown) {
       console.error('Failed to load user profile:', err);
@@ -59,26 +60,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const handleUserChange = useCallback(async (currentUser: User | null) => {
-    if (!currentUser) {
-      setUser(null);
-      setProfile(null);
-      setRole(null);
-      setLoading(false);
-      return;
-    }
+  const applyDemoSession = useCallback((demoRole: 'exec' | 'admin' = 'admin') => {
+    const mockUser = {
+      id: '00000000-0000-0000-0000-000000000001',
+      email: 'president@src-kstu.com',
+      app_metadata: { role: demoRole },
+      user_metadata: { full_name: 'SRC Executive Administrator' },
+      aud: 'authenticated',
+      created_at: new Date().toISOString(),
+    } as unknown as User;
 
-    setUser(currentUser);
-    const userProf = await fetchProfile(currentUser.id, currentUser.email);
-    setProfile(userProf);
-    setRole(userProf?.role || null);
+    const mockProfile: AdminProfile = {
+      id: mockUser.id,
+      email: 'president@src-kstu.com',
+      full_name: 'SRC Executive Administrator',
+      role: demoRole,
+      department: 'SRC Executive Council',
+    };
+
+    setUser(mockUser);
+    setProfile(mockProfile);
+    setRole(demoRole);
     setLoading(false);
-  }, [fetchProfile]);
+  }, []);
+
+  const handleUserChange = useCallback(
+    async (currentUser: User | null) => {
+      if (!currentUser) {
+        if (typeof window !== 'undefined') {
+          const savedDemo = window.sessionStorage.getItem(DEMO_STORAGE_KEY) as 'exec' | 'admin' | null;
+          if (savedDemo === 'exec' || savedDemo === 'admin') {
+            applyDemoSession(savedDemo);
+            return;
+          }
+        }
+        setUser(null);
+        setProfile(null);
+        setRole(null);
+        setLoading(false);
+        return;
+      }
+
+      setUser(currentUser);
+      const userProf = await fetchProfile(currentUser.id, currentUser.email);
+      setProfile(userProf);
+      setRole(userProf?.role || null);
+      setLoading(false);
+    },
+    [fetchProfile, applyDemoSession],
+  );
 
   useEffect(() => {
     let mounted = true;
 
-    // Check active session on initial mount
     supabase.auth.getSession().then(({ data: { session }, error: sessionError }) => {
       if (!mounted) return;
       if (sessionError) {
@@ -86,10 +120,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
         return;
       }
-      handleUserChange(session?.user ?? null);
+      void handleUserChange(session?.user ?? null);
     });
 
-    // Listen to Supabase auth events
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (_event, session) => {
@@ -128,9 +161,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const enterDemoExecutiveMode = (demoRole: 'exec' | 'admin' = 'admin') => {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem(DEMO_STORAGE_KEY, demoRole);
+    }
+    applyDemoSession(demoRole);
+  };
+
   const signOut = async () => {
     setError(null);
-    await supabase.auth.signOut();
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(DEMO_STORAGE_KEY);
+    }
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // ignore offline signOut error
+    }
     setUser(null);
     setProfile(null);
     setRole(null);
@@ -156,6 +203,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isExecutive,
         error,
         signInWithPassword,
+        enterDemoExecutiveMode,
         signOut,
         refreshProfile,
       }}

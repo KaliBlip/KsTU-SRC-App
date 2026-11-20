@@ -1,21 +1,12 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
-
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
+import { ThemeProvider } from '@/context/ThemeContext';
 
 export const metadata: Metadata = {
   title: 'KsTU SRC Executive Portal',
-  description: 'Official Administration Dashboard for the Students\' Representative Council, Kumasi Technical University',
+  description:
+    "Official Administration Dashboard for the Students' Representative Council, Kumasi Technical University",
 };
 
 export default function RootLayout({
@@ -24,12 +15,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
-    >
-      <body className="min-h-full flex flex-col bg-stone-950 text-stone-100 selection:bg-amber-500/30 selection:text-amber-200">
-        <AuthProvider>{children}</AuthProvider>
+    <html lang="en" className="h-full antialiased">
+      <body
+        style={{
+          backgroundColor: 'var(--background)',
+          color: 'var(--foreground)',
+          fontFamily: 'var(--font-body)',
+        }}
+        className="min-h-full flex flex-col selection:bg-[#3670FF]/20 selection:text-[#3670FF]"
+      >
+        <ThemeProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

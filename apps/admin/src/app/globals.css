@@ -1,12 +1,109 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ========================================================
+   Current Typography System (Maintained: OliveDisplay & SuncoastGrot)
+   ======================================================== */
+@font-face {
+  font-family: "OliveDisplay-Bold";
+  src: url("/fonts/OliveDisplay-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OliveDisplay-Medium";
+  src: url("/fonts/OliveDisplay-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SuncoastGrot-Medium";
+  src: url("/fonts/SuncoastGrot-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SuncoastGrot-Bold";
+  src: url("/fonts/SuncoastGrot-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SuncoastGrot-Black";
+  src: url("/fonts/SuncoastGrot-Black.ttf") format("truetype");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --background: #0c0a09;
-  --foreground: #f5f5f4;
+  --font-sans: "SuncoastGrot-Medium", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "OliveDisplay-Bold", system-ui, -apple-system, sans-serif;
+  --font-display-medium: "OliveDisplay-Medium", system-ui, -apple-system, sans-serif;
+  --font-body: "SuncoastGrot-Medium", system-ui, -apple-system, sans-serif;
+  --font-body-bold: "SuncoastGrot-Bold", system-ui, -apple-system, sans-serif;
+  --font-body-heavy: "SuncoastGrot-Black", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* Design System Brand Tokens */
+  --brand-blue: #1E45FB;
+  --brand-blue-hover: #1538D4;
+  --brand-blue-subtle: #EEF2FF;
+  --brand-lime: #CDF22B;
+  --brand-neon: #00E96E;
+  --brand-yellow: #FFE600;
+  --brand-indigo: #362486;
+  --surface-canvas: #F8F9FA;
+  --surface-sidebar: #FAFBFB;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
+.font-display-medium {
+  font-family: var(--font-display-medium);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-body-bold, strong, b {
+  font-family: var(--font-body-bold);
+}
+
+.font-body-heavy {
+  font-family: var(--font-body-heavy);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native modal dialog top-layer scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(4px);
 }
