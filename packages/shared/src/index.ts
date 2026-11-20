@@ -7,6 +7,8 @@ export const MEDIA_FOLDERS = {
   moments: 'moment_imgs',
   landmarks: 'landmark_imgs',
   avatars: 'user_imgs',
+  scholarshipDocs: 'scholarship_documents',
+  claimDocs: 'claim_documents',
 } as const;
 
 export type MediaFolder = (typeof MEDIA_FOLDERS)[keyof typeof MEDIA_FOLDERS];
@@ -64,4 +66,78 @@ export interface PushNotificationPayload {
   image_url?: string | null;
   target_audience?: 'all' | 'faculty' | 'department' | 'level';
   target_filter?: string | null;
+}
+
+export interface ApplicationDocument {
+  id: number;
+  document_type: string;
+  file_url?: string | null;
+  file_path?: string | null;
+  original_filename?: string | null;
+}
+
+export interface ScholarshipApplication {
+  id: number;
+  student_id: number;
+  scholarship_name: string | null;
+  student_full_name: string | null;
+  student_number: string | null;
+  contact_number: string | null;
+  parent_guardian_name: string | null;
+  occupation: string | null;
+  needy_reason: string | null;
+  application_status: ApplicationStatus;
+  approved_by_name: string | null;
+  approved_at: string | null;
+  rejection_reason: string | null;
+  decision_notes?: string | null;
+  disbursed_amount?: number | null;
+  is_parent_alive: boolean | number | null;
+  number_of_siblings: number | null;
+  benefited_previously: boolean | number | null;
+  department_name: string | null;
+  program_name: string | null;
+  documents?: ApplicationDocument[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ClaimApplication {
+  id: number;
+  student_id: number;
+  claim_name: string | null;
+  student_full_name: string | null;
+  student_number: string | null;
+  contact_number: string | null;
+  name_of_deceased: string | null;
+  relation_to_deceased: string | null;
+  date_of_death: string | null;
+  place_of_death: string | null;
+  hospital_name: string | null;
+  doctor_name: string | null;
+  mortuary_name: string | null;
+  religious_body_name: string | null;
+  has_body_been_buried: boolean | number | null;
+  burial_location: string | null;
+  burial_date: string | null;
+  level: string | null;
+  application_status: ApplicationStatus;
+  approved_by_name: string | null;
+  approved_at: string | null;
+  rejection_reason: string | null;
+  decision_notes?: string | null;
+  disbursed_amount?: number | null;
+  department_name: string | null;
+  program_name: string | null;
+  documents?: ApplicationDocument[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApplicationReviewDecision {
+  application_id: number;
+  decision: 'approved' | 'rejected';
+  rejection_reason?: string | null;
+  decision_notes?: string | null;
+  disbursed_amount?: number | null;
 }
