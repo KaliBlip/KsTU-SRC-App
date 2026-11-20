@@ -190,39 +190,40 @@ export async function saveAnnouncement(
   existingId?: number,
 ): Promise<{ success: boolean; id: number; pushDispatched?: boolean; error?: string }> {
   try {
-    const id = existingId || Date.now();
+    let id = existingId || Date.now();
     const isNew = !existingId;
 
-    const payload = {
+    const nowIso = new Date().toISOString();
+    const { data: authData } = await supabase.auth.getUser();
+    const dbPayload = {
       title: input.title,
       category_id: input.category_id,
-      featured_image: input.featured_image || null,
-      featured_image_min: input.featured_image_min || null,
+      featured_image: input.featured_image || '',
+      featured_image_min: input.featured_image_min || input.featured_image || '',
       status: input.status,
-      pinned: input.pinned,
-      target_audience: input.target_audience,
-      target_filter: input.target_filter || null,
-      updated_at: new Date().toISOString(),
+      updated_at: nowIso,
     };
 
     if (isNew) {
       const { data, error } = await supabase
         .from('announcements')
         .insert({
-          id,
-          ...payload,
+          ...dbPayload,
+          author_id: authData?.user?.id ?? null,
           views: 0,
-          created_at: new Date().toISOString(),
+          created_at: nowIso,
         })
-        .select()
+        .select('id')
         .single();
 
-      if (!error && data) {
-        // Insert moments
+      if (!error && data?.id) {
+        id = Number(data.id);
+        // Insert ordered key moments
         if (input.moments.length > 0) {
           await supabase.from('announcement_key_moments').insert(
-            input.moments.map((m) => ({
+            input.moments.map((m, idx) => ({
               announcement_id: id,
+              sort_order: idx + 1,
               image_sub_title: m.image_sub_title,
               image_description: m.image_description,
               image: m.image || null,
@@ -231,14 +232,15 @@ export async function saveAnnouncement(
         }
       }
     } else {
-      await supabase.from('announcements').update(payload).eq('id', existingId);
+      await supabase.from('announcements').update(dbPayload).eq('id', existingId);
 
-      // Re-sync moments
+      // Re-sync ordered key moments
       await supabase.from('announcement_key_moments').delete().eq('announcement_id', existingId);
       if (input.moments.length > 0) {
         await supabase.from('announcement_key_moments').insert(
-          input.moments.map((m) => ({
+          input.moments.map((m, idx) => ({
             announcement_id: existingId,
+            sort_order: idx + 1,
             image_sub_title: m.image_sub_title,
             image_description: m.image_description,
             image: m.image || null,

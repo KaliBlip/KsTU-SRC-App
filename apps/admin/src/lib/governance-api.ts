@@ -467,6 +467,21 @@ let localAuditLogs = [...STARTER_AUDIT_LOGS];
 // =========================================================
 // ACADEMIC REGISTRY CRUD
 // =========================================================
+function deriveShortCode(name: string): string {
+  const parenMatch = name.match(/\(([A-Za-z0-9]+)\)/);
+  if (parenMatch) return parenMatch[1].toUpperCase();
+  const words = name.split(/\s+/).filter((w) => w.length > 2 && !['and', 'the', 'for', 'of', 'in'].includes(w.toLowerCase()));
+  return (words.map((w) => w[0]).join('') || name.slice(0, 4)).toUpperCase().slice(0, 8);
+}
+
+function inferDegreeType(name: string): 'BTech' | 'HND' | 'MTech' | 'Diploma' {
+  const lower = name.toLowerCase();
+  if (lower.startsWith('mtech') || lower.includes('master')) return 'MTech';
+  if (lower.startsWith('hnd')) return 'HND';
+  if (lower.startsWith('diploma')) return 'Diploma';
+  return 'BTech';
+}
+
 export async function getFaculties(): Promise<Faculty[]> {
   try {
     const { data, error } = await supabase
@@ -474,7 +489,14 @@ export async function getFaculties(): Promise<Faculty[]> {
       .select('*')
       .order('name', { ascending: true });
     if (error || !data || data.length === 0) return [...localFaculties];
-    return data as Faculty[];
+    return data.map((row: Record<string, unknown>) => ({
+      id: Number(row.id),
+      name: String(row.name || ''),
+      code: String(row.code || deriveShortCode(String(row.name || ''))),
+      status: Number(row.status ?? 1),
+      created_at: String(row.created_at || ''),
+      updated_at: String(row.updated_at || ''),
+    }));
   } catch {
     return [...localFaculties];
   }
@@ -482,23 +504,25 @@ export async function getFaculties(): Promise<Faculty[]> {
 
 export async function saveFaculty(input: { name: string; code: string }): Promise<Faculty> {
   const now = new Date().toISOString();
+  let newId = Date.now();
+  try {
+    const { data } = await supabase
+      .from('faculties')
+      .insert({ name: input.name.trim() })
+      .select('id')
+      .single();
+    if (data?.id) newId = Number(data.id);
+  } catch {
+    // fallback to local memory
+  }
   const created: Faculty = {
-    id: Date.now(),
+    id: newId,
     name: input.name.trim(),
-    code: input.code.trim().toUpperCase(),
+    code: input.code.trim().toUpperCase() || deriveShortCode(input.name.trim()),
     status: 1,
     created_at: now,
     updated_at: now,
   };
-  try {
-    await supabase.from('faculties').insert({
-      name: created.name,
-      code: created.code,
-      status: 1,
-    });
-  } catch {
-    // fallback to local memory
-  }
   localFaculties = [created, ...localFaculties];
   return created;
 }
@@ -511,7 +535,13 @@ export async function getDepartments(): Promise<Department[]> {
       .order('name', { ascending: true });
     if (error || !data || data.length === 0) return [...localDepartments];
     return data.map((row: Record<string, unknown>) => ({
-      ...(row as unknown as Department),
+      id: Number(row.id),
+      faculty_id: Number(row.faculty_id),
+      name: String(row.name || ''),
+      code: String(row.code || deriveShortCode(String(row.name || ''))),
+      status: Number(row.status ?? 1),
+      created_at: String(row.created_at || ''),
+      updated_at: String(row.updated_at || ''),
       faculty_name:
         (row.faculty as { name?: string } | null)?.name ||
         localFaculties.find((f) => f.id === Number(row.faculty_id))?.name ||
@@ -530,26 +560,30 @@ export async function saveDepartment(input: {
   const now = new Date().toISOString();
   const facName =
     localFaculties.find((f) => f.id === input.faculty_id)?.name || 'KsTU Faculty';
+  let newId = Date.now();
+  try {
+    const { data } = await supabase
+      .from('departments')
+      .insert({
+        faculty_id: input.faculty_id,
+        name: input.name.trim(),
+      })
+      .select('id')
+      .single();
+    if (data?.id) newId = Number(data.id);
+  } catch {
+    // fallback to local memory
+  }
   const created: Department = {
-    id: Date.now(),
+    id: newId,
     faculty_id: input.faculty_id,
     faculty_name: facName,
     name: input.name.trim(),
-    code: input.code.trim().toUpperCase(),
+    code: input.code.trim().toUpperCase() || deriveShortCode(input.name.trim()),
     status: 1,
     created_at: now,
     updated_at: now,
   };
-  try {
-    await supabase.from('departments').insert({
-      faculty_id: created.faculty_id,
-      name: created.name,
-      code: created.code,
-      status: 1,
-    });
-  } catch {
-    // fallback to local memory
-  }
   localDepartments = [created, ...localDepartments];
   return created;
 }
@@ -558,16 +592,29 @@ export async function getPrograms(): Promise<AcademicProgram[]> {
   try {
     const { data, error } = await supabase
       .from('programs')
-      .select('*, department:departments(name)')
+      .select('*, department:departments(name, faculty:faculties(name))')
       .order('name', { ascending: true });
     if (error || !data || data.length === 0) return [...localPrograms];
-    return data.map((row: Record<string, unknown>) => ({
-      ...(row as unknown as AcademicProgram),
-      department_name:
-        (row.department as { name?: string } | null)?.name ||
-        localDepartments.find((d) => d.id === Number(row.department_id))?.name ||
-        'KsTU Department',
-    }));
+    return data.map((row: Record<string, unknown>) => {
+      const dept = row.department as { name?: string; faculty?: { name?: string } | null } | null;
+      const name = String(row.name || '');
+      const degree = inferDegreeType(name);
+      return {
+        id: Number(row.id),
+        department_id: Number(row.department_id),
+        name,
+        degree_type: degree,
+        duration_years: degree === 'BTech' ? 4 : degree === 'HND' ? 3 : 2,
+        status: Number(row.status ?? 1),
+        created_at: String(row.created_at || ''),
+        updated_at: String(row.updated_at || ''),
+        department_name:
+          dept?.name ||
+          localDepartments.find((d) => d.id === Number(row.department_id))?.name ||
+          'KsTU Department',
+        faculty_name: dept?.faculty?.name || 'KsTU Faculty',
+      };
+    });
   } catch {
     return [...localPrograms];
   }
@@ -581,8 +628,22 @@ export async function saveProgram(input: {
 }): Promise<AcademicProgram> {
   const now = new Date().toISOString();
   const dept = localDepartments.find((d) => d.id === input.department_id);
+  let newId = Date.now();
+  try {
+    const { data } = await supabase
+      .from('programs')
+      .insert({
+        department_id: input.department_id,
+        name: input.name.trim(),
+      })
+      .select('id')
+      .single();
+    if (data?.id) newId = Number(data.id);
+  } catch {
+    // fallback to local memory
+  }
   const created: AcademicProgram = {
-    id: Date.now(),
+    id: newId,
     department_id: input.department_id,
     department_name: dept?.name || 'KsTU Department',
     faculty_name: dept?.faculty_name || 'KsTU Faculty',
@@ -593,21 +654,49 @@ export async function saveProgram(input: {
     created_at: now,
     updated_at: now,
   };
-  try {
-    await supabase.from('programs').insert({
-      department_id: created.department_id,
-      name: created.name,
-      status: 1,
-    });
-  } catch {
-    // fallback to local memory
-  }
   localPrograms = [created, ...localPrograms];
   return created;
 }
 
 export async function getStudentDirectory(query?: string): Promise<StudentProfileRecord[]> {
-  let result = [...localStudents];
+  let result: StudentProfileRecord[] = [];
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, name, email, index_no, phone, current_level, role, microsoft_oid, created_at, faculties(name), departments(name), programs(name)')
+      .eq('role', 'student')
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (!error && data && data.length > 0) {
+      result = data.map((row: Record<string, unknown>) => {
+        const fac = row.faculties as { name?: string } | null;
+        const dept = row.departments as { name?: string } | null;
+        const prog = row.programs as { name?: string } | null;
+        const lvl = String(row.current_level || '100');
+        const normalizedLvl = (['100', '200', '300', '400'].includes(lvl) ? lvl : '100') as '100' | '200' | '300' | '400';
+        return {
+          id: String(row.id),
+          full_name: String(row.name || 'KsTU Student'),
+          email: String(row.email || ''),
+          index_no: String(row.index_no || '—'),
+          contact: String(row.phone || '—'),
+          faculty_name: fac?.name || 'Unassigned Faculty',
+          department_name: dept?.name || 'Unassigned Department',
+          program_name: prog?.name || 'Unassigned Programme',
+          current_level: normalizedLvl,
+          role: (row.role as 'student' | 'exec' | 'admin') || 'student',
+          microsoft_oid: (row.microsoft_oid as string | null) ?? null,
+          created_at: String(row.created_at || ''),
+        };
+      });
+    } else {
+      result = [...localStudents];
+    }
+  } catch {
+    result = [...localStudents];
+  }
+
   if (query?.trim()) {
     const q = query.toLowerCase();
     result = result.filter(
@@ -626,6 +715,31 @@ export async function getStudentDirectory(query?: string): Promise<StudentProfil
 // EXECUTIVE HANDOVER (manage-exec-role Edge Function)
 // =========================================================
 export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, name, email, role, status, last_seen, created_at')
+      .in('role', ['exec', 'admin'])
+      .order('created_at', { ascending: false });
+
+    if (!error && data && data.length > 0) {
+      const liveRoster: ExecutiveStaffRecord[] = data.map((row: Record<string, unknown>) => ({
+        id: String(row.id),
+        full_name: String(row.name || 'SRC Executive'),
+        email: String(row.email || ''),
+        portfolio: row.role === 'admin' ? 'System Super Admin' : 'SRC Executive Officer',
+        academic_year: '2025/2026',
+        role: row.role === 'admin' ? 'admin' : 'exec',
+        status: Number(row.status ?? 1) === 0 ? 'revoked' : 'active',
+        last_sign_in_at: (row.last_seen as string | null) ?? null,
+        created_at: String(row.created_at || ''),
+      }));
+      localExecutives = liveRoster;
+      return liveRoster;
+    }
+  } catch {
+    // fallback to local memory
+  }
   return [...localExecutives];
 }
 
@@ -637,12 +751,15 @@ export async function inviteExecutiveOfficer(input: {
   academic_year: string;
 }): Promise<{ success: boolean; message: string }> {
   try {
-    await supabase.functions.invoke('manage-exec-role', {
+    const { error } = await supabase.functions.invoke('manage-exec-role', {
       body: {
-        action: 'invite',
+        action: 'invite_exec',
         ...input,
       },
     });
+    if (error) {
+      return { success: false, message: error.message || 'Failed to invite executive.' };
+    }
   } catch {
     // fallback to local roster + audit entry
   }
@@ -715,13 +832,23 @@ export async function updateExecutiveRoleOrStatus(
   }
 
   try {
-    await supabase.functions.invoke('manage-exec-role', {
+    const edgeAction =
+      updates.status === 'revoked'
+        ? 'revoke_exec'
+        : updates.status === 'active'
+          ? 'restore_exec'
+          : 'update_role';
+
+    const { error } = await supabase.functions.invoke('manage-exec-role', {
       body: {
-        action: 'update',
+        action: edgeAction,
         user_id: id,
-        ...updates,
+        role: updates.role ?? target.role,
       },
     });
+    if (error) {
+      return { success: false, message: error.message || 'Failed to update executive role.' };
+    }
   } catch {
     // fallback to local memory
   }
@@ -772,7 +899,7 @@ export async function getAuditLogs(filter?: {
   try {
     let query = supabase
       .from('audit_logs')
-      .select('*')
+      .select('*, actor:profiles!audit_logs_actor_id_fkey(name, email)')
       .order('created_at', { ascending: false })
       .limit(100);
 
@@ -788,18 +915,21 @@ export async function getAuditLogs(filter?: {
       return filterAuditLogsLocal(localAuditLogs, filter);
     }
 
-    const mapped: AuditLogEntry[] = data.map((row: Record<string, unknown>) => ({
-      id: Number(row.id),
-      actor_id: (row.actor_id as string) || null,
-      actor_name: (row.actor_name as string) || 'SRC Executive',
-      actor_email: (row.actor_email as string) || 'executive@src-kstu.com',
+    const mapped: AuditLogEntry[] = data.map((row: Record<string, unknown>) => {
+      const actor = row.actor as { name?: string; email?: string } | null;
+      return {
+        id: Number(row.id),
+        actor_id: (row.actor_id as string) || null,
+        actor_name: actor?.name || (row.actor_name as string) || 'SRC Executive',
+        actor_email: actor?.email || (row.actor_email as string) || 'executive@src-kstu.com',
       table_name: String(row.table_name),
       record_id: String(row.record_id),
       action: (row.action as 'INSERT' | 'UPDATE' | 'DELETE') || 'UPDATE',
-      old_data: (row.old_data as Record<string, unknown>) || null,
-      new_data: (row.new_data as Record<string, unknown>) || null,
-      created_at: String(row.created_at),
-    }));
+        old_data: (row.old_data as Record<string, unknown>) || null,
+        new_data: (row.new_data as Record<string, unknown>) || null,
+        created_at: String(row.created_at),
+      };
+    });
 
     return filterAuditLogsLocal(mapped, { query: filter?.query });
   } catch {

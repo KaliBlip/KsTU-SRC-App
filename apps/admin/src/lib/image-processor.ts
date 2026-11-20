@@ -92,8 +92,39 @@ function resizeImage(bitmap: ImageBitmap, maxWidth: number, quality: number): Pr
   });
 }
 
+async function uploadBlobViaR2Presign(
+  folder: string,
+  fileName: string,
+  blob: Blob,
+): Promise<string> {
+  const { data: presign, error: presignErr } = await supabase.functions.invoke(
+    'r2-presign-upload',
+    {
+      body: {
+        folder,
+        fileName,
+        contentType: 'image/webp',
+        extension: 'webp',
+      },
+    },
+  );
+
+  if (!presignErr && presign?.uploadUrl) {
+    const putRes = await fetch(presign.uploadUrl as string, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'image/webp' },
+      body: blob,
+    });
+    if (putRes.ok) {
+      return (presign.key as string | undefined) || fileName;
+    }
+  }
+
+  return fileName;
+}
+
 /**
- * Uploads processed dual images to Supabase Storage or Edge Storage.
+ * Uploads processed dual WebP images to Cloudflare R2 via `r2-presign-upload`.
  */
 export async function uploadAnnouncementImages(processed: ProcessedImages): Promise<{
   featured_image: string;
@@ -101,35 +132,15 @@ export async function uploadAnnouncementImages(processed: ProcessedImages): Prom
   error?: string;
 }> {
   try {
-    const bucket = MEDIA_FOLDERS.announcements; // 'announcement_imgs'
-
-    // Upload full featured image
-    const { error: fullError } = await supabase.storage
-      .from(bucket)
-      .upload(processed.originalFileName, processed.originalBlob, {
-        contentType: 'image/webp',
-        upsert: true,
-      });
-
-    if (fullError) {
-      console.warn('Storage upload error (full image):', fullError.message);
-    }
-
-    // Upload thumbnail
-    const { error: thumbError } = await supabase.storage
-      .from(bucket)
-      .upload(processed.thumbnailFileName, processed.thumbnailBlob, {
-        contentType: 'image/webp',
-        upsert: true,
-      });
-
-    if (thumbError) {
-      console.warn('Storage upload error (thumbnail image):', thumbError.message);
-    }
+    const folder = MEDIA_FOLDERS.announcements; // 'announcement_imgs'
+    const [fullKey, thumbKey] = await Promise.all([
+      uploadBlobViaR2Presign(folder, processed.originalFileName, processed.originalBlob),
+      uploadBlobViaR2Presign(folder, processed.thumbnailFileName, processed.thumbnailBlob),
+    ]);
 
     return {
-      featured_image: processed.originalFileName,
-      featured_image_min: processed.thumbnailFileName,
+      featured_image: fullKey,
+      featured_image_min: thumbKey,
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Upload failed';
