@@ -55,9 +55,19 @@ export function landmarkImageUrl(fileName?: string | null): string | null {
   );
 }
 
-/** Full URL for a downloadable PDF form under `forms/`. */
+/** Full URL for a downloadable PDF form under `forms/`, `scholarship_pdfs/`, or `claim_pdfs/`. */
 export function formPdfUrl(fileName?: string | null): string | null {
-  return resolveMediaPath(StoragePaths.forms, 'forms', fileName);
+  if (!fileName || fileName === '1') return null;
+  if (/^https?:\/\//i.test(fileName)) return fileName;
+  const clean = fileName.replace(/^\/+/, '');
+  if (
+    clean.startsWith('forms/') ||
+    clean.startsWith('scholarship_pdfs/') ||
+    clean.startsWith('claim_pdfs/')
+  ) {
+    return `${MEDIA_BASE_URL}/${clean}`;
+  }
+  return `${StoragePaths.forms}${clean}`;
 }
 
 export function firstName(fullName?: string | null): string {

@@ -192,16 +192,15 @@ Deno.serve(async (req: Request) => {
   }
 
   // Build deterministic objectKey and bare filename key
+  // Blank downloadable form templates (`scholarship_pdfs`, `claim_pdfs`, `forms`)
+  // stay in public `kstu-src-media`; private student submissions stay in dedicated private buckets.
   const targetBucket =
-    folder === 'scholarship_pdfs' || folder === 'scholarship_documents'
+    folder === 'scholarship_documents'
       ? r2ScholarshipsBucket
-      : folder === 'claim_pdfs' || folder === 'claim_documents'
+      : folder === 'claim_documents'
         ? r2ClaimsBucket
         : r2BucketName;
-  const isPrivateBucket =
-    folder === 'scholarship_pdfs' ||
-    folder === 'claim_pdfs' ||
-    STUDENT_PRIVATE_DOC_FOLDERS.has(folder);
+  const isPrivateBucket = STUDENT_PRIVATE_DOC_FOLDERS.has(folder);
 
   let bareFileName: string;
   let objectKey: string;
