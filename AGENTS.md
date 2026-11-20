@@ -45,3 +45,18 @@ Docs: https://docs.expo.dev/eas/index.md
 - Do not manually edit generated `apps/mobile/ios/` or `apps/mobile/android/` folders — configure native behavior in `apps/mobile/app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build (`eas build --profile development`).
 - Prefer recommended Expo modules over third-party libraries. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Git Workflow (Strict)
+
+- **Never commit or push directly to `main`** (including hotfixes, SQL migrations, or config updates).
+- Always create a dedicated branch (`feat/...`, `fix/...`, `chore/...`), push it to `origin`, and open a Pull Request targeting `main`.
+
+## Web Apps (`apps/admin/` & `apps/web/`)
+
+- **Typography:** Always maintain `OliveDisplay` (`OliveDisplay-Bold`, `OliveDisplay-Medium`) for headings/display and `SuncoastGrot` (`SuncoastGrot-Medium`, `SuncoastGrot-Bold`, `SuncoastGrot-Black`) for body copy.
+- **Design Tokens:** Use `#1E45FB` (Brand Blue), `#1538D4` (hover), `#EEF2FF` (subtle blue), `#00E96E` (Neon Mint), `#FFE600` (Alert Yellow), `#CDF22B` (Lime), `#F8F9FA` (canvas), and `#FAFBFB` (sidebar). Never introduce unrelated template brand names.
+- **Static Export:** Keep `output: 'export'` and `images: { unoptimized: true }` in both `next.config.ts` files for Cloudflare Pages (`admin.src-kstu.com` and `src-kstu.com`).
+
+## Supabase Migrations (`supabase/migrations/`)
+
+- On Supabase Cloud (PostgreSQL 17), RLS policies alone are not sufficient for PostgREST access: pair every new `public` table/sequence with explicit `GRANT` statements for `authenticated` (and read-only public lookup `GRANT SELECT` for `anon` only where intended), keeping `public.audit_logs` `SELECT`-only for `authenticated`.
