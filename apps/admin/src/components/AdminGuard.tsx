@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { PillButton } from '@/components/ui/FormControls';
-import { ShieldAlert, Loader2, LogOut } from 'lucide-react';
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { useAuth } from '@/context/AuthContext';
+import { Loader2, LogOut, ShieldAlert } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import React, { useEffect } from 'react';
 
 export function AdminGuard({ children }: { children: React.ReactNode }) {
   const { user, role, loading, isExecutive, signOut } = useAuth();

@@ -1,24 +1,24 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { Sparkline, SegmentedProgressMeter } from '@/components/ui/Sparkline';
 import { StatusBadge } from '@/components/ui/FormControls';
+import { SegmentedProgressMeter, Sparkline } from '@/components/ui/Sparkline';
 import {
-  TrendingUp,
-  Megaphone,
-  GraduationCap,
-  HeartHandshake,
   Activity,
-  Search,
-  List,
-  LayoutGrid,
   ArrowUpRight,
-  PlusCircle,
   BellRing,
   CheckCircle2,
+  GraduationCap,
+  HeartHandshake,
+  LayoutGrid,
+  List,
   MapPin,
+  Megaphone,
+  PlusCircle,
+  Search,
+  TrendingUp,
 } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
 
 type QueueFilter = 'all' | 'scholarships' | 'claims' | 'announcements';
 
@@ -274,24 +274,21 @@ export default function DashboardPage() {
             role="tab"
             aria-selected={activeTabFilter === 'all'}
             onClick={() => setActiveTabFilter('all')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeTabFilter === 'all'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTabFilter === 'all'
+              ? 'bg-[#1E45FB] text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+              }`}
           >
             <Activity
-              className={`h-3.5 w-3.5 ${
-                activeTabFilter === 'all' ? 'text-white' : 'text-[#00E96E]'
-              }`}
+              className={`h-3.5 w-3.5 ${activeTabFilter === 'all' ? 'text-white' : 'text-[#00E96E]'
+                }`}
             />
             <span>All Executive Queues</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                activeTabFilter === 'all'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-              }`}
+              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${activeTabFilter === 'all'
+                ? 'bg-white/20 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                }`}
             >
               {LIVE_OPERATIONS.length}
             </span>
@@ -302,24 +299,21 @@ export default function DashboardPage() {
             role="tab"
             aria-selected={activeTabFilter === 'scholarships'}
             onClick={() => setActiveTabFilter('scholarships')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeTabFilter === 'scholarships'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTabFilter === 'scholarships'
+              ? 'bg-[#1E45FB] text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+              }`}
           >
             <GraduationCap
-              className={`h-3.5 w-3.5 ${
-                activeTabFilter === 'scholarships' ? 'text-[#FFE600]' : 'text-amber-500'
-              }`}
+              className={`h-3.5 w-3.5 ${activeTabFilter === 'scholarships' ? 'text-[#FFE600]' : 'text-amber-500'
+                }`}
             />
             <span>Scholarship Queue</span>
             <span
-              className={`h-4 px-1.5 rounded-full text-[10px] font-mono font-bold flex items-center justify-center ${
-                activeTabFilter === 'scholarships'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-[#FFE600] text-slate-900'
-              }`}
+              className={`h-4 px-1.5 rounded-full text-[10px] font-mono font-bold flex items-center justify-center ${activeTabFilter === 'scholarships'
+                ? 'bg-white/20 text-white'
+                : 'bg-[#FFE600] text-slate-900'
+                }`}
             >
               {LIVE_OPERATIONS.filter((i) => i.category === 'scholarships').length}
             </span>
@@ -330,16 +324,14 @@ export default function DashboardPage() {
             role="tab"
             aria-selected={activeTabFilter === 'claims'}
             onClick={() => setActiveTabFilter('claims')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeTabFilter === 'claims'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTabFilter === 'claims'
+              ? 'bg-[#1E45FB] text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+              }`}
           >
             <HeartHandshake
-              className={`h-3.5 w-3.5 ${
-                activeTabFilter === 'claims' ? 'text-white' : 'text-rose-500'
-              }`}
+              className={`h-3.5 w-3.5 ${activeTabFilter === 'claims' ? 'text-white' : 'text-rose-500'
+                }`}
             />
             <span>SIC Life Insurance Claims</span>
           </button>
@@ -349,16 +341,14 @@ export default function DashboardPage() {
             role="tab"
             aria-selected={activeTabFilter === 'announcements'}
             onClick={() => setActiveTabFilter('announcements')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeTabFilter === 'announcements'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTabFilter === 'announcements'
+              ? 'bg-[#1E45FB] text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+              }`}
           >
             <Megaphone
-              className={`h-3.5 w-3.5 ${
-                activeTabFilter === 'announcements' ? 'text-white' : 'text-[#1E45FB]'
-              }`}
+              className={`h-3.5 w-3.5 ${activeTabFilter === 'announcements' ? 'text-white' : 'text-[#1E45FB]'
+                }`}
             />
             <span>Notice Broadcasts</span>
           </button>
@@ -385,11 +375,10 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
-                className={`h-7.5 w-7.5 flex items-center justify-center rounded-md cursor-pointer transition-all ${
-                  viewMode === 'table'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                className={`h-7.5 w-7.5 flex items-center justify-center rounded-md cursor-pointer transition-all ${viewMode === 'table'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  }`}
                 title="Table view"
                 aria-label="Table view"
                 aria-pressed={viewMode === 'table'}
@@ -399,11 +388,10 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                className={`h-7.5 w-7.5 flex items-center justify-center rounded-md cursor-pointer transition-all ${
-                  viewMode === 'grid'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                className={`h-7.5 w-7.5 flex items-center justify-center rounded-md cursor-pointer transition-all ${viewMode === 'grid'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  }`}
                 title="Grid/Card view"
                 aria-label="Grid/Card view"
                 aria-pressed={viewMode === 'grid'}

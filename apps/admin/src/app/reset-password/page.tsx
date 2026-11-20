@@ -1,17 +1,17 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
 import { AuthLayout } from '@/components/AuthLayout';
+import { supabase } from '@/lib/supabase';
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
-  AlertTriangle,
-  Loader2,
   Eye,
   EyeOff,
+  Loader2,
 } from 'lucide-react';
+import Link from 'next/link';
+import React, { useEffect, useState } from 'react';
 
 export default function ResetPasswordPage() {
   const [isRecoverySession, setIsRecoverySession] = useState(false);
