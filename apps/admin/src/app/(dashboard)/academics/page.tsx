@@ -18,6 +18,7 @@ import type {
 } from '@kstu-src/shared';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { Sparkline } from '@/components/ui/Sparkline';
+import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import {
   FormField,
   FormSelect,
@@ -47,6 +48,7 @@ export default function AcademicsRegistryPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useViewMode('academics', 'table');
 
   // Add Item Modal State
   const [modalMode, setModalMode] = useState<'faculty' | 'department' | 'program' | null>(null);
@@ -283,12 +285,12 @@ export default function AcademicsRegistryPage() {
         </div>
       </div>
 
-      {/* Segmented Pill Tab Bar */}
-      <div className="w-full overflow-x-auto no-scrollbar py-1">
+      {/* Segmented Pill Tab Bar + View Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-3 py-1">
         <div
           role="tablist"
           aria-label="Academic Registry Tabs"
-          className="inline-flex items-center p-1 sm:p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs gap-1 min-w-max"
+          className="inline-flex items-center p-1 sm:p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs gap-1 min-w-max overflow-x-auto"
         >
           <button
             type="button"
@@ -354,6 +356,7 @@ export default function AcademicsRegistryPage() {
             <span>Faculties ({faculties.length})</span>
           </button>
         </div>
+        <ViewModeToggle value={viewMode} onChange={setViewMode} />
       </div>
 
       {/* TAB 1: VERIFIED STUDENT DIRECTORY */}
@@ -376,6 +379,42 @@ export default function AcademicsRegistryPage() {
           {loading ? (
             <div className="py-14 text-center">
               <Loader2 className="h-6 w-6 text-[#1E45FB] animate-spin mx-auto" />
+            </div>
+          ) : viewMode === 'grid' ? (
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {students.map((student) => (
+                <article
+                  key={student.id}
+                  className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3"
+                >
+                  <header className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-[#CDF22B]/30 text-slate-900 dark:text-[#CDF22B] font-mono font-bold text-[10px]">
+                        LEVEL {student.current_level}
+                      </span>
+                      <StatusBadge status="Verified SSO" />
+                    </div>
+                    <h3 className="text-sm font-display text-slate-900 dark:text-white">
+                      {student.full_name}
+                    </h3>
+                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      {student.email}
+                    </p>
+                  </header>
+                  <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2.5 text-xs space-y-0.5">
+                    <p className="font-semibold text-slate-900 dark:text-white">
+                      {student.program_name}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {student.department_name}
+                    </p>
+                  </div>
+                  <footer className="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                    <span>Index: {student.index_no}</span>
+                    <span>{student.contact}</span>
+                  </footer>
+                </article>
+              ))}
             </div>
           ) : (
             <div
@@ -452,12 +491,38 @@ export default function AcademicsRegistryPage() {
       {/* TAB 2: PROGRAMMES */}
       <div role="tabpanel" aria-labelledby="tab-programs" hidden={activeTab !== 'programs'}>
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
-          <div
-            tabIndex={0}
-            role="region"
-            aria-labelledby="programs-table-caption"
-            className="overflow-x-auto"
-          >
+          {viewMode === 'grid' ? (
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {programs.map((p) => (
+                <article
+                  key={p.id}
+                  className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3"
+                >
+                  <header className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 font-mono font-bold text-[10px]">
+                        {p.degree_type}
+                      </span>
+                      <StatusBadge status="Active" />
+                    </div>
+                    <h3 className="text-sm font-display text-slate-900 dark:text-white leading-snug">
+                      {p.name}
+                    </h3>
+                  </header>
+                  <footer className="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="truncate max-w-[70%]">{p.department_name}</span>
+                    <span className="font-mono">{p.duration_years} yrs</span>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="programs-table-caption"
+              className="overflow-x-auto"
+            >
             <table className="w-full text-left text-xs min-w-[680px]">
               <caption id="programs-table-caption" className="sr-only">
                 KsTU Accredited Academic Programmes
@@ -506,6 +571,7 @@ export default function AcademicsRegistryPage() {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       </div>
 
@@ -516,12 +582,37 @@ export default function AcademicsRegistryPage() {
         hidden={activeTab !== 'departments'}
       >
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
-          <div
-            tabIndex={0}
-            role="region"
-            aria-labelledby="departments-table-caption"
-            className="overflow-x-auto"
-          >
+          {viewMode === 'grid' ? (
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {departments.map((d) => (
+                <article
+                  key={d.id}
+                  className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3"
+                >
+                  <header className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 font-mono font-bold text-[10px]">
+                        {d.code}
+                      </span>
+                      <StatusBadge status="Active" />
+                    </div>
+                    <h3 className="text-sm font-display text-slate-900 dark:text-white leading-snug">
+                      {d.name}
+                    </h3>
+                  </header>
+                  <footer className="pt-2 border-t border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+                    {d.faculty_name}
+                  </footer>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="departments-table-caption"
+              className="overflow-x-auto"
+            >
             <table className="w-full text-left text-xs min-w-[640px]">
               <caption id="departments-table-caption" className="sr-only">
                 KsTU Academic Departments
@@ -562,18 +653,44 @@ export default function AcademicsRegistryPage() {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       </div>
 
       {/* TAB 4: FACULTIES */}
       <div role="tabpanel" aria-labelledby="tab-faculties" hidden={activeTab !== 'faculties'}>
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
-          <div
-            tabIndex={0}
-            role="region"
-            aria-labelledby="faculties-table-caption"
-            className="overflow-x-auto"
-          >
+          {viewMode === 'grid' ? (
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {faculties.map((f) => (
+                <article
+                  key={f.id}
+                  className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3"
+                >
+                  <header className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 font-mono font-bold text-[10px]">
+                        {f.code}
+                      </span>
+                      <StatusBadge status="Active" />
+                    </div>
+                    <h3 className="text-sm font-display text-slate-900 dark:text-white leading-snug">
+                      {f.name}
+                    </h3>
+                  </header>
+                  <footer className="pt-2 border-t border-slate-200/70 dark:border-slate-800 text-[11px] font-mono text-slate-400">
+                    Faculty ID #{f.id}
+                  </footer>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="faculties-table-caption"
+              className="overflow-x-auto"
+            >
             <table className="w-full text-left text-xs min-w-[580px]">
               <caption id="faculties-table-caption" className="sr-only">
                 KsTU Faculties
@@ -608,6 +725,7 @@ export default function AcademicsRegistryPage() {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       </div>
 

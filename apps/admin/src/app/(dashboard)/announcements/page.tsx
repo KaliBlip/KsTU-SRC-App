@@ -13,6 +13,7 @@ import { ANNOUNCEMENT_CATEGORIES } from '@kstu-src/shared';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { FormSelect, PillButton, StatusBadge } from '@/components/ui/FormControls';
+import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import {
   Megaphone,
   Plus,
@@ -34,6 +35,7 @@ export default function AnnouncementsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<number | undefined>(undefined);
   const [selectedStatus, setSelectedStatus] = useState<number | undefined>(undefined);
+  const [viewMode, setViewMode] = useViewMode('announcements', 'table');
 
   const [previewItem, setPreviewItem] = useState<Announcement | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -238,6 +240,8 @@ export default function AnnouncementsPage() {
               <option value="1">Published Only</option>
               <option value="0">Drafts Only</option>
             </FormSelect>
+
+            <ViewModeToggle value={viewMode} onChange={setViewMode} />
           </div>
         </div>
 
@@ -255,6 +259,107 @@ export default function AnnouncementsPage() {
             <p className="text-xs text-slate-500">
               No announcements match your search or filter criteria.
             </p>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {announcements.map((item) => {
+              const isPublished = item.status === 1;
+              const hasPushSent = !!item.push_sent_at;
+              const isLoading = actionLoadingId === item.id;
+
+              return (
+                <article
+                  key={item.id}
+                  className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3 hover:border-[#1E45FB]/40 dark:hover:border-blue-500/40 transition-colors"
+                >
+                  <header className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px]">
+                        {item.category_name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleTogglePublish(item)}
+                        disabled={isLoading}
+                        className="cursor-pointer"
+                      >
+                        <StatusBadge status={isPublished ? 'Published' : 'Pending Draft'} />
+                      </button>
+                    </div>
+                    <h3 className="text-sm font-display text-slate-900 dark:text-white leading-snug line-clamp-2 flex items-start gap-1.5">
+                      {item.pinned ? (
+                        <Pin className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
+                      ) : null}
+                      <span>{item.title}</span>
+                    </h3>
+                  </header>
+
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                    <span>#{item.id}</span>
+                    <span>•</span>
+                    <span>{item.created_at.slice(0, 10)}</span>
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="h-3 w-3" aria-hidden="true" />
+                      {item.views}
+                    </span>
+                    <span>•</span>
+                    <span className="text-[#1E45FB] dark:text-blue-400 font-sans font-semibold">
+                      {item.target_audience === 'all' || !item.target_audience
+                        ? 'All KsTU'
+                        : item.target_filter || item.target_audience}
+                    </span>
+                  </div>
+
+                  <footer className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+                    {hasPushSent ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
+                        <CheckCircle className="h-3.5 w-3.5 text-[#00E96E]" aria-hidden="true" />
+                        Dispatched
+                      </span>
+                    ) : (
+                      <PillButton
+                        type="button"
+                        variant={isPublished ? 'gold' : 'subtle'}
+                        onClick={() => void handleDispatchPush(item)}
+                        disabled={isLoading || !isPublished}
+                        className="py-1 px-2.5 text-[11px]"
+                      >
+                        <BellRing className="h-3 w-3" aria-hidden="true" />
+                        <span>Send Push</span>
+                      </PillButton>
+                    )}
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openPreviewModal(item)}
+                        aria-label="Preview Mobile & WhatsApp Card"
+                        className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 cursor-pointer"
+                      >
+                        <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <Link
+                        href={`/announcements/editor?id=${item.id}`}
+                        aria-label="Edit announcement"
+                        className="p-1.5 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 hover:bg-blue-100"
+                      >
+                        <Edit className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(item.id)}
+                        disabled={isLoading}
+                        aria-label="Delete announcement"
+                        className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </footer>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div

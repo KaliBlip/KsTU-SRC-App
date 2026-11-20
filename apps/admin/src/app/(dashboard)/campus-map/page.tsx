@@ -13,6 +13,7 @@ import { KSTU_CAMPUSES, type CampusLandmark } from '@kstu-src/shared';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { Sparkline } from '@/components/ui/Sparkline';
+import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import {
   FormField,
   FormSelect,
@@ -41,6 +42,7 @@ export default function CampusMapConsolePage() {
   const [loading, setLoading] = useState(true);
   const [campusFilter, setCampusFilter] = useState<1 | 2 | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useViewMode('campus_map', 'table');
 
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
@@ -441,6 +443,7 @@ export default function CampusMapConsolePage() {
               className="w-full h-8.5 pl-9 pr-3 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] transition-all"
             />
           </div>
+          <ViewModeToggle value={viewMode} onChange={setViewMode} />
         </div>
 
         {loading ? (
@@ -457,6 +460,84 @@ export default function CampusMapConsolePage() {
             <p className="text-xs text-slate-500">
               No landmarks match your current search or campus filter.
             </p>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {landmarks.map((item) => (
+              <article
+                key={item.id}
+                className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3 hover:border-[#1E45FB]/40 dark:hover:border-blue-500/40 transition-colors"
+              >
+                <header className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`px-2 py-0.5 rounded-md font-semibold text-[10px] ${
+                        item.campus_id === 1
+                          ? 'bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400'
+                          : 'bg-[#CDF22B]/30 text-slate-900 dark:text-[#CDF22B]'
+                      }`}
+                    >
+                      {item.campus || (item.campus_id === 1 ? 'Main Campus' : 'Adako Jachie')}
+                    </span>
+                    <StatusBadge status={item.status === 1 ? 'Active' : 'Hidden'} />
+                  </div>
+                  <h3 className="text-sm font-display text-slate-900 dark:text-white leading-snug">
+                    {item.name}
+                  </h3>
+                </header>
+
+                <div className="space-y-2 text-xs">
+                  <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2.5 flex items-center justify-between gap-2 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                    <span>
+                      {Number(item.latitude).toFixed(6)}, {Number(item.longitude).toFixed(6)}
+                    </span>
+                    <span className="text-[10px] text-slate-400">#{item.id}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(item.places ?? []).slice(0, 3).map((p) => (
+                      <span
+                        key={p.id}
+                        className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-600 dark:text-slate-300"
+                      >
+                        {p.name}
+                      </span>
+                    ))}
+                    {(item.places?.length ?? 0) === 0 ? (
+                      <span className="text-[11px] text-slate-400">No sub-places listed</span>
+                    ) : null}
+                  </div>
+                </div>
+
+                <footer className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openPlacesModal(item)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 text-[11px] font-semibold hover:bg-blue-100 cursor-pointer"
+                  >
+                    <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Places ({item.places?.length ?? 0})</span>
+                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openLandmarkModal(item)}
+                      aria-label="Edit landmark"
+                      className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <Edit className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteLandmark(item)}
+                      aria-label="Delete landmark"
+                      className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </footer>
+              </article>
+            ))}
           </div>
         ) : (
           <div

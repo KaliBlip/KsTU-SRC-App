@@ -8,6 +8,7 @@ import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { Sparkline } from '@/components/ui/Sparkline';
 import { FormSelect, PillButton } from '@/components/ui/FormControls';
+import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import {
   FileCheck2,
   Search,
@@ -25,6 +26,7 @@ export default function AuditLogsConsolePage() {
   const [tableFilter, setTableFilter] = useState<string>('all');
   const [actionFilter, setActionFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [viewMode, setViewMode] = useViewMode('audit_logs', 'table');
 
   const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
   const diffDialogRef = useRef<HTMLDialogElement>(null);
@@ -233,6 +235,8 @@ export default function AuditLogsConsolePage() {
               <option value="UPDATE">UPDATE</option>
               <option value="DELETE">DELETE</option>
             </FormSelect>
+
+            <ViewModeToggle value={viewMode} onChange={setViewMode} />
           </div>
         </div>
 
@@ -250,6 +254,67 @@ export default function AuditLogsConsolePage() {
             <p className="text-xs text-slate-500">
               No audit log rows match your current filter selection.
             </p>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {logs.map((log) => (
+              <article
+                key={log.id}
+                className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3 hover:border-[#1E45FB]/40 transition-colors"
+              >
+                <header className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] ${
+                        log.action === 'INSERT'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                          : log.action === 'DELETE'
+                            ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
+                            : 'bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400'
+                      }`}
+                    >
+                      {log.action}
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      {log.created_at.slice(0, 16).replace('T', ' ')}
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-display text-slate-900 dark:text-white">
+                      {log.actor_name}
+                    </h3>
+                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      {log.actor_email}
+                    </p>
+                  </div>
+                </header>
+
+                <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2.5 flex items-center justify-between gap-2 text-[11px] font-mono">
+                  <span className="text-slate-700 dark:text-slate-200 font-semibold">
+                    public.{log.table_name}
+                  </span>
+                  <span className="text-slate-400 truncate max-w-[120px]">
+                    id:{log.record_id}
+                  </span>
+                </div>
+
+                <footer className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-400">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    Immutable Entry #{log.id}
+                  </span>
+                  <PillButton
+                    type="button"
+                    variant="primary"
+                    onClick={() => openDiffModal(log)}
+                    className="py-1.5 px-3 text-[11px]"
+                  >
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Inspect Diff</span>
+                  </PillButton>
+                </footer>
+              </article>
+            ))}
           </div>
         ) : (
           <div

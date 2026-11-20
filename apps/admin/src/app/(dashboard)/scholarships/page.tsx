@@ -11,6 +11,7 @@ import {
 import { Sparkline } from '@/components/ui/Sparkline';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
+import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import { useAuth } from '@/context/AuthContext';
 import {
   exportScholarshipsToCsv,
@@ -61,6 +62,7 @@ export default function ScholarshipsConsolePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | 'all'>('all');
   const [typeFilter, setTypeFilter] = useState<number | undefined>(undefined);
+  const [viewMode, setViewMode] = useViewMode('scholarships', 'table');
 
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
@@ -532,6 +534,8 @@ export default function ScholarshipsConsolePage() {
                   </option>
                 ))}
               </FormSelect>
+
+              <ViewModeToggle value={viewMode} onChange={setViewMode} />
             </div>
           </div>
 
@@ -549,6 +553,70 @@ export default function ScholarshipsConsolePage() {
               <p className="text-xs text-slate-500">
                 No applications match your current filter selection.
               </p>
+            </div>
+          ) : viewMode === 'grid' ? (
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {applications.map((app) => (
+                <article
+                  key={app.id}
+                  className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3 hover:border-[#1E45FB]/40 dark:hover:border-blue-500/40 transition-colors"
+                >
+                  <header className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 border border-[#1E45FB]/25 text-[#1E45FB] dark:text-blue-400 font-mono font-bold text-[10px]">
+                        #{app.id}
+                      </span>
+                      <StatusBadge
+                        status={
+                          app.application_status === 'approved'
+                            ? 'Approved'
+                            : app.application_status === 'rejected'
+                              ? 'Rejected'
+                              : 'Pending Review'
+                        }
+                      />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-display text-slate-900 dark:text-white leading-snug">
+                        {app.student_full_name}
+                      </h3>
+                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                        ID: {app.student_number} • {app.contact_number}
+                      </p>
+                    </div>
+                  </header>
+
+                  <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2.5 space-y-0.5">
+                      <p className="font-semibold text-slate-900 dark:text-white">
+                        {app.student_programme}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {app.student_department}
+                      </p>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                      Guardian: <strong className="text-slate-700 dark:text-slate-200">{app.parent_guardian_name}</strong> ({app.occupation}) · {app.needy_reason}
+                    </p>
+                  </div>
+
+                  <footer className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      <Lock className="h-3 w-3 text-[#1E45FB]" aria-hidden="true" />
+                      {app.documents?.length ?? 0} private doc{(app.documents?.length ?? 0) === 1 ? '' : 's'}
+                    </span>
+                    <PillButton
+                      type="button"
+                      variant="primary"
+                      onClick={() => openReviewModal(app)}
+                      className="py-1.5 px-3 text-[11px]"
+                    >
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Review Dossier</span>
+                    </PillButton>
+                  </footer>
+                </article>
+              ))}
             </div>
           ) : (
             <div
