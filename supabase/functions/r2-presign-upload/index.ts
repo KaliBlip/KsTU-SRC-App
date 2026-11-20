@@ -64,6 +64,10 @@ Deno.serve(async (req: Request) => {
   const r2AccessKeyId = Deno.env.get('R2_ACCESS_KEY_ID');
   const r2SecretAccessKey = Deno.env.get('R2_SECRET_ACCESS_KEY');
   const r2BucketName = Deno.env.get('R2_BUCKET_NAME') || 'kstu-src-media';
+  const r2ScholarshipsBucket =
+    Deno.env.get('R2_SCHOLARSHIPS_BUCKET') || 'kstu-src-scholarships';
+  const r2ClaimsBucket =
+    Deno.env.get('R2_CLAIMS_BUCKET') || 'kstu-src-claims';
   const r2PublicUrl = (
     Deno.env.get('R2_PUBLIC_URL') || 'https://media.src-kstu.com'
   ).replace(/\/+$/, '');
@@ -169,8 +173,17 @@ Deno.serve(async (req: Request) => {
         ext,
       );
 
+  const targetBucket =
+    folder === 'scholarship_pdfs'
+      ? r2ScholarshipsBucket
+      : folder === 'claim_pdfs'
+        ? r2ClaimsBucket
+        : r2BucketName;
+  const isPrivateBucket =
+    folder === 'scholarship_pdfs' || folder === 'claim_pdfs';
+
   const objectKey = `${folder}/${bareFileName}`;
-  const publicUrl = `${r2PublicUrl}/${objectKey}`;
+  const publicUrl = isPrivateBucket ? null : `${r2PublicUrl}/${objectKey}`;
 
   if (!r2AccountId || !r2AccessKeyId || !r2SecretAccessKey) {
     return jsonResponse(
@@ -186,7 +199,7 @@ Deno.serve(async (req: Request) => {
     accountId: r2AccountId,
     accessKeyId: r2AccessKeyId,
     secretAccessKey: r2SecretAccessKey,
-    bucketName: r2BucketName,
+    bucketName: targetBucket,
     objectKey,
     contentType,
     expiresInSeconds: 600,
@@ -194,6 +207,8 @@ Deno.serve(async (req: Request) => {
 
   return jsonResponse({
     uploadUrl,
+    bucket: targetBucket,
+    isPrivate: isPrivateBucket,
     objectKey,
     key: bareFileName,
     publicUrl,
