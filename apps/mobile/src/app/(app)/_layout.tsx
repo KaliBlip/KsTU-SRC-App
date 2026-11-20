@@ -36,7 +36,6 @@ export default function AppLayout() {
       <Drawer.Screen name="scholarships" options={{ title: 'Scholarships' }} />
       <Drawer.Screen name="claims" options={{ title: 'Insurance Claims' }} />
       <Drawer.Screen name="profile" options={{ title: 'My Profile' }} />
-      <Drawer.Screen name="update-password" options={{ title: 'Update Password' }} />
       <Drawer.Screen name="about" options={{ title: 'About KsTU SRC' }} />
       <Drawer.Screen
         name="announcement/[id]"

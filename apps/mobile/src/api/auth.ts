@@ -1,5 +1,10 @@
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+
 import type { MessageResponse, User } from '@/api/types';
 import { supabase } from '@/lib/supabase';
+
+WebBrowser.maybeCompleteAuthSession();
 
 interface ProfileJoinRow {
   id: string;
@@ -27,6 +32,42 @@ interface ProfileJoinRow {
   faculties?: { name?: string } | null;
   departments?: { name?: string } | null;
   programs?: { name?: string } | null;
+}
+
+export interface FacultyOption {
+  id: number;
+  name: string;
+}
+
+export interface DepartmentOption {
+  id: number;
+  faculty_id: number;
+  name: string;
+}
+
+export interface ProgramOption {
+  id: number;
+  department_id: number;
+  name: string;
+}
+
+export interface AcademicHierarchy {
+  faculties: FacultyOption[];
+  departments: DepartmentOption[];
+  programs: ProgramOption[];
+}
+
+export interface CompleteProfileInput {
+  index_no: string;
+  gender: 'male' | 'female';
+  phone: string;
+  faculty_id: number;
+  dept_id: number;
+  program_id: number;
+  current_level: string;
+  current_sem: number;
+  yr_of_admission: string;
+  yr_of_completion: string;
 }
 
 export function mapProfileRowToUser(row: ProfileJoinRow): User {
@@ -87,6 +128,80 @@ export async function fetchMe(): Promise<User> {
 }
 
 /**
+ * Initiates Microsoft Entra ID (`@kstu.edu.gh`) OAuth 2.0 PKCE authentication.
+ */
+export async function signInWithMicrosoftEntra(): Promise<{
+  token: string;
+  user: User;
+}> {
+  const redirectTo = Linking.createURL('auth/callback', { scheme: 'kstusrc' });
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'azure',
+    options: {
+      redirectTo,
+      scopes: 'openid profile email',
+      skipBrowserRedirect: true,
+    },
+  });
+
+  if (error || !data?.url) {
+    throw new Error(
+      error?.message || 'Could not start KsTU Microsoft Single Sign-On.',
+    );
+  }
+
+  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+
+  if (result.type !== 'success' || !result.url) {
+    throw new Error('Microsoft sign-in was cancelled.');
+  }
+
+  const callbackUrl = new URL(result.url);
+  const hashParams = new URLSearchParams(
+    callbackUrl.hash ? callbackUrl.hash.slice(1) : '',
+  );
+
+  const errorDescription =
+    callbackUrl.searchParams.get('error_description') ||
+    hashParams.get('error_description');
+  if (errorDescription) {
+    throw new Error(decodeURIComponent(errorDescription.replace(/\+/g, ' ')));
+  }
+
+  const code = callbackUrl.searchParams.get('code');
+  if (code) {
+    const { data: sessionData, error: codeError } =
+      await supabase.auth.exchangeCodeForSession(code);
+    if (codeError || !sessionData.session) {
+      throw new Error(
+        codeError?.message || 'Failed to exchange Microsoft authorization code.',
+      );
+    }
+    const user = await fetchMe();
+    return { token: sessionData.session.access_token, user };
+  }
+
+  const accessToken = hashParams.get('access_token');
+  const refreshToken = hashParams.get('refresh_token');
+  if (accessToken && refreshToken) {
+    const { data: sessionData, error: setErr } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+    if (setErr || !sessionData.session) {
+      throw new Error(
+        setErr?.message || 'Failed to establish Microsoft session.',
+      );
+    }
+    const user = await fetchMe();
+    return { token: sessionData.session.access_token, user };
+  }
+
+  throw new Error('Microsoft sign-in did not return an authorization code.');
+}
+
+/**
  * Signs in with Email & Password (used for App Store / Google Play Reviewer
  * account `appreview@src-kstu.com` or development testing).
  */
@@ -105,6 +220,76 @@ export async function login(identifier: string, password: string) {
 }
 
 /**
+ * Fetches the full KsTU academic hierarchy (`faculties` → `departments` → `programs`)
+ * for student onboarding (`complete-profile.tsx`).
+ */
+export async function fetchAcademicHierarchy(): Promise<AcademicHierarchy> {
+  const [facRes, deptRes, progRes] = await Promise.all([
+    supabase.from('faculties').select('id, name').order('name', { ascending: true }),
+    supabase
+      .from('departments')
+      .select('id, faculty_id, name')
+      .order('name', { ascending: true }),
+    supabase
+      .from('programs')
+      .select('id, department_id, name')
+      .order('name', { ascending: true }),
+  ]);
+
+  if (facRes.error) throw new Error(facRes.error.message);
+  if (deptRes.error) throw new Error(deptRes.error.message);
+  if (progRes.error) throw new Error(progRes.error.message);
+
+  return {
+    faculties: (facRes.data ?? []) as FacultyOption[],
+    departments: (deptRes.data ?? []) as DepartmentOption[],
+    programs: (progRes.data ?? []) as ProgramOption[],
+  };
+}
+
+/**
+ * Saves the student's academic onboarding details and marks `profile_completed = true`.
+ */
+export async function completeAcademicProfile(
+  input: CompleteProfileInput,
+): Promise<User> {
+  const {
+    data: { user: authUser },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !authUser) {
+    throw new Error('Session expired. Please sign in again.');
+  }
+
+  const { error: updateErr } = await supabase
+    .from('profiles')
+    .update({
+      index_no: input.index_no.trim(),
+      gender: input.gender,
+      phone: input.phone.trim(),
+      faculty_id: input.faculty_id,
+      dept_id: input.dept_id,
+      program_id: input.program_id,
+      current_level: input.current_level,
+      current_sem: input.current_sem,
+      yr_of_admission: input.yr_of_admission.trim(),
+      yr_of_completion: input.yr_of_completion.trim(),
+      profile_completed: true,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', authUser.id);
+
+  if (updateErr) {
+    throw new Error(
+      updateErr.message || 'Could not save academic profile details.',
+    );
+  }
+
+  return fetchMe();
+}
+
+/**
  * Signs out the active Supabase session.
  */
 export async function logoutRemote(): Promise<void> {
@@ -113,36 +298,6 @@ export async function logoutRemote(): Promise<void> {
   } catch {
     // Ignore network errors during local sign-out
   }
-}
-
-export async function forgotPassword(
-  identifier: string,
-): Promise<MessageResponse> {
-  const { error } = await supabase.auth.resetPasswordForEmail(
-    identifier.trim(),
-  );
-  if (error) {
-    throw new Error(error.message);
-  }
-  return {
-    message:
-      'Password reset instructions sent. Students using @kstu.edu.gh should reset via Microsoft Entra SSO.',
-  };
-}
-
-export async function updatePassword(
-  _oldPassword: string,
-  password: string,
-  confirmation: string,
-): Promise<MessageResponse> {
-  if (password !== confirmation) {
-    throw new Error('New password and confirmation do not match.');
-  }
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) {
-    throw new Error(error.message);
-  }
-  return { message: 'Password updated successfully.' };
 }
 
 export type PickedImage = { uri: string; name?: string; mimeType?: string };

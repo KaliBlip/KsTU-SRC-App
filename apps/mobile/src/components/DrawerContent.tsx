@@ -1,10 +1,6 @@
 import { DrawerActions } from '@react-navigation/native';
 import { router, usePathname } from 'expo-router';
 import type { Drawer } from 'expo-router/drawer';
-
-type DrawerContentProps = Parameters<
-  NonNullable<React.ComponentProps<typeof Drawer>['drawerContent']>
->[0];
 import * as WebBrowser from 'expo-web-browser';
 import {
   ExternalLink,
@@ -12,7 +8,6 @@ import {
   HeartHandshake,
   Home,
   Info,
-  Lock,
   LogOut,
   MapPin,
   User as UserIcon,
@@ -27,6 +22,10 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+type DrawerContentProps = Parameters<
+  NonNullable<React.ComponentProps<typeof Drawer>['drawerContent']>
+>[0];
 
 import { SocialLinksGrid } from '@/components/SocialLinksGrid';
 import {
@@ -59,7 +58,6 @@ const CLAIMS_ITEMS: DrawerItemConfig[] = [
 
 const ACCOUNT_ITEMS: DrawerItemConfig[] = [
   { label: 'My Profile', href: '/(app)/profile', icon: UserIcon },
-  { label: 'Update Password', href: '/(app)/update-password', icon: Lock },
   { label: 'About KsTU SRC', href: '/(app)/about', icon: Info },
 ];
 
