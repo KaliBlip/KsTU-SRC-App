@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   getAnnouncements,
@@ -10,6 +10,9 @@ import {
 import { dispatchAnnouncementPush } from '@/lib/push-service';
 import type { Announcement } from '@kstu-src/shared';
 import { ANNOUNCEMENT_CATEGORIES } from '@kstu-src/shared';
+import { TopHeader } from '@/components/ui/TopHeader';
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { FormSelect, PillButton, StatusBadge } from '@/components/ui/FormControls';
 import {
   Megaphone,
   Plus,
@@ -32,12 +35,14 @@ export default function AnnouncementsPage() {
   const [selectedCategory, setSelectedCategory] = useState<number | undefined>(undefined);
   const [selectedStatus, setSelectedStatus] = useState<number | undefined>(undefined);
 
-  // Modal Preview State
   const [previewItem, setPreviewItem] = useState<Announcement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // Action loading states
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [feedbackMessage, setFeedbackMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -55,12 +60,24 @@ export default function AnnouncementsPage() {
       }
     }
 
-    fetchData();
+    void fetchData();
 
     return () => {
       active = false;
     };
   }, [searchQuery, selectedCategory, selectedStatus]);
+
+  const openPreviewModal = (item: Announcement) => {
+    setPreviewItem(item);
+    setTimeout(() => {
+      dialogRef.current?.showModal();
+    }, 0);
+  };
+
+  const closePreviewModal = () => {
+    dialogRef.current?.close();
+    setPreviewItem(null);
+  };
 
   const handleTogglePublish = async (item: Announcement) => {
     setActionLoadingId(item.id);
@@ -71,13 +88,20 @@ export default function AnnouncementsPage() {
     setActionLoadingId(null);
     setFeedbackMessage({
       type: 'success',
-      text: newStatus === 1 ? 'Announcement published successfully.' : 'Announcement reverted to draft.',
+      text:
+        newStatus === 1
+          ? 'Announcement published successfully.'
+          : 'Announcement reverted to draft.',
     });
     setTimeout(() => setFeedbackMessage(null), 3000);
   };
 
   const handleDelete = async (id: number) => {
-    if (!window.confirm('Are you sure you want to delete this announcement? This action will remove it from student feeds.')) {
+    if (
+      !window.confirm(
+        'Are you sure you want to delete this announcement? This action will remove it from student feeds.',
+      )
+    ) {
       return;
     }
     setActionLoadingId(id);
@@ -93,7 +117,11 @@ export default function AnnouncementsPage() {
       alert('Only published announcements can be dispatched as push alerts to student devices.');
       return;
     }
-    if (!window.confirm(`Dispatch instant push notification for "${item.title}" to student devices?`)) {
+    if (
+      !window.confirm(
+        `Dispatch instant push notification for "${item.title}" to student devices?`,
+      )
+    ) {
       return;
     }
 
@@ -101,7 +129,9 @@ export default function AnnouncementsPage() {
     const res = await dispatchAnnouncementPush({
       announcement_id: item.id,
       title: item.title,
-      body: item.get_announcement_key_moments?.[0]?.image_description || 'New official notice from KsTU SRC.',
+      body:
+        item.get_announcement_key_moments?.[0]?.image_description ||
+        'New official notice from KsTU SRC.',
       category_id: item.category_id,
       image_url: item.featured_image_min,
       target_audience: item.target_audience,
@@ -111,7 +141,9 @@ export default function AnnouncementsPage() {
 
     if (res.success) {
       setAnnouncements((prev) =>
-        prev.map((a) => (a.id === item.id ? { ...a, push_sent_at: new Date().toISOString() } : a)),
+        prev.map((a) =>
+          a.id === item.id ? { ...a, push_sent_at: new Date().toISOString() } : a,
+        ),
       );
       setFeedbackMessage({ type: 'success', text: res.message });
     } else {
@@ -122,253 +154,262 @@ export default function AnnouncementsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-100">
-              Announcements & Notices
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold">
-              {announcements.length} Total
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-stone-400 mt-1">
-            Publish council memos, manage breaking news, and dispatch OneSignal push notifications to student phones.
-          </p>
-        </div>
+      <TopHeader
+        title="Announcements & Notices"
+        badge={`${announcements.length} Total`}
+        subtitle="Publish official council memos, manage breaking news, and dispatch OneSignal push notifications to student phones."
+        rightSlot={
+          <Link
+            href="/announcements/editor"
+            className="px-3.5 py-2 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>New Announcement</span>
+          </Link>
+        }
+      />
 
-        <Link
-          href="/announcements/editor"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs bg-amber-500 hover:bg-amber-400 text-stone-950 transition-colors shadow-sm self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Announcement</span>
-        </Link>
-      </div>
-
-      {/* Feedback Banner */}
-      {feedbackMessage && (
+      {feedbackMessage ? (
         <div
           role="alert"
           aria-live="polite"
-          className={`p-3.5 rounded-xl border text-xs sm:text-sm flex items-center gap-2.5 ${
+          className={`p-3 rounded-xl border text-xs flex items-center justify-between shadow-xs ${
             feedbackMessage.type === 'success'
-              ? 'bg-emerald-950/60 border-emerald-700/60 text-emerald-200'
-              : 'bg-red-950/60 border-red-700/60 text-red-200'
+              ? 'bg-[#EEF2FF] dark:bg-blue-950/40 border-[#1E45FB]/30 text-[#1E45FB] dark:text-blue-300'
+              : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
           }`}
         >
-          <CheckCircle className="w-4 h-4 shrink-0" />
-          <span>{feedbackMessage.text}</span>
-        </div>
-      )}
-
-      {/* Search & Filters */}
-      <div className="bg-stone-900 border border-stone-800 rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-xs">
-        {/* Search */}
-        <div className="relative flex-1">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-500">
-            <Search className="w-4 h-4" />
+          <div className="flex items-center gap-2">
+            <CheckCircle className="h-4 w-4 shrink-0 text-[#00E96E]" />
+            <span className="font-medium">{feedbackMessage.text}</span>
           </div>
-          <input
-            type="search"
-            placeholder="Search announcements by title..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-stone-950/80 border border-stone-800 text-xs text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition-colors"
-          />
-        </div>
-
-        {/* Filter Controls */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Category Dropdown */}
-          <select
-            value={selectedCategory ?? ''}
-            onChange={(e) => setSelectedCategory(e.target.value ? Number(e.target.value) : undefined)}
-            aria-label="Filter by Category"
-            className="px-3 py-2 rounded-xl bg-stone-950/80 border border-stone-800 text-xs text-stone-300 focus:border-amber-500 outline-none cursor-pointer"
+          <button
+            type="button"
+            onClick={() => setFeedbackMessage(null)}
+            className="text-xs font-semibold hover:underline cursor-pointer"
           >
-            <option value="">All Categories</option>
-            {ANNOUNCEMENT_CATEGORIES.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-
-          {/* Status Filter */}
-          <select
-            value={selectedStatus !== undefined ? String(selectedStatus) : ''}
-            onChange={(e) => setSelectedStatus(e.target.value !== '' ? Number(e.target.value) : undefined)}
-            aria-label="Filter by Publication Status"
-            className="px-3 py-2 rounded-xl bg-stone-950/80 border border-stone-800 text-xs text-stone-300 focus:border-amber-500 outline-none cursor-pointer"
-          >
-            <option value="">All Status</option>
-            <option value="1">Published Only</option>
-            <option value="0">Drafts Only</option>
-          </select>
+            Dismiss
+          </button>
         </div>
-      </div>
+      ) : null}
 
-      {/* Announcements List */}
-      {loading ? (
-        <div className="bg-stone-900 border border-stone-800 rounded-2xl p-12 text-center text-stone-400">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto text-amber-500 mb-2" />
-          <p className="text-xs">Loading KsTU SRC announcements...</p>
-        </div>
-      ) : announcements.length === 0 ? (
-        <div className="bg-stone-900 border border-stone-800 rounded-2xl p-12 text-center text-stone-400 space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-stone-800 flex items-center justify-center mx-auto text-stone-500">
-            <Megaphone className="w-6 h-6" />
+      {/* Conceptzilla Data Table Card */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
+        {/* Toolbar: Search & Filter Controls */}
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              aria-label="Search announcements by title"
+              placeholder="Search announcements by title..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-8.5 pl-9 pr-3 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] transition-all"
+            />
           </div>
-          <h3 className="text-sm font-semibold text-stone-200">No Announcements Found</h3>
-          <p className="text-xs text-stone-500 max-w-sm mx-auto">
-            No announcements match your search or filter criteria. Create a new notice or clear the active filters.
-          </p>
-          <Link
-            href="/announcements/editor"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500 text-stone-950 hover:bg-amber-400"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Create New Announcement</span>
-          </Link>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <FormSelect
+              id="cat-filter"
+              aria-label="Filter by Category"
+              value={selectedCategory ?? ''}
+              onChange={(e) =>
+                setSelectedCategory(e.target.value ? Number(e.target.value) : undefined)
+              }
+            >
+              <option value="">All Categories</option>
+              {ANNOUNCEMENT_CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </FormSelect>
+
+            <FormSelect
+              id="status-filter"
+              aria-label="Filter by Publication Status"
+              value={selectedStatus !== undefined ? String(selectedStatus) : ''}
+              onChange={(e) =>
+                setSelectedStatus(e.target.value !== '' ? Number(e.target.value) : undefined)
+              }
+            >
+              <option value="">All Status</option>
+              <option value="1">Published Only</option>
+              <option value="0">Drafts Only</option>
+            </FormSelect>
+          </div>
         </div>
-      ) : (
-        <div className="bg-stone-900 border border-stone-800 rounded-2xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-stone-950/60 border-b border-stone-800 text-stone-400 uppercase tracking-wider font-semibold text-[10px]">
+
+        {loading ? (
+          <div className="py-16 text-center">
+            <Loader2 className="h-7 w-7 text-[#1E45FB] animate-spin mx-auto mb-2" />
+            <p className="text-xs text-slate-400">Loading KsTU SRC announcements...</p>
+          </div>
+        ) : announcements.length === 0 ? (
+          <div className="py-14 text-center space-y-2">
+            <Megaphone className="h-7 w-7 text-slate-400 mx-auto" />
+            <h3 className="text-base font-display text-slate-900 dark:text-white">
+              No Announcements Found
+            </h3>
+            <p className="text-xs text-slate-500">
+              No announcements match your search or filter criteria.
+            </p>
+          </div>
+        ) : (
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="announcements-table-caption"
+            className="overflow-x-auto max-w-full"
+          >
+            <table className="w-full text-left text-xs min-w-[760px]">
+              <caption id="announcements-table-caption" className="sr-only">
+                KsTU SRC Announcements and Push Broadcast Status
+              </caption>
+              <thead className="bg-[#FAFBFB] dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider sticky top-0 z-10">
                 <tr>
-                  <th className="px-4 py-3.5">Announcement</th>
-                  <th className="px-4 py-3.5">Category</th>
-                  <th className="px-4 py-3.5">Audience</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5">Push Alert</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
+                  <th scope="col" className="py-3 px-4">
+                    Announcement
+                  </th>
+                  <th scope="col" className="py-3 px-3">
+                    Category
+                  </th>
+                  <th scope="col" className="py-3 px-3">
+                    Audience
+                  </th>
+                  <th scope="col" className="py-3 px-3">
+                    Status
+                  </th>
+                  <th scope="col" className="py-3 px-3">
+                    Push Alert
+                  </th>
+                  <th scope="col" className="py-3 px-4 text-right">
+                    Actions
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-800/80">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-slate-700 dark:text-slate-300">
                 {announcements.map((item) => {
                   const isPublished = item.status === 1;
                   const hasPushSent = !!item.push_sent_at;
                   const isLoading = actionLoadingId === item.id;
 
                   return (
-                    <tr key={item.id} className="hover:bg-stone-800/40 transition-colors">
-                      {/* Title & Pinned */}
-                      <td className="px-4 py-4 min-w-[280px]">
+                    <tr
+                      key={item.id}
+                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                    >
+                      <th scope="row" className="py-3.5 px-4 min-w-[280px] font-normal">
                         <div className="flex items-start gap-2.5">
-                          {item.pinned && (
+                          {item.pinned ? (
                             <span
                               title="Pinned to top of mobile feed"
-                              className="p-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0 mt-0.5"
+                              className="p-1.5 rounded-lg bg-[#FFE600] text-slate-900 shrink-0 mt-0.5"
                             >
-                              <Pin className="w-3 h-3" />
+                              <Pin className="h-3 w-3" />
                             </span>
-                          )}
+                          ) : null}
                           <div>
-                            <p className="font-semibold text-stone-200 line-clamp-2 leading-snug">
+                            <p className="font-semibold text-slate-900 dark:text-white line-clamp-2 leading-snug">
                               {item.title}
                             </p>
-                            <div className="flex items-center gap-3 mt-1.5 text-[11px] text-stone-500">
-                              <span>ID: #{item.id}</span>
+                            <div className="flex items-center gap-2.5 mt-1 text-[11px] font-mono text-slate-400">
+                              <span>#{item.id}</span>
                               <span>•</span>
-                              <span>{new Date(item.created_at).toLocaleDateString()}</span>
+                              <span>{item.created_at.slice(0, 10)}</span>
                               <span>•</span>
-                              <span className="flex items-center gap-1">
-                                <Eye className="w-3 h-3" />
-                                {item.views} views
+                              <span className="inline-flex items-center gap-1">
+                                <Eye className="h-3 w-3" />
+                                {item.views}
                               </span>
                             </div>
                           </div>
                         </div>
-                      </td>
+                      </th>
 
-                      {/* Category */}
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded-md bg-stone-800 border border-stone-700/60 text-stone-300 font-medium text-[11px]">
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px]">
                           {item.category_name}
                         </span>
                       </td>
 
-                      {/* Audience */}
-                      <td className="px-4 py-4 whitespace-nowrap text-stone-400">
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         {item.target_audience === 'all' || !item.target_audience ? (
-                          <span className="text-emerald-400 font-medium">All KsTU</span>
+                          <span className="text-[#1E45FB] dark:text-blue-400 font-semibold text-xs">
+                            All KsTU
+                          </span>
                         ) : (
-                          <span className="text-amber-400 font-mono text-[11px]">
+                          <span className="text-slate-700 dark:text-slate-300 font-mono text-[11px]">
                             {item.target_filter || item.target_audience}
                           </span>
                         )}
                       </td>
 
-                      {/* Status */}
-                      <td className="px-4 py-4 whitespace-nowrap">
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         <button
-                          onClick={() => handleTogglePublish(item)}
+                          type="button"
+                          onClick={() => void handleTogglePublish(item)}
                           disabled={isLoading}
-                          title={isPublished ? 'Click to unpublish (draft)' : 'Click to publish live'}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
-                            isPublished
-                              ? 'bg-emerald-950/60 border-emerald-700/60 text-emerald-300 hover:bg-emerald-900/60'
-                              : 'bg-stone-800 border-stone-700 text-stone-400 hover:bg-stone-700'
-                          }`}
+                          title={
+                            isPublished ? 'Click to unpublish (draft)' : 'Click to publish live'
+                          }
+                          className="cursor-pointer"
                         >
-                          <span className={`w-1.5 h-1.5 rounded-full ${isPublished ? 'bg-emerald-400' : 'bg-stone-500'}`} />
-                          {isPublished ? 'Published' : 'Draft'}
+                          <StatusBadge status={isPublished ? 'Published' : 'Pending Draft'} />
                         </button>
                       </td>
 
-                      {/* Push Alert Status */}
-                      <td className="px-4 py-4 whitespace-nowrap">
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         {hasPushSent ? (
-                          <span className="inline-flex items-center gap-1.5 text-sky-400 font-medium text-[11px]">
-                            <CheckCircle className="w-3.5 h-3.5 text-sky-400" />
+                          <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
+                            <CheckCircle className="h-3.5 w-3.5 text-[#00E96E]" />
                             Dispatched
                           </span>
                         ) : (
-                          <button
-                            onClick={() => handleDispatchPush(item)}
+                          <PillButton
+                            type="button"
+                            variant={isPublished ? 'gold' : 'subtle'}
+                            onClick={() => void handleDispatchPush(item)}
                             disabled={isLoading || !isPublished}
-                            title={isPublished ? 'Dispatch OneSignal push notification now' : 'Publish first to enable push'}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
-                              isPublished
-                                ? 'bg-amber-500/10 border-amber-500/20 text-amber-400 hover:bg-amber-500/20 cursor-pointer'
-                                : 'bg-stone-800/40 border-stone-800 text-stone-600 cursor-not-allowed'
-                            }`}
+                            className="py-1 px-2.5 text-[11px]"
                           >
-                            <BellRing className="w-3 h-3" />
-                            Dispatch Push
-                          </button>
+                            <BellRing className="h-3 w-3" />
+                            <span>Send Push</span>
+                          </PillButton>
                         )}
                       </td>
 
-                      {/* Row Actions */}
-                      <td className="px-4 py-4 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end gap-1">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
-                            onClick={() => setPreviewItem(item)}
+                            type="button"
+                            onClick={() => openPreviewModal(item)}
+                            aria-label="Preview Mobile & WhatsApp Card"
                             title="Preview Mobile & WhatsApp Card"
-                            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-200 hover:bg-stone-800 transition-colors"
+                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                           >
-                            <Smartphone className="w-3.5 h-3.5" />
+                            <Smartphone className="h-3.5 w-3.5" />
                           </button>
 
                           <Link
                             href={`/announcements/editor?id=${item.id}`}
+                            aria-label="Edit announcement"
                             title="Edit announcement"
-                            className="p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition-colors"
+                            className="p-1.5 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 hover:bg-blue-100 transition-colors"
                           >
-                            <Edit className="w-3.5 h-3.5" />
+                            <Edit className="h-3.5 w-3.5" />
                           </Link>
 
                           <button
-                            onClick={() => handleDelete(item.id)}
+                            type="button"
+                            onClick={() => void handleDelete(item.id)}
                             disabled={isLoading}
+                            aria-label="Delete announcement"
                             title="Delete announcement"
-                            className="p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </td>
@@ -378,91 +419,110 @@ export default function AnnouncementsPage() {
               </tbody>
             </table>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Modal Preview Component */}
-      {previewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-xs">
-          <div className="bg-stone-900 border border-stone-800 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="flex items-center justify-between p-4 border-b border-stone-800">
+      {/* Native <dialog> Modal for Mobile & WhatsApp Card Preview */}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="preview-dialog-title"
+        onClose={() => setPreviewItem(null)}
+        className="max-w-lg w-full m-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl p-0"
+      >
+        {previewItem ? (
+          <div>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90">
               <div className="flex items-center gap-2">
-                <Smartphone className="w-4 h-4 text-amber-400" />
-                <h3 className="text-sm font-bold text-stone-100">Mobile & Web Preview</h3>
+                <Smartphone className="h-4.5 w-4.5 text-[#1E45FB]" />
+                <h2
+                  id="preview-dialog-title"
+                  className="text-lg font-display text-slate-900 dark:text-white"
+                >
+                  Mobile &amp; WhatsApp OG Preview
+                </h2>
               </div>
               <button
-                onClick={() => setPreviewItem(null)}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-200 hover:bg-stone-800"
+                type="button"
+                onClick={closePreviewModal}
+                aria-label="Close preview dialog"
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-6">
-              {/* WhatsApp / Telegram Link Card Preview */}
+            <div className="p-5 space-y-5 max-h-[75vh] overflow-y-auto">
               <div>
-                <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider block mb-2">
-                  1. WhatsApp / Social Share Card (`src-kstu.com/a/{previewItem.id}`)
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                  1. WhatsApp Link Card (src-kstu.com/a/{previewItem.id})
                 </span>
-                <div className="rounded-xl border border-stone-700 bg-stone-950 p-3 space-y-2">
-                  <div className="h-32 bg-stone-800 rounded-lg flex items-center justify-center text-stone-500 text-xs">
+                <SurfaceCard subtle className="space-y-2.5">
+                  <div className="h-32 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-xs">
                     {previewItem.featured_image_min ? (
-                      <span className="text-emerald-400 font-mono text-xs">{previewItem.featured_image_min}</span>
+                      <span className="font-mono text-xs text-[#1E45FB] dark:text-blue-400">
+                        {previewItem.featured_image_min} (&lt;300 KB WebP)
+                      </span>
                     ) : (
-                      <span>No poster image (Default KsTU Crest used)</span>
+                      <span className="text-slate-400">Default KsTU SRC Crest Thumbnail</span>
                     )}
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs text-stone-100">{previewItem.title}</h4>
-                    <p className="text-[11px] text-stone-400 mt-0.5">
-                      {previewItem.get_announcement_key_moments?.[0]?.image_description || 'Official KsTU SRC Announcement'}
+                    <h4 className="text-sm font-display text-slate-900 dark:text-white">
+                      {previewItem.title}
+                    </h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {previewItem.get_announcement_key_moments?.[0]?.image_description ||
+                        'Tap to read the full notice on the KsTU SRC Mobile App.'}
                     </p>
-                    <span className="text-[10px] text-stone-500 block mt-1">src-kstu.com</span>
+                    <span className="text-[11px] font-mono text-slate-400 block mt-1">
+                      src-kstu.com
+                    </span>
                   </div>
-                </div>
+                </SurfaceCard>
               </div>
 
-              {/* Mobile In-App View */}
               <div>
-                <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider block mb-2">
-                  2. Mobile App Notice View
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                  2. Mobile App Notice Screen
                 </span>
-                <div className="rounded-2xl border border-stone-800 bg-stone-950 p-4 space-y-4">
+                <SurfaceCard subtle className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px] font-semibold">
-                      {previewItem.category_name}
-                    </span>
-                    <span className="text-[10px] text-stone-500">
-                      {new Date(previewItem.created_at).toLocaleDateString()}
+                    <StatusBadge status={previewItem.category_name || 'Notice'} />
+                    <span className="text-[11px] font-mono text-slate-400">
+                      {previewItem.created_at.slice(0, 10)}
                     </span>
                   </div>
-                  <h3 className="font-bold text-sm text-stone-100 leading-snug">{previewItem.title}</h3>
+                  <h3 className="text-base font-display text-slate-900 dark:text-white">
+                    {previewItem.title}
+                  </h3>
 
-                  {previewItem.get_announcement_key_moments && previewItem.get_announcement_key_moments.length > 0 && (
-                    <div className="space-y-3 pt-2 border-t border-stone-800">
+                  {previewItem.get_announcement_key_moments &&
+                  previewItem.get_announcement_key_moments.length > 0 ? (
+                    <div className="space-y-3 pt-3 border-t border-slate-200/70 dark:border-slate-700">
                       {previewItem.get_announcement_key_moments.map((m, idx) => (
                         <div key={idx} className="space-y-1">
-                          <h5 className="text-xs font-semibold text-amber-300">{m.image_sub_title}</h5>
-                          <p className="text-xs text-stone-300 leading-relaxed">{m.image_description}</p>
+                          <h5 className="text-xs font-bold text-[#1E45FB] dark:text-blue-400">
+                            {m.image_sub_title}
+                          </h5>
+                          <p className="text-xs text-slate-600 dark:text-slate-300">
+                            {m.image_description}
+                          </p>
                         </div>
                       ))}
                     </div>
-                  )}
-                </div>
+                  ) : null}
+                </SurfaceCard>
               </div>
             </div>
 
-            <div className="p-4 border-t border-stone-800 flex justify-end">
-              <button
-                onClick={() => setPreviewItem(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-200"
-              >
+            <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+              <PillButton type="button" variant="subtle" onClick={closePreviewModal} autoFocus>
                 Close Preview
-              </button>
+              </PillButton>
             </div>
           </div>
-        </div>
-      )}
+        ) : null}
+      </dialog>
     </div>
   );
 }
