@@ -40,8 +40,14 @@ import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
 function openDirections(landmark: CampusLandmark) {
-  const lat = parseFloat(landmark.latitude.trim());
-  const lng = parseFloat(landmark.longitude.trim());
+  const lat =
+    typeof landmark.latitude === 'number'
+      ? landmark.latitude
+      : parseFloat(String(landmark.latitude).trim());
+  const lng =
+    typeof landmark.longitude === 'number'
+      ? landmark.longitude
+      : parseFloat(String(landmark.longitude).trim());
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     toast.error('Invalid Coordinates', 'Location coordinates are unavailable.');
     return;
