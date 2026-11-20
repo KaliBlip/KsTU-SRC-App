@@ -1,51 +1,328 @@
-import { apiRequest } from '@/api/client';
 import type {
-  ApplicationsEnvelope,
+  ApplicationDocument,
   ApplicationType,
-  ApplicationTypesEnvelope,
   ClaimApplication,
   MessageResponse,
   ScholarshipApplication,
 } from '@/api/types';
+import type { PickedDocument, SubmissionFormData } from '@/lib/files';
+import { formPdfUrl } from '@/lib/format';
+import { supabase } from '@/lib/supabase';
+
+function sanitizeStorageFilename(name: string): string {
+  return (
+    name
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .replace(/_{2,}/g, '_')
+      .slice(0, 96) || `doc_${Date.now()}.pdf`
+  );
+}
+
+async function uploadToPrivateBucket(
+  bucket: 'scholarship_documents' | 'claim_documents',
+  userId: string,
+  applicationId: number,
+  file: PickedDocument,
+): Promise<{ storagePath: string; fileSize: number }> {
+  const safeName = `${Date.now()}_${sanitizeStorageFilename(file.name)}`;
+  const storagePath = `${userId}/${applicationId}/${safeName}`;
+
+  const fileRes = await fetch(file.uri);
+  const arrayBuffer = await fileRes.arrayBuffer();
+  const fileSize = file.size ?? arrayBuffer.byteLength;
+
+  const { error: uploadErr } = await supabase.storage
+    .from(bucket)
+    .upload(storagePath, arrayBuffer, {
+      contentType: file.mimeType || 'application/pdf',
+      upsert: false,
+    });
+
+  if (uploadErr) {
+    throw new Error(
+      uploadErr.message || `Failed to upload ${file.name} to secure vault.`,
+    );
+  }
+
+  return { storagePath, fileSize };
+}
+
+/**
+ * Generates a 120-second expiring signed URL for a private scholarship or claim
+ * document stored in Supabase Storage.
+ */
+export async function getPrivateDocumentSignedUrl(
+  bucket: 'scholarship_documents' | 'claim_documents',
+  storagePath: string,
+): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .createSignedUrl(storagePath, 120);
+
+  if (error || !data?.signedUrl) {
+    throw new Error(error?.message || 'Could not generate document preview link.');
+  }
+  return data.signedUrl;
+}
 
 export async function fetchScholarshipTypes(): Promise<ApplicationType[]> {
-  const res = await apiRequest<ApplicationTypesEnvelope>('/scholarships/types');
-  return res.data?.data ?? [];
+  const { data, error } = await supabase
+    .from('scholarship_types')
+    .select('*')
+    .eq('status', 1)
+    .order('id', { ascending: true });
+
+  if (error) {
+    throw new Error(error.message || 'Could not load scholarship programmes.');
+  }
+
+  return ((data ?? []) as Array<Omit<ApplicationType, 'pdf_file_url'>>).map(
+    (row) => ({
+      ...row,
+      required_document_types: row.required_document_types ?? [],
+      optional_document_types: row.optional_document_types ?? [],
+      pdf_file_url: formPdfUrl(row.pdf_file),
+    }),
+  );
 }
 
 export async function fetchScholarshipApplications(): Promise<
   ScholarshipApplication[]
 > {
-  const res = await apiRequest<ApplicationsEnvelope<ScholarshipApplication>>(
-    '/scholarships/applications',
-  );
-  return res.data?.data ?? [];
+  const { data, error } = await supabase
+    .from('scholarship_applications')
+    .select('*, scholarship_types(name), application_documents(*)')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(
+      error.message || 'Could not load your scholarship applications.',
+    );
+  }
+
+  return (data ?? []).map((row: Record<string, unknown>) => {
+    const joinedType = row.scholarship_types as { name?: string } | null;
+    const docs = (row.application_documents ?? []) as ApplicationDocument[];
+    return {
+      ...(row as unknown as ScholarshipApplication),
+      scholarship_name:
+        (row.scholarship_name as string | null) ?? joinedType?.name ?? null,
+      department_name:
+        (row.department_name as string | null) ??
+        (row.student_department as string | null) ??
+        null,
+      program_name:
+        (row.program_name as string | null) ??
+        (row.student_programme as string | null) ??
+        null,
+      documents: docs,
+    };
+  });
 }
 
-export function submitScholarshipApplication(formData: FormData) {
-  return apiRequest<MessageResponse>('/scholarships/apply', {
-    method: 'POST',
-    body: formData,
-    timeoutMs: 60_000,
-  });
+export async function submitScholarshipApplication(
+  formData: SubmissionFormData,
+): Promise<MessageResponse> {
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    throw new Error('Please sign in to submit a scholarship application.');
+  }
+
+  const meta = formData._submissionMeta;
+  if (!meta) {
+    throw new Error('Invalid application payload.');
+  }
+
+  const f = meta.fields;
+  const { data: insertedApp, error: insertError } = await supabase
+    .from('scholarship_applications')
+    .insert({
+      student_id: user.id,
+      scholarship_type_id: Number(f.scholarship_type_id),
+      student_full_name: String(f.student_full_name ?? ''),
+      student_number: String(f.student_number ?? ''),
+      contact_number: String(f.contact_number ?? ''),
+      parent_guardian_name: String(f.parent_guardian_name ?? ''),
+      occupation: String(f.occupation ?? ''),
+      needy_reason: String(f.needy_reason ?? ''),
+      is_parent_alive: Boolean(f.is_parent_alive),
+      number_of_siblings: Number(f.number_of_siblings ?? 0),
+      benefited_previously: Boolean(f.benefited_previously),
+      student_department: String(f.student_department ?? ''),
+      student_programme: String(f.student_programme ?? ''),
+    })
+    .select('id')
+    .single();
+
+  if (insertError || !insertedApp) {
+    throw new Error(
+      insertError?.message || 'Failed to save scholarship application.',
+    );
+  }
+
+  const appId = Number(insertedApp.id);
+
+  for (const doc of meta.documents) {
+    const { storagePath, fileSize } = await uploadToPrivateBucket(
+      'scholarship_documents',
+      user.id,
+      appId,
+      doc.file,
+    );
+
+    const { error: docError } = await supabase
+      .from('application_documents')
+      .insert({
+        application_id: appId,
+        document_type: doc.documentType,
+        storage_path: storagePath,
+        original_filename: doc.file.name,
+        file_size: fileSize,
+        mime_type: doc.file.mimeType || 'application/pdf',
+      });
+
+    if (docError) {
+      throw new Error(
+        docError.message || 'Failed to register uploaded supporting document.',
+      );
+    }
+  }
+
+  return { message: 'Scholarship application submitted successfully.' };
 }
 
 export async function fetchClaimTypes(): Promise<ApplicationType[]> {
-  const res = await apiRequest<ApplicationTypesEnvelope>('/claims/types');
-  return res.data?.data ?? [];
+  const { data, error } = await supabase
+    .from('claim_types')
+    .select('*')
+    .eq('status', 1)
+    .order('id', { ascending: true });
+
+  if (error) {
+    throw new Error(error.message || 'Could not load insurance claim types.');
+  }
+
+  return ((data ?? []) as Array<Omit<ApplicationType, 'pdf_file_url'>>).map(
+    (row) => ({
+      ...row,
+      required_document_types: row.required_document_types ?? [],
+      optional_document_types: row.optional_document_types ?? [],
+      pdf_file_url: formPdfUrl(row.pdf_file),
+    }),
+  );
 }
 
 export async function fetchClaimApplications(): Promise<ClaimApplication[]> {
-  const res = await apiRequest<ApplicationsEnvelope<ClaimApplication>>(
-    '/claims/applications',
-  );
-  return res.data?.data ?? [];
+  const { data, error } = await supabase
+    .from('claims')
+    .select('*, claim_types(name), claim_documents(*)')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(error.message || 'Could not load your insurance claims.');
+  }
+
+  return (data ?? []).map((row: Record<string, unknown>) => {
+    const joinedType = row.claim_types as { name?: string } | null;
+    const docs = (row.claim_documents ?? []) as ApplicationDocument[];
+    return {
+      ...(row as unknown as ClaimApplication),
+      claim_name: (row.claim_name as string | null) ?? joinedType?.name ?? null,
+      department_name:
+        (row.department_name as string | null) ??
+        (row.student_department as string | null) ??
+        null,
+      program_name:
+        (row.program_name as string | null) ??
+        (row.student_programme as string | null) ??
+        null,
+      documents: docs,
+    };
+  });
 }
 
-export function submitClaimApplication(formData: FormData) {
-  return apiRequest<MessageResponse>('/claims/apply', {
-    method: 'POST',
-    body: formData,
-    timeoutMs: 60_000,
-  });
+export async function submitClaimApplication(
+  formData: SubmissionFormData,
+): Promise<MessageResponse> {
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    throw new Error('Please sign in to submit an insurance claim.');
+  }
+
+  const meta = formData._submissionMeta;
+  if (!meta) {
+    throw new Error('Invalid claim payload.');
+  }
+
+  const f = meta.fields;
+  const dob = String(f.date_of_birth ?? '').trim() || null;
+  const dod = String(f.date_of_death ?? '').trim() || null;
+  const burialDate = String(f.burial_date ?? '').trim() || null;
+
+  const { data: insertedClaim, error: insertError } = await supabase
+    .from('claims')
+    .insert({
+      student_id: user.id,
+      claim_type_id: Number(f.claim_type_id),
+      student_full_name: String(f.student_full_name ?? ''),
+      student_number: String(f.student_number ?? ''),
+      contact_number: String(f.contact_number ?? ''),
+      level: String(f.level ?? ''),
+      date_of_birth: dob,
+      name_of_deceased: String(f.name_of_deceased ?? ''),
+      relation_to_deceased: String(f.relation_to_deceased ?? ''),
+      date_of_death: dod,
+      place_of_death: String(f.place_of_death ?? ''),
+      hospital_name: String(f.hospital_name ?? ''),
+      doctor_name: String(f.doctor_name ?? ''),
+      mortuary_name: String(f.mortuary_name ?? ''),
+      religious_body_name: String(f.religious_body_name ?? ''),
+      has_body_been_buried: Boolean(f.has_body_been_buried),
+      burial_location: String(f.burial_location ?? ''),
+      burial_date: burialDate,
+      student_department: String(f.student_department ?? ''),
+      student_programme: String(f.student_programme ?? ''),
+    })
+    .select('id')
+    .single();
+
+  if (insertError || !insertedClaim) {
+    throw new Error(insertError?.message || 'Failed to save insurance claim.');
+  }
+
+  const claimId = Number(insertedClaim.id);
+
+  for (const doc of meta.documents) {
+    const { storagePath, fileSize } = await uploadToPrivateBucket(
+      'claim_documents',
+      user.id,
+      claimId,
+      doc.file,
+    );
+
+    const { error: docError } = await supabase.from('claim_documents').insert({
+      claim_id: claimId,
+      document_type: doc.documentType,
+      storage_path: storagePath,
+      original_filename: doc.file.name,
+      file_size: fileSize,
+      mime_type: doc.file.mimeType || 'application/pdf',
+    });
+
+    if (docError) {
+      throw new Error(
+        docError.message || 'Failed to register uploaded claim document.',
+      );
+    }
+  }
+
+  return { message: 'Insurance claim submitted successfully.' };
 }

@@ -9,6 +9,15 @@ export type PickedDocument = {
   size?: number;
 };
 
+export type MultipartSubmissionMeta = {
+  fields: Record<string, string | number | boolean>;
+  documents: { documentType: string; file: PickedDocument }[];
+};
+
+export type SubmissionFormData = FormData & {
+  _submissionMeta?: MultipartSubmissionMeta;
+};
+
 /**
  * Downloads a PDF to the app's cache directory and opens the native share sheet.
  * Avoids Android 10+ scoped-storage failures (Flutter B-14).
@@ -64,8 +73,8 @@ export function formatDocumentTypeLabel(code: string): string {
 export function buildMultipartSubmission(
   fields: Record<string, string | number | boolean>,
   documents: { documentType: string; file: PickedDocument }[],
-): FormData {
-  const form = new FormData();
+): SubmissionFormData {
+  const form = new FormData() as SubmissionFormData;
   Object.entries(fields).forEach(([key, val]) => {
     const normalized = typeof val === 'boolean' ? (val ? '1' : '0') : String(val);
     form.append(key, normalized);
@@ -80,5 +89,6 @@ export function buildMultipartSubmission(
     form.append(`documents[${index}][document_type]`, doc.documentType);
   });
 
+  form._submissionMeta = { fields, documents };
   return form;
 }

@@ -81,7 +81,7 @@ export function requestPushPermission() {
   void mod.OneSignal.Notifications.requestPermission(true);
 }
 
-export function identifyPushUser(userId: number) {
+export function identifyPushUser(userId: string | number) {
   const mod = getOneSignal();
   if (!mod) return;
   mod.OneSignal.login(String(userId));

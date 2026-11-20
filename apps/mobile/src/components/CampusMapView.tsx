@@ -36,8 +36,14 @@ import { useTheme } from '@/theme/useTheme';
 type LatLng = { latitude: number; longitude: number };
 
 function parseCoords(item: CampusLandmark): LatLng | null {
-  const latitude = parseFloat(item.latitude.trim());
-  const longitude = parseFloat(item.longitude.trim());
+  const latitude =
+    typeof item.latitude === 'number'
+      ? item.latitude
+      : parseFloat(String(item.latitude).trim());
+  const longitude =
+    typeof item.longitude === 'number'
+      ? item.longitude
+      : parseFloat(String(item.longitude).trim());
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   return { latitude, longitude };
 }

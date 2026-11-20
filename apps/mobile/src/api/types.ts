@@ -1,17 +1,23 @@
 /**
- * Types derived from live production fixtures in
- * src_kstu_app/review-docs/api-fixtures/ (01-post-login.json .. 10-get-landmark-places.json).
+ * Canonical mobile client types for the KsTU SRC platform (`@kstu-src/mobile`),
+ * compatible with the Supabase PostgreSQL schema and offline MMKV cache.
  */
 
+export type UserRole = 'student' | 'exec' | 'admin';
+
 export type User = {
-  id: number;
+  id: string | number;
   name: string;
   email: string;
+  role?: UserRole;
+  profile_completed?: boolean;
+  microsoft_oid?: string | null;
+  microsoft_tid?: string | null;
   gender: string | null;
-  /** File name under /storage/user_imgs/, or null when no photo. */
+  /** R2 object key under `user_imgs/`, or null when no photo. */
   user_img: string | null;
-  /** Serialised as a NUMBER by Laravel — leading zero is lost. Use formatIndexNumber(). */
-  index_no: number | string;
+  /** Stored as VARCHAR(20) in Postgres, preserving leading zeroes. */
+  index_no: string | number | null;
   current_level: string | null;
   current_sem: number | null;
   faculty_id: number | null;
@@ -29,12 +35,11 @@ export type User = {
   program_name: string | null;
 };
 
-/** Envelope returned by both POST /login and GET /me. */
+/** Envelope retained for legacy auth compatibility. */
 export type AuthEnvelope = {
   state: string;
   user: User;
   authorisation: {
-    /** Real JWT on /login, but ALWAYS "" on /me — never persist it from /me. */
     token: string;
     type: 'bearer' | string;
   };
@@ -44,7 +49,7 @@ export type MessageResponse = {
   message: string;
 };
 
-/** Standard Laravel LengthAwarePaginator. `from`/`to` are null on empty pages. */
+/** Standard paginated response shape used by TanStack Query infinite lists & offline cache. */
 export type Paginator<T> = {
   current_page: number;
   data: T[];
@@ -64,8 +69,9 @@ export type Paginator<T> = {
 export type AnnouncementKeyMoment = {
   id: number;
   announcement_id: number;
+  sort_order?: number;
   image_sub_title: string | null;
-  /** Can be null for text-only key moments — never construct a storage URL when null/empty. */
+  /** Null for text-only key moments. */
   image: string | null;
   image_description: string | null;
   created_at: string;
@@ -79,7 +85,8 @@ export type Announcement = {
   title: string;
   status: number;
   views: number;
-  admin_id: number;
+  admin_id?: number | string | null;
+  author_id?: string | null;
   category_id: number;
   created_at: string;
   updated_at: string;
@@ -105,9 +112,9 @@ export type AnnouncementDetailEnvelope = {
 export type CampusLandmark = {
   id: number;
   img: string | null;
-  /** May contain leading/trailing whitespace — always .trim() before parsing. */
-  latitude: string;
-  longitude: string;
+  /** DOUBLE PRECISION in Supabase Postgres (or string in cached legacy items). */
+  latitude: number | string;
+  longitude: number | string;
   name: string;
   campus_id: number;
   status: number;
@@ -136,7 +143,7 @@ export type LandmarkPlacesEnvelope = {
   data: LandmarkPlace[];
 };
 
-/** Shared by GET /scholarships/types and GET /claims/types. */
+/** Shared by `scholarship_types` and `claim_types`. */
 export type ApplicationType = {
   id: number;
   name: string;
@@ -158,14 +165,18 @@ export type ApplicationTypesEnvelope = {
 export type ApplicationDocument = {
   id: number;
   document_type: string;
+  storage_path?: string | null;
   file_url?: string | null;
   file_path?: string | null;
   original_filename?: string | null;
+  file_size?: number | null;
+  mime_type?: string | null;
 };
 
 export type ScholarshipApplication = {
   id: number;
-  student_id: number;
+  student_id: string | number;
+  scholarship_type_id?: number;
   scholarship_name: string | null;
   student_full_name: string | null;
   student_number: string | null;
@@ -180,6 +191,8 @@ export type ScholarshipApplication = {
   is_parent_alive: boolean | number | null;
   number_of_siblings: number | null;
   benefited_previously: boolean | number | null;
+  student_department?: string | null;
+  student_programme?: string | null;
   department_name: string | null;
   program_name: string | null;
   documents?: ApplicationDocument[];
@@ -189,13 +202,15 @@ export type ScholarshipApplication = {
 
 export type ClaimApplication = {
   id: number;
-  student_id: number;
+  student_id: string | number;
+  claim_type_id?: number;
   claim_name: string | null;
   student_full_name: string | null;
   student_number: string | null;
   contact_number: string | null;
   name_of_deceased: string | null;
   relation_to_deceased: string | null;
+  date_of_birth?: string | null;
   date_of_death: string | null;
   place_of_death: string | null;
   hospital_name: string | null;
@@ -210,6 +225,8 @@ export type ClaimApplication = {
   approved_by_name: string | null;
   approved_at: string | null;
   rejection_reason: string | null;
+  student_department?: string | null;
+  student_programme?: string | null;
   department_name: string | null;
   program_name: string | null;
   documents?: ApplicationDocument[];
