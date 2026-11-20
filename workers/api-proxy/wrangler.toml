@@ -1,0 +1,12 @@
+name = "kstu-src-api-proxy"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Production Route: api.src-kstu.com/*
+[vars]
+SUPABASE_ORIGIN = "https://yidgbcupynucwlgpgofg.supabase.co"
+
+[env.staging]
+name = "kstu-src-api-proxy-staging"
+[env.staging.vars]
+SUPABASE_ORIGIN = "https://biuobzgfrnwnttbnaglp.supabase.co"

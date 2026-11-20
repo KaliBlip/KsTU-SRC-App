@@ -22,8 +22,7 @@ scripts/      gen_seed.py — regenerates seed.sql from the fixtures
 Both database linters are clean apart from findings that are intentional (see
 below) or that only an empty database reports.
 
-**Not built yet:** the three Edge Functions (`send-announcement-push`,
-`r2-presign-upload`, `manage-exec-role`) and both Cloudflare Workers.
+**Done — Track A PR 1:** All three Deno Edge Functions in `supabase/functions/` (`send-announcement-push`, `r2-presign-upload`, `manage-exec-role`) and both Cloudflare Workers in `workers/` (`api-proxy`, `share-router`).
 
 ## Migrations
 
