@@ -15,6 +15,10 @@
     "admin:build": "npm --workspace=@kstu-src/admin run build",
     "admin:lint": "npm --workspace=@kstu-src/admin run lint",
     "admin:typecheck": "npm --workspace=@kstu-src/admin run typecheck",
-    "typecheck": "npm run mobile:typecheck && npm run admin:typecheck"
+    "web": "npm --workspace=@kstu-src/web run dev",
+    "web:build": "npm --workspace=@kstu-src/web run build",
+    "web:lint": "npm --workspace=@kstu-src/web run lint",
+    "web:typecheck": "npm --workspace=@kstu-src/web run typecheck",
+    "typecheck": "npm run mobile:typecheck && npm run admin:typecheck && npm run web:typecheck"
   }
 }
