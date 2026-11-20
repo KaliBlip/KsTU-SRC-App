@@ -693,7 +693,7 @@ export async function reviewClaimApplication(
 }
 
 // =========================================================
-// 5. PRIVATE STORAGE SIGNED URL GENERATOR (120s TTL)
+// 5. PRIVATE STORAGE SIGNED URL GENERATOR (120s TTL via R2)
 // =========================================================
 export async function getPrivateDocumentSignedUrl(
   bucket: 'scholarship_documents' | 'claim_documents',
@@ -701,6 +701,22 @@ export async function getPrivateDocumentSignedUrl(
 ): Promise<{ signedUrl: string | null; isSimulated: boolean; expiresAt: string; error?: string }> {
   const expiresAt = new Date(Date.now() + 120 * 1000).toLocaleTimeString();
   try {
+    const { data: r2Data, error: r2Error } = await supabase.functions.invoke<{
+      signedUrl?: string;
+      error?: string;
+    }>('r2-presign-download', {
+      body: { bucket, storagePath, expiresIn: 120 },
+    });
+
+    if (!r2Error && r2Data?.signedUrl) {
+      return {
+        signedUrl: r2Data.signedUrl,
+        isSimulated: false,
+        expiresAt,
+      };
+    }
+
+    // Fallback for any legacy documents stored in Supabase Storage prior to R2 migration
     const { data, error } = await supabase.storage
       .from(bucket)
       .createSignedUrl(storagePath, 120);
@@ -710,7 +726,11 @@ export async function getPrivateDocumentSignedUrl(
         signedUrl: null,
         isSimulated: true,
         expiresAt,
-        error: error?.message || 'Storage bucket not yet connected to live object.',
+        error:
+          r2Data?.error ||
+          r2Error?.message ||
+          error?.message ||
+          'Storage bucket not yet connected to live object.',
       };
     }
 

@@ -20,49 +20,84 @@ function sanitizeStorageFilename(name: string): string {
 
 async function uploadToPrivateBucket(
   bucket: 'scholarship_documents' | 'claim_documents',
-  userId: string,
+  _userId: string,
   applicationId: number,
   file: PickedDocument,
 ): Promise<{ storagePath: string; fileSize: number }> {
-  const safeName = `${Date.now()}_${sanitizeStorageFilename(file.name)}`;
-  const storagePath = `${userId}/${applicationId}/${safeName}`;
-
+  const contentType = file.mimeType || 'application/pdf';
   const fileRes = await fetch(file.uri);
   const arrayBuffer = await fileRes.arrayBuffer();
   const fileSize = file.size ?? arrayBuffer.byteLength;
 
-  const { error: uploadErr } = await supabase.storage
-    .from(bucket)
-    .upload(storagePath, arrayBuffer, {
-      contentType: file.mimeType || 'application/pdf',
-      upsert: false,
-    });
+  const { data: presign, error: presignErr } = await supabase.functions.invoke<{
+    uploadUrl: string;
+    objectKey: string;
+    error?: string;
+  }>('r2-presign-upload', {
+    body: {
+      folder: bucket,
+      applicationId,
+      fileName: sanitizeStorageFilename(file.name),
+      contentType,
+    },
+  });
 
-  if (uploadErr) {
+  if (presignErr || !presign?.uploadUrl || !presign?.objectKey) {
     throw new Error(
-      uploadErr.message || `Failed to upload ${file.name} to secure vault.`,
+      presign?.error ||
+        presignErr?.message ||
+        `Failed to authorize upload for ${file.name}.`,
     );
   }
 
-  return { storagePath, fileSize };
+  const putRes = await fetch(presign.uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': contentType },
+    body: arrayBuffer,
+  });
+
+  if (!putRes.ok) {
+    throw new Error(
+      `Failed to upload ${file.name} to secure R2 vault (HTTP ${putRes.status}).`,
+    );
+  }
+
+  return { storagePath: presign.objectKey, fileSize };
 }
 
 /**
  * Generates a 120-second expiring signed URL for a private scholarship or claim
- * document stored in Supabase Storage.
+ * document stored in Cloudflare R2 (`kstu-src-scholarships` / `kstu-src-claims`).
  */
 export async function getPrivateDocumentSignedUrl(
   bucket: 'scholarship_documents' | 'claim_documents',
   storagePath: string,
 ): Promise<string> {
-  const { data, error } = await supabase.storage
+  const { data, error } = await supabase.functions.invoke<{
+    signedUrl?: string;
+    error?: string;
+  }>('r2-presign-download', {
+    body: { bucket, storagePath, expiresIn: 120 },
+  });
+
+  if (!error && data?.signedUrl) {
+    return data.signedUrl;
+  }
+
+  // Fallback for any legacy documents stored in Supabase Storage prior to R2 migration
+  const { data: legacy, error: legacyErr } = await supabase.storage
     .from(bucket)
     .createSignedUrl(storagePath, 120);
 
-  if (error || !data?.signedUrl) {
-    throw new Error(error?.message || 'Could not generate document preview link.');
+  if (legacyErr || !legacy?.signedUrl) {
+    throw new Error(
+      data?.error ||
+        error?.message ||
+        legacyErr?.message ||
+        'Could not generate document preview link.',
+    );
   }
-  return data.signedUrl;
+  return legacy.signedUrl;
 }
 
 export async function fetchScholarshipTypes(): Promise<ApplicationType[]> {

@@ -14,7 +14,15 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { createR2PresignedPutUrl } from '../_shared/aws-sigv4.ts';
 
-const STUDENT_ALLOWED_FOLDERS = new Set(['user_imgs']);
+const STUDENT_ALLOWED_FOLDERS = new Set([
+  'user_imgs',
+  'scholarship_documents',
+  'claim_documents',
+]);
+const STUDENT_PRIVATE_DOC_FOLDERS = new Set([
+  'scholarship_documents',
+  'claim_documents',
+]);
 const STAFF_ALLOWED_FOLDERS = new Set([
   'announcement_imgs',
   'moment_imgs',
@@ -31,6 +39,11 @@ const IMAGE_MIME_TO_EXT: Record<string, string> = {
   'image/png': 'png',
 };
 
+const SUPPORT_DOC_MIME_TO_EXT: Record<string, string> = {
+  'application/pdf': 'pdf',
+  ...IMAGE_MIME_TO_EXT,
+};
+
 const PDF_FOLDERS = new Set(['forms', 'scholarship_pdfs', 'claim_pdfs']);
 
 interface PresignRequestBody {
@@ -38,6 +51,7 @@ interface PresignRequestBody {
   fileName?: string;
   contentType?: string;
   extension?: string;
+  applicationId?: number | string;
 }
 
 function sanitizeFileName(raw: string, fallbackExt: string): string {
@@ -151,6 +165,18 @@ Deno.serve(async (req: Request) => {
       );
     }
     ext = 'pdf';
+  } else if (STUDENT_PRIVATE_DOC_FOLDERS.has(folder)) {
+    const mappedExt = SUPPORT_DOC_MIME_TO_EXT[contentType];
+    if (!mappedExt) {
+      return jsonResponse(
+        {
+          error:
+            'Only PDF, JPEG, PNG, and WebP files are permitted for supporting documents',
+        },
+        400,
+      );
+    }
+    ext = ext || mappedExt;
   } else {
     const mappedExt = IMAGE_MIME_TO_EXT[contentType];
     if (!mappedExt) {
@@ -166,23 +192,45 @@ Deno.serve(async (req: Request) => {
   }
 
   // Build deterministic objectKey and bare filename key
-  const bareFileName = STUDENT_ALLOWED_FOLDERS.has(folder)
-    ? `${user.id}_${Date.now()}.${ext}`
-    : sanitizeFileName(
-        body.fileName || `${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`,
-        ext,
-      );
-
   const targetBucket =
-    folder === 'scholarship_pdfs'
+    folder === 'scholarship_pdfs' || folder === 'scholarship_documents'
       ? r2ScholarshipsBucket
-      : folder === 'claim_pdfs'
+      : folder === 'claim_pdfs' || folder === 'claim_documents'
         ? r2ClaimsBucket
         : r2BucketName;
   const isPrivateBucket =
-    folder === 'scholarship_pdfs' || folder === 'claim_pdfs';
+    folder === 'scholarship_pdfs' ||
+    folder === 'claim_pdfs' ||
+    STUDENT_PRIVATE_DOC_FOLDERS.has(folder);
 
-  const objectKey = `${folder}/${bareFileName}`;
+  let bareFileName: string;
+  let objectKey: string;
+  if (STUDENT_PRIVATE_DOC_FOLDERS.has(folder)) {
+    const rawAppId = String(body.applicationId ?? '').replace(/[^0-9]/g, '');
+    if (!rawAppId) {
+      return jsonResponse(
+        { error: 'applicationId is required for supporting document uploads' },
+        400,
+      );
+    }
+    const safeName = sanitizeFileName(
+      body.fileName || `doc_${Date.now()}.${ext}`,
+      ext,
+    );
+    bareFileName = `${Date.now()}_${safeName}`;
+    // Enforces <student_uuid>/<application_id>/<filename> ownership prefix
+    objectKey = `${user.id}/${rawAppId}/${bareFileName}`;
+  } else if (folder === 'user_imgs') {
+    bareFileName = `${user.id}_${Date.now()}.${ext}`;
+    objectKey = `${folder}/${bareFileName}`;
+  } else {
+    bareFileName = sanitizeFileName(
+      body.fileName || `${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`,
+      ext,
+    );
+    objectKey = `${folder}/${bareFileName}`;
+  }
+
   const publicUrl = isPrivateBucket ? null : `${r2PublicUrl}/${objectKey}`;
 
   if (!r2AccountId || !r2AccessKeyId || !r2SecretAccessKey) {
