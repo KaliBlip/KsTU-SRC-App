@@ -1,52 +1,52 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
 import {
+  BooleanPillSelector,
+  FormField,
+  FormSelect,
+  FormTextarea,
+  PillButton,
+  StatusBadge,
+} from '@/components/ui/FormControls';
+import { Sparkline } from '@/components/ui/Sparkline';
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { TopHeader } from '@/components/ui/TopHeader';
+import { useAuth } from '@/context/AuthContext';
+import {
+  exportScholarshipsToCsv,
+  getPrivateDocumentSignedUrl,
   getScholarshipApplications,
   getScholarshipTypes,
   reviewScholarshipApplication,
   saveScholarshipType,
   toggleScholarshipTypeStatus,
-  getPrivateDocumentSignedUrl,
-  exportScholarshipsToCsv,
 } from '@/lib/applications-api';
-import { useAuth } from '@/context/AuthContext';
 import {
   DOCUMENT_TYPE_CATALOG,
+  type ApplicationDocument,
   type ApplicationStatus,
   type ScholarshipApplication,
   type ScholarshipType,
-  type ApplicationDocument,
 } from '@kstu-src/shared';
-import { TopHeader } from '@/components/ui/TopHeader';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { Sparkline } from '@/components/ui/Sparkline';
 import {
-  FormField,
-  FormSelect,
-  FormTextarea,
-  BooleanPillSelector,
-  PillButton,
-  StatusBadge,
-} from '@/components/ui/FormControls';
-import {
-  GraduationCap,
-  Search,
-  Download,
-  Plus,
-  FileText,
   CheckCircle2,
-  XCircle,
   Clock,
-  ExternalLink,
-  ShieldCheck,
-  Loader2,
-  Eye,
+  Download,
   Edit,
-  X,
-  Lock,
+  ExternalLink,
+  Eye,
+  FileText,
+  GraduationCap,
   Layers,
+  Loader2,
+  Lock,
+  Plus,
+  Search,
+  ShieldCheck,
+  X,
+  XCircle,
 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export default function ScholarshipsConsolePage() {
   const { profile, user } = useAuth();
@@ -172,12 +172,12 @@ export default function ScholarshipsConsolePage() {
         prev.map((a) =>
           a.id === selectedApp.id
             ? {
-                ...a,
-                application_status: decision,
-                approved_by_name: decision === 'pending' ? null : reviewerName,
-                approved_at: decision === 'pending' ? null : now,
-                rejection_reason: decision === 'rejected' ? rejectionReason.trim() : null,
-              }
+              ...a,
+              application_status: decision,
+              approved_by_name: decision === 'pending' ? null : reviewerName,
+              approved_at: decision === 'pending' ? null : now,
+              rejection_reason: decision === 'rejected' ? rejectionReason.trim() : null,
+            }
             : a,
         ),
       );
@@ -310,11 +310,10 @@ export default function ScholarshipsConsolePage() {
         <div
           role="alert"
           aria-live="polite"
-          className={`p-3 rounded-xl border text-xs flex items-center justify-between shadow-xs ${
-            feedback.type === 'success'
-              ? 'bg-[#EEF2FF] dark:bg-blue-950/40 border-[#1E45FB]/30 text-[#1E45FB] dark:text-blue-300'
-              : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-          }`}
+          className={`p-3 rounded-xl border text-xs flex items-center justify-between shadow-xs ${feedback.type === 'success'
+            ? 'bg-[#EEF2FF] dark:bg-blue-950/40 border-[#1E45FB]/30 text-[#1E45FB] dark:text-blue-300'
+            : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+            }`}
         >
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00E96E]" />
@@ -434,24 +433,21 @@ export default function ScholarshipsConsolePage() {
             id="tab-scholarship-queue"
             aria-selected={activeTab === 'queue'}
             onClick={() => setActiveTab('queue')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === 'queue'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTab === 'queue'
+              ? 'bg-[#1E45FB] text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+              }`}
           >
             <GraduationCap
-              className={`h-3.5 w-3.5 ${
-                activeTab === 'queue' ? 'text-white' : 'text-[#1E45FB]'
-              }`}
+              className={`h-3.5 w-3.5 ${activeTab === 'queue' ? 'text-white' : 'text-[#1E45FB]'
+                }`}
             />
             <span>Applications Review Queue</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                activeTab === 'queue'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-              }`}
+              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${activeTab === 'queue'
+                ? 'bg-white/20 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                }`}
             >
               {applications.length}
             </span>
@@ -463,24 +459,21 @@ export default function ScholarshipsConsolePage() {
             id="tab-scholarship-types"
             aria-selected={activeTab === 'types'}
             onClick={() => setActiveTab('types')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === 'types'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTab === 'types'
+              ? 'bg-[#1E45FB] text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+              }`}
           >
             <Layers
-              className={`h-3.5 w-3.5 ${
-                activeTab === 'types' ? 'text-white' : 'text-slate-400'
-              }`}
+              className={`h-3.5 w-3.5 ${activeTab === 'types' ? 'text-white' : 'text-slate-400'
+                }`}
             />
             <span>Scholarship Schemes &amp; PDF Forms</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                activeTab === 'types'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-              }`}
+              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${activeTab === 'types'
+                ? 'bg-white/20 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                }`}
             >
               {types.length}
             </span>
@@ -1041,11 +1034,10 @@ export default function ScholarshipsConsolePage() {
                       key={doc.code}
                       type="button"
                       onClick={() => toggleDocRequirement(doc.code, 'required')}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer transition-all ${
-                        active
-                          ? 'bg-[#1E45FB] text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                      }`}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer transition-all ${active
+                        ? 'bg-[#1E45FB] text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        }`}
                     >
                       {doc.code}
                     </button>
@@ -1066,11 +1058,10 @@ export default function ScholarshipsConsolePage() {
                       key={doc.code}
                       type="button"
                       onClick={() => toggleDocRequirement(doc.code, 'optional')}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer transition-all ${
-                        active
-                          ? 'bg-[#FFE600] text-slate-900'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                      }`}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer transition-all ${active
+                        ? 'bg-[#FFE600] text-slate-900'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        }`}
                     >
                       {doc.code}
                     </button>

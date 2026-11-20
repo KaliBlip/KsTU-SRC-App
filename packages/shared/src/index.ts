@@ -191,3 +191,118 @@ export interface ApplicationReviewDecision {
   status: ApplicationStatus;
   reason?: string | null;
 }
+
+// =========================================================
+// CAMPUS MAP & LANDMARKS
+// =========================================================
+export interface Campus {
+  id: 1 | 2;
+  name: string;
+}
+
+export const KSTU_CAMPUSES: Campus[] = [
+  { id: 1, name: 'Main Campus (Amakom)' },
+  { id: 2, name: 'Adako Jachie Campus' },
+];
+
+export interface LandmarkPlace {
+  id: number;
+  landmark_id: number;
+  name: string;
+  status: number; // 1 = active, 0 = hidden
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CampusLandmark {
+  id: number;
+  campus_id: 1 | 2;
+  campus?: string;
+  name: string;
+  img: string | null;
+  latitude: number;
+  longitude: number;
+  status: number; // 1 = active, 0 = hidden
+  places?: LandmarkPlace[];
+  created_at: string;
+  updated_at: string;
+}
+
+// =========================================================
+// ACADEMIC REGISTRY & STUDENT DIRECTORY
+// =========================================================
+export interface Faculty {
+  id: number;
+  name: string;
+  code: string;
+  status: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Department {
+  id: number;
+  faculty_id: number;
+  faculty_name?: string;
+  name: string;
+  code: string;
+  status: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AcademicProgram {
+  id: number;
+  department_id: number;
+  department_name?: string;
+  faculty_name?: string;
+  name: string;
+  degree_type: 'BTech' | 'HND' | 'MTech' | 'Diploma';
+  duration_years: number;
+  status: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StudentProfileRecord {
+  id: string;
+  full_name: string;
+  email: string;
+  index_no: string;
+  contact: string;
+  faculty_name: string;
+  department_name: string;
+  program_name: string;
+  current_level: '100' | '200' | '300' | '400';
+  role: UserRole;
+  microsoft_oid?: string | null;
+  created_at: string;
+}
+
+// =========================================================
+// EXECUTIVE HANDOVER & AUDIT LOGS
+// =========================================================
+export interface ExecutiveStaffRecord {
+  id: string;
+  full_name: string;
+  email: string;
+  portfolio: string;
+  academic_year: string;
+  role: 'exec' | 'admin';
+  status: 'active' | 'invited' | 'revoked';
+  last_sign_in_at: string | null;
+  created_at: string;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  actor_id: string | null;
+  actor_name: string;
+  actor_email: string;
+  table_name: string;
+  record_id: string;
+  action: 'INSERT' | 'UPDATE' | 'DELETE';
+  old_data: Record<string, unknown> | null;
+  new_data: Record<string, unknown> | null;
+  created_at: string;
+}
