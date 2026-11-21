@@ -32,24 +32,21 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
 const LEVELS = ['100', '200', '300', '400'] as const;
-const SEMESTERS = [1, 2] as const;
-const GENDERS = [
-  { value: 'male' as const, label: 'Male' },
-  { value: 'female' as const, label: 'Female' },
-];
 
 export default function CompleteProfileScreen() {
   const theme = useTheme();
   const user = useAuthStore((s) => s.user);
+  const skipProgramForSession = useAuthStore((s) => s.skipProgramForSession);
   const hierarchyQuery = useAcademicHierarchy();
   const completeMutation = useCompleteProfile();
   const logoutMutation = useLogout();
 
-  const [indexNo, setIndexNo] = useState(formatIndexNumber(user?.index_no));
-  const [phone, setPhone] = useState(user?.phone ?? '');
-  const [gender, setGender] = useState<'male' | 'female'>(
-    user?.gender === 'female' ? 'female' : 'male',
+  // Detect if Name & Faculty are already saved and we're only prompting for missing Programme
+  const isReturningForProgram = Boolean(
+    user?.name?.trim() && user?.faculty_id && !user?.program_id,
   );
+
+  const [fullName, setFullName] = useState(user?.name?.trim() ?? '');
   const [selectedFacultyId, setSelectedFacultyId] = useState<number | null>(
     user?.faculty_id ?? null,
   );
@@ -60,64 +57,63 @@ export default function CompleteProfileScreen() {
     user?.program_id ?? null,
   );
   const [level, setLevel] = useState<string>(user?.current_level || '100');
-  const [semester, setSemester] = useState<number>(user?.current_sem || 1);
-  const [admissionYear, setAdmissionYear] = useState<string>(
-    user?.yr_of_admission || '2024',
-  );
-  const [completionYear, setCompletionYear] = useState<string>(
-    user?.yr_of_completion || '2028',
-  );
 
   const faculties = hierarchyQuery.data?.faculties ?? [];
   const departments = useMemo(() => {
     const all = hierarchyQuery.data?.departments ?? [];
-    if (!selectedFacultyId) return all;
+    if (!selectedFacultyId) return [];
     return all.filter((d) => d.faculty_id === selectedFacultyId);
   }, [hierarchyQuery.data?.departments, selectedFacultyId]);
 
   const programs = useMemo(() => {
     const all = hierarchyQuery.data?.programs ?? [];
-    if (!selectedDeptId) return [];
-    return all.filter((p) => p.department_id === selectedDeptId);
-  }, [hierarchyQuery.data?.programs, selectedDeptId]);
+    if (selectedDeptId) {
+      return all.filter((p) => p.department_id === selectedDeptId);
+    }
+    if (selectedFacultyId) {
+      const deptIds = new Set(departments.map((d) => d.id));
+      return all.filter((p) => deptIds.has(p.department_id));
+    }
+    return [];
+  }, [hierarchyQuery.data?.programs, selectedDeptId, selectedFacultyId, departments]);
 
-  const handleSave = () => {
-    if (!indexNo.trim() || indexNo.trim().length < 8) {
+  const handleSave = (skipProgram = false) => {
+    if (!fullName.trim()) {
+      toast.warning('Full Name Required', 'Please enter your full name.');
+      return;
+    }
+    if (!selectedFacultyId) {
+      toast.warning('Faculty Required', 'Please select your faculty.');
+      return;
+    }
+    if (!skipProgram && !selectedProgramId) {
       toast.warning(
-        'Invalid Index Number',
-        'Please enter your official 10-to-12 digit KsTU Student Index Number.',
+        'Select Programme',
+        'Pick your programme from the list, or tap "Skip Programme for now" if it is not listed yet.',
       );
       return;
     }
-    if (!phone.trim()) {
-      toast.warning('Missing Phone Number', 'Enter your active mobile number.');
-      return;
-    }
-    if (!selectedFacultyId || !selectedDeptId || !selectedProgramId) {
-      toast.warning(
-        'Academic Selection Required',
-        'Please select your Faculty, Department, and Programme.',
-      );
+
+    // If returning solely for Programme and tapping Skip again, just let them in for this session
+    if (isReturningForProgram && skipProgram) {
+      skipProgramForSession();
       return;
     }
 
     completeMutation.mutate(
       {
-        index_no: indexNo.trim(),
-        gender,
-        phone: phone.trim(),
+        name: fullName.trim(),
+        index_no: formatIndexNumber(user?.index_no) || undefined,
         faculty_id: selectedFacultyId,
         dept_id: selectedDeptId,
-        program_id: selectedProgramId,
+        program_id: skipProgram ? null : selectedProgramId,
         current_level: level,
-        current_sem: semester,
-        yr_of_admission: admissionYear.trim() || '2024',
-        yr_of_completion: completionYear.trim() || '2028',
+        skipProgram,
       },
       {
         onSuccess: (updated) => {
           toast.success(
-            'Profile Completed',
+            skipProgram ? 'Profile Saved' : 'Profile Completed',
             `Welcome to KsTU SRC Connect, ${updated.name.trim()}!`,
           );
         },
@@ -164,188 +160,253 @@ export default function CompleteProfileScreen() {
                   styles.title,
                   { fontFamily: roofiTypography.fontFamily.display },
                 ]}>
-                Complete Your Academic Profile
+                {isReturningForProgram
+                  ? 'Select Your Programme'
+                  : 'Complete Your Profile'}
               </Text>
               <Text
                 style={[
                   styles.subtitle,
                   { fontFamily: roofiTypography.fontFamily.body },
                 ]}>
-                Signed in as{' '}
-                <Text style={{ fontFamily: roofiTypography.fontFamily.bodyBold }}>
-                  {user?.email || '@kstu.edu.gh'}
-                </Text>
-                . Confirm your academic details once to unlock notices, scholarships,
-                and welfare services.
+                {isReturningForProgram
+                  ? 'Your name and faculty are saved. Please choose your programme so we can personalize your past questions and notices.'
+                  : `Signed in as ${user?.email || 'KsTU Student'}. Tell us your name, faculty, department, and programme.`}
               </Text>
             </View>
 
             <SurfaceCard style={styles.card}>
-              <FormField
-                label="KsTU Student Index Number"
-                required
-                value={indexNo}
-                onChangeText={setIndexNo}
-                placeholder="e.g. 052241360042"
-              />
+              {/* Full Name (Compulsory) */}
+              {!isReturningForProgram ? (
+                <FormField
+                  label="Full Name"
+                  required
+                  value={fullName}
+                  onChangeText={setFullName}
+                  placeholder="e.g. Kwame Mensah"
+                  autoCapitalize="words"
+                />
+              ) : null}
 
-              <FormField
-                label="Mobile Phone Number"
-                required
-                keyboardType="phone-pad"
-                value={phone}
-                onChangeText={setPhone}
-                placeholder="e.g. 024 000 0000"
-              />
-
-              {/* Gender Selector */}
-              <View style={styles.group}>
-                <Text
-                  style={[
-                    styles.groupLabel,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  Gender *
-                </Text>
-                <View style={styles.pillRow}>
-                  {GENDERS.map((g) => {
-                    const active = gender === g.value;
-                    return (
-                      <Pressable
-                        key={g.value}
-                        onPress={() => setGender(g.value)}
-                        style={[
-                          styles.choicePill,
-                          {
-                            backgroundColor: active
-                              ? theme.primary
-                              : theme.surfaceSubtle,
-                            borderColor: active ? theme.primary : theme.border,
-                          },
-                        ]}>
-                        <Text
-                          style={[
-                            styles.choicePillText,
-                            {
-                              color: active ? '#FFFFFF' : theme.foreground,
-                              fontFamily: roofiTypography.fontFamily.bodyBold,
-                            },
-                          ]}>
-                          {g.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+              {/* Faculty (Compulsory) */}
+              {!isReturningForProgram ? (
+                <View style={styles.pickerSection}>
+                  <Text
+                    style={[
+                      styles.label,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                      },
+                    ]}>
+                    Faculty *
+                  </Text>
+                  {hierarchyQuery.isLoading ? (
+                    <ActivityIndicator color={theme.primary} />
+                  ) : (
+                    <View style={styles.chipWrap}>
+                      {faculties.map((f) => {
+                        const active = selectedFacultyId === f.id;
+                        return (
+                          <Pressable
+                            key={f.id}
+                            onPress={() => {
+                              setSelectedFacultyId(f.id);
+                              setSelectedDeptId(null);
+                              setSelectedProgramId(null);
+                            }}
+                            style={[
+                              styles.optionChip,
+                              {
+                                backgroundColor: active
+                                  ? theme.primary
+                                  : theme.surfaceSubtle,
+                                borderColor: active ? theme.primary : theme.border,
+                              },
+                            ]}>
+                            {active ? (
+                              <Check size={14} color="#FFFFFF" strokeWidth={2.5} />
+                            ) : null}
+                            <Text
+                              style={[
+                                styles.optionText,
+                                {
+                                  color: active ? '#FFFFFF' : theme.foreground,
+                                  fontFamily: active
+                                    ? roofiTypography.fontFamily.bodyBold
+                                    : roofiTypography.fontFamily.body,
+                                },
+                              ]}>
+                              {f.name}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
                 </View>
-              </View>
+              ) : null}
 
-              {/* Cascading Faculty Selector */}
-              <View style={styles.group}>
-                <Text
-                  style={[
-                    styles.groupLabel,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  1. Select Faculty *
-                </Text>
-                {hierarchyQuery.isLoading ? (
-                  <ActivityIndicator size="small" color={theme.primary} />
-                ) : (
-                  <View style={styles.verticalList}>
-                    {faculties.map((fac) => {
-                      const active = selectedFacultyId === fac.id;
+              {/* Department */}
+              {selectedFacultyId && departments.length > 0 ? (
+                <View style={styles.pickerSection}>
+                  <Text
+                    style={[
+                      styles.label,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                      },
+                    ]}>
+                    Department
+                  </Text>
+                  <View style={styles.chipWrap}>
+                    {departments.map((d) => {
+                      const active = selectedDeptId === d.id;
                       return (
                         <Pressable
-                          key={fac.id}
+                          key={d.id}
                           onPress={() => {
-                            setSelectedFacultyId(fac.id);
-                            setSelectedDeptId(null);
+                            setSelectedDeptId(d.id);
                             setSelectedProgramId(null);
                           }}
                           style={[
-                            styles.listOption,
+                            styles.optionChip,
                             {
                               backgroundColor: active
-                                ? theme.personal.surface
+                                ? theme.primary
                                 : theme.surfaceSubtle,
                               borderColor: active ? theme.primary : theme.border,
                             },
                           ]}>
+                          {active ? (
+                            <Check size={14} color="#FFFFFF" strokeWidth={2.5} />
+                          ) : null}
                           <Text
                             style={[
-                              styles.listOptionText,
+                              styles.optionText,
                               {
-                                color: active ? theme.primary : theme.foreground,
+                                color: active ? '#FFFFFF' : theme.foreground,
                                 fontFamily: active
                                   ? roofiTypography.fontFamily.bodyBold
                                   : roofiTypography.fontFamily.body,
                               },
                             ]}>
-                            {fac.name}
+                            {d.name}
                           </Text>
-                          {active ? (
-                            <Check size={16} color={theme.primary} />
-                          ) : null}
                         </Pressable>
                       );
                     })}
                   </View>
-                )}
-              </View>
+                </View>
+              ) : null}
 
-              {/* Cascading Department Selector */}
+              {/* Programme (Skippable if not in list) */}
               {selectedFacultyId ? (
-                <View style={styles.group}>
+                <View style={styles.pickerSection}>
                   <Text
                     style={[
-                      styles.groupLabel,
+                      styles.label,
                       {
-                        color: theme.secondary,
+                        color: theme.foreground,
                         fontFamily: roofiTypography.fontFamily.bodyBold,
                       },
                     ]}>
-                    2. Select Department *
+                    Programme
                   </Text>
-                  <View style={styles.verticalList}>
-                    {departments.map((dept) => {
-                      const active = selectedDeptId === dept.id;
+                  {programs.length === 0 ? (
+                    <Text
+                      style={[
+                        styles.emptyHint,
+                        {
+                          color: theme.mutedText,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
+                      ]}>
+                      No programmes listed for this selection yet. You can skip for now and
+                      select it on a future login once added.
+                    </Text>
+                  ) : (
+                    <View style={styles.chipWrap}>
+                      {programs.map((p) => {
+                        const active = selectedProgramId === p.id;
+                        return (
+                          <Pressable
+                            key={p.id}
+                            onPress={() => setSelectedProgramId(p.id)}
+                            style={[
+                              styles.optionChip,
+                              {
+                                backgroundColor: active
+                                  ? theme.primary
+                                  : theme.surfaceSubtle,
+                                borderColor: active ? theme.primary : theme.border,
+                              },
+                            ]}>
+                            {active ? (
+                              <Check size={14} color="#FFFFFF" strokeWidth={2.5} />
+                            ) : null}
+                            <Text
+                              style={[
+                                styles.optionText,
+                                {
+                                  color: active ? '#FFFFFF' : theme.foreground,
+                                  fontFamily: active
+                                    ? roofiTypography.fontFamily.bodyBold
+                                    : roofiTypography.fontFamily.body,
+                                },
+                              ]}>
+                              {p.name}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+              ) : null}
+
+              {/* Level (Compact Optional Selector on First Login) */}
+              {!isReturningForProgram ? (
+                <View style={styles.pickerSection}>
+                  <Text
+                    style={[
+                      styles.label,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                      },
+                    ]}>
+                    Current Level
+                  </Text>
+                  <View style={styles.levelRow}>
+                    {LEVELS.map((lvl) => {
+                      const active = level === lvl;
                       return (
                         <Pressable
-                          key={dept.id}
-                          onPress={() => {
-                            setSelectedDeptId(dept.id);
-                            setSelectedProgramId(null);
-                          }}
+                          key={lvl}
+                          onPress={() => setLevel(lvl)}
                           style={[
-                            styles.listOption,
+                            styles.levelPill,
                             {
                               backgroundColor: active
-                                ? theme.personal.surface
+                                ? theme.primary
                                 : theme.surfaceSubtle,
                               borderColor: active ? theme.primary : theme.border,
                             },
                           ]}>
                           <Text
                             style={[
-                              styles.listOptionText,
+                              styles.optionText,
                               {
-                                color: active ? theme.primary : theme.foreground,
+                                color: active ? '#FFFFFF' : theme.foreground,
                                 fontFamily: active
                                   ? roofiTypography.fontFamily.bodyBold
                                   : roofiTypography.fontFamily.body,
                               },
                             ]}>
-                            {dept.name}
+                            L{lvl}
                           </Text>
-                          {active ? (
-                            <Check size={16} color={theme.primary} />
-                          ) : null}
                         </Pressable>
                       );
                     })}
@@ -353,170 +414,10 @@ export default function CompleteProfileScreen() {
                 </View>
               ) : null}
 
-              {/* Cascading Programme Selector */}
-              {selectedDeptId ? (
-                <View style={styles.group}>
-                  <Text
-                    style={[
-                      styles.groupLabel,
-                      {
-                        color: theme.secondary,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
-                    ]}>
-                    3. Select Academic Programme *
-                  </Text>
-                  <View style={styles.verticalList}>
-                    {programs.map((prog) => {
-                      const active = selectedProgramId === prog.id;
-                      return (
-                        <Pressable
-                          key={prog.id}
-                          onPress={() => setSelectedProgramId(prog.id)}
-                          style={[
-                            styles.listOption,
-                            {
-                              backgroundColor: active
-                                ? theme.personal.surface
-                                : theme.surfaceSubtle,
-                              borderColor: active ? theme.primary : theme.border,
-                            },
-                          ]}>
-                          <Text
-                            style={[
-                              styles.listOptionText,
-                              {
-                                color: active ? theme.primary : theme.foreground,
-                                fontFamily: active
-                                  ? roofiTypography.fontFamily.bodyBold
-                                  : roofiTypography.fontFamily.body,
-                              },
-                            ]}>
-                            {prog.name}
-                          </Text>
-                          {active ? (
-                            <Check size={16} color={theme.primary} />
-                          ) : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
-
-              {/* Academic Level Pills */}
-              <View style={styles.group}>
-                <Text
-                  style={[
-                    styles.groupLabel,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  Current Academic Level *
-                </Text>
-                <View style={styles.pillRow}>
-                  {LEVELS.map((lvl) => {
-                    const active = level === lvl;
-                    return (
-                      <Pressable
-                        key={lvl}
-                        onPress={() => setLevel(lvl)}
-                        style={[
-                          styles.choicePill,
-                          {
-                            backgroundColor: active
-                              ? theme.primary
-                              : theme.surfaceSubtle,
-                            borderColor: active ? theme.primary : theme.border,
-                          },
-                        ]}>
-                        <Text
-                          style={[
-                            styles.choicePillText,
-                            {
-                              color: active ? '#FFFFFF' : theme.foreground,
-                              fontFamily: roofiTypography.fontFamily.bodyBold,
-                            },
-                          ]}>
-                          Level {lvl}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {/* Current Semester Pills */}
-              <View style={styles.group}>
-                <Text
-                  style={[
-                    styles.groupLabel,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  Current Semester *
-                </Text>
-                <View style={styles.pillRow}>
-                  {SEMESTERS.map((sem) => {
-                    const active = semester === sem;
-                    return (
-                      <Pressable
-                        key={sem}
-                        onPress={() => setSemester(sem)}
-                        style={[
-                          styles.choicePill,
-                          {
-                            backgroundColor: active
-                              ? theme.primary
-                              : theme.surfaceSubtle,
-                            borderColor: active ? theme.primary : theme.border,
-                          },
-                        ]}>
-                        <Text
-                          style={[
-                            styles.choicePillText,
-                            {
-                              color: active ? '#FFFFFF' : theme.foreground,
-                              fontFamily: roofiTypography.fontFamily.bodyBold,
-                            },
-                          ]}>
-                          Semester {sem}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {/* Admission & Completion Years */}
-              <View style={styles.twoColRow}>
-                <View style={styles.col}>
-                  <FormField
-                    label="Admission Year"
-                    keyboardType="number-pad"
-                    value={admissionYear}
-                    onChangeText={setAdmissionYear}
-                    placeholder="2024"
-                  />
-                </View>
-                <View style={styles.col}>
-                  <FormField
-                    label="Graduation Year"
-                    keyboardType="number-pad"
-                    value={completionYear}
-                    onChangeText={setCompletionYear}
-                    placeholder="2028"
-                  />
-                </View>
-              </View>
-
+              {/* Primary Save Button */}
               <Pressable
                 disabled={completeMutation.isPending}
-                onPress={handleSave}
+                onPress={() => handleSave(false)}
                 style={({ pressed }) => [
                   styles.submitBtn,
                   { backgroundColor: brandPalette.ultramarineBlue },
@@ -531,12 +432,38 @@ export default function CompleteProfileScreen() {
                         styles.submitText,
                         { fontFamily: roofiTypography.fontFamily.bodyBold },
                       ]}>
-                      Save &amp; Enter Campus Social
+                      {isReturningForProgram ? 'Save Programme' : 'Save & Continue'}
                     </Text>
                     <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.2} />
                   </>
                 )}
               </Pressable>
+
+              {/* Skip Programme Option */}
+              {!selectedProgramId ? (
+                <Pressable
+                  disabled={completeMutation.isPending}
+                  onPress={() => handleSave(true)}
+                  style={({ pressed }) => [
+                    styles.skipBtn,
+                    {
+                      backgroundColor: theme.surfaceSubtle,
+                      borderColor: theme.border,
+                    },
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.skipText,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                      },
+                    ]}>
+                    Programme not in list? Skip for now
+                  </Text>
+                </Pressable>
+              ) : null}
             </SurfaceCard>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -550,9 +477,10 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   flex: { flex: 1 },
   scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: roofiSpacing[5],
     paddingTop: roofiSpacing[5],
-    paddingBottom: roofiSpacing[8],
+    paddingBottom: roofiSpacing[10],
     gap: roofiSpacing[5],
   },
   header: {
@@ -562,13 +490,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    marginBottom: roofiSpacing[1],
   },
   iconCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: brandPalette.ultramarineBlue,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -579,7 +507,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: roofiRadii.pill,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: 'rgba(255,255,255,0.18)',
   },
   signOutText: {
     color: '#FFFFFF',
@@ -591,73 +519,73 @@ const styles = StyleSheet.create({
     lineHeight: 33,
   },
   subtitle: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 13,
-    lineHeight: 19,
+    color: 'rgba(255,255,255,0.86)',
+    fontSize: 14,
+    lineHeight: 20,
   },
   card: {
     padding: roofiSpacing[5],
-    gap: roofiSpacing[4],
+    gap: roofiSpacing[5],
   },
-  group: {
-    gap: 8,
+  pickerSection: {
+    gap: roofiSpacing[2],
   },
-  groupLabel: {
+  label: {
     fontSize: 13,
   },
-  pillRow: {
+  chipWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-  choicePill: {
-    flex: 1,
-    minWidth: 74,
-    paddingVertical: 10,
+  optionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: roofiRadii.xl,
+    borderWidth: 1,
+  },
+  optionText: {
+    fontSize: 13,
+  },
+  emptyHint: {
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  levelRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  levelPill: {
+    flex: 1,
+    paddingVertical: 10,
     borderRadius: roofiRadii.pill,
     borderWidth: 1,
     alignItems: 'center',
   },
-  choicePillText: {
-    fontSize: 13,
-  },
-  verticalList: {
-    gap: 6,
-  },
-  listOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
-    gap: 8,
-  },
-  listOptionText: {
-    flex: 1,
-    fontSize: 13,
-  },
-  twoColRow: {
-    flexDirection: 'row',
-    gap: roofiSpacing[3],
-  },
-  col: {
-    flex: 1,
-  },
   submitBtn: {
-    height: 54,
+    height: 52,
     borderRadius: roofiRadii.pill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    marginTop: roofiSpacing[2],
   },
   submitText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 15,
+  },
+  skipBtn: {
+    height: 46,
+    borderRadius: roofiRadii.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skipText: {
+    fontSize: 13,
   },
   pressed: {
     opacity: 0.82,

@@ -26,20 +26,43 @@ export type AuthStatus =
   | 'needsProfile'
   | 'signedIn';
 
-function resolveStatusForUser(user: User): 'needsProfile' | 'signedIn' {
-  return user.profile_completed === false ? 'needsProfile' : 'signedIn';
+function resolveStatusForUser(
+  user: User,
+  skippedProgramThisSession = false,
+): 'needsProfile' | 'signedIn' {
+  // Staff & app-reviewer accounts bypass student academic onboarding
+  if (
+    (user.role && user.role !== 'student') ||
+    user.email?.toLowerCase() === 'appreview@src-kstu.com'
+  ) {
+    return 'signedIn';
+  }
+  // Compulsory fields: Full Name + Faculty
+  const hasCompulsory = Boolean(user.name?.trim() && user.faculty_id);
+  if (!hasCompulsory) return 'needsProfile';
+
+  // Programme is skippable on first login, but demanded again on next login until recorded
+  if (!user.program_id && !skippedProgramThisSession) {
+    return 'needsProfile';
+  }
+
+  return 'signedIn';
 }
 
 type AuthState = {
   status: AuthStatus;
   token: string | null;
   user: User | null;
+  /** In-memory only: resets on every new login / restart so missing programme is requested again. */
+  skippedProgramThisSession: boolean;
   /** Read persisted Supabase session + cached profile on app start. */
   hydrate: () => Promise<void>;
-  /** Persist session token & profile after Microsoft SSO or Reviewer Sign-In. */
+  /** Persist session token & profile after Student Direct Login, Microsoft SSO, or Reviewer Sign-In. */
   signIn: (token: string, user: User) => Promise<void>;
   /** Update profile in store (automatically promotes needsProfile -> signedIn when completed). */
-  setUser: (user: User) => void;
+  setUser: (user: User, options?: { skipProgram?: boolean }) => void;
+  /** Allow entering the app for this session when programme is not yet listed. */
+  skipProgramForSession: () => void;
   signOut: (options?: { remote?: boolean }) => Promise<void>;
 };
 
@@ -47,6 +70,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   status: 'hydrating',
   token: null,
   user: null,
+  skippedProgramThisSession: false,
 
   hydrate: async () => {
     try {
@@ -101,7 +125,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await setToken(token);
     setJSON(StorageKeys.user, user);
     set({
-      status: resolveStatusForUser(user),
+      skippedProgramThisSession: false,
+      status: resolveStatusForUser(user, false),
       token,
       user,
     });
@@ -109,15 +134,29 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     requestPushPermission();
   },
 
-  setUser: (user) => {
+  setUser: (user, options) => {
     setJSON(StorageKeys.user, user);
-    set((state) => ({
-      user,
-      status:
-        state.status === 'signedOut'
-          ? 'signedOut'
-          : resolveStatusForUser(user),
-    }));
+    set((state) => {
+      const skipped = options?.skipProgram ?? state.skippedProgramThisSession;
+      return {
+        user,
+        skippedProgramThisSession: skipped,
+        status:
+          state.status === 'signedOut'
+            ? 'signedOut'
+            : resolveStatusForUser(user, skipped),
+      };
+    });
+  },
+
+  skipProgramForSession: () => {
+    set((state) => {
+      if (!state.user) return state;
+      return {
+        skippedProgramThisSession: true,
+        status: resolveStatusForUser(state.user, true),
+      };
+    });
   },
 
   signOut: async ({ remote = true } = {}) => {
@@ -127,7 +166,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     storage.remove(StorageKeys.user);
     resetPushUser();
     queryClient.clear();
-    set({ status: 'signedOut', token: null, user: null });
+    set({
+      status: 'signedOut',
+      token: null,
+      user: null,
+      skippedProgramThisSession: false,
+    });
   },
 }));
 

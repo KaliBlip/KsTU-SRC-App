@@ -3,17 +3,20 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { type Href, Redirect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
+  AlertCircle,
   ArrowRight,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Eye,
   EyeOff,
+  Hash,
   KeyRound,
   Lock,
   Mail,
   ShieldCheck,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -36,7 +39,7 @@ import {
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
-import { useLogin, useMicrosoftLogin } from '@/hooks/use-auth';
+import { useLogin, useStudentDirectLogin } from '@/hooks/use-auth';
 import {
   getPasskeyCredentials,
   setPasskeyCredentials,
@@ -46,38 +49,102 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
 const SRC_CRESTS = require('@/assets/images/kstu-src-crests.png');
+const KSTU_DOMAIN = '@kstu.edu.gh';
 
 export default function LoginScreen() {
   const theme = useTheme();
   const status = useAuthStore((s) => s.status);
+
+  // Student Direct Login state
+  const [emailPrefix, setEmailPrefix] = useState('');
+  const [indexNo, setIndexNo] = useState('');
+
+  // Reviewer / Test Account Login state
   const [showReviewerLogin, setShowReviewerLogin] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [focusedField, setFocusedField] = useState<'id' | 'pw' | null>(null);
+  const [focusedField, setFocusedField] = useState<
+    'email' | 'index' | 'id' | 'pw' | null
+  >(null);
 
-  const microsoftMutation = useMicrosoftLogin();
+  const studentLoginMutation = useStudentDirectLogin();
   const reviewerLoginMutation = useLogin();
+
+  const handleEmailChange = (raw: string) => {
+    // Strip @kstu.edu.gh (or anything after @) if the student pastes their full email
+    const cleaned = raw
+      .replace(/\s+/g, '')
+      .replace(/@kstu\.edu\.gh$/i, '')
+      .split('@')[0];
+    setEmailPrefix(cleaned);
+  };
+
+  const matchCheck = useMemo(() => {
+    const prefix = emailPrefix.trim().toLowerCase();
+    const digits = indexNo.replace(/\D/g, '');
+    if (!prefix || !digits) return { state: 'idle' as const };
+    const emailLast6 = prefix.match(/(\d{6})$/)?.[1] || '';
+    if (digits.length < 8) {
+      return { state: 'typing' as const };
+    }
+    const indexLast6 = digits.slice(-6);
+    if (emailLast6 && emailLast6 === indexLast6) {
+      return { state: 'match' as const };
+    }
+    return { state: 'mismatch' as const };
+  }, [emailPrefix, indexNo]);
 
   if (status === 'needsProfile') {
     return <Redirect href={'/(auth)/complete-profile' as Href} />;
   }
 
-  const isBusy = microsoftMutation.isPending || reviewerLoginMutation.isPending;
+  const isBusy =
+    studentLoginMutation.isPending || reviewerLoginMutation.isPending;
 
-  const handleMicrosoftSignIn = () => {
-    microsoftMutation.mutate(undefined, {
-      onSuccess: ({ user }) => {
-        toast.success('Welcome', user.name.trim());
+  const handleStudentLogin = () => {
+    const prefix = emailPrefix.trim().toLowerCase();
+    const digits = indexNo.replace(/\D/g, '');
+
+    if (!prefix) {
+      toast.warning(
+        'Missing Student Email',
+        'Enter your KsTU student email prefix (e.g. sd.dotitiku620003).',
+      );
+      return;
+    }
+    if (digits.length < 8) {
+      toast.warning(
+        'Invalid Index Number',
+        'Enter your complete KsTU student index number.',
+      );
+      return;
+    }
+    if (matchCheck.state !== 'match') {
+      toast.warning(
+        'Email & Index Mismatch',
+        'The last 6 digits before @kstu.edu.gh must match the last 6 digits of your index number.',
+      );
+      return;
+    }
+
+    studentLoginMutation.mutate(
+      { email: `${prefix}${KSTU_DOMAIN}`, indexNo: digits },
+      {
+        onSuccess: ({ user }) => {
+          toast.success(
+            'Welcome',
+            user.name?.trim() || 'Complete your profile to get started.',
+          );
+        },
+        onError: (err) => {
+          toast.error(
+            'Sign-In Failed',
+            err.message || 'Please check your KsTU student email and index number.',
+          );
+        },
       },
-      onError: (err) => {
-        if (err.message?.toLowerCase().includes('cancelled')) return;
-        toast.error(
-          'Microsoft Sign-In Failed',
-          err.message || 'Please sign in with your @kstu.edu.gh account.',
-        );
-      },
-    });
+    );
   };
 
   const handleReviewerLogin = () => {
@@ -121,7 +188,7 @@ export default function LoginScreen() {
       if (!creds) {
         toast.info(
           'Biometric Unlock',
-          'Sign in once with your KsTU Microsoft account to enable biometric session lock.',
+          'Sign in once to enable biometric session lock.',
         );
         return;
       }
@@ -188,16 +255,16 @@ export default function LoginScreen() {
                     fontFamily: roofiTypography.fontFamily.body,
                   },
                 ]}>
-                Sign in with your institutional{' '}
+                Sign in with your{' '}
                 <Text style={{ fontFamily: roofiTypography.fontFamily.bodyBold }}>
                   @kstu.edu.gh
                 </Text>{' '}
-                Microsoft account to access verified SRC broadcasts, campus map,
-                scholarships, and welfare claims.
+                student email and index number to access SRC broadcasts, campus
+                resources, scholarships, and welfare claims.
               </Text>
             </View>
 
-            {/* Primary Microsoft Entra SSO Card */}
+            {/* Primary Student Sign-In Card */}
             <SurfaceCard style={styles.card}>
               <View style={styles.ssoBadgeRow}>
                 <View
@@ -213,9 +280,165 @@ export default function LoginScreen() {
                         fontFamily: roofiTypography.fontFamily.bodyBold,
                       },
                     ]}>
-                    INSTITUTIONAL SINGLE SIGN-ON
+                    KSTU STUDENT SIGN-IN
                   </Text>
                 </View>
+              </View>
+
+              {/* Student Email with Inline @kstu.edu.gh Suffix */}
+              <View style={styles.fieldGroup}>
+                <Text
+                  style={[
+                    styles.fieldLabel,
+                    {
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.bodyBold,
+                    },
+                  ]}>
+                  Student Email
+                </Text>
+                <View
+                  style={[
+                    styles.emailCompositeWrap,
+                    {
+                      backgroundColor: theme.surfaceSubtle,
+                      borderColor:
+                        focusedField === 'email' ? theme.primary : theme.border,
+                    },
+                  ]}>
+                  <Mail
+                    size={17}
+                    color={
+                      focusedField === 'email' ? theme.primary : theme.mutedText
+                    }
+                    strokeWidth={1.8}
+                  />
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}
+                    value={emailPrefix}
+                    onChangeText={handleEmailChange}
+                    onFocus={() => setFocusedField('email')}
+                    onBlur={() => setFocusedField(null)}
+                    placeholder="sd.dotitiku620003"
+                    placeholderTextColor={theme.mutedText}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="email-address"
+                    returnKeyType="next"
+                  />
+                  <View
+                    style={[
+                      styles.domainSuffixBox,
+                      {
+                        backgroundColor: theme.personal.surface,
+                        borderLeftColor: theme.border,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        styles.domainSuffixText,
+                        {
+                          color: theme.primaryText,
+                          fontFamily: roofiTypography.fontFamily.mono,
+                        },
+                      ]}>
+                      {KSTU_DOMAIN}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              {/* Index Number */}
+              <View style={styles.fieldGroup}>
+                <Text
+                  style={[
+                    styles.fieldLabel,
+                    {
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.bodyBold,
+                    },
+                  ]}>
+                  Index Number
+                </Text>
+                <View
+                  style={[
+                    styles.inputWrap,
+                    {
+                      backgroundColor: theme.surfaceSubtle,
+                      borderColor:
+                        focusedField === 'index'
+                          ? theme.primary
+                          : matchCheck.state === 'mismatch'
+                            ? theme.error
+                            : matchCheck.state === 'match'
+                              ? theme.success
+                              : theme.border,
+                    },
+                  ]}>
+                  <Hash
+                    size={17}
+                    color={
+                      focusedField === 'index' ? theme.primary : theme.mutedText
+                    }
+                    strokeWidth={1.8}
+                  />
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.mono,
+                      },
+                    ]}
+                    value={indexNo}
+                    onChangeText={(t) => setIndexNo(t.replace(/\s+/g, ''))}
+                    onFocus={() => setFocusedField('index')}
+                    onBlur={() => setFocusedField(null)}
+                    placeholder="052242620003"
+                    placeholderTextColor={theme.mutedText}
+                    keyboardType="number-pad"
+                    returnKeyType="done"
+                    onSubmitEditing={handleStudentLogin}
+                  />
+                </View>
+
+                {matchCheck.state === 'match' ? (
+                  <View style={styles.matchRow}>
+                    <CheckCircle2 size={14} color={theme.success} strokeWidth={2.2} />
+                    <Text
+                      style={[
+                        styles.matchText,
+                        {
+                          color: theme.success,
+                          fontFamily: roofiTypography.fontFamily.bodyBold,
+                        },
+                      ]}>
+                      Index number matches {emailPrefix.trim().toLowerCase()}
+                      {KSTU_DOMAIN}
+                    </Text>
+                  </View>
+                ) : matchCheck.state === 'mismatch' ? (
+                  <View style={styles.matchRow}>
+                    <AlertCircle size={14} color={theme.error} strokeWidth={2.2} />
+                    <Text
+                      style={[
+                        styles.matchText,
+                        {
+                          color: theme.error,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
+                      ]}>
+                      Last 6 digits before @kstu.edu.gh must match the last 6 digits of your index
+                      number.
+                    </Text>
+                  </View>
+                ) : null}
               </View>
 
               <Pressable
@@ -224,9 +447,9 @@ export default function LoginScreen() {
                   { backgroundColor: brandPalette.ultramarineBlue },
                   (isBusy || pressed) && styles.buttonPressed,
                 ]}
-                onPress={handleMicrosoftSignIn}
+                onPress={handleStudentLogin}
                 disabled={isBusy}>
-                {microsoftMutation.isPending ? (
+                {studentLoginMutation.isPending ? (
                   <ActivityIndicator color="#FFFFFF" />
                 ) : (
                   <>
@@ -235,25 +458,12 @@ export default function LoginScreen() {
                         styles.primaryButtonText,
                         { fontFamily: roofiTypography.fontFamily.bodyBold },
                       ]}>
-                      Continue with KsTU Microsoft
+                      Continue
                     </Text>
                     <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.2} />
                   </>
                 )}
               </Pressable>
-
-              <Text
-                style={[
-                  styles.helperNote,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                Uses OAuth 2.0 PKCE against the Kumasi Technical University
-                Microsoft Entra directory. Your Microsoft password is never
-                stored by the app.
-              </Text>
 
               <Pressable
                 style={({ pressed }) => [
@@ -489,10 +699,10 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: roofiSpacing[5],
-    paddingTop: roofiSpacing[8],
+    paddingTop: roofiSpacing[6],
     paddingBottom: roofiSpacing[8],
     justifyContent: 'center',
-    gap: roofiSpacing[6],
+    gap: roofiSpacing[5],
   },
   hero: {
     gap: roofiSpacing[3],
@@ -518,12 +728,12 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   heroTitle: {
-    fontSize: 34,
-    lineHeight: 39,
+    fontSize: 32,
+    lineHeight: 37,
   },
   subtitle: {
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 20,
   },
   card: {
     padding: roofiSpacing[5],
@@ -541,8 +751,43 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.8,
   },
+  fieldGroup: {
+    gap: 6,
+  },
+  fieldLabel: {
+    fontSize: 13,
+  },
+  emailCompositeWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: roofiRadii.xl,
+    paddingLeft: roofiSpacing[3],
+    height: 50,
+    overflow: 'hidden',
+    gap: roofiSpacing[2],
+  },
+  domainSuffixBox: {
+    height: '100%',
+    paddingHorizontal: 11,
+    borderLeftWidth: 1,
+    justifyContent: 'center',
+  },
+  domainSuffixText: {
+    fontSize: 12,
+  },
+  matchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
+  matchText: {
+    fontSize: 12,
+    flex: 1,
+  },
   primaryButton: {
-    height: 54,
+    height: 52,
     borderRadius: roofiRadii.pill,
     flexDirection: 'row',
     alignItems: 'center',
@@ -556,12 +801,8 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
   },
-  helperNote: {
-    fontSize: 12,
-    lineHeight: 18,
-  },
   passkeyButton: {
-    height: 48,
+    height: 46,
     borderRadius: roofiRadii.pill,
     borderWidth: 1,
     flexDirection: 'row',
@@ -595,8 +836,8 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[3],
     borderWidth: 1,
     borderRadius: roofiRadii.xl,
-    paddingHorizontal: roofiSpacing[4],
-    height: 48,
+    paddingHorizontal: roofiSpacing[3],
+    height: 50,
   },
   input: {
     flex: 1,
