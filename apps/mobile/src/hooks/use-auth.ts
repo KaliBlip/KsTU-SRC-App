@@ -9,7 +9,21 @@ export const authKeys = {
 };
 
 /**
- * Primary student sign-in hook using Microsoft Entra ID (`@kstu.edu.gh`) OAuth 2.0 PKCE.
+ * Primary student sign-in hook using KsTU `@kstu.edu.gh` email + Student Index Number.
+ */
+export function useStudentDirectLogin() {
+  const signIn = useAuthStore((s) => s.signIn);
+  return useMutation({
+    mutationFn: ({ email, indexNo }: { email: string; indexNo: string }) =>
+      authApi.signInWithStudentDirect(email, indexNo),
+    onSuccess: async ({ token, user }) => {
+      await signIn(token, user);
+    },
+  });
+}
+
+/**
+ * Microsoft Entra ID (`@kstu.edu.gh`) OAuth 2.0 PKCE sign-in hook (ready when ICT enables tenant).
  */
 export function useMicrosoftLogin() {
   const signIn = useAuthStore((s) => s.signIn);
@@ -67,10 +81,10 @@ export function useCompleteProfile() {
   const setUser = useAuthStore((s) => s.setUser);
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: authApi.CompleteProfileInput) =>
+    mutationFn: (input: authApi.CompleteProfileInput & { skipProgram?: boolean }) =>
       authApi.completeAcademicProfile(input),
-    onSuccess: (updatedUser) => {
-      setUser(updatedUser);
+    onSuccess: (updatedUser, variables) => {
+      setUser(updatedUser, { skipProgram: Boolean(variables.skipProgram) });
       void qc.invalidateQueries({ queryKey: authKeys.me });
     },
   });

@@ -58,16 +58,17 @@ export interface AcademicHierarchy {
 }
 
 export interface CompleteProfileInput {
-  index_no: string;
-  gender: 'male' | 'female';
-  phone: string;
+  name: string;
+  index_no?: string;
+  gender?: 'male' | 'female';
+  phone?: string;
   faculty_id: number;
-  dept_id: number;
-  program_id: number;
-  current_level: string;
-  current_sem: number;
-  yr_of_admission: string;
-  yr_of_completion: string;
+  dept_id?: number | null;
+  program_id?: number | null;
+  current_level?: string;
+  current_sem?: number;
+  yr_of_admission?: string;
+  yr_of_completion?: string;
 }
 
 export function mapProfileRowToUser(row: ProfileJoinRow): User {
@@ -125,6 +126,60 @@ export async function fetchMe(): Promise<User> {
   }
 
   return mapProfileRowToUser(data as unknown as ProfileJoinRow);
+}
+
+/**
+ * Direct student sign-in using KsTU `@kstu.edu.gh` email + Student Index Number.
+ * Verified server-side by `student-direct-login` Edge Function (last 6 digits
+ * before `@kstu.edu.gh` must match last 6 digits of index number).
+ */
+export async function signInWithStudentDirect(
+  emailInput: string,
+  indexNo: string,
+): Promise<{ token: string; user: User }> {
+  const cleanedPrefix = emailInput
+    .trim()
+    .toLowerCase()
+    .replace(/@kstu\.edu\.gh$/i, '');
+  const fullEmail = `${cleanedPrefix}@kstu.edu.gh`;
+  const cleanedIndex = indexNo.replace(/\s+/g, '').trim();
+
+  const { data, error } = await supabase.functions.invoke<{
+    access_token?: string;
+    refresh_token?: string;
+    error?: string;
+  }>('student-direct-login', {
+    body: {
+      email: fullEmail,
+      index_no: cleanedIndex,
+    },
+  });
+
+  if (error || !data?.access_token || !data?.refresh_token) {
+    let message = data?.error || error?.message || 'Sign-in failed. Please check your details.';
+    // Extract JSON error body from FunctionsHttpError when available
+    if (error && 'context' in error && error.context && typeof (error.context as Response).json === 'function') {
+      try {
+        const errBody = (await (error.context as Response).json()) as { error?: string };
+        if (errBody?.error) message = errBody.error;
+      } catch {
+        // keep fallback message
+      }
+    }
+    throw new Error(message);
+  }
+
+  const { error: sessionErr } = await supabase.auth.setSession({
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+  });
+
+  if (sessionErr) {
+    throw new Error(sessionErr.message || 'Could not establish session.');
+  }
+
+  const user = await fetchMe();
+  return { token: data.access_token, user };
 }
 
 /**
@@ -262,22 +317,35 @@ export async function completeAcademicProfile(
     throw new Error('Session expired. Please sign in again.');
   }
 
+  const trimmedName = input.name.trim();
+  const isFullyCompleted = Boolean(
+    trimmedName && input.faculty_id && input.program_id,
+  );
+
+  const updatePayload: Record<string, unknown> = {
+    name: trimmedName,
+    faculty_id: input.faculty_id,
+    dept_id: input.dept_id ?? null,
+    program_id: input.program_id ?? null,
+    profile_completed: isFullyCompleted,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (input.index_no?.trim()) updatePayload.index_no = input.index_no.trim();
+  if (input.gender) updatePayload.gender = input.gender;
+  if (input.phone?.trim()) updatePayload.phone = input.phone.trim();
+  if (input.current_level) updatePayload.current_level = input.current_level;
+  if (input.current_sem) updatePayload.current_sem = input.current_sem;
+  if (input.yr_of_admission?.trim()) {
+    updatePayload.yr_of_admission = input.yr_of_admission.trim();
+  }
+  if (input.yr_of_completion?.trim()) {
+    updatePayload.yr_of_completion = input.yr_of_completion.trim();
+  }
+
   const { error: updateErr } = await supabase
     .from('profiles')
-    .update({
-      index_no: input.index_no.trim(),
-      gender: input.gender,
-      phone: input.phone.trim(),
-      faculty_id: input.faculty_id,
-      dept_id: input.dept_id,
-      program_id: input.program_id,
-      current_level: input.current_level,
-      current_sem: input.current_sem,
-      yr_of_admission: input.yr_of_admission.trim(),
-      yr_of_completion: input.yr_of_completion.trim(),
-      profile_completed: true,
-      updated_at: new Date().toISOString(),
-    })
+    .update(updatePayload)
     .eq('id', authUser.id);
 
   if (updateErr) {
