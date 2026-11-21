@@ -8,8 +8,9 @@ import {
   deleteAnnouncement,
 } from '@/lib/announcements-api';
 import { dispatchAnnouncementPush } from '@/lib/push-service';
+import { resolveAdminMediaUrl } from '@/lib/image-processor';
 import type { Announcement } from '@kstu-src/shared';
-import { ANNOUNCEMENT_CATEGORIES } from '@kstu-src/shared';
+import { ANNOUNCEMENT_CATEGORIES, MEDIA_FOLDERS } from '@kstu-src/shared';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { FormSelect, PillButton, StatusBadge } from '@/components/ui/FormControls';
@@ -604,16 +605,32 @@ export default function AnnouncementsPage() {
                   {previewItem.get_announcement_key_moments &&
                   previewItem.get_announcement_key_moments.length > 0 ? (
                     <div className="space-y-3 pt-3 border-t border-slate-200/70 dark:border-slate-700">
-                      {previewItem.get_announcement_key_moments.map((m, idx) => (
-                        <div key={idx} className="space-y-1">
-                          <h5 className="text-xs font-bold text-[#1E45FB] dark:text-blue-400">
-                            {m.image_sub_title}
-                          </h5>
-                          <p className="text-xs text-slate-600 dark:text-slate-300">
-                            {m.image_description}
-                          </p>
-                        </div>
-                      ))}
+                      {previewItem.get_announcement_key_moments.map((m, idx) => {
+                        const momentImgUrl = resolveAdminMediaUrl(
+                          MEDIA_FOLDERS.moments,
+                          m.image,
+                        );
+                        return (
+                          <div key={idx} className="space-y-1.5">
+                            {momentImgUrl ? (
+                              <div className="rounded-xl overflow-hidden border border-slate-200/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-900">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={momentImgUrl}
+                                  alt={m.image_sub_title || `Section ${idx + 1}`}
+                                  className="w-full max-h-48 object-cover"
+                                />
+                              </div>
+                            ) : null}
+                            <h5 className="text-xs font-bold text-[#1E45FB] dark:text-blue-400">
+                              {m.image_sub_title}
+                            </h5>
+                            <p className="text-xs text-slate-600 dark:text-slate-300">
+                              {m.image_description}
+                            </p>
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : null}
                 </SurfaceCard>

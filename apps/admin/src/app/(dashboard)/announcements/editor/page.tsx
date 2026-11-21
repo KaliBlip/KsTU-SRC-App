@@ -10,10 +10,14 @@ import {
 } from '@/lib/announcements-api';
 import {
   processAnnouncementImage,
+  processMomentImage,
+  resolveAdminMediaUrl,
   uploadAnnouncementImages,
+  uploadMomentImage,
   type ProcessedImages,
+  type ProcessedMomentImage,
 } from '@/lib/image-processor';
-import { ANNOUNCEMENT_CATEGORIES } from '@kstu-src/shared';
+import { ANNOUNCEMENT_CATEGORIES, MEDIA_FOLDERS } from '@kstu-src/shared';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import {
@@ -57,12 +61,21 @@ function AnnouncementEditor() {
   const [existingFeaturedImageMin, setExistingFeaturedImageMin] = useState<string | null>(null);
   const [imageProcessing, setImageProcessing] = useState(false);
 
-  const [moments, setMoments] = useState<
-    Array<{ image_sub_title: string; image_description: string; image?: string | null }>
-  >([
+  interface EditableMoment {
+    image_sub_title: string;
+    image_description: string;
+    image?: string | null;
+    pendingImage?: ProcessedMomentImage | null;
+    processingImage?: boolean;
+  }
+
+  const [moments, setMoments] = useState<EditableMoment[]>([
     {
       image_sub_title: 'Overview',
       image_description: '',
+      image: null,
+      pendingImage: null,
+      processingImage: false,
     },
   ]);
 
@@ -118,7 +131,16 @@ function AnnouncementEditor() {
   };
 
   const handleAddMoment = () => {
-    setMoments((prev) => [...prev, { image_sub_title: '', image_description: '' }]);
+    setMoments((prev) => [
+      ...prev,
+      {
+        image_sub_title: '',
+        image_description: '',
+        image: null,
+        pendingImage: null,
+        processingImage: false,
+      },
+    ]);
   };
 
   const handleRemoveMoment = (index: number) => {
@@ -135,6 +157,41 @@ function AnnouncementEditor() {
     val: string,
   ) => {
     setMoments((prev) => prev.map((m, idx) => (idx === index ? { ...m, [field]: val } : m)));
+  };
+
+  const handleMomentImageSelect = async (
+    index: number,
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setMoments((prev) =>
+      prev.map((m, idx) => (idx === index ? { ...m, processingImage: true } : m)),
+    );
+
+    try {
+      const processed = await processMomentImage(file);
+      setMoments((prev) =>
+        prev.map((m, idx) =>
+          idx === index ? { ...m, pendingImage: processed, processingImage: false } : m,
+        ),
+      );
+    } catch (err) {
+      console.error('Moment image processing failed:', err);
+      alert('Failed to process moment image. Please choose a valid PNG, JPG, or WebP file.');
+      setMoments((prev) =>
+        prev.map((m, idx) => (idx === index ? { ...m, processingImage: false } : m)),
+      );
+    }
+  };
+
+  const handleRemoveMomentImage = (index: number) => {
+    setMoments((prev) =>
+      prev.map((m, idx) =>
+        idx === index ? { ...m, image: null, pendingImage: null } : m,
+      ),
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -164,6 +221,21 @@ function AnnouncementEditor() {
         finalFeaturedImageMin = uploadRes.featured_image_min;
       }
 
+      const resolvedMoments = await Promise.all(
+        moments.map(async (m) => {
+          let finalMomentImage = m.image ?? null;
+          if (m.pendingImage) {
+            const uploaded = await uploadMomentImage(m.pendingImage);
+            finalMomentImage = uploaded.key;
+          }
+          return {
+            image_sub_title: m.image_sub_title,
+            image_description: m.image_description,
+            image: finalMomentImage,
+          };
+        }),
+      );
+
       const input: SaveAnnouncementInput = {
         title: trimmedTitle,
         category_id: categoryId,
@@ -174,7 +246,7 @@ function AnnouncementEditor() {
         target_audience: targetAudience,
         target_filter: targetFilter.trim() || null,
         send_push: sendPush && isPublished,
-        moments,
+        moments: resolvedMoments,
       };
 
       const result = await saveAnnouncement(input, editId);
@@ -423,6 +495,77 @@ function AnnouncementEditor() {
                     handleMomentChange(idx, 'image_description', e.target.value)
                   }
                 />
+
+                {/* Key Moment Image Upload */}
+                <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800/70">
+                  <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
+                    Moment Image (Optional — displayed above this section in the mobile app)
+                  </span>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    {(() => {
+                      const momentPreview =
+                        moment.pendingImage?.previewUrl ||
+                        resolveAdminMediaUrl(MEDIA_FOLDERS.moments, moment.image);
+                      return momentPreview ? (
+                        <div className="relative h-24 w-36 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 shrink-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={momentPreview}
+                            alt={`Section ${idx + 1} preview`}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-24 w-36 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/50 flex flex-col items-center justify-center text-slate-400 shrink-0">
+                          <ImageIcon className="h-5 w-5 opacity-50 mb-1" />
+                          <span className="text-[11px]">No image</span>
+                        </div>
+                      );
+                    })()}
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label
+                        htmlFor={`moment-image-${idx}`}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#1E45FB] hover:text-[#1E45FB] transition-colors cursor-pointer"
+                      >
+                        {moment.processingImage ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1E45FB]" />
+                        ) : (
+                          <Upload className="h-3.5 w-3.5 text-[#1E45FB]" />
+                        )}
+                        <span>
+                          {moment.pendingImage || moment.image
+                            ? 'Replace Moment Image'
+                            : 'Attach Moment Image'}
+                        </span>
+                      </label>
+                      <input
+                        id={`moment-image-${idx}`}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleMomentImageSelect(idx, e)}
+                        className="hidden"
+                      />
+
+                      {moment.pendingImage || moment.image ? (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveMomentImage(idx)}
+                          className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Remove</span>
+                        </button>
+                      ) : null}
+
+                      {moment.pendingImage ? (
+                        <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
+                          Ready ({moment.pendingImage.sizeKb} KB WebP)
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
               </SurfaceCard>
             ))}
           </div>
