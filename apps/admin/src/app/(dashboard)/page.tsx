@@ -3,6 +3,10 @@
 import { StatusBadge } from '@/components/ui/FormControls';
 import { SegmentedProgressMeter, Sparkline } from '@/components/ui/Sparkline';
 import {
+  getOverviewMetrics,
+  type OverviewMetrics,
+} from '@/lib/overview-api';
+import {
   Activity,
   ArrowUpRight,
   BellRing,
@@ -11,6 +15,7 @@ import {
   HeartHandshake,
   LayoutGrid,
   List,
+  Loader2,
   MapPin,
   Megaphone,
   PlusCircle,
@@ -18,92 +23,47 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type QueueFilter = 'all' | 'scholarships' | 'claims' | 'announcements';
 
-interface OperationalItem {
-  id: string;
-  code: string;
-  title: string;
-  subtitle: string;
-  category: 'scholarships' | 'claims' | 'announcements';
-  department: string;
-  completionPercent: number;
-  status: string;
-  href: string;
-  timestamp: string;
-}
-
-const LIVE_OPERATIONS: OperationalItem[] = [
-  {
-    id: 'op-1',
-    code: 'SCH-401',
-    title: 'Kwame Mensah Boateng — SRC Needy Scholarship',
-    subtitle: 'Index: 0523410082 • 3 Private Documents Attached',
-    category: 'scholarships',
-    department: 'Computer Science (BTech AI)',
-    completionPercent: 100,
-    status: 'Pending',
-    href: '/scholarships',
-    timestamp: '10m ago',
-  },
-  {
-    id: 'op-2',
-    code: 'CLM-701',
-    title: 'Yaw Asante Frimpong — SIC Life Group Funeral Claim',
-    subtitle: 'Deceased: Emmanuel Asante Frimpong (Father) • KATH Certificate',
-    category: 'claims',
-    department: 'Mechanical Engineering (Level 300)',
-    completionPercent: 100,
-    status: 'Pending',
-    href: '/claims',
-    timestamp: '28m ago',
-  },
-  {
-    id: 'op-3',
-    code: 'ANN-1128',
-    title: 'End of Semester Examination Timetable & Verification Protocol',
-    subtitle: 'Notice Board • OneSignal Push Broadcasted to All Students',
-    category: 'announcements',
-    department: 'Academic Affairs & Public Relations',
-    completionPercent: 95,
-    status: 'Published',
-    href: '/announcements',
-    timestamp: '1h ago',
-  },
-  {
-    id: 'op-4',
-    code: 'SCH-402',
-    title: 'Abena Serwaa Osei — SRC Needy Scholarship',
-    subtitle: 'Index: 0522190341 • Approved by SRC Welfare Chairperson',
-    category: 'scholarships',
-    department: 'Accountancy & Accounting Info Systems',
-    completionPercent: 100,
-    status: 'Approved',
-    href: '/scholarships',
-    timestamp: '3h ago',
-  },
-  {
-    id: 'op-5',
-    code: 'CLM-702',
-    title: 'Priscilla Adjei-Mensah — SIC Life Insurance Claim',
-    subtitle: 'Deceased: Comfort Adjei (Mother) • Suntreso Govt Hospital',
-    category: 'claims',
-    department: 'Hospitality Management (Level 200)',
-    completionPercent: 100,
-    status: 'Approved',
-    href: '/claims',
-    timestamp: '5h ago',
-  },
-];
+const EMPTY_METRICS: OverviewMetrics = {
+  studentCount: 0,
+  publishedAnnouncements: 0,
+  pushesToday: 0,
+  totalScholarships: 0,
+  pendingScholarships: 0,
+  totalClaims: 0,
+  pendingClaims: 0,
+  landmarkCount: 0,
+  operations: [],
+};
 
 export default function DashboardPage() {
+  const [metrics, setMetrics] = useState<OverviewMetrics>(EMPTY_METRICS);
+  const [loading, setLoading] = useState(true);
   const [activeTabFilter, setActiveTabFilter] = useState<QueueFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
 
-  const filteredItems = LIVE_OPERATIONS.filter((item) => {
+  useEffect(() => {
+    let active = true;
+    getOverviewMetrics()
+      .then((data) => {
+        if (active) {
+          setMetrics(data);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filteredItems = metrics.operations.filter((item) => {
     if (activeTabFilter !== 'all' && item.category !== activeTabFilter) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -119,7 +79,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* 1. Header & Quick Actions (Conceptzilla Style) */}
+      {/* 1. Header & Quick Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
@@ -127,7 +87,7 @@ export default function DashboardPage() {
               Executive Operations Overview
             </h1>
             <span className="px-2 py-0.5 rounded-full text-xs font-mono font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
-              12,480 Live
+              {loading ? 'Syncing...' : `${metrics.studentCount.toLocaleString()} Students`}
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -155,7 +115,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 2. Top Inline KPI Metrics Strip with Neon Green Sparklines (Conceptzilla Style) */}
+      {/* 2. Top Inline KPI Metrics Strip */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800">
         {/* Metric 1: Verified Students */}
         <Link
@@ -167,13 +127,13 @@ export default function DashboardPage() {
               Verified Student Body
             </span>
             <span className="text-[10px] font-semibold text-[#1E45FB] dark:text-blue-400 flex items-center gap-0.5">
-              <TrendingUp className="h-3 w-3" /> +14.2%
+              <TrendingUp className="h-3 w-3" /> Live
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between">
             <div>
               <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                12,480
+                {loading ? '—' : metrics.studentCount.toLocaleString()}
               </span>
               <span className="text-[11px] text-slate-400 block mt-0.5">
                 Microsoft Entra @kstu.edu.gh
@@ -193,16 +153,16 @@ export default function DashboardPage() {
               Published Notices &amp; News
             </span>
             <span className="text-[10px] font-semibold text-[#1E45FB] dark:text-blue-400">
-              99.4% Push Delivery
+              OneSignal Ready
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between">
             <div>
               <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                18
+                {loading ? '—' : metrics.publishedAnnouncements}
               </span>
               <span className="text-[11px] text-slate-400 block mt-0.5">
-                4 OneSignal alerts today
+                {metrics.pushesToday} OneSignal alert{metrics.pushesToday === 1 ? '' : 's'} today
               </span>
             </div>
             <Sparkline data={[10, 12, 11, 14, 15, 16, 17, 18]} color="#00E96E" />
@@ -219,13 +179,13 @@ export default function DashboardPage() {
               Scholarship Queue
             </span>
             <span className="text-[10px] font-semibold bg-[#FFE600] text-slate-900 px-1.5 py-0.2 rounded-full border border-[#FFE600]/80">
-              26 pending
+              {metrics.pendingScholarships} pending
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between">
             <div>
               <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                84
+                {loading ? '—' : metrics.totalScholarships}
               </span>
               <span className="text-[11px] text-slate-400 block mt-0.5">
                 SRC Needy Student Fund
@@ -245,13 +205,13 @@ export default function DashboardPage() {
               SIC Life Insurance Claims
             </span>
             <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950 px-1.5 py-0.2 rounded-full border border-rose-200 dark:border-rose-800">
-              9 awaiting review
+              {metrics.pendingClaims} awaiting review
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between">
             <div>
               <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                31
+                {loading ? '—' : metrics.totalClaims}
               </span>
               <span className="text-[11px] text-slate-400 block mt-0.5">
                 Group Funeral &amp; Medical
@@ -290,7 +250,7 @@ export default function DashboardPage() {
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                 }`}
             >
-              {LIVE_OPERATIONS.length}
+              {metrics.operations.length}
             </span>
           </button>
 
@@ -315,7 +275,7 @@ export default function DashboardPage() {
                 : 'bg-[#FFE600] text-slate-900'
                 }`}
             >
-              {LIVE_OPERATIONS.filter((i) => i.category === 'scholarships').length}
+              {metrics.operations.filter((i) => i.category === 'scholarships').length}
             </span>
           </button>
 
@@ -355,7 +315,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 3. Operational Queue Table Card (Conceptzilla Style) */}
+      {/* 3. Operational Queue Table Card */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
         {/* Toolbar: Search & View Actions */}
         <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -418,7 +378,18 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {viewMode === 'table' ? (
+        {loading ? (
+          <div className="py-12 text-center">
+            <Loader2 className="h-6 w-6 text-[#1E45FB] animate-spin mx-auto mb-2" />
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Loading live executive queues from Supabase...
+            </p>
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+            No matching executive queue items yet. Publish an announcement or wait for new student submissions.
+          </div>
+        ) : viewMode === 'table' ? (
           <div
             tabIndex={0}
             role="region"
@@ -580,7 +551,7 @@ export default function DashboardPage() {
               Main &amp; Adako Campus Directory
             </span>
             <span className="text-[10px] font-mono bg-[#CDF22B]/25 text-slate-900 dark:text-[#CDF22B] px-1.5 py-0.5 rounded font-bold">
-              42 MAPPED
+              {loading ? '—' : `${metrics.landmarkCount} MAPPED`}
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">

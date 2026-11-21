@@ -188,14 +188,16 @@ export default function LoginPage() {
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={handleDemoPreview}
-              className="w-full h-10 px-4 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-[#1E45FB] dark:text-blue-300 border border-[#1E45FB]/25 font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <Sparkles className="h-4 w-4 text-[#1E45FB] dark:text-blue-400" />
-              <span>Quick Preview Console (Executive Dev Mode)</span>
-            </button>
+            {process.env.NODE_ENV === 'development' ? (
+              <button
+                type="button"
+                onClick={handleDemoPreview}
+                className="w-full h-10 px-4 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-[#1E45FB] dark:text-blue-300 border border-[#1E45FB]/25 font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <Sparkles className="h-4 w-4 text-[#1E45FB] dark:text-blue-400" />
+                <span>Quick Preview Console (Executive Dev Mode)</span>
+              </button>
+            ) : null}
           </div>
         </form>
 
