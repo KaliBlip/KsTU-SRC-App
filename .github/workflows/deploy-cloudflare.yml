@@ -32,6 +32,7 @@ on:
           - web
           - api-proxy
           - share-router
+          - kstu-news-sync
 
 concurrency:
   group: cloudflare-deploy-${{ github.ref }}
@@ -52,6 +53,7 @@ jobs:
       web: ${{ steps.changes.outputs.web }}
       api_proxy: ${{ steps.changes.outputs.api_proxy }}
       share_router: ${{ steps.changes.outputs.share_router }}
+      kstu_news_sync: ${{ steps.changes.outputs.kstu_news_sync }}
     steps:
       - name: Check Cloudflare credentials
         id: auth
@@ -81,6 +83,7 @@ jobs:
             echo "web=$([ "$TARGET" = "all" ] || [ "$TARGET" = "web" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
             echo "api_proxy=$([ "$TARGET" = "all" ] || [ "$TARGET" = "api-proxy" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
             echo "share_router=$([ "$TARGET" = "all" ] || [ "$TARGET" = "share-router" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            echo "kstu_news_sync=$([ "$TARGET" = "all" ] || [ "$TARGET" = "kstu-news-sync" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -122,6 +125,12 @@ jobs:
             echo "share_router=true" >> "$GITHUB_OUTPUT"
           else
             echo "share_router=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ "$EVENT" = "push" ] && echo "$CHANGED" | grep -qE '^workers/kstu-news-sync/'; then
+            echo "kstu_news_sync=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "kstu_news_sync=false" >> "$GITHUB_OUTPUT"
           fi
 
   deploy-admin:
@@ -268,3 +277,18 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: workers/share-router
+
+  deploy-kstu-news-sync:
+    name: Deploy KsTU News Sync (Cron Worker)
+    needs: detect
+    if: needs.detect.outputs.cf_ready == 'true' && needs.detect.outputs.kstu_news_sync == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy kstu-src-news-sync Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/kstu-news-sync
