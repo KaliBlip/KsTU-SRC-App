@@ -50,6 +50,7 @@ export const MEDIA_FOLDERS = {
   landmarks: 'landmark_imgs',
   avatars: 'user_imgs',
   forms: 'forms',
+  resources: 'resources',
   scholarshipDocs: 'scholarship_documents',
   claimDocs: 'claim_documents',
   scholarshipPdfs: 'scholarship_pdfs',
@@ -489,4 +490,70 @@ export interface AuditLog {
 export interface AuditLogEntry extends AuditLog {
   actor_name: string;
   actor_email: string;
+}
+
+// =========================================================
+// CAMPUS RESOURCES (LEGAL DOCS, PAST QUESTIONS, TIMETABLES)
+// =========================================================
+
+export type ResourceCategory = 'legal' | 'past_questions' | 'timetables' | 'other';
+
+export const RESOURCE_CATEGORIES: Array<{
+  id: ResourceCategory;
+  label: string;
+  shortLabel: string;
+  description: string;
+}> = [
+  {
+    id: 'past_questions',
+    label: 'Examination Past Questions',
+    shortLabel: 'Past Questions',
+    description: 'Verified past examination papers organized by programme, level, and semester.',
+  },
+  {
+    id: 'legal',
+    label: 'Legal & Governance Documents',
+    shortLabel: 'Legal Docs',
+    description: 'KsTU SRC Constitution, Student Handbook, Electoral Laws, and university policies.',
+  },
+  {
+    id: 'timetables',
+    label: 'Timetables & Academic Calendars',
+    shortLabel: 'Timetables',
+    description: 'Semester lecture timetables, examination schedules, and academic calendars.',
+  },
+  {
+    id: 'other',
+    label: 'Campus Library & Guides',
+    shortLabel: 'Other',
+    description: 'Orientation guides, student welfare handbooks, and general campus publications.',
+  },
+];
+
+export interface CampusResource {
+  id: number;
+  title: string;
+  description: string | null;
+  category: ResourceCategory;
+  file_key: string;
+  file_name: string;
+  file_size: number;
+  mime_type: string;
+  faculty_id: number | null;
+  department_id: number | null;
+  program_id: number | null;
+  faculty_name?: string | null;
+  department_name?: string | null;
+  program_name?: string | null;
+  course_code: string | null;
+  course_title: string | null;
+  academic_year: string | null;
+  level: string | null;
+  semester: number | null;
+  downloads: number;
+  is_featured: boolean;
+  status: number;
+  uploaded_by: string | null;
+  created_at: string;
+  updated_at: string;
 }

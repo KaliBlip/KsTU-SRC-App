@@ -28,6 +28,7 @@ const STAFF_ALLOWED_FOLDERS = new Set([
   'moment_imgs',
   'landmark_imgs',
   'forms',
+  'resources',
   'scholarship_pdfs',
   'claim_pdfs',
 ]);
@@ -41,6 +42,13 @@ const IMAGE_MIME_TO_EXT: Record<string, string> = {
 
 const SUPPORT_DOC_MIME_TO_EXT: Record<string, string> = {
   'application/pdf': 'pdf',
+  ...IMAGE_MIME_TO_EXT,
+};
+
+const RESOURCE_MIME_TO_EXT: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
   ...IMAGE_MIME_TO_EXT,
 };
 
@@ -78,12 +86,17 @@ Deno.serve(async (req: Request) => {
   const r2AccessKeyId = Deno.env.get('R2_ACCESS_KEY_ID');
   const r2SecretAccessKey = Deno.env.get('R2_SECRET_ACCESS_KEY');
   const r2BucketName = Deno.env.get('R2_BUCKET_NAME') || 'kstu-src-media';
+  const r2ResourcesBucket =
+    Deno.env.get('R2_RESOURCES_BUCKET') || 'kstu-src-resources';
   const r2ScholarshipsBucket =
     Deno.env.get('R2_SCHOLARSHIPS_BUCKET') || 'kstu-src-scholarships';
   const r2ClaimsBucket =
     Deno.env.get('R2_CLAIMS_BUCKET') || 'kstu-src-claims';
   const r2PublicUrl = (
     Deno.env.get('R2_PUBLIC_URL') || 'https://media.src-kstu.com'
+  ).replace(/\/+$/, '');
+  const r2ResourcesPublicUrl = (
+    Deno.env.get('R2_RESOURCES_PUBLIC_URL') || r2PublicUrl
   ).replace(/\/+$/, '');
 
   if (!supabaseUrl || !supabaseAnonKey) {
@@ -177,6 +190,18 @@ Deno.serve(async (req: Request) => {
       );
     }
     ext = ext || mappedExt;
+  } else if (folder === 'resources') {
+    const mappedExt = RESOURCE_MIME_TO_EXT[contentType];
+    if (!mappedExt) {
+      return jsonResponse(
+        {
+          error:
+            'Only PDF, Word (DOC/DOCX), and image files are permitted in Campus Resources',
+        },
+        400,
+      );
+    }
+    ext = ext || mappedExt;
   } else {
     const mappedExt = IMAGE_MIME_TO_EXT[contentType];
     if (!mappedExt) {
@@ -193,13 +218,16 @@ Deno.serve(async (req: Request) => {
 
   // Build deterministic objectKey and bare filename key
   // Blank downloadable form templates (`scholarship_pdfs`, `claim_pdfs`, `forms`)
-  // stay in public `kstu-src-media`; private student submissions stay in dedicated private buckets.
+  // stay in public `kstu-src-media`; Campus Resources go to public `kstu-src-resources`;
+  // private student submissions stay in dedicated private buckets.
   const targetBucket =
-    folder === 'scholarship_documents'
-      ? r2ScholarshipsBucket
-      : folder === 'claim_documents'
-        ? r2ClaimsBucket
-        : r2BucketName;
+    folder === 'resources'
+      ? r2ResourcesBucket
+      : folder === 'scholarship_documents'
+        ? r2ScholarshipsBucket
+        : folder === 'claim_documents'
+          ? r2ClaimsBucket
+          : r2BucketName;
   const isPrivateBucket = STUDENT_PRIVATE_DOC_FOLDERS.has(folder);
 
   let bareFileName: string;
@@ -230,7 +258,8 @@ Deno.serve(async (req: Request) => {
     objectKey = `${folder}/${bareFileName}`;
   }
 
-  const publicUrl = isPrivateBucket ? null : `${r2PublicUrl}/${objectKey}`;
+  const publicBase = folder === 'resources' ? r2ResourcesPublicUrl : r2PublicUrl;
+  const publicUrl = isPrivateBucket ? null : `${publicBase}/${objectKey}`;
 
   if (!r2AccountId || !r2AccessKeyId || !r2SecretAccessKey) {
     return jsonResponse(

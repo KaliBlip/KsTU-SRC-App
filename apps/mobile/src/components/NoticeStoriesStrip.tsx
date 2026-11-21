@@ -39,13 +39,25 @@ export function NoticeStoriesStrip({
           ]}>
           Notices
         </Text>
-        <Pressable onPress={() => router.push('/(app)/(hub)/notices')}>
+        <Pressable
+          onPress={() => router.push('/(app)/(hub)/notices')}
+          accessibilityRole="button"
+          accessibilityLabel="See all notices"
+          hitSlop={6}
+          style={({ pressed }) => [
+            styles.seeAllPill,
+            {
+              backgroundColor: theme.surfaceSubtle,
+              borderColor: theme.border,
+            },
+            pressed && styles.pressed,
+          ]}>
           <Text
             style={[
               styles.seeAll,
               {
-                color: theme.primary,
-                fontFamily: roofiTypography.fontFamily.body,
+                color: theme.foreground,
+                fontFamily: roofiTypography.fontFamily.bodyBold,
               },
             ]}>
             See All
@@ -144,8 +156,16 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 20,
   },
+  seeAllPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: roofiRadii.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   seeAll: {
-    fontSize: 13,
+    fontSize: 12,
   },
   loadingWrap: {
     height: 186,

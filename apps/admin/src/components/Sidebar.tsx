@@ -10,6 +10,7 @@ import {
   HeartHandshake,
   MapPin,
   BookOpen,
+  FolderOpen,
   UserCog,
   FileCheck2,
   PanelLeftClose,
@@ -175,7 +176,85 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </Link>
 
-        {onToggleCollapse ? (
+          {(collapsed || openSections.governance) ? (
+            <div className={collapsed ? 'space-y-1' : 'space-y-1 mt-1'}>
+              {renderNavItem(
+                '/resources',
+                'Campus Resources',
+                FolderOpen,
+                undefined,
+                undefined,
+                collapsed,
+              )}
+              {renderNavItem(
+                '/campus-map',
+                'Campus Landmarks',
+                MapPin,
+                undefined,
+                undefined,
+                collapsed,
+              )}
+              {renderNavItem(
+                '/academics',
+                'Academic Registry',
+                BookOpen,
+                undefined,
+                undefined,
+                collapsed,
+              )}
+              {renderNavItem(
+                '/handover',
+                'Executive Handover',
+                UserCog,
+                undefined,
+                undefined,
+                collapsed,
+              )}
+              {renderNavItem(
+                '/audit-logs',
+                'Security Audit Logs',
+                FileCheck2,
+                undefined,
+                undefined,
+                collapsed,
+              )}
+            </div>
+          ) : null}
+        </div>
+
+        {/* External Portals */}
+        {!collapsed ? (
+          <div className="pt-1">
+            <div className="px-2.5 py-1 text-[11px] font-bold tracking-wider text-slate-400 dark:text-slate-500 uppercase">
+              <span>KsTU Portals</span>
+            </div>
+            <div className="space-y-0.5 mt-0.5">
+              <a
+                href="https://src-kstu.com"
+                target="_blank"
+                rel="noreferrer"
+                className="w-full h-9 flex items-center justify-between px-3 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-all"
+              >
+                <span className="text-[12px] font-medium">Public Landing Site</span>
+                <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+              </a>
+              <a
+                href="https://kstu.edu.gh"
+                target="_blank"
+                rel="noreferrer"
+                className="w-full h-9 flex items-center justify-between px-3 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-all"
+              >
+                <span className="text-[12px] font-medium">Official KsTU Portal</span>
+                <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+              </a>
+            </div>
+          </div>
+        ) : null}
+      </nav>
+
+      {/* 3. Bottom User Profile & Collapse Toggle */}
+      {collapsed ? (
+        <div className="p-2 border-t border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-900/60 shrink-0 flex flex-col items-center gap-1.5">
           <button
             type="button"
             onClick={onToggleCollapse}

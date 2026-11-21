@@ -6,7 +6,7 @@ export default function TrendingScreen() {
   return (
     <AnnouncementListScreen
       title="Trending News"
-      subtitle="Campus Hub · Updates"
+      subtitle="Campus Social · Updates"
       query={query}
     />
   );
