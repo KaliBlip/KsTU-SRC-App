@@ -1,7 +1,10 @@
+import { StatusBar } from 'expo-status-bar';
+import { Inbox } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -10,8 +13,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
   roofiRadii,
@@ -23,7 +24,6 @@ import {
   useClaimApplications,
   useScholarshipApplications,
 } from '@/hooks/use-services';
-import { useTheme } from '@/theme/useTheme';
 
 type StatusFilter = 'all' | 'scholarship' | 'claim';
 
@@ -38,7 +38,6 @@ type UnifiedStatusItem = {
 };
 
 export default function WelfareStatusScreen() {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<StatusFilter>('all');
 
@@ -80,190 +79,143 @@ export default function WelfareStatusScreen() {
     return merged.filter((item) => item.kind === filter);
   }, [scholarshipApps.data, claimApps.data, filter]);
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
-
   const badgeStyleFor = (raw?: string | null) => {
     const normalized = (raw ?? 'pending').toLowerCase();
     if (normalized.includes('approv')) {
-      return { bg: theme.successSurface, text: theme.success, label: raw ?? 'Approved' };
+      return { bg: '#ECFDF5', text: '#047857', label: raw ?? 'Approved' };
     }
     if (normalized.includes('reject') || normalized.includes('declin')) {
-      return { bg: theme.errorSurface, text: theme.error, label: raw ?? 'Rejected' };
+      return { bg: '#FEF2F2', text: '#B91C1C', label: raw ?? 'Rejected' };
     }
-    return { bg: theme.gold.surface, text: theme.gold.ink, label: raw ?? 'Pending' };
+    return { bg: '#FEF3C7', text: '#B45309', label: raw ?? 'Pending' };
   };
 
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopHeader
-        floating
-        title="Application Status"
-        subtitle="Scholarships & Claims · Tracking"
-      />
+    <View style={styles.root}>
+      <StatusBar style="dark" />
 
       <FlatList
         data={items}
         keyExtractor={(item) => item.key}
         contentContainerStyle={[
           styles.listContent,
-          { paddingTop: topInset, paddingBottom: BottomTabInset + insets.bottom + 24 },
+          {
+            paddingTop: Math.max(insets.top, 16) + 12,
+            paddingBottom: BottomTabInset + insets.bottom + 28,
+          },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            progressViewOffset={topInset}
-            tintColor={theme.primary}
+            tintColor="#1E45FB"
           />
         }
         ListHeaderComponent={
-          <View style={styles.filterRow}>
-            {(
-              [
-                { key: 'all', label: 'All' },
-                { key: 'scholarship', label: 'Scholarships' },
-                { key: 'claim', label: 'Insurance Claims' },
-              ] as const
-            ).map((opt) => {
-              const active = filter === opt.key;
-              return (
-                <Pressable
-                  key={opt.key}
-                  onPress={() => setFilter(opt.key)}
-                  style={[
-                    styles.filterPill,
-                    {
-                      backgroundColor: active ? theme.primary : theme.surface,
-                      borderColor: active ? theme.primary : theme.border,
-                    },
-                  ]}>
-                  <Text
+          <View style={styles.headerBlock}>
+            <View style={styles.header}>
+              <Text style={styles.eyebrow}>Scholarships &amp; Claims · Tracking</Text>
+              <Text style={styles.title}>Application Status</Text>
+            </View>
+
+            <View style={styles.filterRow}>
+              {(
+                [
+                  { key: 'all', label: 'All' },
+                  { key: 'scholarship', label: 'Scholarships' },
+                  { key: 'claim', label: 'Insurance' },
+                ] as const
+              ).map((opt) => {
+                const active = filter === opt.key;
+                return (
+                  <Pressable
+                    key={opt.key}
+                    onPress={() => setFilter(opt.key)}
                     style={[
-                      styles.filterText,
-                      {
-                        color: active ? '#FFFFFF' : theme.foreground,
-                        fontFamily: active
-                          ? roofiTypography.fontFamily.bodyBold
-                          : roofiTypography.fontFamily.body,
-                      },
+                      styles.filterPill,
+                      active && styles.filterPillActive,
                     ]}>
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Text
+                      style={[
+                        styles.filterText,
+                        active && styles.filterTextActive,
+                      ]}>
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         }
         renderItem={({ item }) => {
           const badge = badgeStyleFor(item.status);
+          const isScholarship = item.kind === 'scholarship';
           return (
-            <SurfaceCard style={styles.card}>
+            <View style={styles.card}>
               <View style={styles.topRow}>
                 <View style={styles.titleCol}>
-                  <Text
+                  <View
                     style={[
-                      styles.kindTag,
+                      styles.kindPill,
                       {
-                        color:
-                          item.kind === 'scholarship'
-                            ? theme.primary
-                            : theme.company.ink,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                        backgroundColor: isScholarship ? '#EEF2FF' : '#ECFDF5',
                       },
                     ]}>
-                    {item.kind === 'scholarship' ? 'SCHOLARSHIP' : 'INSURANCE CLAIM'}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.itemTitle,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.display,
-                      },
-                    ]}>
-                    {item.title}
-                  </Text>
+                    <Text
+                      style={[
+                        styles.kindText,
+                        { color: isScholarship ? '#1E45FB' : '#059669' },
+                      ]}>
+                      {isScholarship ? 'Scholarship' : 'Insurance claim'}
+                    </Text>
+                  </View>
+                  <Text style={styles.itemTitle}>{item.title}</Text>
                 </View>
+
                 <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-                  <Text
-                    style={[
-                      styles.badgeText,
-                      {
-                        color: badge.text,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
-                    ]}>
+                  <Text style={[styles.badgeText, { color: badge.text }]}>
                     {badge.label}
                   </Text>
                 </View>
               </View>
 
               {item.subtitle ? (
-                <Text
-                  style={[
-                    styles.subtitle,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  {item.subtitle}
-                </Text>
+                <Text style={styles.subtitle}>{item.subtitle}</Text>
               ) : null}
 
               {item.rejectionReason ? (
-                <View
-                  style={[
-                    styles.reasonBox,
-                    { backgroundColor: theme.errorSurface },
-                  ]}>
-                  <Text
-                    style={[
-                      styles.reasonText,
-                      {
-                        color: theme.error,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
+                <View style={styles.reasonBox}>
+                  <Text style={styles.reasonText}>
                     Reason: {item.rejectionReason}
                   </Text>
                 </View>
               ) : null}
 
               {item.createdAt ? (
-                <Text
-                  style={[
-                    styles.dateText,
-                    {
-                      color: theme.mutedText,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
+                <Text style={styles.dateText}>
                   Submitted {new Date(item.createdAt).toLocaleDateString()}
                 </Text>
               ) : null}
-            </SurfaceCard>
+            </View>
           );
         }}
         ListEmptyComponent={
           scholarshipApps.isLoading || claimApps.isLoading ? (
             <View style={styles.center}>
-              <ActivityIndicator size="large" color={theme.primary} />
+              <ActivityIndicator size="large" color="#1E45FB" />
             </View>
           ) : (
-            <SurfaceCard style={styles.emptyCard}>
-              <Text
-                style={[
-                  styles.emptyText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIconCircle}>
+                <Inbox size={20} color="#64748B" strokeWidth={1.8} />
+              </View>
+              <Text style={styles.emptyTitle}>No applications yet</Text>
+              <Text style={styles.emptyText}>
                 You haven&apos;t submitted any applications in this category yet.
               </Text>
-            </SurfaceCard>
+            </View>
           )
         }
       />
@@ -271,48 +223,163 @@ export default function WelfareStatusScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 2,
+  },
+  default: {},
+});
+
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
+  root: {
+    flex: 1,
+    backgroundColor: '#F8F9FA',
+  },
   listContent: {
-    paddingHorizontal: roofiSpacing[4],
-    gap: roofiSpacing[3],
+    paddingHorizontal: roofiSpacing[5],
+    gap: 14,
+  },
+  headerBlock: {
+    gap: 16,
+    marginBottom: 4,
+  },
+  header: {
+    gap: 4,
+  },
+  eyebrow: {
+    fontSize: 12,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  title: {
+    fontSize: 30,
+    lineHeight: 35,
+    letterSpacing: -0.6,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
   },
   filterRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: roofiSpacing[1],
   },
   filterPill: {
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    backgroundColor: '#FFFFFF',
+    ...CARD_SHADOW,
   },
-  filterText: { fontSize: 12 },
-  card: { padding: roofiSpacing[4], gap: roofiSpacing[2] },
+  filterPillActive: {
+    backgroundColor: '#141416',
+  },
+  filterText: {
+    fontSize: 13,
+    color: '#475569',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  filterTextActive: {
+    color: '#FFFFFF',
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 18,
+    gap: 10,
+    ...CARD_SHADOW,
+  },
   topRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: roofiSpacing[3],
+    gap: 12,
   },
-  titleCol: { flex: 1, gap: 2 },
-  kindTag: { fontSize: 10, letterSpacing: 0.6 },
-  itemTitle: { fontSize: 16, lineHeight: 21 },
+  titleCol: {
+    flex: 1,
+    gap: 6,
+    alignItems: 'flex-start',
+  },
+  kindPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: roofiRadii.pill,
+  },
+  kindText: {
+    fontSize: 11,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  itemTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: roofiRadii.pill,
   },
-  badgeText: { fontSize: 11 },
-  subtitle: { fontSize: 13 },
-  reasonBox: {
-    padding: roofiSpacing[3],
-    borderRadius: roofiRadii.lg,
+  badgeText: {
+    fontSize: 11,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  reasonText: { fontSize: 12, lineHeight: 17 },
-  dateText: { fontSize: 11 },
-  center: { paddingVertical: 64, alignItems: 'center' },
-  emptyCard: { padding: roofiSpacing[6], alignItems: 'center' },
-  emptyText: { fontSize: 14, textAlign: 'center' },
+  subtitle: {
+    fontSize: 13,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  reasonBox: {
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: '#FEF2F2',
+  },
+  reasonText: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#B91C1C',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  dateText: {
+    fontSize: 12,
+    color: '#94A3B8',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  center: {
+    paddingVertical: 64,
+    alignItems: 'center',
+  },
+  emptyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    gap: 8,
+    ...CARD_SHADOW,
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTitle: {
+    fontSize: 15,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  emptyText: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#64748B',
+    textAlign: 'center',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
 });
