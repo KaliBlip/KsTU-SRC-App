@@ -18,6 +18,11 @@ export const MEDIA_BASE_URL = (
   process.env.EXPO_PUBLIC_MEDIA_BASE_URL || 'https://media.src-kstu.com'
 ).replace(/\/+$/, '');
 
+export const RESOURCES_BASE_URL = (
+  process.env.EXPO_PUBLIC_RESOURCES_BASE_URL ||
+  'https://pub-beb19c364f1b40aa883a00bf36d5ccbc.r2.dev'
+).replace(/\/+$/, '');
+
 export const SHARE_BASE_URL = (
   process.env.EXPO_PUBLIC_SHARE_BASE_URL || 'https://src-kstu.com'
 ).replace(/\/+$/, '');

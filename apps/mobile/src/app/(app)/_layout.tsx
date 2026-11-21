@@ -33,6 +33,7 @@ export default function AppLayout() {
         },
       }}>
       <Drawer.Screen name="(hub)" options={{ title: 'Campus Social' }} />
+      <Drawer.Screen name="(resources)" options={{ title: 'Resources' }} />
       <Drawer.Screen name="scholarships" options={{ title: 'Scholarships' }} />
       <Drawer.Screen name="claims" options={{ title: 'Insurance Claims' }} />
       <Drawer.Screen name="profile" options={{ title: 'My Profile' }} />

@@ -11,6 +11,7 @@ import {
   HeartHandshake,
   MapPin,
   BookOpen,
+  FolderOpen,
   UserCog,
   FileCheck2,
   ChevronDown,
@@ -329,6 +330,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {(collapsed || openSections.governance) ? (
             <div className={collapsed ? 'space-y-1' : 'space-y-1 mt-1'}>
+              {renderNavItem(
+                '/resources',
+                'Campus Resources',
+                FolderOpen,
+                undefined,
+                undefined,
+                collapsed,
+              )}
               {renderNavItem(
                 '/campus-map',
                 'Campus Landmarks',
