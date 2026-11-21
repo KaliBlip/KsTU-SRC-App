@@ -8,7 +8,7 @@
  * - Email must end with `@kstu.edu.gh`.
  * - The last 6 digits of the email prefix (before `@`) must match the
  *   last 6 digits of the student's index number (e.g.
- *   `sd.dotitiku620003@kstu.edu.gh` <-> `052242620003` -> `620003`).
+ *   `sd.dotitiku620003@kstu.edu.gh` <-> `051234567890` -> `620003`).
  *
  * Designed for seamless future replacement by Microsoft Entra SSO:
  * accounts are real `auth.users` + `public.profiles` rows keyed on the

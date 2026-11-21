@@ -1,6 +1,6 @@
 # Live Backend API Verification & Fixtures (`https://app.src-kstu.com/api/v1`)
 
-Using the student test account (`052242620003`), all 14 authentication and read endpoints on the live production backend were queried and captured as JSON fixtures in [`review-docs/api-fixtures/`](file:///Users/kaliblip/Developer/KsTU%20SRC/src_kstu_app/review-docs/api-fixtures) (with the JWT bearer token redacted).
+Using the student test account (`051234567890`), all 14 authentication and read endpoints on the live production backend were queried and captured as JSON fixtures in [`review-docs/api-fixtures/`](file:///Users/kaliblip/Developer/KsTU%20SRC/src_kstu_app/review-docs/api-fixtures) (with the JWT bearer token redacted).
 
 ---
 
@@ -28,7 +28,7 @@ Using the student test account (`052242620003`), all 14 authentication and read 
 ## 2. Critical Discoveries From Live Responses (Must-Know for React Native Rewrite)
 
 ### 2.1 Login Accepts Either Index Number or Email in the `email` Field, and Strips Leading Zero on `index_no`
-- Sending `email=052242620003` to `POST /api/v1/login` succeeds (`200 OK`).
+- Sending `email=051234567890` to `POST /api/v1/login` succeeds (`200 OK`).
 - However, the returned `user.index_no` is a JSON integer (`52242620003`), which **drops the leading `0`**.
 - **React Native recommendation:** Format 11-digit index numbers with `.toString().padStart(12, '0')` when displaying or pre-filling forms if KsTU index numbers are 12 digits starting with `0`.
 

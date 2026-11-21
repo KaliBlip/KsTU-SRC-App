@@ -232,7 +232,7 @@ export default function LoginScreen() {
 
               {/* Editorial Header */}
               <View style={styles.header}>
-                <Text style={styles.title}>Sign in to{'\n'}Student Hub</Text>
+                <Text style={styles.title}>Sign in</Text>
                 <Text style={styles.subtitle}>
                   Enter your{' '}
                   <Text style={styles.subtitleStrong}>@kstu.edu.gh</Text> email
@@ -295,7 +295,7 @@ export default function LoginScreen() {
                       onChangeText={(t) => setIndexNo(t.replace(/\s+/g, ''))}
                       onFocus={() => setFocusedField('index')}
                       onBlur={() => setFocusedField(null)}
-                      placeholder="052242620003"
+                      placeholder="051234567890"
                       placeholderTextColor="#94A3B8"
                       keyboardType="number-pad"
                       returnKeyType="done"

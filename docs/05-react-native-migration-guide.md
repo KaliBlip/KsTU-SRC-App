@@ -157,7 +157,7 @@ export function initPushNotifications() {
 ---
 
 ### 🟠 Blocker 3: Student Index Numbers Dropping Leading Zeros
-- **The Issue:** `user.index_no` is serialized by Laravel as a JSON number (e.g. `52242620003` instead of `"052242620003"`).
+- **The Issue:** `user.index_no` is serialized by Laravel as a JSON number (e.g. `52242620003` instead of `"051234567890"`).
 - **Solution:** Always format index numbers with 12-digit zero-padding when rendering:
   ```typescript
   export const formatIndexNumber = (indexNo?: number | string | null): string => {
