@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { UseInfiniteQueryResult, InfiniteData } from '@tanstack/react-query';
 import {
   ActivityIndicator,
@@ -29,8 +30,15 @@ export function AnnouncementListScreen({ title, subtitle, query }: Props) {
   const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
   const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
 
-  const items =
-    query.data?.pages.flatMap((page) => page.data) ?? [];
+  const items = useMemo(() => {
+    const raw = query.data?.pages.flatMap((page) => page.data) ?? [];
+    const seen = new Set<number>();
+    return raw.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  }, [query.data?.pages]);
 
   const handleEndReached = () => {
     if (query.hasNextPage && !query.isFetchingNextPage) {
