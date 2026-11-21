@@ -5,6 +5,7 @@ import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import type { Announcement } from '@/api/types';
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
+import { SHARE_BASE_URL } from '@/config/env';
 import { roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useToggleLike } from '@/hooks/use-announcements';
 import { announcementImageUrl } from '@/lib/format';
@@ -38,10 +39,12 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
   };
 
   const handleShare = async () => {
+    const shareUrl = `${SHARE_BASE_URL}/a/${item.id}`;
     try {
       await Share.share({
         title: item.title,
-        message: `${item.title}\n\nShared from KsTU SRC App`,
+        url: shareUrl,
+        message: `${item.title}\n\nRead on KsTU SRC Connect: ${shareUrl}`,
       });
     } catch {
       // User dismissed share sheet
