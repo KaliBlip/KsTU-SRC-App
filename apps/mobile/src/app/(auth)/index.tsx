@@ -370,12 +370,14 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: roofiSpacing[2],
+    marginHorizontal: -roofiSpacing[4],
+    overflow: 'visible',
   },
   illustration: {
     width: '100%',
-    maxWidth: 300,
+    maxWidth: 380,
     aspectRatio: 1,
+    transform: [{ scale: 1.16 }],
   },
   footerSafe: {
     position: 'absolute',

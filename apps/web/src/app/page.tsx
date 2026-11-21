@@ -154,12 +154,12 @@ function OnboardingScreenCard({
       </div>
 
       {/* Seamless Editorial Illustration */}
-      <div className="my-auto py-2 flex items-center justify-center">
+      <div className="my-auto -mx-3 flex items-center justify-center overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={config.image}
           alt={config.alt}
-          className="w-40 h-40 sm:w-44 sm:h-44 object-contain"
+          className="w-56 h-56 sm:w-64 sm:h-64 object-contain scale-110"
         />
       </div>
 
