@@ -2,18 +2,20 @@ import { DrawerActions } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useNavigation } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import {
   BookOpen,
   Building2,
+  Camera,
   ChevronLeft,
   GraduationCap,
+  Hash,
   Menu,
   Phone,
-  Plus,
-  ShieldCheck,
 } from 'lucide-react-native';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -23,21 +25,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProfileSettingsMenus } from '@/components/profile/ProfileSettingsMenus';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import {
-  brandPalette,
-  roofiRadii,
-  roofiSpacing,
-  roofiTypography,
-} from '@/constants/theme';
+import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useUpdateProfilePhoto } from '@/hooks/use-auth';
 import { formatIndexNumber, userImageUrl } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
-import { useTheme } from '@/theme/useTheme';
 
 export default function ProfileScreen() {
-  const theme = useTheme();
   const navigation = useNavigation();
   const user = useAuthStore((s) => s.user);
   const photoMutation = useUpdateProfilePhoto();
@@ -45,6 +39,7 @@ export default function ProfileScreen() {
   const photoUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
   const indexFormatted = formatIndexNumber(user?.index_no);
+  const isActive = user?.status === 1;
 
   const handlePickPhoto = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -83,164 +78,77 @@ export default function ProfileScreen() {
     );
   };
 
-  const stats = [
-    { value: user?.current_level || '—', label: 'Level' },
-    { value: user?.current_sem ? String(user.current_sem) : '—', label: 'Semester' },
-    { value: user?.yr_of_completion || '—', label: 'Grad Year' },
-  ];
+  const hasTimeline = Boolean(user?.yr_of_admission || user?.yr_of_completion);
 
-  const bentoTiles = [
+  const detailRows = [
     {
       label: 'Faculty',
-      value: user?.faculty_name || '—',
+      value: user?.faculty_name || 'Not assigned',
       icon: Building2,
-      tone: 'personal' as const,
+      iconBg: '#EEF2FF',
+      iconColor: '#1E45FB',
     },
     {
       label: 'Department',
-      value: user?.dept_name || '—',
+      value: user?.dept_name || 'Not assigned',
       icon: BookOpen,
-      tone: 'sage' as const,
+      iconBg: '#ECFDF5',
+      iconColor: '#059669',
     },
     {
-      label: 'Phone',
-      value: user?.phone || '—',
-      icon: Phone,
-      tone: 'gold' as const,
+      label: 'Index Number',
+      value: indexFormatted || 'Not set',
+      icon: Hash,
+      iconBg: '#F1F5F9',
+      iconColor: '#475569',
+      mono: true,
     },
-    {
-      label: 'Status',
-      value: user?.status === 1 ? 'Active Student' : 'Inactive',
-      icon: ShieldCheck,
-      tone: 'company' as const,
-    },
+    ...(user?.phone
+      ? [
+          {
+            label: 'Phone',
+            value: user.phone,
+            icon: Phone,
+            iconBg: '#FEF3C7',
+            iconColor: '#B45309',
+          },
+        ]
+      : []),
   ];
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={['top']}>
-      {/* Top Action Bar */}
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <StatusBar style="dark" />
+
+      {/* Calm Top Navigation Bar */}
       <View style={styles.topBar}>
         <Pressable
           onPress={() => router.back()}
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          style={({ pressed }) => [styles.topIconBtn, pressed && styles.pressed]}>
-          <ChevronLeft size={24} color={theme.foreground} strokeWidth={2} />
+          style={({ pressed }) => [styles.topBtn, pressed && styles.pressed]}>
+          <ChevronLeft size={20} color="#0F172A" strokeWidth={2.2} />
         </Pressable>
 
-        <View style={styles.topRightActions}>
-          <Pressable
-            onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Open menu"
-            style={({ pressed }) => [styles.topIconBtn, pressed && styles.pressed]}>
-            <Menu size={23} color={theme.foreground} strokeWidth={1.9} />
-          </Pressable>
-        </View>
+        <Text style={styles.topTitle}>Profile</Text>
+
+        <Pressable
+          onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Open menu"
+          style={({ pressed }) => [styles.topBtn, pressed && styles.pressed]}>
+          <Menu size={20} color="#0F172A" strokeWidth={2} />
+        </Pressable>
       </View>
 
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
-        {/* Asymmetric Profile Header */}
-        <View style={styles.heroRow}>
-          <View style={styles.leftCol}>
-            <View style={styles.nameRow}>
-              <Text
-                style={[
-                  styles.nameText,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.display,
-                  },
-                ]}>
-                {user?.name?.trim() || 'KsTU Student'}
-              </Text>
-              <View
-                style={[styles.statusDot, { backgroundColor: theme.success }]}
-              />
-            </View>
-
-            <Text
-              style={[
-                styles.handleText,
-                {
-                  color: theme.mutedText,
-                  fontFamily: roofiTypography.fontFamily.body,
-                },
-              ]}>
-              @{indexFormatted || 'student'}
-            </Text>
-
-            <View style={styles.statsRow}>
-              {stats.map((stat) => (
-                <View key={stat.label} style={styles.statItem}>
-                  <Text
-                    style={[
-                      styles.statValue,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
-                    ]}>
-                    {stat.value}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.statLabel,
-                      {
-                        color: theme.mutedText,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {stat.label}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            {user?.email ? (
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.emailText,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                {user.email}
-              </Text>
-            ) : null}
-          </View>
-
-          <View style={styles.rightCol}>
-            <View
-              style={[
-                styles.bubble,
-                {
-                  backgroundColor: theme.surface,
-                  borderColor: theme.border,
-                },
-              ]}>
-              <Text
-                style={[
-                  styles.bubbleText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                {user?.program_name
-                  ? user.program_name.split(' ').slice(0, 2).join(' ')
-                  : 'KsTU SRC'}
-              </Text>
-            </View>
-
+        {/* Identity Card */}
+        <View style={styles.identityCard}>
+          <View style={styles.identityTop}>
             <Pressable
               onPress={() => void handlePickPhoto()}
               disabled={photoMutation.isPending}
@@ -251,168 +159,144 @@ export default function ProfileScreen() {
               {photoUrl ? (
                 <Image
                   source={{ uri: photoUrl }}
-                  style={[styles.avatar, { backgroundColor: theme.surfaceSubtle }]}
+                  style={styles.avatar}
                   contentFit="cover"
                 />
               ) : (
-                <View
-                  style={[
-                    styles.avatarPlaceholder,
-                    { backgroundColor: brandPalette.ultramarineBlue },
-                  ]}>
-                  <Text
-                    style={[
-                      styles.avatarInitial,
-                      { fontFamily: roofiTypography.fontFamily.display },
-                    ]}>
-                    {initials}
-                  </Text>
+                <View style={styles.avatarPlaceholder}>
+                  <Text style={styles.avatarInitial}>{initials}</Text>
                 </View>
               )}
 
-              <View
-                style={[
-                  styles.plusBadge,
-                  {
-                    backgroundColor: brandPalette.ultramarineBlue,
-                    borderColor: theme.background,
-                  },
-                ]}>
+              <View style={styles.cameraBadge}>
                 {photoMutation.isPending ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
-                  <Plus size={16} color="#FFFFFF" strokeWidth={2.8} />
+                  <Camera size={13} color="#FFFFFF" strokeWidth={2.4} />
                 )}
               </View>
             </Pressable>
+
+            <View style={styles.identityInfo}>
+              <View style={styles.nameRow}>
+                <Text numberOfLines={1} style={styles.nameText}>
+                  {user?.name?.trim() || 'KsTU Student'}
+                </Text>
+              </View>
+
+              {user?.email ? (
+                <Text numberOfLines={1} style={styles.emailText}>
+                  {user.email}
+                </Text>
+              ) : null}
+
+              <View style={styles.badgeRow}>
+                <View
+                  style={[
+                    styles.statusPill,
+                    { backgroundColor: isActive ? '#ECFDF5' : '#FEF2F2' },
+                  ]}>
+                  <View
+                    style={[
+                      styles.statusDot,
+                      { backgroundColor: isActive ? '#059669' : '#DC2626' },
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.statusPillText,
+                      { color: isActive ? '#047857' : '#B91C1C' },
+                    ]}>
+                    {isActive ? 'Active student' : 'Inactive'}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </View>
+
+          {/* Compact 3-Column Metric Strip */}
+          <View style={styles.statsStrip}>
+            <View style={styles.statCell}>
+              <Text style={styles.statValue}>
+                {user?.current_level ? `L${user.current_level}` : '—'}
+              </Text>
+              <Text style={styles.statLabel}>Level</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statCell}>
+              <Text style={styles.statValue}>
+                {user?.current_sem ? `Sem ${user.current_sem}` : '—'}
+              </Text>
+              <Text style={styles.statLabel}>Semester</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statCell}>
+              <Text style={styles.statValue}>
+                {user?.yr_of_completion || 'KsTU'}
+              </Text>
+              <Text style={styles.statLabel}>
+                {user?.yr_of_completion ? 'Class of' : 'Campus'}
+              </Text>
+            </View>
           </View>
         </View>
 
-        {/* Academic Record Bento Section */}
-        <View style={styles.recordSection}>
-          <View style={styles.sectionHeaderRow}>
-            <Text
-              style={[
-                styles.cardHeading,
-                {
-                  color: theme.foreground,
-                  fontFamily: roofiTypography.fontFamily.display,
-                },
-              ]}>
-              Academic Record
-            </Text>
-            <View
-              style={[
-                styles.enrolledBadge,
-                { backgroundColor: theme.sage.surface },
-              ]}>
-              <Text
-                style={[
-                  styles.enrolledText,
-                  {
-                    color: theme.sage.ink,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                ENROLLED
+        {/* Dark Editorial Programme Card */}
+        <View style={styles.programmeCard}>
+          <View style={styles.programmeTop}>
+            <View style={styles.programmeIconBox}>
+              <GraduationCap size={20} color="#F8DF45" strokeWidth={2} />
+            </View>
+            <View style={styles.programmeCopy}>
+              <Text style={styles.programmeEyebrow}>Programme</Text>
+              <Text style={styles.programmeTitle}>
+                {user?.program_name || 'Kumasi Technical University'}
               </Text>
             </View>
           </View>
 
-          <SurfaceCard
-            style={[
-              styles.programmeCard,
-              {
-                backgroundColor: theme.personal.surface,
-                borderColor: theme.personal.edge,
-              },
-            ]}>
-            <View style={styles.programmeTop}>
-              <View
-                style={[
-                  styles.tileIconBox,
-                  { backgroundColor: brandPalette.ultramarineBlue },
-                ]}>
-                <GraduationCap size={20} color="#FFFFFF" strokeWidth={1.9} />
-              </View>
-              <View style={styles.programmeMeta}>
-                <Text
-                  style={[
-                    styles.tileLabel,
-                    {
-                      color: theme.personal.ink,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  PROGRAMME
-                </Text>
-                <Text
-                  style={[
-                    styles.programmeTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.displayMedium,
-                    },
-                  ]}>
-                  {user?.program_name || 'Kumasi Technical University'}
-                </Text>
-              </View>
-            </View>
-
-            <View
-              style={[
-                styles.timelinePill,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}>
-              <Text
-                style={[
-                  styles.timelineText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.mono,
-                  },
-                ]}>
+          {hasTimeline ? (
+            <View style={styles.timelinePill}>
+              <Text style={styles.timelineText}>
                 Admitted {user?.yr_of_admission || '—'} → Class of{' '}
                 {user?.yr_of_completion || '—'}
               </Text>
             </View>
-          </SurfaceCard>
+          ) : null}
+        </View>
 
-          <View style={styles.bentoGrid}>
-            {bentoTiles.map((tile) => {
-              const Icon = tile.icon;
-              const palette = theme[tile.tone];
+        {/* Grouped Academic Details */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Academic details</Text>
+          <View style={styles.detailsCard}>
+            {detailRows.map((row, idx) => {
+              const Icon = row.icon;
+              const isLast = idx === detailRows.length - 1;
               return (
-                <SurfaceCard key={tile.label} style={styles.bentoTile}>
+                <View
+                  key={row.label}
+                  style={[
+                    styles.detailRow,
+                    !isLast && styles.detailRowDivider,
+                  ]}>
                   <View
                     style={[
-                      styles.tileIconBox,
-                      { backgroundColor: palette.surface },
+                      styles.detailIcon,
+                      { backgroundColor: row.iconBg },
                     ]}>
-                    <Icon size={18} color={palette.ink} strokeWidth={1.9} />
+                    <Icon size={17} color={row.iconColor} strokeWidth={1.9} />
                   </View>
-                  <Text
-                    style={[
-                      styles.tileLabel,
-                      {
-                        color: theme.mutedText,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {tile.label.toUpperCase()}
-                  </Text>
-                  <Text
-                    numberOfLines={2}
-                    style={[
-                      styles.tileValue,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {tile.value}
-                  </Text>
-                </SurfaceCard>
+                  <View style={styles.detailCopy}>
+                    <Text style={styles.detailLabel}>{row.label}</Text>
+                    <Text
+                      style={[
+                        styles.detailValue,
+                        row.mono && styles.monoText,
+                      ]}>
+                      {row.value}
+                    </Text>
+                  </View>
+                </View>
               );
             })}
           </View>
@@ -425,195 +309,266 @@ export default function ProfileScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 2,
+  },
+  default: {},
+});
+
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
+  safe: {
+    flex: 1,
+    backgroundColor: '#F8F9FA',
+  },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: roofiSpacing[5],
-    paddingVertical: roofiSpacing[3],
+    paddingVertical: 10,
   },
-  topRightActions: {
-    flexDirection: 'row',
+  topBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    gap: roofiSpacing[3],
+    justifyContent: 'center',
+    ...CARD_SHADOW,
   },
-  topIconBtn: {
-    padding: 4,
+  topTitle: {
+    fontSize: 17,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
   },
   content: {
     paddingHorizontal: roofiSpacing[5],
-    paddingTop: roofiSpacing[2],
-    paddingBottom: roofiSpacing[8],
+    paddingTop: 6,
+    paddingBottom: roofiSpacing[10],
     gap: roofiSpacing[5],
   },
-  heroRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: roofiSpacing[4],
+  identityCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 20,
+    gap: 18,
+    ...CARD_SHADOW,
   },
-  leftCol: {
-    flex: 1,
-    gap: 6,
-  },
-  nameRow: {
+  identityTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  nameText: {
-    fontSize: 24,
-    lineHeight: 29,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  handleText: {
-    fontSize: 14,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[5],
-    marginTop: roofiSpacing[2],
-  },
-  statItem: {
-    gap: 1,
-  },
-  statValue: {
-    fontSize: 18,
-  },
-  statLabel: {
-    fontSize: 12,
-  },
-  emailText: {
-    fontSize: 13,
-    marginTop: roofiSpacing[2],
-  },
-  rightCol: {
-    alignItems: 'center',
-    position: 'relative',
-    paddingTop: 18,
-  },
-  bubble: {
-    position: 'absolute',
-    top: 0,
-    zIndex: 2,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
-  },
-  bubbleText: {
-    fontSize: 11,
+    gap: 16,
   },
   avatarWrap: {
     position: 'relative',
   },
   avatar: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#EEF2FF',
   },
   avatarPlaceholder: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#1E45FB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarInitial: {
     color: '#FFFFFF',
-    fontSize: 34,
+    fontSize: 28,
+    fontFamily: roofiTypography.fontFamily.display,
   },
-  plusBadge: {
+  cameraBadge: {
     position: 'absolute',
     right: -2,
     bottom: -2,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 2.5,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#141416',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  recordSection: {
-    gap: roofiSpacing[3],
+  identityInfo: {
+    flex: 1,
+    gap: 4,
   },
-  sectionHeaderRow: {
+  nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 6,
   },
-  cardHeading: {
-    fontSize: 18,
+  nameText: {
+    fontSize: 22,
+    lineHeight: 27,
+    letterSpacing: -0.4,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
   },
-  enrolledBadge: {
+  emailText: {
+    fontSize: 13,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    marginTop: 2,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: roofiRadii.pill,
   },
-  enrolledText: {
-    fontSize: 10,
-    letterSpacing: 0.7,
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusPillText: {
+    fontSize: 11,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  statsStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#E2E8F0',
+  },
+  statCell: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  statDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 28,
+    backgroundColor: '#E2E8F0',
+  },
+  statValue: {
+    fontSize: 16,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  statLabel: {
+    fontSize: 11,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.body,
   },
   programmeCard: {
-    padding: roofiSpacing[4],
-    gap: roofiSpacing[3],
+    backgroundColor: '#141416',
+    borderRadius: 24,
+    padding: 20,
+    gap: 14,
+    ...CARD_SHADOW,
   },
   programmeTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[3],
+    gap: 14,
   },
-  programmeMeta: {
+  programmeIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  programmeCopy: {
     flex: 1,
-    gap: 2,
+    gap: 3,
+  },
+  programmeEyebrow: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.65)',
+    fontFamily: roofiTypography.fontFamily.body,
   },
   programmeTitle: {
     fontSize: 18,
     lineHeight: 23,
+    color: '#FFFFFF',
+    fontFamily: roofiTypography.fontFamily.display,
   },
   timelinePill: {
     alignSelf: 'flex-start',
-    paddingHorizontal: roofiSpacing[3],
+    paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    backgroundColor: 'rgba(255,255,255,0.1)',
   },
   timelineText: {
     fontSize: 12,
+    color: 'rgba(255,255,255,0.85)',
+    fontFamily: roofiTypography.fontFamily.mono,
   },
-  bentoGrid: {
+  section: {
+    gap: 10,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    color: '#0F172A',
+    paddingHorizontal: 2,
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  detailsCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    overflow: 'hidden',
+    ...CARD_SHADOW,
+  },
+  detailRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: roofiSpacing[3],
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
-  bentoTile: {
-    width: '48%',
-    padding: roofiSpacing[4],
-    gap: 6,
+  detailRowDivider: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#E2E8F0',
   },
-  tileIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: roofiRadii.lg,
+  detailIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 2,
   },
-  tileLabel: {
-    fontSize: 10,
-    letterSpacing: 0.7,
+  detailCopy: {
+    flex: 1,
+    gap: 2,
   },
-  tileValue: {
+  detailLabel: {
+    fontSize: 11,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  detailValue: {
+    fontSize: 15,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  monoText: {
+    fontFamily: roofiTypography.fontFamily.mono,
     fontSize: 14,
-    lineHeight: 19,
   },
-  pressed: { opacity: 0.75 },
+  pressed: {
+    opacity: 0.8,
+  },
 });
