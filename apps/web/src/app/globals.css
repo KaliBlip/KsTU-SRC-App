@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ========================================================
-   Current Typography System (Maintained: OliveDisplay & SuncoastGrot)
+   Calm Typography System (Matched to Admin Portal)
    ======================================================== */
 @font-face {
   font-family: "OliveDisplay-Bold";
@@ -45,38 +45,54 @@
   font-display: swap;
 }
 
+/* One family per typeface; each weight maps one cut lighter (the lightest file is Medium). */
+@font-face {
+  font-family: "SuncoastGrot";
+  src: url("/fonts/SuncoastGrot-Medium.ttf") format("truetype");
+  font-weight: 100 799;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SuncoastGrot";
+  src: url("/fonts/SuncoastGrot-Bold.ttf") format("truetype");
+  font-weight: 800 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OliveDisplay";
+  src: url("/fonts/OliveDisplay-Medium.ttf") format("truetype");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
 :root {
-  --font-sans: "SuncoastGrot-Medium", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "OliveDisplay-Bold", system-ui, -apple-system, sans-serif;
+  --font-sans: "SuncoastGrot", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "OliveDisplay", system-ui, -apple-system, sans-serif;
   --font-display-medium: "OliveDisplay-Medium", system-ui, -apple-system, sans-serif;
-  --font-body: "SuncoastGrot-Medium", system-ui, -apple-system, sans-serif;
-  --font-body-bold: "SuncoastGrot-Bold", system-ui, -apple-system, sans-serif;
+  --font-body: "SuncoastGrot", system-ui, -apple-system, sans-serif;
+  --font-body-bold: "SuncoastGrot", system-ui, -apple-system, sans-serif;
   --font-body-heavy: "SuncoastGrot-Black", system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
-  /* Design System Brand Tokens */
   --brand-blue: #1E45FB;
   --brand-blue-hover: #1538D4;
   --brand-blue-subtle: #EEF2FF;
-  --brand-lime: #CDF22B;
-  --brand-neon: #00E96E;
-  --brand-yellow: #FFE600;
-  --brand-indigo: #362486;
   --surface-canvas: #F8F9FA;
-  --surface-sidebar: #FAFBFB;
 }
 
 body {
   font-family: var(--font-sans);
+  font-weight: 500;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1,
-h2,
-h3,
 .font-display {
-  font-family: var(--font-display);
+  font-family: "OliveDisplay", var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .font-display-medium {
@@ -90,7 +106,8 @@ h3,
 .font-body-bold,
 strong,
 b {
-  font-family: var(--font-body-bold);
+  font-family: var(--font-body);
+  font-weight: 700;
 }
 
 .font-body-heavy {
@@ -101,7 +118,7 @@ b {
   font-variant-numeric: tabular-nums;
 }
 
-/* Modern Web Guidance: Native <details> / <summary> Accordion */
+/* Native <details> / <summary> Accordion */
 .accordion details > summary {
   list-style: none;
   display: flex;
@@ -123,12 +140,8 @@ b {
   block-size: 1.1em;
   flex-shrink: 0;
   background-color: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
   rotate: -90deg;
-}
-
-.accordion details > summary:dir(rtl)::before {
-  rotate: 90deg;
 }
 
 .accordion details[open] > summary::before {
@@ -152,8 +165,46 @@ b {
 
   .accordion details::details-content {
     transition: block-size, content-visibility, display;
-    transition-duration: 0.28s;
+    transition-duration: 0.24s;
     transition-timing-function: ease-in-out;
     transition-behavior: allow-discrete;
+  }
+}
+
+/* YouTube-style hover scrollbar (matches Admin Portal) */
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 56px;
+  border: 4px solid transparent;
+  border-radius: 8px;
+  background-clip: content-box;
+  background-color: transparent;
+}
+
+:hover::-webkit-scrollbar-thumb {
+  background-color: #909090;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #717171;
+}
+
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  *:hover {
+    scrollbar-color: #909090 transparent;
   }
 }
