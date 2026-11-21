@@ -1,15 +1,19 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import {
+  ArrowUpRight,
   BookOpen,
   CalendarClock,
   FolderDown,
   Scale,
   Search,
   Sparkles,
+  X,
 } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -21,11 +25,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResourceCard } from '@/components/ResourceCard';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
-  roofiRadii,
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
@@ -35,14 +36,14 @@ import {
   useIncrementResourceDownload,
   useOfflineResources,
 } from '@/hooks/use-resources';
-import { useTheme } from '@/theme/useTheme';
 
 export default function ResourcesHomeScreen() {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
 
-  const resourcesQuery = useCampusResources({ search: search.trim() || undefined });
+  const resourcesQuery = useCampusResources({
+    search: search.trim() || undefined,
+  });
   const offline = useOfflineResources();
   const incrementDownload = useIncrementResourceDownload();
 
@@ -50,7 +51,10 @@ export default function ResourcesHomeScreen() {
     Promise.all([resourcesQuery.refetch(), offline.refetch()]),
   );
 
-  const allItems = useMemo(() => resourcesQuery.data ?? [], [resourcesQuery.data]);
+  const allItems = useMemo(
+    () => resourcesQuery.data ?? [],
+    [resourcesQuery.data],
+  );
   const offlineMap = useMemo(
     () => new Map(offline.items.map((item) => [item.id, item])),
     [offline.items],
@@ -63,7 +67,8 @@ export default function ResourcesHomeScreen() {
 
   const counts = useMemo(
     () => ({
-      pastQuestions: allItems.filter((r) => r.category === 'past_questions').length,
+      pastQuestions: allItems.filter((r) => r.category === 'past_questions')
+        .length,
       legal: allItems.filter((r) => r.category === 'legal').length,
       timetables: allItems.filter(
         (r) => r.category === 'timetables' || r.category === 'other',
@@ -73,164 +78,159 @@ export default function ResourcesHomeScreen() {
     [allItems, offline.items.length],
   );
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
-
-  const quickCards = [
-    {
-      label: 'Past Questions',
-      count: counts.pastQuestions,
-      subtitle: 'Exam papers by course',
-      href: '/(app)/(resources)/past-questions',
-      icon: BookOpen,
-      surface: theme.personal.surface,
-      accent: theme.primary,
-    },
-    {
-      label: 'Legal Docs',
-      count: counts.legal,
-      subtitle: 'Constitution & policies',
-      href: '/(app)/(resources)/legal',
-      icon: Scale,
-      surface: theme.company.surface,
-      accent: theme.company.ink,
-    },
-    {
-      label: 'Timetables & Guides',
-      count: counts.timetables,
-      subtitle: 'Calendars & handbooks',
-      href: '/(app)/(resources)/library',
-      icon: CalendarClock,
-      surface: theme.sage.surface,
-      accent: theme.sage.ink,
-    },
-    {
-      label: 'Saved Offline',
-      count: counts.saved,
-      subtitle: 'Available without data',
-      href: '/(app)/(resources)/library',
-      icon: FolderDown,
-      surface: theme.surfaceSubtle,
-      accent: theme.foreground,
-    },
-  ];
-
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopHeader
-        floating
-        title="Campus Resources"
-        subtitle="KsTU SRC · Study & Legal Hub"
-      />
+    <View style={styles.root}>
+      <StatusBar style="dark" />
 
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: topInset, paddingBottom: BottomTabInset + insets.bottom + 24 },
+          {
+            paddingTop: Math.max(insets.top, 16) + 12,
+            paddingBottom: BottomTabInset + insets.bottom + 28,
+          },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            progressViewOffset={topInset}
-            tintColor={theme.primary}
+            tintColor="#1E45FB"
           />
         }>
-        {/* Search Input */}
-        <View
-          style={[
-            styles.searchBox,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}>
-          <Search size={18} color={theme.mutedText} strokeWidth={1.9} />
+        {/* Editorial Page Header */}
+        <View style={styles.header}>
+          <Text style={styles.eyebrow}>KsTU SRC · Study &amp; Legal Hub</Text>
+          <Text style={styles.title}>Campus Resources</Text>
+        </View>
+
+        {/* Clean Borderless Shadowed Search */}
+        <View style={styles.searchBox}>
+          <Search size={18} color="#94A3B8" strokeWidth={1.9} />
           <TextInput
             value={search}
             onChangeText={setSearch}
             placeholder="Search past questions, constitution, course code..."
-            placeholderTextColor={theme.mutedText}
-            style={[
-              styles.searchInput,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.body,
-              },
-            ]}
+            placeholderTextColor="#94A3B8"
+            style={styles.searchInput}
             returnKeyType="search"
           />
+          {search ? (
+            <Pressable onPress={() => setSearch('')} hitSlop={8}>
+              <X size={16} color="#94A3B8" />
+            </Pressable>
+          ) : null}
         </View>
 
-        {/* 2x2 Category Quick Grid */}
+        {/* Primary Visual Bento Pair + Compact Metrics */}
         {!search.trim() ? (
-          <View style={styles.grid}>
-            {quickCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <Pressable
-                  key={card.label}
-                  onPress={() => router.push(card.href as never)}
-                  style={({ pressed }) => [styles.gridCell, pressed && styles.pressed]}>
-                  <SurfaceCard style={styles.quickCard}>
-                    <View style={styles.quickHeader}>
-                      <View
-                        style={[styles.quickIcon, { backgroundColor: card.surface }]}>
-                        <Icon size={18} color={card.accent} strokeWidth={2} />
-                      </View>
-                      <Text
-                        style={[
-                          styles.quickCount,
-                          {
-                            color: theme.foreground,
-                            fontFamily: roofiTypography.fontFamily.display,
-                          },
-                        ]}>
-                        {card.count}
-                      </Text>
-                    </View>
-                    <Text
-                      style={[
-                        styles.quickTitle,
-                        {
-                          color: theme.foreground,
-                          fontFamily: roofiTypography.fontFamily.display,
-                        },
-                      ]}>
-                      {card.label}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.quickSubtitle,
-                        {
-                          color: theme.mutedText,
-                          fontFamily: roofiTypography.fontFamily.body,
-                        },
-                      ]}>
-                      {card.subtitle}
-                    </Text>
-                  </SurfaceCard>
-                </Pressable>
-              );
-            })}
+          <View style={styles.bentoStack}>
+            <View style={styles.heroGrid}>
+              {/* Past Questions Hero Tile */}
+              <Pressable
+                onPress={() =>
+                  router.push('/(app)/(resources)/past-questions' as never)
+                }
+                style={({ pressed }) => [
+                  styles.heroTile,
+                  styles.heroTileBlue,
+                  pressed && styles.pressed,
+                ]}>
+                <View style={styles.heroTileTop}>
+                  <View style={styles.heroIconLight}>
+                    <BookOpen size={20} color="#FFFFFF" strokeWidth={2} />
+                  </View>
+                  <View style={styles.heroArrowWrap}>
+                    <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
+                  </View>
+                </View>
+
+                <View style={styles.heroTileBody}>
+                  <Text style={styles.heroBadgeLight}>
+                    {counts.pastQuestions}{' '}
+                    {counts.pastQuestions === 1 ? 'paper' : 'papers'}
+                  </Text>
+                  <Text style={styles.heroTileTitle}>Past{'\n'}Questions</Text>
+                </View>
+              </Pressable>
+
+              {/* Legal Docs Hero Tile */}
+              <Pressable
+                onPress={() => router.push('/(app)/(resources)/legal' as never)}
+                style={({ pressed }) => [
+                  styles.heroTile,
+                  styles.heroTileDark,
+                  pressed && styles.pressed,
+                ]}>
+                <View style={styles.heroTileTop}>
+                  <View style={styles.heroIconDark}>
+                    <Scale size={20} color="#F8DF45" strokeWidth={2} />
+                  </View>
+                  <View style={styles.heroArrowWrap}>
+                    <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
+                  </View>
+                </View>
+
+                <View style={styles.heroTileBody}>
+                  <Text style={styles.heroBadgeDark}>
+                    {counts.legal} {counts.legal === 1 ? 'doc' : 'docs'}
+                  </Text>
+                  <Text style={styles.heroTileTitle}>Legal{'\n'}Documents</Text>
+                </View>
+              </Pressable>
+            </View>
+
+            {/* Secondary Compact Metric Row */}
+            <View style={styles.metricsRow}>
+              <Pressable
+                onPress={() =>
+                  router.push('/(app)/(resources)/library' as never)
+                }
+                style={({ pressed }) => [
+                  styles.metricCard,
+                  pressed && styles.pressed,
+                ]}>
+                <View
+                  style={[styles.metricIcon, { backgroundColor: '#ECFDF5' }]}>
+                  <CalendarClock size={17} color="#059669" strokeWidth={2} />
+                </View>
+                <View style={styles.metricCopy}>
+                  <Text style={styles.metricValue}>{counts.timetables}</Text>
+                  <Text numberOfLines={1} style={styles.metricLabel}>
+                    Timetables
+                  </Text>
+                </View>
+              </Pressable>
+
+              <Pressable
+                onPress={() =>
+                  router.push('/(app)/(resources)/library' as never)
+                }
+                style={({ pressed }) => [
+                  styles.metricCard,
+                  pressed && styles.pressed,
+                ]}>
+                <View
+                  style={[styles.metricIcon, { backgroundColor: '#EEF2FF' }]}>
+                  <FolderDown size={17} color="#1E45FB" strokeWidth={2} />
+                </View>
+                <View style={styles.metricCopy}>
+                  <Text style={styles.metricValue}>{counts.saved}</Text>
+                  <Text numberOfLines={1} style={styles.metricLabel}>
+                    Saved Offline
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
           </View>
         ) : null}
 
         {/* Featured Strip */}
         {!search.trim() && featured.length > 0 ? (
           <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionTitleRow}>
-                <Sparkles size={16} color={theme.primary} strokeWidth={2} />
-                <Text
-                  style={[
-                    styles.sectionTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.display,
-                    },
-                  ]}>
-                  Featured Documents
-                </Text>
-              </View>
+            <View style={styles.sectionTitleRow}>
+              <Sparkles size={16} color="#1E45FB" strokeWidth={2} />
+              <Text style={styles.sectionTitle}>Featured documents</Text>
             </View>
             <ScrollView
               horizontal
@@ -254,47 +254,30 @@ export default function ResourcesHomeScreen() {
 
         {/* Recently Added / Search Results */}
         <View style={styles.section}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.display,
-              },
-            ]}>
-            {search.trim() ? `Results (${allItems.length})` : 'Recently Added'}
+          <Text style={styles.sectionTitle}>
+            {search.trim() ? `Results (${allItems.length})` : 'Recently added'}
           </Text>
 
           {resourcesQuery.isLoading ? (
-            <View style={styles.centered}>
-              <ActivityIndicator color={theme.primary} />
+            <View style={styles.loadingCard}>
+              <ActivityIndicator color="#1E45FB" />
             </View>
           ) : allItems.length === 0 ? (
-            <SurfaceCard style={styles.emptyCard}>
-              <BookOpen size={28} color={theme.mutedText} strokeWidth={1.6} />
-              <Text
-                style={[
-                  styles.emptyTitle,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.display,
-                  },
-                ]}>
-                {search.trim() ? 'No matching documents' : 'No resources uploaded yet'}
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIconCircle}>
+                <BookOpen size={20} color="#64748B" strokeWidth={1.8} />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {search.trim()
+                  ? 'No matching documents'
+                  : 'No resources uploaded yet'}
               </Text>
-              <Text
-                style={[
-                  styles.emptyBody,
-                  {
-                    color: theme.mutedText,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
+              <Text style={styles.emptyBody}>
                 {search.trim()
                   ? 'Try another course code, keyword, or category.'
                   : 'SRC executives will publish past questions, legal docs, and timetables here.'}
               </Text>
-            </SurfaceCard>
+            </View>
           ) : (
             <View style={styles.listStack}>
               {allItems.slice(0, 15).map((item) => (
@@ -316,68 +299,167 @@ export default function ResourcesHomeScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 2,
+  },
+  default: {},
+});
+
 const styles = StyleSheet.create({
-  safe: {
+  root: {
     flex: 1,
+    backgroundColor: '#F8F9FA',
   },
   content: {
-    paddingHorizontal: roofiSpacing[4],
+    paddingHorizontal: roofiSpacing[5],
     gap: roofiSpacing[5],
+  },
+  header: {
+    gap: 4,
+  },
+  eyebrow: {
+    fontSize: 12,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  title: {
+    fontSize: 30,
+    lineHeight: 35,
+    letterSpacing: -0.6,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[2],
-    paddingHorizontal: roofiSpacing[3],
-    height: 46,
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
+    gap: 10,
+    paddingHorizontal: 14,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    ...CARD_SHADOW,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.body,
+    paddingVertical: 0,
   },
-  grid: {
+  bentoStack: {
+    gap: 12,
+  },
+  heroGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: roofiSpacing[3],
+    gap: 12,
   },
-  gridCell: {
-    width: '48%',
+  heroTile: {
+    flex: 1,
+    minHeight: 162,
+    borderRadius: 24,
+    padding: 18,
+    justifyContent: 'space-between',
+    ...CARD_SHADOW,
   },
-  quickCard: {
-    padding: roofiSpacing[3],
-    gap: 6,
+  heroTileBlue: {
+    backgroundColor: '#1E45FB',
   },
-  quickHeader: {
+  heroTileDark: {
+    backgroundColor: '#141416',
+  },
+  heroTileTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
   },
-  quickIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: roofiRadii.lg,
+  heroIconLight: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickCount: {
-    fontSize: 20,
+  heroIconDark: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  quickTitle: {
-    fontSize: 14,
+  heroArrowWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  quickSubtitle: {
-    fontSize: 11,
+  heroTileBody: {
+    gap: 4,
   },
-  section: {
-    gap: roofiSpacing[3],
+  heroBadgeLight: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.78)',
+    fontFamily: roofiTypography.fontFamily.body,
   },
-  sectionHeader: {
+  heroBadgeDark: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.68)',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  heroTileTitle: {
+    fontSize: 19,
+    lineHeight: 23,
+    letterSpacing: -0.3,
+    color: '#FFFFFF',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  metricCard: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 15,
+    ...CARD_SHADOW,
+  },
+  metricIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metricCopy: {
+    flex: 1,
+  },
+  metricValue: {
+    fontSize: 20,
+    lineHeight: 24,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  metricLabel: {
+    fontSize: 12,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  section: {
+    gap: 12,
   },
   sectionTitleRow: {
     flexDirection: 'row',
@@ -386,33 +468,54 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 17,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
   },
   featuredList: {
-    gap: roofiSpacing[3],
+    gap: 12,
     paddingRight: roofiSpacing[4],
   },
   listStack: {
-    gap: roofiSpacing[3],
+    gap: 12,
   },
-  centered: {
-    paddingVertical: roofiSpacing[8],
+  loadingCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    paddingVertical: 32,
     alignItems: 'center',
+    ...CARD_SHADOW,
   },
   emptyCard: {
-    padding: roofiSpacing[6],
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
     alignItems: 'center',
-    gap: roofiSpacing[2],
+    gap: 8,
+    ...CARD_SHADOW,
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
   },
   emptyTitle: {
     fontSize: 15,
-    marginTop: 4,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
   },
   emptyBody: {
     fontSize: 13,
+    lineHeight: 19,
+    color: '#64748B',
     textAlign: 'center',
-    lineHeight: 18,
+    fontFamily: roofiTypography.fontFamily.body,
   },
   pressed: {
-    opacity: 0.78,
+    opacity: 0.85,
   },
 });

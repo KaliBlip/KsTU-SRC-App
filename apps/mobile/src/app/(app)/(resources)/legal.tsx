@@ -1,8 +1,11 @@
-import { Scale, Search } from 'lucide-react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Scale, Search, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -12,11 +15,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResourceCard } from '@/components/ResourceCard';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
-  roofiRadii,
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
@@ -26,10 +26,8 @@ import {
   useIncrementResourceDownload,
   useOfflineResources,
 } from '@/hooks/use-resources';
-import { useTheme } from '@/theme/useTheme';
 
 export default function LegalDocumentsScreen() {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
 
@@ -50,54 +48,52 @@ export default function LegalDocumentsScreen() {
     [offline.items],
   );
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
-
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopHeader
-        floating
-        title="Legal Documents"
-        subtitle="SRC Constitution, Handbooks & Policies"
-      />
+    <View style={styles.root}>
+      <StatusBar style="dark" />
 
       <FlatList
         data={items}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: topInset, paddingBottom: BottomTabInset + insets.bottom + 24 },
+          {
+            paddingTop: Math.max(insets.top, 16) + 12,
+            paddingBottom: BottomTabInset + insets.bottom + 28,
+          },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            progressViewOffset={topInset}
-            tintColor={theme.primary}
+            tintColor="#1E45FB"
           />
         }
         ListHeaderComponent={
           <View style={styles.headerBlock}>
-            <View
-              style={[
-                styles.searchBox,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}>
-              <Search size={18} color={theme.mutedText} strokeWidth={1.9} />
+            <View style={styles.header}>
+              <Text style={styles.eyebrow}>
+                SRC Constitution, Handbooks &amp; Policies
+              </Text>
+              <Text style={styles.title}>Legal Documents</Text>
+            </View>
+
+            <View style={styles.searchBox}>
+              <Search size={18} color="#94A3B8" strokeWidth={1.9} />
               <TextInput
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search constitution, student handbook, policy..."
-                placeholderTextColor={theme.mutedText}
-                style={[
-                  styles.searchInput,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}
+                placeholderTextColor="#94A3B8"
+                style={styles.searchInput}
                 returnKeyType="search"
               />
+              {search ? (
+                <Pressable onPress={() => setSearch('')} hitSlop={8}>
+                  <X size={16} color="#94A3B8" />
+                </Pressable>
+              ) : null}
             </View>
           </View>
         }
@@ -115,33 +111,19 @@ export default function LegalDocumentsScreen() {
         ListEmptyComponent={
           resourcesQuery.isLoading ? (
             <View style={styles.centered}>
-              <ActivityIndicator color={theme.primary} />
+              <ActivityIndicator color="#1E45FB" />
             </View>
           ) : (
-            <SurfaceCard style={styles.emptyCard}>
-              <Scale size={28} color={theme.mutedText} strokeWidth={1.6} />
-              <Text
-                style={[
-                  styles.emptyTitle,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.display,
-                  },
-                ]}>
-                No legal documents yet
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIconCircle}>
+                <Scale size={20} color="#64748B" strokeWidth={1.8} />
+              </View>
+              <Text style={styles.emptyTitle}>No legal documents yet</Text>
+              <Text style={styles.emptyBody}>
+                Official SRC constitutions, judicial board rulings, and student
+                handbooks will appear here.
               </Text>
-              <Text
-                style={[
-                  styles.emptyBody,
-                  {
-                    color: theme.mutedText,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                Official SRC constitutions, judicial board rulings, and student handbooks will
-                appear here.
-              </Text>
-            </SurfaceCard>
+            </View>
           )
         }
       />
@@ -149,48 +131,98 @@ export default function LegalDocumentsScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 2,
+  },
+  default: {},
+});
+
 const styles = StyleSheet.create({
-  safe: {
+  root: {
     flex: 1,
+    backgroundColor: '#F8F9FA',
   },
   content: {
-    paddingHorizontal: roofiSpacing[4],
+    paddingHorizontal: roofiSpacing[5],
   },
   headerBlock: {
-    marginBottom: roofiSpacing[4],
+    gap: 14,
+    marginBottom: 16,
+  },
+  header: {
+    gap: 4,
+  },
+  eyebrow: {
+    fontSize: 12,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  title: {
+    fontSize: 30,
+    lineHeight: 35,
+    letterSpacing: -0.6,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[2],
-    paddingHorizontal: roofiSpacing[3],
-    height: 46,
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
+    gap: 10,
+    paddingHorizontal: 14,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    ...CARD_SHADOW,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.body,
+    paddingVertical: 0,
   },
   separator: {
-    height: roofiSpacing[3],
+    height: 12,
   },
   centered: {
-    paddingVertical: roofiSpacing[8],
+    paddingVertical: 48,
     alignItems: 'center',
   },
   emptyCard: {
-    padding: roofiSpacing[6],
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
     alignItems: 'center',
-    gap: roofiSpacing[2],
+    gap: 8,
+    ...CARD_SHADOW,
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
   },
   emptyTitle: {
     fontSize: 15,
-    marginTop: 4,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
   },
   emptyBody: {
     fontSize: 13,
+    lineHeight: 19,
+    color: '#64748B',
     textAlign: 'center',
-    lineHeight: 18,
+    fontFamily: roofiTypography.fontFamily.body,
   },
 });
