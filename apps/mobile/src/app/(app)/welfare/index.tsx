@@ -1,14 +1,18 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import {
-  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
   ClipboardCheck,
   FileText,
   GraduationCap,
   HeartHandshake,
+  Inbox,
 } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -18,8 +22,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
   roofiRadii,
@@ -33,10 +35,8 @@ import {
   useScholarshipApplications,
   useScholarshipTypes,
 } from '@/hooks/use-services';
-import { useTheme } from '@/theme/useTheme';
 
 export default function WelfareHomeScreen() {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
 
   const scholarshipTypes = useScholarshipTypes();
@@ -70,7 +70,7 @@ export default function WelfareHomeScreen() {
     }));
     return [...sch, ...clm]
       .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
-      .slice(0, 3);
+      .slice(0, 4);
   }, [scholarshipApps.data, claimApps.data]);
 
   const formsCount =
@@ -80,125 +80,49 @@ export default function WelfareHomeScreen() {
   const totalSubmissions =
     (scholarshipApps.data?.length ?? 0) + (claimApps.data?.length ?? 0);
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
+  const openScholarshipsCount = scholarshipTypes.data?.length ?? 0;
+  const openClaimsCount = claimTypes.data?.length ?? 0;
 
   const badgeStyleFor = (raw?: string | null) => {
     const normalized = (raw ?? 'pending').toLowerCase();
     if (normalized.includes('approv')) {
-      return { bg: theme.successSurface, text: theme.success, label: raw ?? 'Approved' };
+      return { bg: '#ECFDF5', text: '#047857', label: raw ?? 'Approved' };
     }
     if (normalized.includes('reject') || normalized.includes('declin')) {
-      return { bg: theme.errorSurface, text: theme.error, label: raw ?? 'Rejected' };
+      return { bg: '#FEF2F2', text: '#B91C1C', label: raw ?? 'Rejected' };
     }
-    return { bg: theme.gold.surface, text: theme.gold.ink, label: raw ?? 'Pending' };
+    return { bg: '#FEF3C7', text: '#B45309', label: raw ?? 'Pending' };
   };
 
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopHeader
-        floating
-        title="Scholarship & Claims"
-        subtitle="KsTU SRC · Student Welfare"
-      />
+    <View style={styles.root}>
+      <StatusBar style="dark" />
 
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: topInset, paddingBottom: BottomTabInset + insets.bottom + 24 },
+          {
+            paddingTop: Math.max(insets.top, 16) + 12,
+            paddingBottom: BottomTabInset + insets.bottom + 28,
+          },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            progressViewOffset={topInset}
-            tintColor={theme.primary}
+            tintColor="#1E45FB"
           />
         }>
-        {/* Quick Stats */}
-        <View style={styles.statsRow}>
-          <Pressable
-            onPress={() => router.push('/(app)/welfare/status' as never)}
-            style={({ pressed }) => [styles.statWrap, pressed && styles.pressed]}>
-            <SurfaceCard style={styles.statCard}>
-              <View
-                style={[
-                  styles.statIcon,
-                  { backgroundColor: theme.personal.surface },
-                ]}>
-                <ClipboardCheck size={16} color={theme.primary} strokeWidth={2} />
-              </View>
-              <Text
-                style={[
-                  styles.statNum,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.display,
-                  },
-                ]}>
-                {totalSubmissions}
-              </Text>
-              <Text
-                style={[
-                  styles.statLabel,
-                  {
-                    color: theme.mutedText,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                My Applications
-              </Text>
-            </SurfaceCard>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/(app)/welfare/forms' as never)}
-            style={({ pressed }) => [styles.statWrap, pressed && styles.pressed]}>
-            <SurfaceCard style={styles.statCard}>
-              <View
-                style={[
-                  styles.statIcon,
-                  { backgroundColor: theme.sage.surface },
-                ]}>
-                <FileText size={16} color={theme.sage.ink} strokeWidth={2} />
-              </View>
-              <Text
-                style={[
-                  styles.statNum,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.display,
-                  },
-                ]}>
-                {formsCount}
-              </Text>
-              <Text
-                style={[
-                  styles.statLabel,
-                  {
-                    color: theme.mutedText,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                PDF Forms
-              </Text>
-            </SurfaceCard>
-          </Pressable>
+        {/* Editorial Page Header */}
+        <View style={styles.header}>
+          <Text style={styles.eyebrow}>KsTU SRC · Student Welfare</Text>
+          <Text style={styles.title}>Scholarship &amp; Claims</Text>
         </View>
 
-        {/* Primary Action Cards */}
-        <View style={styles.section}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.display,
-              },
-            ]}>
-            Start an Application
-          </Text>
-
+        {/* Primary Visual Action Bento Pair */}
+        <View style={styles.heroGrid}>
+          {/* Scholarship Tile */}
           <Pressable
             onPress={() =>
               router.push({
@@ -206,44 +130,32 @@ export default function WelfareHomeScreen() {
                 params: { tab: 'scholarship' },
               } as never)
             }
-            style={({ pressed }) => [pressed && styles.pressed]}>
-            <SurfaceCard style={styles.actionCard}>
-              <View style={styles.actionHeader}>
-                <View
-                  style={[
-                    styles.actionIcon,
-                    { backgroundColor: theme.personal.surface },
-                  ]}>
-                  <GraduationCap size={22} color={theme.primary} strokeWidth={2} />
-                </View>
-                <View style={styles.actionInfo}>
-                  <Text
-                    style={[
-                      styles.actionTitle,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.display,
-                      },
-                    ]}>
-                    Apply for Scholarship
-                  </Text>
-                  <Text
-                    style={[
-                      styles.actionDesc,
-                      {
-                        color: theme.secondary,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {scholarshipTypes.data?.length ?? 0} active financial aid
-                    programmes open for KsTU students.
-                  </Text>
-                </View>
-                <ArrowRight size={18} color={theme.primary} strokeWidth={2} />
+            style={({ pressed }) => [
+              styles.heroTile,
+              styles.heroTileBlue,
+              pressed && styles.pressed,
+            ]}>
+            <View style={styles.heroTileTop}>
+              <View style={styles.heroIconLight}>
+                <GraduationCap size={20} color="#FFFFFF" strokeWidth={2} />
               </View>
-            </SurfaceCard>
+              <View style={styles.heroArrowWrap}>
+                <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
+              </View>
+            </View>
+
+            <View style={styles.heroTileBody}>
+              <Text style={styles.heroBadgeLight}>
+                {openScholarshipsCount}{' '}
+                {openScholarshipsCount === 1 ? 'programme' : 'programmes'}
+              </Text>
+              <Text style={styles.heroTileTitleLight}>
+                Apply for{'\n'}Scholarship
+              </Text>
+            </View>
           </Pressable>
 
+          {/* Insurance Claim Tile */}
           <Pressable
             onPress={() =>
               router.push({
@@ -251,160 +163,116 @@ export default function WelfareHomeScreen() {
                 params: { tab: 'claim' },
               } as never)
             }
-            style={({ pressed }) => [pressed && styles.pressed]}>
-            <SurfaceCard style={styles.actionCard}>
-              <View style={styles.actionHeader}>
-                <View
-                  style={[
-                    styles.actionIcon,
-                    { backgroundColor: theme.company.surface },
-                  ]}>
-                  <HeartHandshake size={22} color={theme.company.ink} strokeWidth={2} />
-                </View>
-                <View style={styles.actionInfo}>
-                  <Text
-                    style={[
-                      styles.actionTitle,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.display,
-                      },
-                    ]}>
-                    File Insurance Claim
-                  </Text>
-                  <Text
-                    style={[
-                      styles.actionDesc,
-                      {
-                        color: theme.secondary,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {claimTypes.data?.length ?? 0} SIC student welfare & bereavement
-                    claim options available.
-                  </Text>
-                </View>
-                <ArrowRight size={18} color={theme.company.ink} strokeWidth={2} />
+            style={({ pressed }) => [
+              styles.heroTile,
+              styles.heroTileDark,
+              pressed && styles.pressed,
+            ]}>
+            <View style={styles.heroTileTop}>
+              <View style={styles.heroIconDark}>
+                <HeartHandshake size={20} color="#F8DF45" strokeWidth={2} />
               </View>
-            </SurfaceCard>
+              <View style={styles.heroArrowWrap}>
+                <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
+              </View>
+            </View>
+
+            <View style={styles.heroTileBody}>
+              <Text style={styles.heroBadgeDark}>
+                {openClaimsCount} {openClaimsCount === 1 ? 'option' : 'options'}
+              </Text>
+              <Text style={styles.heroTileTitleLight}>
+                File Insurance{'\n'}Claim
+              </Text>
+            </View>
           </Pressable>
         </View>
 
-        {/* Recent Applications */}
+        {/* Compact Horizontal Metric Tiles */}
+        <View style={styles.metricsRow}>
+          <Pressable
+            onPress={() => router.push('/(app)/welfare/status' as never)}
+            style={({ pressed }) => [styles.metricCard, pressed && styles.pressed]}>
+            <View style={[styles.metricIcon, { backgroundColor: '#EEF2FF' }]}>
+              <ClipboardCheck size={17} color="#1E45FB" strokeWidth={2} />
+            </View>
+            <View style={styles.metricCopy}>
+              <Text style={styles.metricValue}>{totalSubmissions}</Text>
+              <Text style={styles.metricLabel}>Applications</Text>
+            </View>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/(app)/welfare/forms' as never)}
+            style={({ pressed }) => [styles.metricCard, pressed && styles.pressed]}>
+            <View style={[styles.metricIcon, { backgroundColor: '#ECFDF5' }]}>
+              <FileText size={17} color="#059669" strokeWidth={2} />
+            </View>
+            <View style={styles.metricCopy}>
+              <Text style={styles.metricValue}>{formsCount}</Text>
+              <Text style={styles.metricLabel}>PDF Forms</Text>
+            </View>
+          </Pressable>
+        </View>
+
+        {/* Recent Submissions */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text
-              style={[
-                styles.sectionTitle,
-                {
-                  color: theme.foreground,
-                  fontFamily: roofiTypography.fontFamily.display,
-                },
-              ]}>
-              Recent Submissions
-            </Text>
+            <Text style={styles.sectionTitle}>Recent submissions</Text>
             <Pressable
               onPress={() => router.push('/(app)/welfare/status' as never)}
-              style={({ pressed }) => [
-                styles.seeAllPill,
-                {
-                  backgroundColor: theme.surfaceSubtle,
-                  borderColor: theme.border,
-                },
-                pressed && styles.pressed,
-              ]}>
-              <Text
-                style={[
-                  styles.seeAllText,
-                  {
-                    color: theme.primaryText,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
-                  },
-                ]}>
-                See All
-              </Text>
+              hitSlop={8}
+              style={({ pressed }) => [pressed && styles.pressed]}>
+              <Text style={styles.seeAllLink}>See all</Text>
             </Pressable>
           </View>
 
           {scholarshipApps.isLoading || claimApps.isLoading ? (
-            <View style={styles.centered}>
-              <ActivityIndicator color={theme.primary} />
+            <View style={styles.loadingCard}>
+              <ActivityIndicator color="#1E45FB" />
             </View>
           ) : recentSubmissions.length === 0 ? (
-            <SurfaceCard style={styles.emptyCard}>
-              <Text
-                style={[
-                  styles.emptyTitle,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.display,
-                  },
-                ]}>
-                No submissions yet
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIconCircle}>
+                <Inbox size={20} color="#64748B" strokeWidth={1.8} />
+              </View>
+              <Text style={styles.emptyTitle}>No submissions yet</Text>
+              <Text style={styles.emptyBody}>
+                Your scholarship applications and insurance claims will appear
+                here with live review updates.
               </Text>
-              <Text
-                style={[
-                  styles.emptyBody,
-                  {
-                    color: theme.mutedText,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                Once you apply for a scholarship or file an insurance claim, you can
-                track its review status right here.
-              </Text>
-            </SurfaceCard>
+            </View>
           ) : (
-            <View style={styles.stack}>
-              {recentSubmissions.map((item) => {
+            <View style={styles.listCard}>
+              {recentSubmissions.map((item, idx) => {
                 const badge = badgeStyleFor(item.status);
+                const isLast = idx === recentSubmissions.length - 1;
                 return (
                   <Pressable
                     key={item.key}
-                    onPress={() => router.push('/(app)/welfare/status' as never)}>
-                    <SurfaceCard style={styles.recentCard}>
-                      <View style={styles.recentTop}>
-                        <View style={styles.recentInfo}>
-                          <Text
-                            style={[
-                              styles.recentKind,
-                              {
-                                color: theme.primary,
-                                fontFamily: roofiTypography.fontFamily.bodyBold,
-                              },
-                            ]}>
-                            {item.kind.toUpperCase()}
-                          </Text>
-                          <Text
-                            numberOfLines={1}
-                            style={[
-                              styles.recentTitle,
-                              {
-                                color: theme.foreground,
-                                fontFamily: roofiTypography.fontFamily.display,
-                              },
-                            ]}>
-                            {item.title}
-                          </Text>
-                        </View>
-                        <View
-                          style={[
-                            styles.statusPill,
-                            { backgroundColor: badge.bg },
-                          ]}>
-                          <Text
-                            style={[
-                              styles.statusText,
-                              {
-                                color: badge.text,
-                                fontFamily: roofiTypography.fontFamily.bodyBold,
-                              },
-                            ]}>
-                            {badge.label}
-                          </Text>
-                        </View>
-                      </View>
-                    </SurfaceCard>
+                    onPress={() => router.push('/(app)/welfare/status' as never)}
+                    style={({ pressed }) => [
+                      styles.listRow,
+                      !isLast && styles.listRowDivider,
+                      pressed && styles.listRowPressed,
+                    ]}>
+                    <View style={styles.listRowCopy}>
+                      <Text style={styles.listKind}>{item.kind}</Text>
+                      <Text numberOfLines={1} style={styles.listTitle}>
+                        {item.title}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.statusPill,
+                        { backgroundColor: badge.bg },
+                      ]}>
+                      <Text
+                        style={[styles.statusText, { color: badge.text }]}>
+                        {badge.label}
+                      </Text>
+                    </View>
+                    <ChevronRight size={16} color="#94A3B8" />
                   </Pressable>
                 );
               })}
@@ -416,85 +284,246 @@ export default function WelfareHomeScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 2,
+  },
+  default: {},
+});
+
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
+  root: {
+    flex: 1,
+    backgroundColor: '#F8F9FA',
+  },
   content: {
-    paddingHorizontal: roofiSpacing[4],
+    paddingHorizontal: roofiSpacing[5],
     gap: roofiSpacing[5],
   },
-  statsRow: {
+  header: {
+    gap: 4,
+    paddingBottom: 2,
+  },
+  eyebrow: {
+    fontSize: 12,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  title: {
+    fontSize: 30,
+    lineHeight: 35,
+    letterSpacing: -0.6,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  heroGrid: {
     flexDirection: 'row',
-    gap: roofiSpacing[3],
+    gap: 12,
   },
-  statWrap: { flex: 1 },
-  statCard: {
-    padding: roofiSpacing[4],
-    gap: 6,
+  heroTile: {
+    flex: 1,
+    minHeight: 168,
+    borderRadius: 24,
+    padding: 18,
+    justifyContent: 'space-between',
+    ...CARD_SHADOW,
   },
-  statIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: roofiRadii.lg,
+  heroTileBlue: {
+    backgroundColor: '#1E45FB',
+  },
+  heroTileDark: {
+    backgroundColor: '#141416',
+  },
+  heroTileTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  heroIconLight: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
   },
-  statNum: { fontSize: 22 },
-  statLabel: { fontSize: 12 },
-  section: { gap: roofiSpacing[3] },
+  heroIconDark: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroArrowWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroTileBody: {
+    gap: 4,
+  },
+  heroBadgeLight: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.78)',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  heroBadgeDark: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.68)',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  heroTileTitleLight: {
+    fontSize: 19,
+    lineHeight: 23,
+    letterSpacing: -0.3,
+    color: '#FFFFFF',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  metricCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 15,
+    ...CARD_SHADOW,
+  },
+  metricIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metricCopy: {
+    flex: 1,
+  },
+  metricValue: {
+    fontSize: 20,
+    lineHeight: 24,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  metricLabel: {
+    fontSize: 12,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  section: {
+    gap: 12,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 2,
   },
-  sectionTitle: { fontSize: 17 },
-  seeAllPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+  sectionTitle: {
+    fontSize: 17,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
   },
-  seeAllText: { fontSize: 12 },
-  actionCard: { padding: roofiSpacing[4] },
-  actionHeader: {
-    flexDirection: 'row',
+  seeAllLink: {
+    fontSize: 13,
+    color: '#1E45FB',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  loadingCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    paddingVertical: 32,
     alignItems: 'center',
-    gap: roofiSpacing[3],
+    ...CARD_SHADOW,
   },
-  actionIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: roofiRadii.xl,
+  emptyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    gap: 8,
+    ...CARD_SHADOW,
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 2,
   },
-  actionInfo: { flex: 1, gap: 3 },
-  actionTitle: { fontSize: 16 },
-  actionDesc: { fontSize: 12, lineHeight: 17 },
-  stack: { gap: roofiSpacing[2] },
-  recentCard: { padding: roofiSpacing[4] },
-  recentTop: {
+  emptyTitle: {
+    fontSize: 15,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  emptyBody: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#64748B',
+    textAlign: 'center',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  listCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    overflow: 'hidden',
+    ...CARD_SHADOW,
+  },
+  listRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: roofiSpacing[3],
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
-  recentInfo: { flex: 1, gap: 2 },
-  recentKind: { fontSize: 10, letterSpacing: 0.6 },
-  recentTitle: { fontSize: 15 },
+  listRowDivider: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#E2E8F0',
+  },
+  listRowPressed: {
+    backgroundColor: '#F8F9FA',
+  },
+  listRowCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  listKind: {
+    fontSize: 11,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  listTitle: {
+    fontSize: 15,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
   statusPill: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: roofiRadii.pill,
   },
-  statusText: { fontSize: 11 },
-  centered: { paddingVertical: roofiSpacing[6], alignItems: 'center' },
-  emptyCard: {
-    padding: roofiSpacing[5],
-    alignItems: 'center',
-    gap: 6,
+  statusText: {
+    fontSize: 11,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  emptyTitle: { fontSize: 15 },
-  emptyBody: { fontSize: 13, textAlign: 'center', lineHeight: 18 },
-  pressed: { opacity: 0.78 },
+  pressed: {
+    opacity: 0.85,
+  },
 });
