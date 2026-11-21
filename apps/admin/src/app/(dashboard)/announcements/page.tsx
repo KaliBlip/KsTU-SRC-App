@@ -1,34 +1,34 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import {
-  getAnnouncements,
-  toggleAnnouncementPublish,
-  deleteAnnouncement,
-} from '@/lib/announcements-api';
-import { dispatchAnnouncementPush } from '@/lib/push-service';
-import { resolveAdminMediaUrl } from '@/lib/image-processor';
-import type { Announcement } from '@kstu-src/shared';
-import { ANNOUNCEMENT_CATEGORIES, MEDIA_FOLDERS } from '@kstu-src/shared';
-import { TopHeader } from '@/components/ui/TopHeader';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { FormSelect, PillButton, StatusBadge } from '@/components/ui/FormControls';
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { TopHeader } from '@/components/ui/TopHeader';
 import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import {
-  Megaphone,
-  Plus,
-  Search,
-  Pin,
-  Eye,
-  Edit,
-  Trash2,
+  deleteAnnouncement,
+  getAnnouncements,
+  toggleAnnouncementPublish,
+} from '@/lib/announcements-api';
+import { resolveAdminMediaUrl } from '@/lib/image-processor';
+import { dispatchAnnouncementPush } from '@/lib/push-service';
+import type { Announcement } from '@kstu-src/shared';
+import { ANNOUNCEMENT_CATEGORIES, MEDIA_FOLDERS } from '@kstu-src/shared';
+import {
   BellRing,
   CheckCircle,
+  Edit,
+  Eye,
   Loader2,
+  Megaphone,
+  Pin,
+  Plus,
+  Search,
   Smartphone,
+  Trash2,
   X,
 } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 
 export default function AnnouncementsPage() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -176,11 +176,10 @@ export default function AnnouncementsPage() {
         <div
           role="alert"
           aria-live="polite"
-          className={`p-3 rounded-xl border text-xs flex items-center justify-between shadow-xs ${
-            feedbackMessage.type === 'success'
-              ? 'bg-[#EEF2FF] dark:bg-blue-950/40 border-[#1E45FB]/30 text-[#1E45FB] dark:text-blue-300'
-              : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-          }`}
+          className={`p-3 rounded-xl border text-xs flex items-center justify-between shadow-xs ${feedbackMessage.type === 'success'
+            ? 'bg-[#EEF2FF] dark:bg-blue-950/40 border-[#1E45FB]/30 text-[#1E45FB] dark:text-blue-300'
+            : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+            }`}
         >
           <div className="flex items-center gap-2">
             <CheckCircle className="h-4 w-4 shrink-0 text-[#00E96E]" />
@@ -563,14 +562,23 @@ export default function AnnouncementsPage() {
                   1. WhatsApp Link Card (src-kstu.com/a/{previewItem.id})
                 </span>
                 <SurfaceCard subtle className="space-y-2.5">
-                  <div className="h-32 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-xs">
-                    {previewItem.featured_image_min ? (
-                      <span className="font-mono text-xs text-[#1E45FB] dark:text-blue-400">
-                        {previewItem.featured_image_min} (&lt;300 KB WebP)
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">Default KsTU SRC Crest Thumbnail</span>
-                    )}
+                  <div className="h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-xs">
+                    {(() => {
+                      const posterUrl = resolveAdminMediaUrl(
+                        MEDIA_FOLDERS.announcements,
+                        previewItem.featured_image_min || previewItem.featured_image,
+                      );
+                      return posterUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={posterUrl}
+                          alt={previewItem.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-slate-400">Default KsTU SRC Crest Thumbnail</span>
+                      );
+                    })()}
                   </div>
                   <div>
                     <h4 className="text-sm font-display text-slate-900 dark:text-white">
@@ -603,7 +611,7 @@ export default function AnnouncementsPage() {
                   </h3>
 
                   {previewItem.get_announcement_key_moments &&
-                  previewItem.get_announcement_key_moments.length > 0 ? (
+                    previewItem.get_announcement_key_moments.length > 0 ? (
                     <div className="space-y-3 pt-3 border-t border-slate-200/70 dark:border-slate-700">
                       {previewItem.get_announcement_key_moments.map((m, idx) => {
                         const momentImgUrl = resolveAdminMediaUrl(
