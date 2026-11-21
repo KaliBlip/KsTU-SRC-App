@@ -5,7 +5,6 @@ import * as WebBrowser from 'expo-web-browser';
 import {
   BookOpen,
   ExternalLink,
-  GraduationCap,
   HeartHandshake,
   Home,
   Info,
@@ -54,8 +53,11 @@ const CAMPUS_HUB_ITEMS: DrawerItemConfig[] = [
 ];
 
 const CLAIMS_ITEMS: DrawerItemConfig[] = [
-  { label: 'Apply for Scholarship', href: '/(app)/scholarships', icon: GraduationCap },
-  { label: 'Insurance Claims', href: '/(app)/claims', icon: HeartHandshake },
+  {
+    label: 'Scholarship and Insurance',
+    href: '/(app)/welfare',
+    icon: HeartHandshake,
+  },
 ];
 
 const ACCOUNT_ITEMS: DrawerItemConfig[] = [
@@ -108,11 +110,12 @@ export function DrawerContent(props: DrawerContentProps) {
         pathname === '/library'
       );
     }
+    if (normalized === '/welfare') {
+      return pathname === '/welfare' || pathname.startsWith('/welfare/');
+    }
     const cleanTarget = normalized
       .replace('/(hub)', '')
-      .replace('/(resources)', '')
-      .replace('/(scholarships)', '/scholarships')
-      .replace('/(claims)', '/claims');
+      .replace('/(resources)', '');
     return pathname === cleanTarget || pathname === normalized;
   };
 
