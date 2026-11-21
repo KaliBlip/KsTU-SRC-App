@@ -10,6 +10,7 @@ import {
   saveProgram,
   getStudentDirectory,
 } from '@/lib/governance-api';
+import { useAuth } from '@/context/AuthContext';
 import type {
   Faculty,
   Department,
@@ -31,6 +32,8 @@ import {
 } from 'lucide-react';
 
 export default function AcademicsRegistryPage() {
+  const { role } = useAuth();
+  const isScopedExec = role === 'faculty_exec' || role === 'dept_exec';
   const [activeTab, setActiveTab] = useState<'students' | 'programs' | 'departments' | 'faculties'>(
     'students',
   );
@@ -205,9 +208,9 @@ export default function AcademicsRegistryPage() {
   return (
     <div className="space-y-6">
       <TopHeader
-        title="Academics"
+        title={isScopedExec ? 'Student Directory' : 'Academics'}
         rightSlot={
-          addAction ? (
+          !isScopedExec && addAction ? (
             <PillButton type="button" variant="primary" onClick={() => openModal(addAction.mode)}>
               <Plus className="h-4 w-4" />
               <span>{addAction.label}</span>
@@ -237,12 +240,14 @@ export default function AcademicsRegistryPage() {
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">
         <div role="tablist" aria-label="Academic records" className="inline-flex items-center h-10 p-1 rounded-lg bg-slate-100 self-start overflow-x-auto max-w-full">
           {(
-            [
-              { id: 'students', label: 'Students', count: students.length },
-              { id: 'programs', label: 'Programmes', count: programs.length },
-              { id: 'departments', label: 'Departments', count: departments.length },
-              { id: 'faculties', label: 'Faculties', count: faculties.length },
-            ] as const
+            isScopedExec
+              ? ([{ id: 'students', label: 'Students', count: students.length }] as const)
+              : ([
+                  { id: 'students', label: 'Students', count: students.length },
+                  { id: 'programs', label: 'Programmes', count: programs.length },
+                  { id: 'departments', label: 'Departments', count: departments.length },
+                  { id: 'faculties', label: 'Faculties', count: faculties.length },
+                ] as const)
           ).map((t) => (
             <button
               key={t.id}

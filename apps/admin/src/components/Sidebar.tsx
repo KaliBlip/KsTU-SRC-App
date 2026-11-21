@@ -17,6 +17,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { ROLE_LABELS, type AdminModuleKey } from '@kstu-src/shared';
 
 interface SidebarProps {
   isMobileOpen: boolean;
@@ -31,8 +32,8 @@ type NavItem = {
   href: string;
   label: string;
   Icon: React.ComponentType<{ className?: string }>;
+  moduleKey: AdminModuleKey;
   count?: number;
-  adminOnly?: boolean;
 };
 
 type NavGroup = { label?: string; items: NavItem[] };
@@ -46,17 +47,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
   pendingClaimsCount = 0,
 }) => {
   const pathname = usePathname();
-  const { user, profile, role } = useAuth();
+  const { user, profile, role, canAccess } = useAuth();
 
   const displayName =
     profile?.full_name?.trim() || user?.email?.split('@')[0] || 'SRC Executive';
   const initials = displayName.charAt(0).toUpperCase();
+  const roleLabel = role ? ROLE_LABELS[role] : 'Executive';
+  const isScopedExec = role === 'faculty_exec' || role === 'dept_exec';
 
   const groups: NavGroup[] = [
     {
       items: [
-        { href: '/', label: 'Overview', Icon: LayoutDashboard },
-        { href: '/announcements', label: 'Announcements', Icon: Megaphone },
+        { href: '/', label: 'Overview', Icon: LayoutDashboard, moduleKey: 'overview' },
+        {
+          href: '/announcements',
+          label: 'Announcements',
+          Icon: Megaphone,
+          moduleKey: 'announcements',
+        },
       ],
     },
     {
@@ -66,23 +74,56 @@ export const Sidebar: React.FC<SidebarProps> = ({
           href: '/scholarships',
           label: 'Scholarships',
           Icon: GraduationCap,
+          moduleKey: 'scholarships',
           count: pendingScholarshipsCount,
         },
-        { href: '/claims', label: 'Claims', Icon: HeartHandshake, count: pendingClaimsCount },
+        {
+          href: '/claims',
+          label: 'Claims',
+          Icon: HeartHandshake,
+          moduleKey: 'claims',
+          count: pendingClaimsCount,
+        },
       ],
     },
     {
       label: 'Campus',
       items: [
-        { href: '/campus-map', label: 'Campus map', Icon: MapPin },
-        { href: '/academics', label: 'Academics', Icon: BookOpen },
+        {
+          href: '/resources',
+          label: 'Campus resources',
+          Icon: FolderOpen,
+          moduleKey: 'resources',
+        },
+        {
+          href: '/campus-map',
+          label: 'Campus map',
+          Icon: MapPin,
+          moduleKey: 'campus_map',
+        },
+        {
+          href: '/academics',
+          label: isScopedExec ? 'Student directory' : 'Academics',
+          Icon: BookOpen,
+          moduleKey: 'academics',
+        },
       ],
     },
     {
       label: 'Admin',
       items: [
-        { href: '/handover', label: 'Executives', Icon: UserCog, adminOnly: true },
-        { href: '/audit-logs', label: 'Audit log', Icon: FileCheck2, adminOnly: true },
+        {
+          href: '/handover',
+          label: 'Users & roles',
+          Icon: UserCog,
+          moduleKey: 'handover',
+        },
+        {
+          href: '/audit-logs',
+          label: 'Audit log',
+          Icon: FileCheck2,
+          moduleKey: 'audit_logs',
+        },
       ],
     },
   ];
@@ -133,7 +174,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <div className="flex flex-col h-full bg-[#FAFBFB] dark:bg-slate-900">
       <nav className={`flex-1 overflow-y-auto py-4 ${collapsed ? 'px-2' : 'px-3'} space-y-6`}>
         {groups.map((group, i) => {
-          const items = group.items.filter((item) => !item.adminOnly || role === 'admin');
+          const items = group.items.filter((item) => canAccess(item.moduleKey));
           if (items.length === 0) return null;
           return (
             <div key={group.label ?? i} className="space-y-1">
@@ -156,7 +197,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <Link
           href="/reset-password"
           onClick={onCloseMobile}
-          title={collapsed ? displayName : undefined}
+          title={collapsed ? `${displayName} (${roleLabel})` : undefined}
           className={`flex items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${
             collapsed ? 'p-1' : 'gap-3 p-2'
           }`}
@@ -170,91 +211,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {displayName}
               </span>
               <span className="block text-xs text-slate-500 dark:text-slate-400 truncate">
-                {role === 'admin' ? 'Super admin' : 'Executive'}
+                {roleLabel}
               </span>
             </span>
           )}
         </Link>
 
-          {(collapsed || openSections.governance) ? (
-            <div className={collapsed ? 'space-y-1' : 'space-y-1 mt-1'}>
-              {renderNavItem(
-                '/resources',
-                'Campus Resources',
-                FolderOpen,
-                undefined,
-                undefined,
-                collapsed,
-              )}
-              {renderNavItem(
-                '/campus-map',
-                'Campus Landmarks',
-                MapPin,
-                undefined,
-                undefined,
-                collapsed,
-              )}
-              {renderNavItem(
-                '/academics',
-                'Academic Registry',
-                BookOpen,
-                undefined,
-                undefined,
-                collapsed,
-              )}
-              {renderNavItem(
-                '/handover',
-                'Executive Handover',
-                UserCog,
-                undefined,
-                undefined,
-                collapsed,
-              )}
-              {renderNavItem(
-                '/audit-logs',
-                'Security Audit Logs',
-                FileCheck2,
-                undefined,
-                undefined,
-                collapsed,
-              )}
-            </div>
-          ) : null}
-        </div>
-
-        {/* External Portals */}
-        {!collapsed ? (
-          <div className="pt-1">
-            <div className="px-2.5 py-1 text-[11px] font-bold tracking-wider text-slate-400 dark:text-slate-500 uppercase">
-              <span>KsTU Portals</span>
-            </div>
-            <div className="space-y-0.5 mt-0.5">
-              <a
-                href="https://src-kstu.com"
-                target="_blank"
-                rel="noreferrer"
-                className="w-full h-9 flex items-center justify-between px-3 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-all"
-              >
-                <span className="text-[12px] font-medium">Public Landing Site</span>
-                <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
-              </a>
-              <a
-                href="https://kstu.edu.gh"
-                target="_blank"
-                rel="noreferrer"
-                className="w-full h-9 flex items-center justify-between px-3 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-all"
-              >
-                <span className="text-[12px] font-medium">Official KsTU Portal</span>
-                <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
-              </a>
-            </div>
-          </div>
-        ) : null}
-      </nav>
-
-      {/* 3. Bottom User Profile & Collapse Toggle */}
-      {collapsed ? (
-        <div className="p-2 border-t border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-900/60 shrink-0 flex flex-col items-center gap-1.5">
+        {onToggleCollapse ? (
           <button
             type="button"
             onClick={onToggleCollapse}

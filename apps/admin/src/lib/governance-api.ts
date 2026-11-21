@@ -1,8 +1,10 @@
 import { supabase } from './supabase';
 import type {
+  AdminModuleKey,
   Faculty,
   Department,
   AcademicProgram,
+  StaffRole,
   StudentProfileRecord,
   ExecutiveStaffRecord,
   AuditLogEntry,
@@ -262,8 +264,15 @@ export async function getStudentDirectory(query?: string): Promise<StudentProfil
 }
 
 // =========================================================
-// EXECUTIVE HANDOVER (manage-exec-role Edge Function)
+// EXECUTIVE HANDOVER & ROLE MANAGEMENT (manage-exec-role)
 // =========================================================
+const VALID_STAFF_ROLES = new Set<StaffRole>([
+  'admin',
+  'exec',
+  'faculty_exec',
+  'dept_exec',
+]);
+
 // KsTU academic years start in August.
 export function currentAcademicYear(now: Date = new Date()): string {
   const start = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
@@ -274,8 +283,10 @@ export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
   try {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, name, email, role, status, last_seen, created_at')
-      .in('role', ['exec', 'admin'])
+      .select(
+        'id, name, email, role, previous_role, portfolio, academic_year, faculty_id, dept_id, permissions, status, revoked_at, last_seen, created_at, faculty:faculties(name), department:departments(name)',
+      )
+      .or('role.in.(admin,exec,faculty_exec,dept_exec),revoked_at.not.is.null')
       .order('created_at', { ascending: false });
 
     if (error || !data) {
@@ -283,30 +294,74 @@ export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
       return [];
     }
 
-    return data.map((row: Record<string, unknown>) => ({
-      id: String(row.id),
-      full_name: String(row.name || 'SRC Executive'),
-      email: String(row.email || ''),
-      portfolio: row.role === 'admin' ? 'System Super Admin' : 'SRC Executive Officer',
-      academic_year: currentAcademicYear(),
-      role: row.role === 'admin' ? 'admin' : 'exec',
-      status: Number(row.status ?? 1) === 0 ? 'revoked' : 'active',
-      last_sign_in_at: (row.last_seen as string | null) ?? null,
-      created_at: String(row.created_at || ''),
-    }));
+    return data.map((row: Record<string, unknown>) => {
+      const fac = row.faculty as { name?: string } | null;
+      const dept = row.department as { name?: string } | null;
+      const rawRole = String(row.role || 'exec');
+      const prevRole = row.previous_role ? String(row.previous_role) : null;
+      const isRevoked =
+        Boolean(row.revoked_at) ||
+        Number(row.status ?? 1) === 0 ||
+        !VALID_STAFF_ROLES.has(rawRole as StaffRole);
+
+      const displayRole: StaffRole = VALID_STAFF_ROLES.has(rawRole as StaffRole)
+        ? (rawRole as StaffRole)
+        : prevRole && VALID_STAFF_ROLES.has(prevRole as StaffRole)
+          ? (prevRole as StaffRole)
+          : 'exec';
+
+      return {
+        id: String(row.id),
+        full_name: String(row.name || 'SRC Executive'),
+        email: String(row.email || ''),
+        portfolio:
+          String(row.portfolio || '').trim() ||
+          (displayRole === 'admin'
+            ? 'System Super Admin'
+            : displayRole === 'faculty_exec'
+              ? 'Faculty Executive'
+              : displayRole === 'dept_exec'
+                ? 'Department Executive'
+                : 'SRC Executive Officer'),
+        academic_year: String(row.academic_year || currentAcademicYear()),
+        role: displayRole,
+        previous_role:
+          prevRole && VALID_STAFF_ROLES.has(prevRole as StaffRole)
+            ? (prevRole as StaffRole)
+            : null,
+        faculty_id: row.faculty_id ? Number(row.faculty_id) : null,
+        faculty_name: fac?.name ?? null,
+        dept_id: row.dept_id ? Number(row.dept_id) : null,
+        dept_name: dept?.name ?? null,
+        permissions: Array.isArray(row.permissions)
+          ? (row.permissions as AdminModuleKey[])
+          : null,
+        status: isRevoked ? 'revoked' : 'active',
+        revoked_at: (row.revoked_at as string | null) ?? null,
+        last_sign_in_at: (row.last_seen as string | null) ?? null,
+        created_at: String(row.created_at || ''),
+      };
+    });
   } catch (err) {
     console.error('Failed to load executive roster:', err);
     return [];
   }
 }
 
-export async function inviteExecutiveOfficer(input: {
+export interface SaveExecutiveInput {
   full_name: string;
   email: string;
   portfolio: string;
-  role: 'exec' | 'admin';
+  role: StaffRole;
   academic_year: string;
-}): Promise<{ success: boolean; message: string }> {
+  faculty_id?: number | null;
+  dept_id?: number | null;
+  permissions?: AdminModuleKey[] | null;
+}
+
+export async function inviteExecutiveOfficer(
+  input: SaveExecutiveInput,
+): Promise<{ success: boolean; message: string }> {
   try {
     const { data, error } = await supabase.functions.invoke<{
       error?: string;
@@ -337,9 +392,42 @@ export async function inviteExecutiveOfficer(input: {
   }
 }
 
+export async function updateExecutiveOfficer(
+  id: string,
+  input: Partial<Omit<SaveExecutiveInput, 'email'>>,
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const { data, error } = await supabase.functions.invoke<{
+      error?: string;
+      message?: string;
+    }>('manage-exec-role', {
+      body: {
+        action: 'update_exec',
+        user_id: id,
+        ...input,
+      },
+    });
+    if (error || data?.error) {
+      return {
+        success: false,
+        message: data?.error || error?.message || 'Failed to update executive.',
+      };
+    }
+    return {
+      success: true,
+      message: data?.message || 'Executive role and permissions updated.',
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Failed to update executive.',
+    };
+  }
+}
+
 export async function updateExecutiveRoleOrStatus(
   id: string,
-  updates: { role?: 'exec' | 'admin'; status?: 'active' | 'revoked' },
+  updates: { role?: StaffRole; status?: 'active' | 'revoked' },
 ): Promise<{ success: boolean; message: string }> {
   const roster = await getExecutiveRoster();
   const target = roster.find((e) => e.id === id);
@@ -353,7 +441,7 @@ export async function updateExecutiveRoleOrStatus(
     target.role === 'admin' &&
     target.status === 'active' &&
     activeAdmins.length <= 1 &&
-    (updates.role === 'exec' || updates.status === 'revoked')
+    ((updates.role && updates.role !== 'admin') || updates.status === 'revoked')
   ) {
     return {
       success: false,
@@ -398,6 +486,37 @@ export async function updateExecutiveRoleOrStatus(
     return {
       success: false,
       message: err instanceof Error ? err.message : 'Failed to update executive role.',
+    };
+  }
+}
+
+export async function sendExecutivePasswordReset(
+  id: string,
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const { data, error } = await supabase.functions.invoke<{
+      error?: string;
+      message?: string;
+    }>('manage-exec-role', {
+      body: {
+        action: 'send_password_reset',
+        user_id: id,
+      },
+    });
+    if (error || data?.error) {
+      return {
+        success: false,
+        message: data?.error || error?.message || 'Failed to send password reset email.',
+      };
+    }
+    return {
+      success: true,
+      message: data?.message || 'Password reset email dispatched.',
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Failed to send password reset email.',
     };
   }
 }

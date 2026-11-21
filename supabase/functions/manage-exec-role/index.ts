@@ -1,28 +1,33 @@
 /**
  * Supabase Edge Function: `manage-exec-role`
  *
- * Annual SRC Executive Handover & RBAC management tool restricted strictly
- * to `role = 'admin'`:
- * - `invite_exec`: Invites incoming executive or admin via
- *   `supabaseAdmin.auth.admin.inviteUserByEmail` (setting `app_metadata.role`)
- *   and upserts `public.profiles`.
- * - `update_role`: Promotes or demotes a staff member between `'exec'` and `'admin'`.
- * - `revoke_exec`: Demotes an outgoing executive to `'student'` (`status = 0`),
- *   revoking Executive Portal access while preserving historical audit attribution.
- * - `restore_exec`: Re-activates a previously revoked executive account.
+ * Role & Executive Handover management restricted strictly to `role = 'admin'`:
+ * - `invite_exec`: Invites a new executive (or promotes an existing student account)
+ *   to `admin`, `exec`, `faculty_exec`, or `dept_exec`, persisting `portfolio`,
+ *   `academic_year`, `faculty_id`, `dept_id`, and `permissions` on `public.profiles`.
+ * - `update_exec` / `update_role`: Updates an executive's role, scope, portfolio,
+ *   academic year, and per-module permissions.
+ * - `revoke_exec`: Demotes an executive to `'student'` (`status = 0`), stamping
+ *   `revoked_at` and `previous_role` so they remain visible & restorable in `/handover`.
+ * - `restore_exec`: Restores a revoked executive to their previous (or specified) role.
+ * - `send_password_reset`: Sends a password recovery email to an executive.
  *
- * Enforces the Last-Admin Lockout Protection Guard so the final active Super Admin
+ * Enforces Last-Admin Lockout Protection so the final active Super Admin
  * cannot demote or revoke themselves.
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 
+type StaffRole = 'dept_exec' | 'faculty_exec' | 'exec' | 'admin';
+
 type HandoverAction =
   | 'invite_exec'
+  | 'update_exec'
   | 'update_role'
   | 'revoke_exec'
-  | 'restore_exec';
+  | 'restore_exec'
+  | 'send_password_reset';
 
 interface ManageExecRequestBody {
   action?: HandoverAction;
@@ -31,8 +36,39 @@ interface ManageExecRequestBody {
   full_name?: string;
   portfolio?: string;
   academic_year?: string;
-  role?: 'exec' | 'admin';
+  role?: StaffRole;
+  faculty_id?: number | null;
+  dept_id?: number | null;
+  permissions?: string[] | null;
   redirect_to?: string;
+}
+
+const VALID_STAFF_ROLES = new Set<StaffRole>([
+  'dept_exec',
+  'faculty_exec',
+  'exec',
+  'admin',
+]);
+
+function normalizeStaffRole(raw?: string | null): StaffRole {
+  if (raw && VALID_STAFF_ROLES.has(raw as StaffRole)) {
+    return raw as StaffRole;
+  }
+  return 'exec';
+}
+
+function defaultPortfolioForRole(role: StaffRole): string {
+  switch (role) {
+    case 'admin':
+      return 'System Super Admin';
+    case 'faculty_exec':
+      return 'Faculty Executive';
+    case 'dept_exec':
+      return 'Department Executive';
+    case 'exec':
+    default:
+      return 'SRC Executive Officer';
+  }
 }
 
 Deno.serve(async (req: Request) => {
@@ -48,7 +84,7 @@ Deno.serve(async (req: Request) => {
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
   const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const adminPortalOrigin = (
-    Deno.env.get('ADMIN_PORTAL_URL') || 'https://admin.src-kstu.com'
+    Deno.env.get('ADMIN_PORTAL_URL') || 'https://kstu-src-admin.pages.dev'
   ).replace(/\/+$/, '');
 
   if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey) {
@@ -85,7 +121,7 @@ Deno.serve(async (req: Request) => {
   const callerRole = callerProfile?.role || caller.app_metadata?.role;
   if (callerRole !== 'admin') {
     return jsonResponse(
-      { error: 'Super Admin (role = admin) privileges required for Executive Handover' },
+      { error: 'Super Admin (role = admin) privileges required for Role Management' },
       403,
     );
   }
@@ -102,7 +138,6 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Missing required action field' }, 400);
   }
 
-  // Helper: Count active Super Admins (`role = 'admin' AND status = 1`)
   async function countActiveAdmins(): Promise<number> {
     const { count } = await adminClient
       .from('profiles')
@@ -112,29 +147,107 @@ Deno.serve(async (req: Request) => {
     return count ?? 0;
   }
 
+  function validateScope(
+    role: StaffRole,
+    facultyId?: number | null,
+    deptId?: number | null,
+  ): string | null {
+    if (role === 'faculty_exec' && !facultyId) {
+      return 'Faculty Executive requires a faculty_id assignment.';
+    }
+    if (role === 'dept_exec' && (!facultyId || !deptId)) {
+      return 'Department Executive requires both faculty_id and dept_id assignments.';
+    }
+    return null;
+  }
+
   if (action === 'invite_exec') {
     const email = (body.email || '').trim().toLowerCase();
     const fullName = (body.full_name || '').trim();
-    const targetRole: 'exec' | 'admin' =
-      body.role === 'admin' ? 'admin' : 'exec';
+    const targetRole = normalizeStaffRole(body.role);
+    const facultyId =
+      targetRole === 'faculty_exec' || targetRole === 'dept_exec'
+        ? body.faculty_id ?? null
+        : null;
+    const deptId = targetRole === 'dept_exec' ? body.dept_id ?? null : null;
+    const permissions =
+      targetRole === 'exec' && Array.isArray(body.permissions)
+        ? body.permissions
+        : null;
+    const portfolio = (body.portfolio || '').trim() || defaultPortfolioForRole(targetRole);
+    const academicYear = (body.academic_year || '').trim() || '2025/2026';
 
     if (!email || !fullName) {
       return jsonResponse(
-        { error: 'Both email and full_name are required for invite_exec' },
+        { error: 'Both email and full_name are required.' },
         400,
       );
     }
 
-    const redirectTo =
-      body.redirect_to || `${adminPortalOrigin}/auth/callback`;
+    const scopeErr = validateScope(targetRole, facultyId, deptId);
+    if (scopeErr) return jsonResponse({ error: scopeErr }, 400);
 
+    const nowIso = new Date().toISOString();
+
+    // Check if a profile with this email already exists (e.g. existing student)
+    const { data: existingProfile } = await adminClient
+      .from('profiles')
+      .select('id, email, name, role')
+      .ilike('email', email)
+      .maybeSingle();
+
+    if (existingProfile?.id) {
+      await adminClient.auth.admin.updateUserById(existingProfile.id, {
+        app_metadata: {
+          role: targetRole,
+          portfolio,
+          academic_year: academicYear,
+          faculty_id: facultyId,
+          dept_id: deptId,
+          permissions,
+          revoked_exec: false,
+        },
+      });
+
+      const { error: promoteErr } = await adminClient
+        .from('profiles')
+        .update({
+          name: fullName || existingProfile.name,
+          role: targetRole,
+          portfolio,
+          academic_year: academicYear,
+          faculty_id: facultyId,
+          dept_id: deptId,
+          permissions,
+          status: 1,
+          revoked_at: null,
+          previous_role: null,
+          profile_completed: true,
+          updated_at: nowIso,
+        })
+        .eq('id', existingProfile.id);
+
+      if (promoteErr) {
+        return jsonResponse({ error: promoteErr.message }, 500);
+      }
+
+      return jsonResponse({
+        success: true,
+        id: existingProfile.id,
+        promoted: true,
+        message: `Promoted existing account ${email} to ${targetRole.toUpperCase()}.`,
+      });
+    }
+
+    // Otherwise send a brand-new Supabase Auth invitation email
+    const redirectTo = body.redirect_to || `${adminPortalOrigin}/auth/callback`;
     const { data: inviteData, error: inviteError } =
       await adminClient.auth.admin.inviteUserByEmail(email, {
         data: {
           full_name: fullName,
           name: fullName,
-          portfolio: body.portfolio || 'SRC Executive Officer',
-          academic_year: body.academic_year || '2025/2026',
+          portfolio,
+          academic_year: academicYear,
         },
         redirectTo,
       });
@@ -152,39 +265,42 @@ Deno.serve(async (req: Request) => {
 
     const invitedUserId = inviteData.user.id;
 
-    // Stamp role in app_metadata so handle_auth_user_sync trigger and JWT claims reflect it
     await adminClient.auth.admin.updateUserById(invitedUserId, {
       app_metadata: {
         role: targetRole,
-        portfolio: body.portfolio || 'SRC Executive Officer',
-        academic_year: body.academic_year || '2025/2026',
+        portfolio,
+        academic_year: academicYear,
+        faculty_id: facultyId,
+        dept_id: deptId,
+        permissions,
+        revoked_exec: false,
       },
     });
 
-    const nowIso = new Date().toISOString();
     await adminClient.from('profiles').upsert(
       {
         id: invitedUserId,
         email,
         name: fullName,
         role: targetRole,
+        portfolio,
+        academic_year: academicYear,
+        faculty_id: facultyId,
+        dept_id: deptId,
+        permissions,
         profile_completed: true,
         status: 1,
+        revoked_at: null,
+        previous_role: null,
         updated_at: nowIso,
       },
       { onConflict: 'id' },
     );
 
     return jsonResponse({
+      success: true,
       id: invitedUserId,
-      full_name: fullName,
-      email,
-      portfolio: body.portfolio || 'SRC Executive Officer',
-      academic_year: body.academic_year || '2025/2026',
-      role: targetRole,
-      status: 'invited',
-      last_sign_in_at: null,
-      created_at: inviteData.user.created_at || nowIso,
+      message: `Invitation dispatched to ${email} (${targetRole.toUpperCase()}).`,
     });
   }
 
@@ -196,7 +312,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: targetProfile, error: targetError } = await adminClient
     .from('profiles')
-    .select('id, email, name, role, status')
+    .select('id, email, name, role, status, previous_role, faculty_id, dept_id, portfolio, academic_year, permissions')
     .eq('id', targetUserId)
     .single();
 
@@ -204,16 +320,15 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Target profile not found' }, 404);
   }
 
-  if (targetUserId === caller.id) {
+  if (targetUserId === caller.id && action !== 'send_password_reset') {
     return jsonResponse(
       { error: 'You cannot change your own role or access. Ask another Super Admin.' },
       409,
     );
   }
 
-  if (action === 'update_role') {
-    const newRole: 'exec' | 'admin' =
-      body.role === 'admin' ? 'admin' : 'exec';
+  if (action === 'update_exec' || action === 'update_role') {
+    const newRole = normalizeStaffRole(body.role ?? targetProfile.role);
 
     if (targetProfile.role === 'admin' && newRole !== 'admin') {
       const activeAdmins = await countActiveAdmins();
@@ -228,10 +343,44 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const facultyId =
+      newRole === 'faculty_exec' || newRole === 'dept_exec'
+        ? (body.faculty_id !== undefined ? body.faculty_id : targetProfile.faculty_id)
+        : null;
+    const deptId =
+      newRole === 'dept_exec'
+        ? (body.dept_id !== undefined ? body.dept_id : targetProfile.dept_id)
+        : null;
+
+    const scopeErr = validateScope(newRole, facultyId, deptId);
+    if (scopeErr) return jsonResponse({ error: scopeErr }, 400);
+
+    const permissions =
+      newRole === 'exec'
+        ? (body.permissions !== undefined ? body.permissions : targetProfile.permissions)
+        : null;
+    const portfolio =
+      body.portfolio !== undefined
+        ? body.portfolio.trim() || defaultPortfolioForRole(newRole)
+        : targetProfile.portfolio || defaultPortfolioForRole(newRole);
+    const academicYear =
+      body.academic_year !== undefined
+        ? body.academic_year.trim() || '2025/2026'
+        : targetProfile.academic_year || '2025/2026';
+
     // Caller-scoped so the audit trigger records auth.uid() as the acting admin.
     const { error: updateErr } = await callerClient
       .from('profiles')
-      .update({ role: newRole, updated_at: new Date().toISOString() })
+      .update({
+        name: body.full_name?.trim() || targetProfile.name,
+        role: newRole,
+        portfolio,
+        academic_year: academicYear,
+        faculty_id: facultyId,
+        dept_id: deptId,
+        permissions,
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', targetUserId);
 
     if (updateErr) {
@@ -239,13 +388,21 @@ Deno.serve(async (req: Request) => {
     }
 
     await adminClient.auth.admin.updateUserById(targetUserId, {
-      app_metadata: { role: newRole },
+      app_metadata: {
+        role: newRole,
+        portfolio,
+        academic_year: academicYear,
+        faculty_id: facultyId,
+        dept_id: deptId,
+        permissions,
+      },
     });
 
     return jsonResponse({
       success: true,
       user_id: targetUserId,
       role: newRole,
+      message: `Updated ${targetProfile.name} (${newRole.toUpperCase()}).`,
     });
   }
 
@@ -263,14 +420,29 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const priorRole = VALID_STAFF_ROLES.has(targetProfile.role as StaffRole)
+      ? targetProfile.role
+      : 'exec';
+    const nowIso = new Date().toISOString();
+
     const { error: revokeErr } = await callerClient
       .from('profiles')
       .update({
         role: 'student',
+        previous_role: priorRole,
+        revoked_at: nowIso,
         status: 0,
-        updated_at: new Date().toISOString(),
+        updated_at: nowIso,
       })
       .eq('id', targetUserId);
+
+    if (revokeErr) {
+      return jsonResponse({ error: revokeErr.message }, 500);
+    }
+
+    await adminClient.auth.admin.updateUserById(targetUserId, {
+      app_metadata: { role: 'student', revoked_exec: true, previous_role: priorRole },
+    });
 
     if (revokeErr) {
       return jsonResponse({ error: revokeErr.message }, 500);
@@ -284,19 +456,23 @@ Deno.serve(async (req: Request) => {
       success: true,
       user_id: targetUserId,
       status: 'revoked',
+      message: `Revoked dashboard access for ${targetProfile.name}.`,
     });
   }
 
   if (action === 'restore_exec') {
-    const restoredRole: 'exec' | 'admin' =
-      body.role === 'admin' ? 'admin' : 'exec';
+    const restoredRole = normalizeStaffRole(
+      body.role ?? targetProfile.previous_role ?? 'exec',
+    );
+    const nowIso = new Date().toISOString();
 
     const { error: restoreErr } = await callerClient
       .from('profiles')
       .update({
         role: restoredRole,
         status: 1,
-        updated_at: new Date().toISOString(),
+        revoked_at: null,
+        updated_at: nowIso,
       })
       .eq('id', targetUserId);
 
@@ -313,6 +489,22 @@ Deno.serve(async (req: Request) => {
       user_id: targetUserId,
       role: restoredRole,
       status: 'active',
+      message: `Restored ${targetProfile.name} as ${restoredRole.toUpperCase()}.`,
+    });
+  }
+
+  if (action === 'send_password_reset') {
+    const redirectTo = `${adminPortalOrigin}/reset-password`;
+    const { error: resetErr } = await adminClient.auth.resetPasswordForEmail(
+      targetProfile.email,
+      { redirectTo },
+    );
+    if (resetErr) {
+      return jsonResponse({ error: resetErr.message }, 400);
+    }
+    return jsonResponse({
+      success: true,
+      message: `Password reset email dispatched to ${targetProfile.email}.`,
     });
   }
 

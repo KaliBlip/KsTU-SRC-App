@@ -11,6 +11,7 @@ import {
   uploadResourceFile,
 } from '@/lib/resources-api';
 import { getDepartments, getFaculties, getPrograms } from '@/lib/governance-api';
+import { useAuth } from '@/context/AuthContext';
 import {
   RESOURCE_CATEGORIES,
   type AcademicProgram,
@@ -21,7 +22,6 @@ import {
 } from '@kstu-src/shared';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { Sparkline } from '@/components/ui/Sparkline';
 import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import {
   BooleanPillSelector,
@@ -94,6 +94,10 @@ const CATEGORY_META: Record<
 const LEVELS = ['100', '200', '300', '400'];
 
 export default function CampusResourcesConsolePage() {
+  const { role, profile } = useAuth();
+  const isFacultyExec = role === 'faculty_exec';
+  const isDeptExec = role === 'dept_exec';
+
   const [resources, setResources] = useState<CampusResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<ResourceCategory | 'all'>('all');
@@ -227,8 +231,14 @@ export default function CampusResourcesConsolePage() {
       setFileName('');
       setFileSize(0);
       setMimeType('application/pdf');
-      setFacultyId('');
-      setDepartmentId('');
+      setFacultyId(
+        (isFacultyExec || isDeptExec) && profile?.faculty_id
+          ? String(profile.faculty_id)
+          : '',
+      );
+      setDepartmentId(
+        isDeptExec && profile?.dept_id ? String(profile.dept_id) : '',
+      );
       setProgramId('');
       setCourseCode('');
       setCourseTitle('');
@@ -353,7 +363,11 @@ export default function CampusResourcesConsolePage() {
     }
   };
 
-  const showAcademicFields = category === 'past_questions' || category === 'timetables';
+  const showAcademicFields =
+    category === 'past_questions' ||
+    category === 'timetables' ||
+    isFacultyExec ||
+    isDeptExec;
 
   return (
     <div className="space-y-5">
@@ -399,11 +413,10 @@ export default function CampusResourcesConsolePage() {
             </span>
             <FolderOpen className="h-4 w-4 text-[#1E45FB]" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {stats.total}
             </span>
-            <Sparkline data={[2, 4, 5, 6, 8, Math.max(8, stats.total)]} color="#1E45FB" />
           </div>
         </SurfaceCard>
 
@@ -414,11 +427,10 @@ export default function CampusResourcesConsolePage() {
             </span>
             <BookOpen className="h-4 w-4 text-[#00E96E]" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {stats.pastQuestions}
             </span>
-            <Sparkline data={[1, 2, 3, 4, 5, Math.max(5, stats.pastQuestions)]} color="#00E96E" />
           </div>
         </SurfaceCard>
 
@@ -429,11 +441,10 @@ export default function CampusResourcesConsolePage() {
             </span>
             <Scale className="h-4 w-4 text-amber-500" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {stats.legalDocs}
             </span>
-            <Sparkline data={[1, 1, 2, 2, 3, Math.max(3, stats.legalDocs)]} color="#f59e0b" />
           </div>
         </SurfaceCard>
 
@@ -444,11 +455,10 @@ export default function CampusResourcesConsolePage() {
             </span>
             <Download className="h-4 w-4 text-[#1E45FB]" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {stats.downloads.toLocaleString()}
             </span>
-            <Sparkline data={[5, 12, 18, 22, 30, Math.max(30, stats.downloads)]} color="#1E45FB" />
           </div>
         </SurfaceCard>
       </div>
@@ -915,6 +925,7 @@ export default function CampusResourcesConsolePage() {
                   <FormSelect
                     id="res-faculty"
                     label="Faculty"
+                    disabled={isFacultyExec || isDeptExec}
                     value={facultyId}
                     onChange={(e) => {
                       setFacultyId(e.target.value);
@@ -922,7 +933,9 @@ export default function CampusResourcesConsolePage() {
                       setProgramId('');
                     }}
                   >
-                    <option value="">All Faculties</option>
+                    {!isFacultyExec && !isDeptExec ? (
+                      <option value="">All Faculties</option>
+                    ) : null}
                     {faculties.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.name}
@@ -933,13 +946,14 @@ export default function CampusResourcesConsolePage() {
                   <FormSelect
                     id="res-department"
                     label="Department"
+                    disabled={isDeptExec}
                     value={departmentId}
                     onChange={(e) => {
                       setDepartmentId(e.target.value);
                       setProgramId('');
                     }}
                   >
-                    <option value="">All Departments</option>
+                    {!isDeptExec ? <option value="">All Departments</option> : null}
                     {filteredDepartments.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name}

@@ -4,7 +4,12 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { AdminProfile, AuthState } from '@/types/auth';
-import type { UserRole } from '@kstu-src/shared';
+import {
+  canAccessModule,
+  isStaffRole,
+  type AdminModuleKey,
+  type UserRole,
+} from '@kstu-src/shared';
 
 interface AuthContextType extends AuthState {
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -42,6 +47,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: data.email || userEmail || '',
           full_name: data.full_name || data.name || null,
           role: (data.role as UserRole) || 'student',
+          portfolio: data.portfolio || null,
+          academic_year: data.academic_year || null,
+          faculty_id: data.faculty_id ? Number(data.faculty_id) : null,
+          dept_id: data.dept_id ? Number(data.dept_id) : null,
+          permissions: Array.isArray(data.permissions)
+            ? (data.permissions as AdminModuleKey[])
+            : null,
           department: data.department || null,
           avatar_url: data.avatar_url || null,
           created_at: data.created_at,
@@ -193,7 +205,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const isExecutive = role === 'exec' || role === 'admin';
+  const isExecutive = isStaffRole(role);
+  const canAccess = useCallback(
+    (moduleKey: AdminModuleKey) => canAccessModule(role, profile?.permissions, moduleKey),
+    [role, profile?.permissions],
+  );
 
   return (
     <AuthContext.Provider
@@ -203,6 +219,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role,
         loading,
         isExecutive,
+        canAccess,
         error,
         signInWithPassword,
         enterDemoExecutiveMode,

@@ -114,12 +114,13 @@ Deno.serve(async (req: Request) => {
 
     const { data: profile } = await userClient
       .from('profiles')
-      .select('role')
+      .select('role, faculty_id, dept_id')
       .eq('id', user.id)
       .single();
 
     const effectiveRole = profile?.role || user.app_metadata?.role;
-    if (effectiveRole !== 'exec' && effectiveRole !== 'admin') {
+    const allowedRoles = new Set(['exec', 'admin', 'faculty_exec', 'dept_exec']);
+    if (!effectiveRole || !allowedRoles.has(effectiveRole)) {
       return jsonResponse(
         { error: 'Executive or Admin role required to broadcast push notifications' },
         403,
@@ -143,7 +144,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: announcementRow, error: fetchError } = await adminClient
     .from('announcements')
-    .select('id, title, category_id, featured_image_min, status, push_sent_at')
+    .select('id, title, category_id, featured_image_min, status, push_sent_at, target_audience, target_faculty_id, target_dept_id')
     .eq('id', announcementId)
     .single();
 
@@ -206,18 +207,26 @@ Deno.serve(async (req: Request) => {
     oneSignalBody.ios_attachments = { thumbnail: thumbUrl };
   }
 
-  // Apply audience tag filters if targeted, otherwise broadcast to "All"
-  if (
-    payload.target_audience &&
-    payload.target_audience !== 'all' &&
-    payload.target_filter
-  ) {
+  // Apply audience tag filters from either payload or the announcement's stored targeting
+  const effectiveAudience =
+    payload.target_audience ||
+    (announcementRow.target_audience as 'all' | 'faculty' | 'department' | undefined) ||
+    'all';
+  const effectiveFilter =
+    payload.target_filter ||
+    (effectiveAudience === 'faculty' && announcementRow.target_faculty_id
+      ? String(announcementRow.target_faculty_id)
+      : effectiveAudience === 'department' && announcementRow.target_dept_id
+        ? String(announcementRow.target_dept_id)
+        : null);
+
+  if (effectiveAudience !== 'all' && effectiveFilter) {
     oneSignalBody.filters = [
       {
         field: 'tag',
-        key: payload.target_audience,
+        key: effectiveAudience === 'faculty' ? 'faculty_id' : effectiveAudience === 'department' ? 'dept_id' : effectiveAudience,
         relation: '=',
-        value: payload.target_filter,
+        value: effectiveFilter,
       },
     ];
   } else {

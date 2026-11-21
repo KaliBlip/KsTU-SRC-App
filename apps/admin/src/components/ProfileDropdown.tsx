@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { ROLE_LABELS } from '@kstu-src/shared';
 
 export const ProfileDropdown: React.FC = () => {
   const router = useRouter();
@@ -14,7 +15,7 @@ export const ProfileDropdown: React.FC = () => {
   const displayName =
     profile?.full_name?.trim() || user?.email?.split('@')[0] || 'SRC Executive';
   const initials = displayName.charAt(0).toUpperCase();
-  const roleLabel = role === 'admin' ? 'Super admin' : 'Executive';
+  const roleLabel = role ? ROLE_LABELS[role] : 'Executive';
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
