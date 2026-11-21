@@ -1,32 +1,23 @@
-import { ArrowRight, HeartHandshake, X } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ApplicationType } from '@/api/types';
 import { DocumentPickerField } from '@/components/DocumentPickerField';
 import { BooleanPillSelector, FormField } from '@/components/ui/FormControls';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TopHeader } from '@/components/ui/TopHeader';
-import {
-  BottomTabInset,
-  roofiRadii,
-  roofiSpacing,
-  roofiTypography,
-} from '@/constants/theme';
-import { useClaimTypes, useSubmitClaim } from '@/hooks/use-services';
+import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { useSubmitClaim } from '@/hooks/use-services';
 import {
   buildMultipartSubmission,
   formatDocumentTypeLabel,
@@ -37,7 +28,7 @@ import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
-function ClaimApplyModal({
+export function ClaimApplyModal({
   claimType,
   onClose,
 }: {
@@ -138,8 +129,7 @@ function ClaimApplyModal({
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
-      <View
-        style={[styles.modalSafe, { backgroundColor: theme.background }]}>
+      <View style={[styles.modalSafe, { backgroundColor: theme.background }]}>
         <View
           style={[
             styles.modalHeader,
@@ -333,159 +323,8 @@ function ClaimApplyModal({
   );
 }
 
-export default function ApplyClaimScreen() {
-  const theme = useTheme();
-  const typesQuery = useClaimTypes();
-  const [selected, setSelected] = useState<ApplicationType | null>(null);
-
-  return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={['top']}>
-      <TopHeader
-        title="Insurance Claims"
-        subtitle="Student Services · Apply"
-      />
-
-      <FlatList
-        data={typesQuery.data ?? []}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingBottom: BottomTabInset + 24 },
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={typesQuery.isRefetching}
-            onRefresh={() => void typesQuery.refetch()}
-            tintColor={theme.primary}
-          />
-        }
-        renderItem={({ item }) => (
-          <SurfaceCard style={styles.card}>
-            <View style={styles.cardHeader}>
-              <View
-                style={[
-                  styles.iconBox,
-                  { backgroundColor: theme.company.surface },
-                ]}>
-                <HeartHandshake
-                  size={20}
-                  color={theme.company.ink}
-                  strokeWidth={1.8}
-                />
-              </View>
-              <View style={styles.cardInfo}>
-                <Text
-                  style={[
-                    styles.cardTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.display,
-                    },
-                  ]}>
-                  {item.name}
-                </Text>
-                {item.description ? (
-                  <Text
-                    style={[
-                      styles.cardDesc,
-                      {
-                        color: theme.secondary,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {item.description}
-                  </Text>
-                ) : null}
-              </View>
-            </View>
-
-            <Pressable
-              onPress={() => setSelected(item)}
-              style={({ pressed }) => [
-                styles.applyBtn,
-                { backgroundColor: theme.primary },
-                pressed && styles.pressed,
-              ]}>
-              <Text
-                style={[
-                  styles.applyText,
-                  { fontFamily: roofiTypography.fontFamily.bodyBold },
-                ]}>
-                File Claim
-              </Text>
-              <ArrowRight size={16} color="#FFFFFF" strokeWidth={2} />
-            </Pressable>
-          </SurfaceCard>
-        )}
-        ListEmptyComponent={
-          typesQuery.isLoading ? (
-            <View style={styles.center}>
-              <ActivityIndicator size="large" color={theme.primary} />
-            </View>
-          ) : (
-            <View style={styles.center}>
-              <Text
-                style={[
-                  styles.emptyText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                No active claim programmes at the moment.
-              </Text>
-            </View>
-          )
-        }
-      />
-
-      {selected ? (
-        <ClaimApplyModal
-          claimType={selected}
-          onClose={() => setSelected(null)}
-        />
-      ) : null}
-    </SafeAreaView>
-  );
-}
-
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
   flex: { flex: 1 },
-  listContent: {
-    paddingHorizontal: roofiSpacing[5],
-    paddingTop: roofiSpacing[2],
-    gap: roofiSpacing[3],
-  },
-  card: { gap: roofiSpacing[4] },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: roofiSpacing[3],
-  },
-  iconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: roofiRadii.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardInfo: { flex: 1, gap: 4 },
-  cardTitle: { fontSize: 18, lineHeight: 23 },
-  cardDesc: { fontSize: 13, lineHeight: 19 },
-  applyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 13,
-    borderRadius: roofiRadii.pill,
-  },
-  applyText: { color: '#FFFFFF', fontSize: 14 },
-  center: { paddingVertical: 64, alignItems: 'center' },
-  emptyText: { fontSize: 14, textAlign: 'center' },
   modalSafe: { flex: 1 },
   modalHeader: {
     flexDirection: 'row',
