@@ -32,7 +32,7 @@ const SUPPORT_FAQS: FaqItem[] = [
     id: 'faq-student-login',
     question: 'How do I sign into the KsTU SRC Connect mobile app?',
     answer:
-      'Enter the username part of your official @kstu.edu.gh student email address along with your KsTU Student Index Number on the login screen. Make sure the last 6 digits of your index number match your student email. If you have not received your student email or need help verifying your index number, visit the KsTU ICT Directorate Helpdesk (MP Block, Main Campus) or email support@src-kstu.com.',
+      'Enter the username part of your official @kstu.edu.gh student email address along with your KsTU Student Index Number on the login screen. If you have not received your student email or need help verifying your index number, visit the KsTU ICT Directorate Helpdesk (MP Block, Main Campus) or email support@src-kstu.com.',
   },
   {
     id: 'faq-onboarding-profile',
