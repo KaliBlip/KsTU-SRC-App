@@ -39,6 +39,7 @@ AS $$
 BEGIN
   IF auth.uid() IS NOT NULL AND NOT public.is_admin() THEN
     IF NEW.role          IS DISTINCT FROM OLD.role
+       OR NEW.status        IS DISTINCT FROM OLD.status
        OR NEW.permissions   IS DISTINCT FROM OLD.permissions
        OR NEW.portfolio     IS DISTINCT FROM OLD.portfolio
        OR NEW.revoked_at    IS DISTINCT FROM OLD.revoked_at

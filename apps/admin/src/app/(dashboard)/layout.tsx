@@ -8,9 +8,10 @@ import { AdminGuard } from '@/components/AdminGuard';
 import { ModuleAccessGuard } from '@/components/ui/ModuleAccessGuard';
 import { Sidebar } from '@/components/Sidebar';
 import { SrcPortalLogo } from '@/components/SrcPortalLogo';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationsDropdown } from '@/components/NotificationsDropdown';
 import { ProfileDropdown } from '@/components/ProfileDropdown';
+import { ScrollArea } from '@/components/ScrollArea';
+import { getShellCounts } from '@/lib/overview-api';
 import {
   Menu,
   PanelLeftClose,
@@ -57,6 +58,24 @@ export default function DashboardLayout({
     });
   };
 
+  const [counts, setCounts] = useState({
+    studentCount: 0,
+    pendingScholarships: 0,
+    pendingClaims: 0,
+  });
+
+  useEffect(() => {
+    let active = true;
+    getShellCounts().then((c) => {
+      if (active) setCounts(c);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const studentLabel = `${counts.studentCount.toLocaleString()} Registered Students`;
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
@@ -72,7 +91,7 @@ export default function DashboardLayout({
     <AdminGuard>
       <div className="h-dvh overflow-hidden bg-[#F8F9FA] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
         {/* Enterprise Top Bar */}
-        <header className="shrink-0 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sticky top-0 z-40">
+        <header className="shrink-0 h-16 border-b border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-40">
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {/* Mobile hamburger menu toggle */}
             <button
@@ -111,20 +130,18 @@ export default function DashboardLayout({
 
           <div className="hidden lg:flex items-center justify-center flex-1 max-w-2xl mx-auto" />
 
-          {/* Right Tools: Telemetry, ThemeToggle, Notifications, Profile Dropdown */}
+          
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <div
-              title="12,480 Verified Students Active"
-              aria-label="12,480 Verified Students Active"
-              className="hidden md:flex items-center gap-1.5 text-xs font-mono text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800/80 px-2.5 h-8.5 sm:h-9 rounded-lg border border-slate-200/80 dark:border-slate-700/60 shadow-2xs group cursor-default shrink-0"
+              title={studentLabel}
+              aria-label={studentLabel}
+              className="hidden md:flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 px-2 h-9 cursor-default shrink-0"
             >
-              <Users className="h-4 w-4 text-[#00E96E] transition-transform group-hover:scale-110" />
-              <span className="font-semibold tabular-nums text-slate-800 dark:text-slate-200">
-                12,480
+              <Users className="h-4 w-4 text-slate-500" />
+              <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
+                {counts.studentCount.toLocaleString()}
               </span>
             </div>
-
-            <ThemeToggle />
 
             <NotificationsDropdown />
 
@@ -139,15 +156,13 @@ export default function DashboardLayout({
             onCloseMobile={() => setMobileSidebarOpen(false)}
             isCollapsed={sidebarCollapsed}
             onToggleCollapse={toggleSidebarCollapse}
-            pendingScholarshipsCount={1}
-            pendingClaimsCount={1}
+            pendingScholarshipsCount={counts.pendingScholarships}
+            pendingClaimsCount={counts.pendingClaims}
           />
 
-          <main className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-6 lg:p-8">
-            <div className="max-w-7xl mx-auto space-y-6">
-              <ModuleAccessGuard moduleKey={activeModule}>{children}</ModuleAccessGuard>
-            </div>
-          </main>
+          <ScrollArea>
+            <ModuleAccessGuard moduleKey={activeModule}>{children}</ModuleAccessGuard>
+          </ScrollArea>
         </div>
       </div>
     </AdminGuard>

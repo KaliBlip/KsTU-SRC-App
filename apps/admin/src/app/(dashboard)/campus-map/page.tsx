@@ -12,7 +12,6 @@ import {
 import { KSTU_CAMPUSES, type CampusLandmark } from '@kstu-src/shared';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { Sparkline } from '@/components/ui/Sparkline';
 import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import {
   FormField,
@@ -22,19 +21,13 @@ import {
   StatusBadge,
 } from '@/components/ui/FormControls';
 import {
-  MapPin,
   Plus,
   Search,
-  Building2,
-  Navigation,
-  Edit,
   Trash2,
   Upload,
-  CheckCircle2,
-  ExternalLink,
   Loader2,
   X,
-  Layers,
+  Pencil,
 } from 'lucide-react';
 
 export default function CampusMapConsolePage() {
@@ -239,23 +232,22 @@ export default function CampusMapConsolePage() {
     );
   };
 
-  const mainCampusCount = landmarks.filter((l) => l.campus_id === 1).length;
-  const adakoCampusCount = landmarks.filter((l) => l.campus_id === 2).length;
-  const totalPlacesCount = landmarks.reduce(
-    (sum, l) => sum + (l.places?.length || 0),
-    0,
-  );
+  const iconButton =
+    'h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer';
+  const campusName = (id: number) => (id === 1 ? 'Main campus' : 'Adako Jachie');
+  const mapsUrl = (l: CampusLandmark) =>
+    `https://www.google.com/maps/search/?api=1&query=${l.latitude},${l.longitude}`;
+  const roomsLabel = (n: number) => (n === 0 ? 'No rooms' : `${n} ${n === 1 ? 'room' : 'rooms'}`);
 
   return (
     <div className="space-y-6">
       <TopHeader
-        title="Campus Map & Landmarks Console"
-        badge={`${landmarks.length} Landmarks`}
-        subtitle="Manage GPS coordinates, R2 landmark photos, and nested building rooms/facilities across Main Campus (Amakom) and Adako Jachie Campus."
+        title="Campus map"
+        badge={loading ? undefined : String(landmarks.length)}
         rightSlot={
           <PillButton type="button" variant="primary" onClick={() => openLandmarkModal()}>
             <Plus className="h-4 w-4" />
-            <span>Add Landmark</span>
+            <span>Add landmark</span>
           </PillButton>
         }
       />
@@ -264,397 +256,168 @@ export default function CampusMapConsolePage() {
         <div
           role="alert"
           aria-live="polite"
-          className={`p-3 rounded-xl border text-xs flex items-center justify-between shadow-xs ${
-            feedback.type === 'success'
-              ? 'bg-[#EEF2FF] dark:bg-blue-950/40 border-[#1E45FB]/30 text-[#1E45FB] dark:text-blue-300'
-              : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+          className={`px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4 ${
+            feedback.type === 'success' ? 'bg-[#EEF2FF] text-[#1E45FB]' : 'bg-rose-50 text-rose-700'
           }`}
         >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00E96E]" />
-            <span className="font-medium">{feedback.text}</span>
-          </div>
+          <span className="font-medium">{feedback.text}</span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-xs font-semibold hover:underline cursor-pointer"
+            aria-label="Dismiss"
+            className="p-1 rounded-md hover:bg-black/5 cursor-pointer"
           >
-            Dismiss
+            <X className="h-4 w-4" />
           </button>
         </div>
       ) : null}
 
-      {/* 4-Column Divided KPI Strip */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800">
-        <div className="p-3 sm:px-4 sm:py-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Total Mapped Landmarks
-            </span>
-            <span className="text-[10px] font-semibold text-[#1E45FB] dark:text-blue-400">
-              GPS Verified
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {landmarks.length}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                Wayfinding pins active
-              </span>
-            </div>
-            <Sparkline data={[22, 26, 30, 34, 37, 39, 41, 42]} color="#00E96E" />
-          </div>
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+        <div role="tablist" aria-label="Filter by campus" className="inline-flex items-center h-10 p-1 rounded-lg bg-slate-100 self-start">
+          {(
+            [
+              { id: 'all', label: 'All campuses' },
+              { id: 1, label: 'Main campus' },
+              { id: 2, label: 'Adako Jachie' },
+            ] as const
+          ).map((t) => (
+            <button
+              key={String(t.id)}
+              type="button"
+              role="tab"
+              aria-selected={campusFilter === t.id}
+              onClick={() => setCampusFilter(t.id)}
+              className={`h-8 px-3 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                campusFilter === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-
-        <div className="p-3 sm:px-4 sm:py-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Main Campus (Amakom)
-            </span>
-            <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-              Campus ID #1
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {mainCampusCount}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                Ashanti Hall, SRC Block, Gate 3
-              </span>
-            </div>
-            <Sparkline data={[14, 16, 18, 20, 22, 24, 25, 26]} color="#1E45FB" />
-          </div>
+        <div className="relative flex-1 max-w-md lg:ml-auto">
+          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <input
+            type="search"
+            aria-label="Search landmarks and rooms"
+            placeholder="Search landmarks and rooms"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-all"
+          />
         </div>
-
-        <div className="p-3 sm:px-4 sm:py-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Adako Jachie Campus
-            </span>
-            <span className="text-[10px] font-semibold bg-[#CDF22B]/30 text-slate-900 dark:text-[#CDF22B] px-1.5 py-0.2 rounded border border-[#CDF22B]/60">
-              Campus ID #2
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {adakoCampusCount}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                GETFund Hall, Workshops, Police Post
-              </span>
-            </div>
-            <Sparkline data={[6, 8, 10, 11, 13, 14, 15, 16]} color="#00E96E" />
-          </div>
-        </div>
-
-        <div className="p-3 sm:px-4 sm:py-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Nested Building Places
-            </span>
-            <span className="text-[10px] font-semibold text-[#1E45FB] dark:text-blue-400">
-              Rooms &amp; Offices
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {totalPlacesCount}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                Porter&apos;s Lodge, TV Room, Offices
-              </span>
-            </div>
-            <Sparkline data={[5, 8, 11, 14, 16, 19, 21, 24]} color="#1E45FB" />
-          </div>
-        </div>
+        <ViewModeToggle value={viewMode} onChange={setViewMode} />
       </div>
 
-      {/* Segmented Pill Tab Bar for Campuses */}
-      <div className="w-full overflow-x-auto no-scrollbar py-1">
-        <div
-          role="tablist"
-          aria-label="Campus filter tabs"
-          className="inline-flex items-center p-1 sm:p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs gap-1 min-w-max"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={campusFilter === 'all'}
-            onClick={() => setCampusFilter('all')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              campusFilter === 'all'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <MapPin className="h-3.5 w-3.5" />
-            <span>All Campuses</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={campusFilter === 1}
-            onClick={() => setCampusFilter(1)}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              campusFilter === 1
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <Building2 className="h-3.5 w-3.5" />
-            <span>Main Campus (Amakom)</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={campusFilter === 2}
-            onClick={() => setCampusFilter(2)}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              campusFilter === 2
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <Navigation className="h-3.5 w-3.5" />
-            <span>Adako Jachie Campus</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Landmarks Conceptzilla Table Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
-        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              aria-label="Search landmarks or nested rooms"
-              placeholder="Search by landmark name or nested room (e.g. Ashanti Hall, Porter's Lodge)..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-8.5 pl-9 pr-3 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] transition-all"
-            />
-          </div>
-          <ViewModeToggle value={viewMode} onChange={setViewMode} />
-        </div>
-
-        {loading ? (
-          <div className="py-16 text-center">
-            <Loader2 className="h-7 w-7 text-[#1E45FB] animate-spin mx-auto mb-2" />
-            <p className="text-xs text-slate-400">Loading KsTU campus landmarks...</p>
-          </div>
-        ) : landmarks.length === 0 ? (
-          <div className="py-14 text-center space-y-2">
-            <MapPin className="h-7 w-7 text-slate-400 mx-auto" />
-            <h3 className="text-base font-display text-slate-900 dark:text-white">
-              No Campus Landmarks Found
-            </h3>
-            <p className="text-xs text-slate-500">
-              No landmarks match your current search or campus filter.
-            </p>
-          </div>
-        ) : viewMode === 'grid' ? (
-          <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {landmarks.map((item) => (
-              <article
-                key={item.id}
-                className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3 hover:border-[#1E45FB]/40 dark:hover:border-blue-500/40 transition-colors"
-              >
-                <header className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`px-2 py-0.5 rounded-md font-semibold text-[10px] ${
-                        item.campus_id === 1
-                          ? 'bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400'
-                          : 'bg-[#CDF22B]/30 text-slate-900 dark:text-[#CDF22B]'
-                      }`}
-                    >
-                      {item.campus || (item.campus_id === 1 ? 'Main Campus' : 'Adako Jachie')}
-                    </span>
-                    <StatusBadge status={item.status === 1 ? 'Active' : 'Hidden'} />
-                  </div>
-                  <h3 className="text-sm font-display text-slate-900 dark:text-white leading-snug">
-                    {item.name}
-                  </h3>
-                </header>
-
-                <div className="space-y-2 text-xs">
-                  <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2.5 flex items-center justify-between gap-2 font-mono text-[11px] text-slate-600 dark:text-slate-300">
-                    <span>
-                      {Number(item.latitude).toFixed(6)}, {Number(item.longitude).toFixed(6)}
-                    </span>
-                    <span className="text-[10px] text-slate-400">#{item.id}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(item.places ?? []).slice(0, 3).map((p) => (
-                      <span
-                        key={p.id}
-                        className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-600 dark:text-slate-300"
-                      >
-                        {p.name}
-                      </span>
-                    ))}
-                    {(item.places?.length ?? 0) === 0 ? (
-                      <span className="text-[11px] text-slate-400">No sub-places listed</span>
-                    ) : null}
-                  </div>
+      {loading ? (
+        <SurfaceCard className="py-16 flex justify-center">
+          <Loader2 className="h-6 w-6 text-slate-400 animate-spin" aria-label="Loading" />
+        </SurfaceCard>
+      ) : landmarks.length === 0 ? (
+        <SurfaceCard className="py-16 text-center">
+          <p className="text-base font-semibold text-slate-900">No landmarks found</p>
+          <p className="text-sm text-slate-500 mt-1">Try a different search or campus.</p>
+        </SurfaceCard>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {landmarks.map((item) => (
+            <SurfaceCard key={item.id} className="data-card flex flex-col gap-4 !p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900">{item.name}</p>
+                  <p className="text-sm text-slate-500">{campusName(item.campus_id)}</p>
                 </div>
-
-                <footer className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+                <StatusBadge status={item.status === 1 ? 'Visible' : 'Hidden'} />
+              </div>
+              {(item.places?.length ?? 0) > 0 ? (
+                <p className="text-sm text-slate-600 line-clamp-2">
+                  {(item.places ?? []).map((p) => p.name).join(', ')}
+                </p>
+              ) : null}
+              <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => openPlacesModal(item)}
+                  className="text-sm font-semibold text-[#1E45FB] hover:underline cursor-pointer"
+                >
+                  {roomsLabel(item.places?.length ?? 0)}
+                </button>
+                <div className="flex items-center gap-0.5">
+                  <button type="button" onClick={() => openLandmarkModal(item)} aria-label="Edit landmark" title="Edit" className={iconButton}>
+                    <Pencil className="h-4 w-4" />
+                  </button>
                   <button
                     type="button"
-                    onClick={() => openPlacesModal(item)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 text-[11px] font-semibold hover:bg-blue-100 cursor-pointer"
+                    onClick={() => void handleDeleteLandmark(item)}
+                    aria-label="Delete landmark"
+                    title="Delete"
+                    className={`${iconButton} hover:text-rose-600`}
                   >
-                    <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Places ({item.places?.length ?? 0})</span>
+                    <Trash2 className="h-4 w-4" />
                   </button>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => openLandmarkModal(item)}
-                      aria-label="Edit landmark"
-                      className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 cursor-pointer"
-                    >
-                      <Edit className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteLandmark(item)}
-                      aria-label="Delete landmark"
-                      className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </footer>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div
-            tabIndex={0}
-            role="region"
-            aria-labelledby="landmarks-table-caption"
-            className="overflow-x-auto max-w-full"
-          >
-            <table className="w-full text-left text-xs min-w-[780px]">
+                </div>
+              </div>
+            </SurfaceCard>
+          ))}
+        </div>
+      ) : (
+        <SurfaceCard className="!p-0 overflow-hidden">
+          <div tabIndex={0} role="region" aria-labelledby="landmarks-table-caption" className="overflow-x-auto">
+            <table className="w-full text-left text-sm min-w-[680px]">
               <caption id="landmarks-table-caption" className="sr-only">
-                KsTU Main Campus and Adako Jachie Campus Landmarks Directory
+                Campus landmarks
               </caption>
-              <thead className="bg-[#FAFBFB] dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider sticky top-0 z-10">
+              <thead className="text-slate-500 border-b border-slate-100">
                 <tr>
-                  <th scope="col" className="py-3 px-4">
-                    Landmark &amp; R2 Photo Key
-                  </th>
-                  <th scope="col" className="py-3 px-3">
-                    Campus
-                  </th>
-                  <th scope="col" className="py-3 px-3">
-                    GPS Coordinates
-                  </th>
-                  <th scope="col" className="py-3 px-3">
-                    Nested Places (Rooms)
-                  </th>
-                  <th scope="col" className="py-3 px-3">
-                    Status
-                  </th>
-                  <th scope="col" className="py-3 px-4 text-right">
-                    Actions
+                  <th scope="col" className="py-3.5 px-6 font-medium">Landmark</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium">Campus</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium">Rooms</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium">Status</th>
+                  <th scope="col" className="py-3.5 px-6">
+                    <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-slate-700 dark:text-slate-300">
+              <tbody className="divide-y divide-slate-100">
                 {landmarks.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
-                  >
-                    <th scope="row" className="py-3.5 px-4 font-normal min-w-[220px]">
-                      <div className="flex items-center gap-2.5">
-                        <div className="h-8 w-8 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 border border-[#1E45FB]/25 flex items-center justify-center text-[#1E45FB] dark:text-blue-400 shrink-0">
-                          <MapPin className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <span className="font-semibold text-slate-900 dark:text-white block">
-                            {item.name}
-                          </span>
-                          <span className="text-[11px] font-mono text-slate-400 block truncate max-w-[210px]">
-                            {item.img || 'Default landmark pin'}
-                          </span>
-                        </div>
-                      </div>
-                    </th>
-
-                    <td className="py-3.5 px-3 whitespace-nowrap">
-                      <span
-                        className={`px-2 py-0.5 rounded-md font-semibold text-[11px] ${
-                          item.campus_id === 1
-                            ? 'bg-[#EEF2FF] dark:bg-blue-950/50 text-[#1E45FB] dark:text-blue-400'
-                            : 'bg-[#CDF22B]/25 text-slate-900 dark:text-[#CDF22B]'
-                        }`}
-                      >
-                        {item.campus_id === 1 ? 'Main Campus' : 'Adako Jachie'}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-3 whitespace-nowrap font-mono text-[11px]">
+                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                    <th scope="row" className="py-4 px-6 font-normal">
+                      <p className="font-semibold text-slate-900">{item.name}</p>
                       <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${item.latitude},${item.longitude}`}
+                        href={mapsUrl(item)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 hover:text-[#1E45FB] dark:hover:text-blue-400"
-                        title="Preview coordinates on Google Maps"
+                        className="mt-1 inline-block text-slate-500 hover:text-[#1E45FB] hover:underline"
                       >
-                        <span>
-                          {item.latitude.toFixed(6)}, {item.longitude.toFixed(6)}
-                        </span>
-                        <ExternalLink className="h-3 w-3 text-slate-400" />
+                        Open in Maps
                       </a>
-                    </td>
-
-                    <td className="py-3.5 px-3">
+                    </th>
+                    <td className="py-4 px-4 whitespace-nowrap text-slate-700">{campusName(item.campus_id)}</td>
+                    <td className="py-4 px-4 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => openPlacesModal(item)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#EEF2FF] dark:hover:bg-blue-950/50 text-slate-700 dark:text-slate-300 hover:text-[#1E45FB] text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="font-semibold text-[#1E45FB] hover:underline cursor-pointer"
                       >
-                        <Layers className="h-3.5 w-3.5 text-[#1E45FB]" />
-                        <span>{item.places?.length || 0} Places</span>
+                        {roomsLabel(item.places?.length ?? 0)}
                       </button>
                     </td>
-
-                    <td className="py-3.5 px-3 whitespace-nowrap">
-                      <StatusBadge status={item.status === 1 ? 'Active' : 'Inactive'} />
+                    <td className="py-4 px-4 whitespace-nowrap">
+                      <StatusBadge status={item.status === 1 ? 'Visible' : 'Hidden'} />
                     </td>
-
-                    <td className="py-3.5 px-4 whitespace-nowrap text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openLandmarkModal(item)}
-                          aria-label="Edit landmark"
-                          title="Edit landmark"
-                          className="p-1.5 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 hover:bg-blue-100 transition-colors cursor-pointer"
-                        >
-                          <Edit className="h-3.5 w-3.5" />
+                    <td className="py-4 px-6">
+                      <div className="flex items-center justify-end gap-0.5">
+                        <button type="button" onClick={() => openLandmarkModal(item)} aria-label="Edit landmark" title="Edit" className={iconButton}>
+                          <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleDeleteLandmark(item)}
                           aria-label="Delete landmark"
-                          title="Delete landmark"
-                          className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors cursor-pointer"
+                          title="Delete"
+                          className={`${iconButton} hover:text-rose-600`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </td>
@@ -663,28 +426,27 @@ export default function CampusMapConsolePage() {
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+        </SurfaceCard>
+      )}
 
-      {/* NATIVE <dialog> MODAL 1: CREATE / EDIT LANDMARK */}
-      <dialog
+            <dialog
         ref={landmarkDialogRef}
         aria-labelledby="landmark-dialog-title"
-        className="max-w-lg w-full m-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl p-0"
+        className="max-w-lg w-[calc(100%-2rem)] m-auto rounded-2xl bg-white text-slate-900 shadow-2xl p-0"
       >
         <form onSubmit={handleSaveLandmark}>
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
             <h2
               id="landmark-dialog-title"
               className="text-lg font-display text-slate-900 dark:text-white"
             >
-              {editingLandmark ? 'Edit Campus Landmark' : 'Add Campus Landmark'}
+              {editingLandmark ? 'Edit landmark' : 'Add landmark'}
             </h2>
             <button
               type="button"
               onClick={closeLandmarkModal}
-              aria-label="Close landmark dialog"
-              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              aria-label="Close"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -693,16 +455,16 @@ export default function CampusMapConsolePage() {
           <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
             <FormField
               id="lm-name"
-              label="Landmark Name"
+              label="Name"
               required
-              placeholder="e.g. Ashanti Hall / SRC Block / GETFund Hall"
+              placeholder="e.g. Ashanti Hall"
               value={lmName}
               onChange={(e) => setLmName(e.target.value)}
             />
 
             <FormSelect
               id="lm-campus"
-              label="Campus Location"
+              label="Campus"
               value={lmCampusId}
               onChange={(e) => applyCoordinatePreset(Number(e.target.value) as 1 | 2)}
             >
@@ -716,7 +478,7 @@ export default function CampusMapConsolePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <FormField
                 id="lm-lat"
-                label="Latitude (Decimal Degrees)"
+                label="Latitude"
                 required
                 placeholder="6.691185"
                 value={lmLatitude}
@@ -724,7 +486,7 @@ export default function CampusMapConsolePage() {
               />
               <FormField
                 id="lm-lng"
-                label="Longitude (Decimal Degrees)"
+                label="Longitude"
                 required
                 placeholder="-1.610891"
                 value={lmLongitude}
@@ -735,22 +497,22 @@ export default function CampusMapConsolePage() {
             <div className="space-y-2">
               <FormField
                 id="lm-img"
-                label="Landmark Photo Key (R2 landmark_imgs/)"
-                placeholder="landmark_img_FYKjq-1723568898.jpg"
+                label="Photo"
+                placeholder="Upload a photo, or paste its storage key"
                 value={lmImgKey}
                 onChange={(e) => setLmImgKey(e.target.value)}
               />
               <div>
                 <label
                   htmlFor="lm-photo-file"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#EEF2FF] dark:bg-blue-950/50 text-[#1E45FB] dark:text-blue-400 border border-[#1E45FB]/25 cursor-pointer hover:bg-blue-100"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-[#EEF2FF] dark:bg-blue-950/50 text-[#1E45FB] dark:text-blue-400 border border-[#1E45FB]/25 cursor-pointer hover:bg-blue-100"
                 >
                   {uploadingPhoto ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <Upload className="h-3.5 w-3.5" />
                   )}
-                  <span>Upload Photo to R2</span>
+                  <span>Upload photo</span>
                 </label>
                 <input
                   id="lm-photo-file"
@@ -763,10 +525,10 @@ export default function CampusMapConsolePage() {
             </div>
 
             <BooleanPillSelector
-              label="Visibility on Mobile Wayfinding Map"
+              label="Show on the app map"
               value={lmActive}
               onChange={setLmActive}
-              yesLabel="Active Pin"
+              yesLabel="Visible"
               noLabel="Hidden"
             />
           </div>
@@ -776,38 +538,34 @@ export default function CampusMapConsolePage() {
               Cancel
             </PillButton>
             <PillButton type="submit" variant="primary" disabled={savingLandmark}>
-              {savingLandmark ? 'Saving...' : 'Save Landmark'}
+              {savingLandmark ? 'Saving…' : 'Save landmark'}
             </PillButton>
           </div>
         </form>
       </dialog>
 
-      {/* NATIVE <dialog> MODAL 2: NESTED LANDMARK_PLACES MANAGER */}
-      <dialog
+            <dialog
         ref={placesDialogRef}
         aria-labelledby="places-dialog-title"
         onClose={() => setPlacesLandmark(null)}
-        className="max-w-lg w-full m-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl p-0"
+        className="max-w-lg w-[calc(100%-2rem)] m-auto rounded-2xl bg-white text-slate-900 shadow-2xl p-0"
       >
         {placesLandmark ? (
           <div>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <div>
-                <span className="text-[11px] font-mono text-slate-400 block">
-                  LANDMARK #{placesLandmark.id} • NESTED DIRECTORY
-                </span>
                 <h2
                   id="places-dialog-title"
                   className="text-lg font-display text-slate-900 dark:text-white"
                 >
-                  {placesLandmark.name} — Rooms &amp; Places
+                  {placesLandmark.name}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={closePlacesModal}
-                aria-label="Close places dialog"
-                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Close"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -818,15 +576,15 @@ export default function CampusMapConsolePage() {
                 <div className="flex-1">
                   <FormField
                     id="new-place-name"
-                    label="Add Room / Office / Facility Inside This Landmark"
-                    placeholder="e.g. Porter's Lodge, TV Room, Dean's Secretariat..."
+                    label="Add a room or office"
+                    placeholder="e.g. Porter's lodge"
                     value={newPlaceName}
                     onChange={(e) => setNewPlaceName(e.target.value)}
                   />
                 </div>
                 <PillButton type="submit" variant="primary" disabled={addingPlace}>
                   <Plus className="h-4 w-4" />
-                  <span>Add Place</span>
+                  <span>Add</span>
                 </PillButton>
               </form>
 
@@ -839,18 +597,15 @@ export default function CampusMapConsolePage() {
                       className="flex items-center justify-between py-2.5 px-3.5"
                     >
                       <div>
-                        <span className="text-xs font-bold text-slate-900 dark:text-white block">
+                        <span className="text-sm text-slate-900 block">
                           {place.name}
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400">
-                          ID: #{place.id}
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => void handleDeletePlace(place.id)}
                         aria-label={`Remove ${place.name}`}
-                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                        className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -858,8 +613,8 @@ export default function CampusMapConsolePage() {
                   ))
                 ) : (
                   <SurfaceCard subtle className="text-center py-6">
-                    <p className="text-xs text-slate-400">
-                      No nested places registered inside {placesLandmark.name} yet.
+                    <p className="text-sm text-slate-500">
+                      No rooms added yet.
                     </p>
                   </SurfaceCard>
                 )}

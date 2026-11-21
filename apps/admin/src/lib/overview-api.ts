@@ -57,6 +57,29 @@ function formatStatusLabel(raw?: string | number | null): string {
   return 'Pending';
 }
 
+export async function getShellCounts(): Promise<{
+  studentCount: number;
+  pendingScholarships: number;
+  pendingClaims: number;
+}> {
+  const [students, scholarships, claims] = await Promise.all([
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
+    supabase
+      .from('scholarship_applications')
+      .select('id', { count: 'exact', head: true })
+      .eq('application_status', 'pending'),
+    supabase
+      .from('claims')
+      .select('id', { count: 'exact', head: true })
+      .eq('application_status', 'pending'),
+  ]);
+  return {
+    studentCount: students.count ?? 0,
+    pendingScholarships: scholarships.count ?? 0,
+    pendingClaims: claims.count ?? 0,
+  };
+}
+
 export async function getOverviewMetrics(): Promise<OverviewMetrics> {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -123,9 +146,7 @@ export async function getOverviewMetrics(): Promise<OverviewMetrics> {
       id: `sch-${row.id}`,
       code: `SCH-${row.id}`,
       title: `${String(row.student_full_name || 'Student Applicant')} — ${scheme.name || 'SRC Scholarship'}`,
-      subtitle: row.student_number
-        ? `Index: ${String(row.student_number)} • Private R2 Vault`
-        : 'Private R2 Vault',
+      subtitle: row.student_number ? `Index ${String(row.student_number)}` : 'Scholarship application',
       category: 'scholarships',
       department: String(row.student_department || 'KsTU Student Welfare'),
       completionPercent: appStatus === 'approved' || appStatus === 'rejected' ? 100 : 75,
@@ -141,13 +162,13 @@ export async function getOverviewMetrics(): Promise<OverviewMetrics> {
     const createdAt = String(row.created_at || new Date().toISOString());
     const appStatus = String(row.application_status || 'pending');
     const deceased = row.name_of_deceased
-      ? `Deceased: ${String(row.name_of_deceased)}`
-      : 'Insurance Claim Dossier';
+      ? `For ${String(row.name_of_deceased)}`
+      : 'Insurance claim';
     operations.push({
       id: `clm-${row.id}`,
       code: `CLM-${row.id}`,
       title: `${String(row.student_full_name || 'Student Claimant')} — ${policy.name || 'SIC Life Insurance Claim'}`,
-      subtitle: `${deceased} • Private R2 Vault`,
+      subtitle: deceased,
       category: 'claims',
       department: String(row.student_department || 'KsTU Student Welfare'),
       completionPercent: appStatus === 'approved' || appStatus === 'rejected' ? 100 : 75,
@@ -166,9 +187,7 @@ export async function getOverviewMetrics(): Promise<OverviewMetrics> {
       id: `ann-${row.id}`,
       code: `ANN-${row.id}`,
       title: String(row.title || 'Untitled Notice'),
-      subtitle: row.push_sent_at
-        ? `${catName} • OneSignal Push Dispatched`
-        : `${catName} • ${row.status === 1 ? 'Published to Feed' : 'Draft'}`,
+      subtitle: row.push_sent_at ? 'Push sent' : 'No push sent',
       category: 'announcements',
       department: catName,
       completionPercent: row.status === 1 ? 100 : 50,

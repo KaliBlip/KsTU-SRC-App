@@ -16,7 +16,7 @@ export function FormField({
     <div className="flex flex-col gap-1.5">
       <label
         htmlFor={id}
-        className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+        className="block text-sm font-semibold text-slate-800 dark:text-slate-200"
       >
         {label}
         {required ? ' *' : ''}
@@ -25,7 +25,7 @@ export function FormField({
         id={id}
         required={required}
         {...inputProps}
-        className="w-full h-9 px-3 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 shadow-2xs transition-all disabled:opacity-60"
+        className="w-full h-10 px-3 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400/90 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-all disabled:opacity-60"
       />
     </div>
   );
@@ -48,7 +48,7 @@ export function FormSelect({
       {label ? (
         <label
           htmlFor={id}
-          className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+          className="block text-sm font-semibold text-slate-800 dark:text-slate-200"
         >
           {label}
           {required ? ' *' : ''}
@@ -58,7 +58,7 @@ export function FormSelect({
         id={id}
         required={required}
         {...selectProps}
-        className="w-full h-9 px-3 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 shadow-2xs transition-all cursor-pointer disabled:opacity-60"
+        className="w-full h-10 px-3 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-all cursor-pointer disabled:opacity-60"
       >
         {children}
       </select>
@@ -80,7 +80,7 @@ export function FormTextarea({
     <div className="flex flex-col gap-1.5">
       <label
         htmlFor={id}
-        className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+        className="block text-sm font-semibold text-slate-800 dark:text-slate-200"
       >
         {label}
         {required ? ' *' : ''}
@@ -89,7 +89,7 @@ export function FormTextarea({
         id={id}
         required={required}
         {...textareaProps}
-        className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 shadow-2xs transition-all min-h-[84px] disabled:opacity-60"
+        className="w-full px-3 py-2.5 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400/90 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-all min-h-[84px] disabled:opacity-60"
       />
     </div>
   );
@@ -110,10 +110,10 @@ export function BooleanPillSelector({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+      <span className="block text-sm font-semibold text-slate-800 dark:text-slate-200">
         {label}
       </span>
-      <div className="inline-flex items-center p-1 rounded-xl border bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/70 gap-1">
+      <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 gap-1">
         {[
           { text: yesLabel, val: true },
           { text: noLabel, val: false },
@@ -124,9 +124,9 @@ export function BooleanPillSelector({
               key={opt.text}
               type="button"
               onClick={() => onChange(opt.val)}
-              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex-1 py-2 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                 active
-                  ? 'bg-[#1E45FB] text-white shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -140,38 +140,28 @@ export function BooleanPillSelector({
 }
 
 export function StatusBadge({ status }: { status?: string | null }) {
-  const normalized = (status ?? 'pending').toLowerCase();
+  const label = status ?? 'Pending';
+  const s = label.toLowerCase();
 
-  if (
-    normalized.includes('approv') ||
-    normalized.includes('publish') ||
-    normalized.includes('active')
-  ) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 whitespace-nowrap">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#00E96E]" />
-        {status ?? 'Approved'}
-      </span>
-    );
-  }
-
-  if (
-    normalized.includes('reject') ||
-    normalized.includes('declin') ||
-    normalized.includes('inactive')
-  ) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 whitespace-nowrap">
-        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-        {status ?? 'Rejected'}
-      </span>
-    );
+  let tone = 'bg-[#FFE600]/40 text-slate-900';
+  let dot = 'bg-amber-500';
+  if (/reject|declin|inactive|revoked/.test(s)) {
+    tone = 'bg-rose-50 text-rose-700';
+    dot = 'bg-rose-500';
+  } else if (/closed|paused|hidden/.test(s)) {
+    tone = 'bg-slate-100 text-slate-600';
+    dot = 'bg-slate-400';
+  } else if (/approv|publish|active|open|visible/.test(s)) {
+    tone = 'bg-emerald-50 text-emerald-700';
+    dot = 'bg-emerald-500';
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-[#FFE600] text-slate-900 border border-[#FFE600]/80 whitespace-nowrap">
-      <span className="h-1.5 w-1.5 rounded-full bg-slate-900" />
-      {status ?? 'Pending'}
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${tone}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+      {label}
     </span>
   );
 }
@@ -186,20 +176,20 @@ export function PillButton({
 }) {
   const variantClasses: Record<string, string> = {
     primary:
-      'bg-[#1E45FB] hover:bg-[#1538D4] text-white border border-[#1E45FB] shadow-xs',
-    gold: 'bg-[#FFE600] hover:bg-[#FFE600]/90 text-slate-900 border border-[#FFE600]/80 shadow-2xs',
+      'bg-[#1E45FB] hover:bg-[#1538D4] text-white',
+    gold: 'bg-[#FFE600] hover:bg-[#FFE600]/90 text-slate-900',
     subtle:
-      'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-2xs',
+      'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100',
     danger:
-      'bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60',
+      'bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300',
     success:
-      'bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60',
+      'bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300',
   };
 
   return (
     <button
       {...btnProps}
-      className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${variantClasses[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${variantClasses[variant]} ${className}`}
     >
       {children}
     </button>

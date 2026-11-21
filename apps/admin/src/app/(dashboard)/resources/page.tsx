@@ -22,7 +22,6 @@ import {
 } from '@kstu-src/shared';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { Sparkline } from '@/components/ui/Sparkline';
 import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import {
   BooleanPillSelector,
@@ -414,11 +413,10 @@ export default function CampusResourcesConsolePage() {
             </span>
             <FolderOpen className="h-4 w-4 text-[#1E45FB]" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {stats.total}
             </span>
-            <Sparkline data={[2, 4, 5, 6, 8, Math.max(8, stats.total)]} color="#1E45FB" />
           </div>
         </SurfaceCard>
 
@@ -429,11 +427,10 @@ export default function CampusResourcesConsolePage() {
             </span>
             <BookOpen className="h-4 w-4 text-[#00E96E]" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {stats.pastQuestions}
             </span>
-            <Sparkline data={[1, 2, 3, 4, 5, Math.max(5, stats.pastQuestions)]} color="#00E96E" />
           </div>
         </SurfaceCard>
 
@@ -444,11 +441,10 @@ export default function CampusResourcesConsolePage() {
             </span>
             <Scale className="h-4 w-4 text-amber-500" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {stats.legalDocs}
             </span>
-            <Sparkline data={[1, 1, 2, 2, 3, Math.max(3, stats.legalDocs)]} color="#f59e0b" />
           </div>
         </SurfaceCard>
 
@@ -459,11 +455,10 @@ export default function CampusResourcesConsolePage() {
             </span>
             <Download className="h-4 w-4 text-[#1E45FB]" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {stats.downloads.toLocaleString()}
             </span>
-            <Sparkline data={[5, 12, 18, 22, 30, Math.max(30, stats.downloads)]} color="#1E45FB" />
           </div>
         </SurfaceCard>
       </div>

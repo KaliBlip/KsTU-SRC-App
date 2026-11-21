@@ -11,8 +11,8 @@
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
-import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { createR2PresignedPutUrl } from '../_shared/aws-sigv4.ts';
+import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 
 const STUDENT_ALLOWED_FOLDERS = new Set([
   'user_imgs',

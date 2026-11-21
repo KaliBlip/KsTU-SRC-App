@@ -3,9 +3,7 @@
 import { AuthLayout } from '@/components/AuthLayout';
 import { supabase } from '@/lib/supabase';
 import {
-  AlertTriangle,
   ArrowLeft,
-  CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
@@ -116,13 +114,13 @@ export default function ResetPasswordPage() {
     <AuthLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display tracking-tight text-slate-900 dark:text-white">
-            {isRecoverySession ? 'Set New Executive Password' : 'Reset Executive Password'}
+          <h1 className="text-2xl font-display text-slate-900">
+            {isRecoverySession ? 'Choose a new password' : 'Reset your password'}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
+          <p className="text-sm text-slate-500 mt-1.5">
             {isRecoverySession
-              ? 'Update your executive credentials for the KsTU SRC Administration Console.'
-              : 'Enter your verified executive email address to receive a recovery link.'}
+              ? 'Use at least 8 characters.'
+              : 'We’ll email you a link to reset it.'}
           </p>
         </div>
 
@@ -130,31 +128,26 @@ export default function ResetPasswordPage() {
           <div
             role="alert"
             aria-live="polite"
-            className="bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-600/60 text-amber-900 dark:text-amber-200 p-3.5 rounded-xl flex items-start gap-3 text-xs leading-relaxed shadow-xs"
+            className="px-4 py-3 rounded-xl bg-rose-50 text-rose-700 text-sm"
           >
-            <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-            <div className="flex-1">{errorMessage}</div>
+            {errorMessage}
           </div>
         ) : null}
 
         {isRecoverySession ? (
           passwordUpdated ? (
-            <div className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 space-y-4 text-center">
-              <div className="mx-auto w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-[#00E96E]">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
+            <div className="space-y-4 text-center">
               <h3 className="text-lg font-display text-slate-900 dark:text-white">
-                Password Updated Successfully
+                Password updated
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Your credentials have been securely updated. You can now access the executive
-                console.
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                You can now use your new password.
               </p>
               <Link
                 href="/"
-                className="inline-flex items-center justify-center w-full h-10 px-4 rounded-lg font-semibold text-xs bg-[#1E45FB] hover:bg-[#1538D4] text-white transition-colors"
+                className="inline-flex items-center justify-center w-full h-10 px-4 rounded-lg font-semibold text-sm bg-[#1E45FB] hover:bg-[#1538D4] text-white transition-colors"
               >
-                Continue to Executive Console
+                Continue
               </Link>
             </div>
           ) : (
@@ -162,7 +155,7 @@ export default function ResetPasswordPage() {
               <div>
                 <label
                   htmlFor="new-password"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                  className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                 >
                   New Password *
                 </label>
@@ -177,13 +170,13 @@ export default function ResetPasswordPage() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     disabled={loading}
-                    className="w-full h-10 pl-3 pr-10 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20"
+                    className="w-full h-10 pl-3 pr-10 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-600 cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -193,7 +186,7 @@ export default function ResetPasswordPage() {
               <div>
                 <label
                   htmlFor="confirm-password"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                  className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                 >
                   Confirm New Password *
                 </label>
@@ -207,45 +200,40 @@ export default function ResetPasswordPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={loading}
-                  className="w-full h-10 px-3 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20"
+                  className="w-full h-10 px-3 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-10 px-4 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-xs shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                className="w-full h-10 px-4 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
               >
                 {loading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Updating Password...</span>
+                    <span>Saving…</span>
                   </>
                 ) : (
-                  <span>Save New Password</span>
+                  <span>Save password</span>
                 )}
               </button>
             </form>
           )
         ) : requestSent ? (
-          <div className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#EEF2FF]/60 dark:bg-blue-950/30 space-y-3 text-center">
-            <div className="mx-auto w-11 h-11 rounded-full bg-white dark:bg-slate-900 border border-[#1E45FB]/30 flex items-center justify-center text-[#00E96E]">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
+          <div className="space-y-3 text-center">
             <h3 className="text-lg font-display text-slate-900 dark:text-white">
-              Recovery Instructions Sent
+              Check your email
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              If <strong className="text-slate-900 dark:text-white">{email}</strong> belongs to an
-              active KsTU SRC executive account, an email with a secure recovery link has been
-              dispatched.
+            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              If {email} has an executive account, a reset link is on its way.
             </p>
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E45FB] dark:text-blue-400 hover:underline pt-2"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E45FB] dark:text-blue-400 hover:underline pt-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Return to Executive Login
+              Back to sign in
             </Link>
           </div>
         ) : (
@@ -253,7 +241,7 @@ export default function ResetPasswordPage() {
             <div>
               <label
                 htmlFor="reset-email"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
               >
                 Executive Email Address *
               </label>
@@ -264,36 +252,36 @@ export default function ResetPasswordPage() {
                 autoComplete="username"
                 required
                 spellCheck={false}
-                placeholder="president@src-kstu.com"
+                placeholder=""
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={loading}
-                className="w-full h-10 px-3 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20"
+                className="w-full h-10 px-3 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-10 px-4 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-xs shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              className="w-full h-10 px-4 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
             >
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Verifying &amp; Sending...</span>
+                  <span>Sending…</span>
                 </>
               ) : (
-                <span>Send Recovery Link</span>
+                <span>Send reset link</span>
               )}
             </button>
 
             <div className="pt-2 text-center">
               <Link
                 href="/login"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                Back to Sign In
+                Back to sign in
               </Link>
             </div>
           </form>

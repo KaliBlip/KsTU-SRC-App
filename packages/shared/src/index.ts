@@ -45,37 +45,37 @@ export const EXEC_TOGGLEABLE_MODULES: Array<{
   label: string;
   description: string;
 }> = [
-  {
-    key: 'announcements',
-    label: 'Announcements & Push',
-    description: 'Publish communiqués and dispatch OneSignal broadcasts.',
-  },
-  {
-    key: 'resources',
-    label: 'Campus Resources',
-    description: 'Upload past questions, legal documents, and timetables.',
-  },
-  {
-    key: 'scholarships',
-    label: 'Scholarships Console',
-    description: 'Review and approve student scholarship applications.',
-  },
-  {
-    key: 'claims',
-    label: 'Insurance Claims',
-    description: 'Process SIC student welfare & bereavement claims.',
-  },
-  {
-    key: 'campus_map',
-    label: 'Campus Landmarks',
-    description: 'Manage GPS landmarks and nested building places.',
-  },
-  {
-    key: 'academics',
-    label: 'Academic Registry',
-    description: 'Manage faculties, departments, programmes, and student directory.',
-  },
-];
+    {
+      key: 'announcements',
+      label: 'Announcements & Push',
+      description: 'Publish communiqués and dispatch OneSignal broadcasts.',
+    },
+    {
+      key: 'resources',
+      label: 'Campus Resources',
+      description: 'Upload past questions, legal documents, and timetables.',
+    },
+    {
+      key: 'scholarships',
+      label: 'Scholarships Console',
+      description: 'Review and approve student scholarship applications.',
+    },
+    {
+      key: 'claims',
+      label: 'Insurance Claims',
+      description: 'Process SIC student welfare & bereavement claims.',
+    },
+    {
+      key: 'campus_map',
+      label: 'Campus Landmarks',
+      description: 'Manage GPS landmarks and nested building places.',
+    },
+    {
+      key: 'academics',
+      label: 'Academic Registry',
+      description: 'Manage faculties, departments, programmes, and student directory.',
+    },
+  ];
 
 export const DEFAULT_EXEC_MODULES: AdminModuleKey[] = EXEC_TOGGLEABLE_MODULES.map(
   (m) => m.key,
@@ -616,31 +616,31 @@ export const RESOURCE_CATEGORIES: Array<{
   shortLabel: string;
   description: string;
 }> = [
-  {
-    id: 'past_questions',
-    label: 'Examination Past Questions',
-    shortLabel: 'Past Questions',
-    description: 'Verified past examination papers organized by programme, level, and semester.',
-  },
-  {
-    id: 'legal',
-    label: 'Legal & Governance Documents',
-    shortLabel: 'Legal Docs',
-    description: 'KsTU SRC Constitution, Student Handbook, Electoral Laws, and university policies.',
-  },
-  {
-    id: 'timetables',
-    label: 'Timetables & Academic Calendars',
-    shortLabel: 'Timetables',
-    description: 'Semester lecture timetables, examination schedules, and academic calendars.',
-  },
-  {
-    id: 'other',
-    label: 'Campus Library & Guides',
-    shortLabel: 'Other',
-    description: 'Orientation guides, student welfare handbooks, and general campus publications.',
-  },
-];
+    {
+      id: 'past_questions',
+      label: 'Examination Past Questions',
+      shortLabel: 'Past Questions',
+      description: 'Verified past examination papers organized by programme, level, and semester.',
+    },
+    {
+      id: 'legal',
+      label: 'Legal & Governance Documents',
+      shortLabel: 'Legal Docs',
+      description: 'KsTU SRC Constitution, Student Handbook, Electoral Laws, and university policies.',
+    },
+    {
+      id: 'timetables',
+      label: 'Timetables & Academic Calendars',
+      shortLabel: 'Timetables',
+      description: 'Semester lecture timetables, examination schedules, and academic calendars.',
+    },
+    {
+      id: 'other',
+      label: 'Campus Library & Guides',
+      shortLabel: 'Other',
+      description: 'Orientation guides, student welfare handbooks, and general campus publications.',
+    },
+  ];
 
 export interface CampusResource {
   id: number;

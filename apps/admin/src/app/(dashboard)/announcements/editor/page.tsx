@@ -1,21 +1,15 @@
 'use client';
 
-import {
-  BooleanPillSelector,
-  FormField,
-  FormSelect,
-  FormTextarea,
-  PillButton,
-} from '@/components/ui/FormControls';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TopHeader } from '@/components/ui/TopHeader';
-import { useAuth } from '@/context/AuthContext';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import {
   getAnnouncementById,
   saveAnnouncement,
   type SaveAnnouncementInput,
 } from '@/lib/announcements-api';
 import { getDepartments, getFaculties } from '@/lib/governance-api';
+import { useAuth } from '@/context/AuthContext';
 import {
   processAnnouncementImage,
   processMomentImage,
@@ -31,17 +25,22 @@ import {
   type Department,
   type Faculty,
 } from '@kstu-src/shared';
+import { TopHeader } from '@/components/ui/TopHeader';
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import {
-  AlertCircle,
-  Image as ImageIcon,
-  Loader2,
+  FormField,
+  FormSelect,
+  FormTextarea,
+  BooleanPillSelector,
+  PillButton,
+} from '@/components/ui/FormControls';
+import {
+  Upload,
   Plus,
   Trash2,
-  Upload,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import React, { Suspense, useEffect, useState } from 'react';
 
 function AnnouncementEditor() {
   const router = useRouter();
@@ -56,25 +55,15 @@ function AnnouncementEditor() {
   const [loading, setLoading] = useState(!!editId);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitAttempt, setSubmitAttempt] = useState(0);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   const [faculties, setFaculties] = useState<Faculty[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
 
-  const [title, setTitle] = useState('');
-  const [categoryId, setCategoryId] = useState<number>(1);
-  const [targetAudience, setTargetAudience] = useState<
-    'all' | 'faculty' | 'department' | 'level'
-  >(isDeptExec ? 'department' : isFacultyExec ? 'faculty' : 'all');
-  const [targetFacultyId, setTargetFacultyId] = useState<string>(
-    profile?.faculty_id ? String(profile.faculty_id) : '',
-  );
-  const [targetDeptId, setTargetDeptId] = useState<string>(
-    profile?.dept_id ? String(profile.dept_id) : '',
-  );
-  const [targetFilter, setTargetFilter] = useState('');
-  const [isPublished, setIsPublished] = useState(true);
-  const [pinned, setPinned] = useState(false);
-  const [sendPush, setSendPush] = useState(true);
+  useEffect(() => {
+    if (errorMessage) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [errorMessage, submitAttempt]);
 
   useEffect(() => {
     Promise.all([getFaculties(), getDepartments()]).then(([facs, depts]) => {
@@ -83,16 +72,34 @@ function AnnouncementEditor() {
     });
   }, []);
 
-  useEffect(() => {
-    if (isDeptExec) {
-      setTargetAudience('department');
-      if (profile?.faculty_id) setTargetFacultyId(String(profile.faculty_id));
-      if (profile?.dept_id) setTargetDeptId(String(profile.dept_id));
-    } else if (isFacultyExec) {
-      setTargetAudience((prev) => (prev === 'department' ? 'department' : 'faculty'));
-      if (profile?.faculty_id) setTargetFacultyId(String(profile.faculty_id));
-    }
-  }, [isDeptExec, isFacultyExec, profile?.faculty_id, profile?.dept_id]);
+  const [title, setTitle] = useState('');
+  const [categoryId, setCategoryId] = useState<number>(1);
+  const [rawTargetAudience, setRawTargetAudience] = useState<
+    'all' | 'faculty' | 'department' | 'level'
+  >('all');
+  const [rawTargetFacultyId, setRawTargetFacultyId] = useState<string>('');
+  const [rawTargetDeptId, setRawTargetDeptId] = useState<string>('');
+  const [targetFilter, setTargetFilter] = useState('');
+  const [isPublished, setIsPublished] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [sendPush, setSendPush] = useState(false);
+
+  const targetAudience: 'all' | 'faculty' | 'department' | 'level' = isDeptExec
+    ? 'department'
+    : isFacultyExec
+      ? rawTargetAudience === 'department'
+        ? 'department'
+        : 'faculty'
+      : rawTargetAudience;
+  const targetFacultyId =
+    (isFacultyExec || isDeptExec) && profile?.faculty_id
+      ? String(profile.faculty_id)
+      : rawTargetFacultyId;
+  const targetDeptId =
+    isDeptExec && profile?.dept_id ? String(profile.dept_id) : rawTargetDeptId;
+  const setTargetAudience = setRawTargetAudience;
+  const setTargetFacultyId = setRawTargetFacultyId;
+  const setTargetDeptId = setRawTargetDeptId;
 
   const [processedImages, setProcessedImages] = useState<ProcessedImages | null>(null);
   const [existingFeaturedImage, setExistingFeaturedImage] = useState<string | null>(null);
@@ -235,6 +242,7 @@ function AnnouncementEditor() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage(null);
+    setSubmitAttempt((n) => n + 1);
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
@@ -244,6 +252,21 @@ function AnnouncementEditor() {
 
     if (moments.some((m) => !m.image_sub_title.trim() || !m.image_description.trim())) {
       setErrorMessage('Please fill in both the subtitle and description for each section.');
+      return;
+    }
+
+    if (!processedImages && !existingFeaturedImage) {
+      setErrorMessage('Please select a poster image. Students see it on the feed card and share preview.');
+      return;
+    }
+
+    if (
+      isPublished &&
+      sendPush &&
+      !window.confirm(
+        `Publish "${trimmedTitle}" and send a push notification to student phones now?`,
+      )
+    ) {
       return;
     }
 
@@ -284,12 +307,14 @@ function AnnouncementEditor() {
           : null;
 
       if (targetAudience === 'faculty' && !resolvedFacId) {
-        setErrorMessage('Please select a target Faculty.');
+        setErrorMessage('Please select a target faculty.');
+        setSubmitAttempt((n) => n + 1);
         setSubmitting(false);
         return;
       }
       if (targetAudience === 'department' && !resolvedDeptId) {
-        setErrorMessage('Please select a target Department.');
+        setErrorMessage('Please select a target department.');
+        setSubmitAttempt((n) => n + 1);
         setSubmitting(false);
         return;
       }
@@ -335,7 +360,7 @@ function AnnouncementEditor() {
     return (
       <SurfaceCard className="py-16 text-center">
         <Loader2 className="h-7 w-7 text-[#1E45FB] animate-spin mx-auto mb-2" />
-        <p className="text-xs text-slate-400">Loading announcement data...</p>
+        <p className="text-sm text-slate-500">Loading announcement data...</p>
       </SurfaceCard>
     );
   }
@@ -343,37 +368,34 @@ function AnnouncementEditor() {
   return (
     <div className="space-y-6 pb-10">
       <TopHeader
-        title={editId ? 'Edit Announcement' : 'Publish New Announcement'}
-        badge="Notice Studio"
-        subtitle="Draft structured communiqués with automatic <300 KB WhatsApp OG thumbnails and OneSignal push broadcast."
+        title={editId ? 'Edit announcement' : 'New announcement'}
         leftMode="back"
         backHref="/announcements"
       />
 
       {errorMessage ? (
         <div
+          ref={errorRef}
           role="alert"
           aria-live="polite"
-          className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5 shadow-xs"
+          className="px-4 py-3 rounded-xl bg-rose-50 text-rose-700 text-sm flex items-start gap-2.5"
         >
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <div className="flex-1 font-medium">{errorMessage}</div>
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-6 max-w-3xl" noValidate>
         {/* Core Metadata SurfaceCard */}
-        <SurfaceCard className="space-y-4">
-          <h2 className="text-base font-display text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
-            Announcement Details
-          </h2>
+        <SurfaceCard className="space-y-5">
+          <h2 className="text-lg font-display text-slate-900">Details</h2>
 
           <FormField
             id="title-input"
             name="title"
-            label="Announcement Title"
+            label="Title"
             required
-            placeholder="e.g. Schedule for 2026/2027 SRC General Elections & Nomination Vetting"
+            placeholder="e.g. SRC general elections: nomination schedule"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
@@ -394,7 +416,7 @@ function AnnouncementEditor() {
 
             <FormSelect
               id="audience-select"
-              label="Target Audience"
+              label="Audience"
               disabled={isDeptExec}
               value={targetAudience}
               onChange={(e) =>
@@ -404,12 +426,12 @@ function AnnouncementEditor() {
               }
             >
               {!isFacultyExec && !isDeptExec ? (
-                <option value="all">Entire Student Body (All KsTU)</option>
+                <option value="all">All students</option>
               ) : null}
-              {!isDeptExec ? <option value="faculty">Specific Faculty</option> : null}
-              <option value="department">Specific Department</option>
+              {!isDeptExec ? <option value="faculty">One faculty</option> : null}
+              <option value="department">One department</option>
               {!isFacultyExec && !isDeptExec ? (
-                <option value="level">Specific Academic Level</option>
+                <option value="level">One level</option>
               ) : null}
             </FormSelect>
           </div>
@@ -418,7 +440,7 @@ function AnnouncementEditor() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormSelect
                 id="target-faculty-select"
-                label="Target Faculty"
+                label="Faculty"
                 required
                 disabled={isFacultyExec || isDeptExec}
                 value={targetFacultyId}
@@ -427,7 +449,7 @@ function AnnouncementEditor() {
                   setTargetDeptId('');
                 }}
               >
-                <option value="">Select Faculty...</option>
+                <option value="">Select faculty...</option>
                 {faculties.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.name}
@@ -438,13 +460,13 @@ function AnnouncementEditor() {
               {targetAudience === 'department' ? (
                 <FormSelect
                   id="target-dept-select"
-                  label="Target Department"
+                  label="Department"
                   required
                   disabled={isDeptExec}
                   value={targetDeptId}
                   onChange={(e) => setTargetDeptId(e.target.value)}
                 >
-                  <option value="">Select Department...</option>
+                  <option value="">Select department...</option>
                   {departments
                     .filter((d) => !targetFacultyId || String(d.faculty_id) === targetFacultyId)
                     .map((d) => (
@@ -458,35 +480,22 @@ function AnnouncementEditor() {
           ) : targetAudience === 'level' ? (
             <FormField
               id="target-filter"
-              label="Target Academic Level"
-              placeholder="e.g. 100, 200"
+              label="Level"
+              placeholder="e.g. Level 100"
               value={targetFilter}
               onChange={(e) => setTargetFilter(e.target.value)}
             />
           ) : null}
         </SurfaceCard>
 
-        {/* Poster Upload & <300 KB Thumbnail Generator */}
-        <SurfaceCard className="space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div>
-              <h2 className="text-base font-display text-slate-900 dark:text-white">
-                Official Poster / Featured Image
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Browser &lt;canvas&gt; resizes into dual WebP files (&lt;300 KB thumbnail for fast
-                WhatsApp OG previews).
-              </p>
-            </div>
-            {processedImages ? (
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono text-[11px] font-bold">
-                {processedImages.thumbnailSizeKb} KB WebP
-              </span>
-            ) : null}
+        <SurfaceCard className="space-y-5">
+          <div>
+            <h2 className="text-lg font-display text-slate-900">Poster</h2>
+            <p className="text-sm text-slate-500 mt-1">Shown on the feed card and when the link is shared.</p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-5">
-            <div className="w-full sm:w-52 h-40 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-full sm:w-56 h-40 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center shrink-0">
               {imageProcessing ? (
                 <Loader2 className="h-6 w-6 text-[#1E45FB] animate-spin" />
               ) : processedImages ? (
@@ -510,34 +519,24 @@ function AnnouncementEditor() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="p-3 text-center">
-                      <span className="text-[#1E45FB] dark:text-blue-400 font-mono text-[11px] block truncate">
-                        {existingFeaturedImage || existingFeaturedImageMin}
-                      </span>
-                      <span className="text-slate-400 text-[11px] mt-1 block">
-                        Active Poster
-                      </span>
-                    </div>
+                    <span className="text-sm text-slate-500">Preview unavailable</span>
                   );
                 })()
               ) : (
-                <div className="flex flex-col items-center gap-1.5 text-slate-400">
-                  <ImageIcon className="h-6 w-6" />
-                  <span className="text-xs">No image selected</span>
-                </div>
+                <span className="text-sm text-slate-500">No poster yet</span>
               )}
             </div>
 
             <div className="flex-1 w-full space-y-3">
               <label
                 htmlFor="image-file"
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#EEF2FF] dark:bg-blue-950/50 text-[#1E45FB] dark:text-blue-300 border border-[#1E45FB]/25 hover:bg-blue-100 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-800 cursor-pointer transition-colors"
               >
-                <Upload className="h-4 w-4 text-[#1E45FB]" />
+                <Upload className="h-4 w-4" />
                 <span>
                   {processedImages || existingFeaturedImageMin
-                    ? 'Replace Poster Image'
-                    : 'Select Poster Image'}
+                    ? 'Replace poster'
+                    : 'Choose poster'}
                 </span>
               </label>
               <input
@@ -548,29 +547,21 @@ function AnnouncementEditor() {
                 className="hidden"
               />
 
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Accepted formats: PNG, JPG, WEBP. Automatically produces both the 1200px full poster
-                and the &lt;300 KB 600px thumbnail for mobile offline caching.
-              </p>
+              <p className="text-sm text-slate-500">PNG, JPG or WebP. Large images are resized automatically.</p>
             </div>
           </div>
         </SurfaceCard>
 
-        {/* Key Moments Editor */}
         <SurfaceCard className="space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-base font-display text-slate-900 dark:text-white">
-                Key Moments &amp; Ordered Sections
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Structure executive communiqués into scannable cards for the mobile app.
-              </p>
+              <h2 className="text-lg font-display text-slate-900">Sections</h2>
+              <p className="text-sm text-slate-500 mt-1">Each section shows as a numbered card in the app.</p>
             </div>
 
             <PillButton type="button" variant="subtle" onClick={handleAddMoment}>
-              <Plus className="h-3.5 w-3.5 text-[#1E45FB]" />
-              <span>Add Section</span>
+              <Plus className="h-4 w-4" />
+              <span>Add section</span>
             </PillButton>
           </div>
 
@@ -578,7 +569,7 @@ function AnnouncementEditor() {
             {moments.map((moment, idx) => (
               <SurfaceCard key={idx} subtle className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#1E45FB] dark:text-blue-400">
+                  <span className="text-sm font-semibold text-slate-900">
                     Section {idx + 1}
                   </span>
                   {moments.length > 1 ? (
@@ -586,7 +577,7 @@ function AnnouncementEditor() {
                       type="button"
                       onClick={() => handleRemoveMoment(idx)}
                       aria-label="Remove this section"
-                      className="text-rose-500 hover:text-rose-600 cursor-pointer"
+                      className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -595,9 +586,9 @@ function AnnouncementEditor() {
 
                 <FormField
                   id={`section-sub-${idx}`}
-                  label="Section Subtitle"
+                  label="Heading"
                   required
-                  placeholder="e.g. Schedule of Activities / Important Instructions"
+                  placeholder="e.g. What you need to know"
                   value={moment.image_sub_title}
                   onChange={(e) =>
                     handleMomentChange(idx, 'image_sub_title', e.target.value)
@@ -606,10 +597,10 @@ function AnnouncementEditor() {
 
                 <FormTextarea
                   id={`section-desc-${idx}`}
-                  label="Section Content / Communiqué Body"
+                  label="Text"
                   required
                   rows={4}
-                  placeholder="Write the full paragraph content for this section..."
+                  placeholder="Write this section"
                   value={moment.image_description}
                   onChange={(e) =>
                     handleMomentChange(idx, 'image_description', e.target.value)
@@ -617,17 +608,15 @@ function AnnouncementEditor() {
                 />
 
                 {/* Key Moment Image Upload */}
-                <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800/70">
-                  <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
-                    Moment Image (Optional — displayed above this section in the mobile app)
-                  </span>
+                <div>
+                  <span className="block text-sm font-semibold text-slate-800 mb-2">Image <span className="font-normal text-slate-500">(optional)</span></span>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                     {(() => {
                       const momentPreview =
                         moment.pendingImage?.previewUrl ||
                         resolveAdminMediaUrl(MEDIA_FOLDERS.moments, moment.image);
                       return momentPreview ? (
-                        <div className="relative h-24 w-36 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 shrink-0">
+                        <div className="relative h-24 w-36 rounded-xl overflow-hidden bg-slate-100 shrink-0">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={momentPreview}
@@ -636,27 +625,24 @@ function AnnouncementEditor() {
                           />
                         </div>
                       ) : (
-                        <div className="h-24 w-36 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/50 flex flex-col items-center justify-center text-slate-400 shrink-0">
-                          <ImageIcon className="h-5 w-5 opacity-50 mb-1" />
-                          <span className="text-[11px]">No image</span>
-                        </div>
+                        <div className="h-24 w-36 rounded-xl bg-slate-100 flex items-center justify-center text-sm text-slate-400 shrink-0">No image</div>
                       );
                     })()}
 
                     <div className="flex flex-wrap items-center gap-2">
                       <label
                         htmlFor={`moment-image-${idx}`}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#1E45FB] hover:text-[#1E45FB] transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-white hover:bg-slate-100 text-sm font-semibold text-slate-800 ring-1 ring-slate-200 transition-colors cursor-pointer"
                       >
                         {moment.processingImage ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1E45FB]" />
+                          <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
-                          <Upload className="h-3.5 w-3.5 text-[#1E45FB]" />
+                          <Upload className="h-4 w-4" />
                         )}
                         <span>
                           {moment.pendingImage || moment.image
-                            ? 'Replace Moment Image'
-                            : 'Attach Moment Image'}
+                            ? 'Replace image'
+                            : 'Add image'}
                         </span>
                       </label>
                       <input
@@ -671,17 +657,11 @@ function AnnouncementEditor() {
                         <button
                           type="button"
                           onClick={() => handleRemoveMomentImage(idx)}
-                          className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Remove</span>
                         </button>
-                      ) : null}
-
-                      {moment.pendingImage ? (
-                        <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
-                          Ready ({moment.pendingImage.sizeKb} KB WebP)
-                        </span>
                       ) : null}
                     </div>
                   </div>
@@ -691,15 +671,12 @@ function AnnouncementEditor() {
           </div>
         </SurfaceCard>
 
-        {/* Publishing & Notification Controls */}
-        <SurfaceCard className="space-y-4">
-          <h2 className="text-base font-display text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
-            Publishing &amp; Notification Controls
-          </h2>
+        <SurfaceCard className="space-y-5">
+          <h2 className="text-lg font-display text-slate-900">Publishing</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <BooleanPillSelector
-              label="Publication Status"
+              label="Status"
               value={isPublished}
               onChange={setIsPublished}
               yesLabel="Published"
@@ -707,28 +684,27 @@ function AnnouncementEditor() {
             />
 
             <BooleanPillSelector
-              label="Pin to Top of Notice Board"
+              label="Pin to top"
               value={pinned}
               onChange={setPinned}
               yesLabel="Pinned"
-              noLabel="Standard"
+              noLabel="Not pinned"
             />
 
             <BooleanPillSelector
-              label="OneSignal Push Broadcast"
+              label="Push notification"
               value={sendPush && isPublished}
               onChange={setSendPush}
-              yesLabel="Send Push"
-              noLabel="Silent"
+              yesLabel="Send"
+              noLabel="Don’t send"
             />
           </div>
         </SurfaceCard>
 
-        {/* Submit Actions */}
         <div className="flex items-center justify-end gap-2.5 pt-1">
           <Link
             href="/announcements"
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-2xs transition-colors"
+            className="h-10 px-4 inline-flex items-center rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-800 transition-colors"
           >
             Cancel
           </Link>
@@ -737,15 +713,15 @@ function AnnouncementEditor() {
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Saving Communiqué...</span>
+                <span>Saving…</span>
               </>
             ) : (
               <span>
                 {editId
-                  ? 'Save Changes'
+                  ? 'Save changes'
                   : isPublished
-                    ? 'Publish Announcement'
-                    : 'Save as Draft'}
+                    ? 'Publish'
+                    : 'Save draft'}
               </span>
             )}
           </PillButton>

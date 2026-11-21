@@ -24,7 +24,6 @@ import {
 } from '@kstu-src/shared';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { Sparkline } from '@/components/ui/Sparkline';
 import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import {
   FormField,
@@ -341,11 +340,10 @@ export default function UsersAndRolesPage() {
             </span>
             <Users className="h-4 w-4 text-[#1E45FB]" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {activeCount}
             </span>
-            <Sparkline data={[1, 2, 2, 3, 4, Math.max(4, activeCount)]} color="#1E45FB" />
           </div>
         </SurfaceCard>
 
@@ -356,11 +354,10 @@ export default function UsersAndRolesPage() {
             </span>
             <ShieldCheck className="h-4 w-4 text-[#00E96E]" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {centralCount}
             </span>
-            <Sparkline data={[1, 1, 2, 2, 3, Math.max(3, centralCount)]} color="#00E96E" />
           </div>
         </SurfaceCard>
 
@@ -371,11 +368,10 @@ export default function UsersAndRolesPage() {
             </span>
             <Building2 className="h-4 w-4 text-amber-500" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {scopedCount}
             </span>
-            <Sparkline data={[0, 1, 1, 2, 2, Math.max(2, scopedCount)]} color="#f59e0b" />
           </div>
         </SurfaceCard>
 
@@ -386,11 +382,10 @@ export default function UsersAndRolesPage() {
             </span>
             <XCircle className="h-4 w-4 text-rose-500" />
           </div>
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+          <div className="mt-2">
+            <span className="text-2xl font-display font-bold text-slate-900 dark:text-white tabular-nums">
               {revokedCount}
             </span>
-            <Sparkline data={[0, 0, 1, 1, 1, Math.max(1, revokedCount)]} color="#f43f5e" />
           </div>
         </SurfaceCard>
       </div>
