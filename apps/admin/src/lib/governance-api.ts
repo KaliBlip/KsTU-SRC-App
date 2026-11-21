@@ -435,8 +435,8 @@ export async function getAuditLogs(filter?: {
       return {
         id: Number(row.id),
         actor_id: (row.actor_id as string) || null,
-        actor_name: actor?.name || (row.actor_name as string) || 'SRC Executive',
-        actor_email: actor?.email || (row.actor_email as string) || 'executive@src-kstu.com',
+        actor_name: actor?.name || (row.actor_name as string) || 'System',
+        actor_email: actor?.email || (row.actor_email as string) || '',
         table_name: String(row.table_name),
         record_id: String(row.record_id),
         action: (row.action as 'INSERT' | 'UPDATE' | 'DELETE') || 'UPDATE',

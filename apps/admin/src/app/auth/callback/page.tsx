@@ -109,10 +109,10 @@ export default function AuthCallbackPage() {
               <Loader2 className="w-7 h-7 animate-spin" strokeWidth={1.8} />
             </div>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22 }}>
-              Verifying Security Credentials
+              Signing you in
             </h2>
-            <p style={{ color: 'var(--secondary)', fontSize: 13 }}>
-              Validating executive session token with KsTU SRC Access Service...
+            <p style={{ color: 'var(--secondary)', fontSize: 14 }}>
+              This only takes a moment.
             </p>
           </>
         ) : null}
@@ -130,10 +130,10 @@ export default function AuthCallbackPage() {
               <ShieldCheck className="w-7 h-7" strokeWidth={1.8} />
             </div>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22 }}>
-              Executive Identity Verified
+              You’re signed in
             </h2>
-            <p style={{ color: 'var(--secondary)', fontSize: 13 }}>
-              Redirecting to executive workspace...
+            <p style={{ color: 'var(--secondary)', fontSize: 14 }}>
+              Taking you to the portal…
             </p>
           </>
         ) : null}
@@ -151,9 +151,9 @@ export default function AuthCallbackPage() {
               <AlertCircle className="w-7 h-7" strokeWidth={1.8} />
             </div>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22 }}>
-              Verification Link Invalid or Expired
+              This link has expired
             </h2>
-            <p style={{ color: 'var(--secondary)', fontSize: 13 }}>{errorMessage}</p>
+            <p style={{ color: 'var(--secondary)', fontSize: 14 }}>{errorMessage}</p>
             <div className="pt-2">
               <Link
                 href="/login"
@@ -166,7 +166,7 @@ export default function AuthCallbackPage() {
                 }}
                 className="inline-flex items-center justify-center px-5 py-2.5"
               >
-                Return to Executive Login
+                Back to sign in
               </Link>
             </div>
           </>

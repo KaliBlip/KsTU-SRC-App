@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import { LayoutGrid, Table2 } from 'lucide-react';
 
 export type ViewMode = 'table' | 'grid';
 
@@ -55,33 +54,31 @@ export const ViewModeToggle: React.FC<ViewModeToggleProps> = ({
     <div
       role="group"
       aria-label="Switch between Table and Grid Card layout"
-      className={`inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-900/90 shrink-0 ${className}`}
+      className={`inline-flex items-center h-10 p-1 rounded-lg bg-slate-100 dark:bg-slate-800 shrink-0 ${className}`}
     >
       <button
         type="button"
         aria-pressed={value === 'table'}
         onClick={() => onChange('table')}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-body-bold transition-all cursor-pointer ${
+        className={`h-8 px-3 rounded-md text-sm font-semibold transition-colors cursor-pointer ${
           value === 'table'
-            ? 'bg-white dark:bg-slate-800 text-[#1E45FB] dark:text-blue-400 shadow-2xs border border-slate-200/70 dark:border-slate-700'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent'
+            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
         }`}
       >
-        <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Table</span>
+        Table
       </button>
       <button
         type="button"
         aria-pressed={value === 'grid'}
         onClick={() => onChange('grid')}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-body-bold transition-all cursor-pointer ${
+        className={`h-8 px-3 rounded-md text-sm font-semibold transition-colors cursor-pointer ${
           value === 'grid'
-            ? 'bg-white dark:bg-slate-800 text-[#1E45FB] dark:text-blue-400 shadow-2xs border border-slate-200/70 dark:border-slate-700'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent'
+            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
         }`}
       >
-        <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Cards</span>
+        Cards
       </button>
     </div>
   );

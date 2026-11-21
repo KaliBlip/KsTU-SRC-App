@@ -1,27 +1,10 @@
 'use client';
 
 import { StatusBadge } from '@/components/ui/FormControls';
-import { SegmentedProgressMeter, Sparkline } from '@/components/ui/Sparkline';
-import {
-  getOverviewMetrics,
-  type OverviewMetrics,
-} from '@/lib/overview-api';
-import {
-  Activity,
-  ArrowUpRight,
-  BellRing,
-  CheckCircle2,
-  GraduationCap,
-  HeartHandshake,
-  LayoutGrid,
-  List,
-  Loader2,
-  MapPin,
-  Megaphone,
-  PlusCircle,
-  Search,
-  TrendingUp,
-} from 'lucide-react';
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { TopHeader } from '@/components/ui/TopHeader';
+import { getOverviewMetrics, type OverviewMetrics } from '@/lib/overview-api';
+import { Loader2, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -39,12 +22,18 @@ const EMPTY_METRICS: OverviewMetrics = {
   operations: [],
 };
 
+const FILTERS: { id: QueueFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'scholarships', label: 'Scholarships' },
+  { id: 'claims', label: 'Claims' },
+  { id: 'announcements', label: 'Announcements' },
+];
+
 export default function DashboardPage() {
   const [metrics, setMetrics] = useState<OverviewMetrics>(EMPTY_METRICS);
   const [loading, setLoading] = useState(true);
-  const [activeTabFilter, setActiveTabFilter] = useState<QueueFilter>('all');
+  const [filter, setFilter] = useState<QueueFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
 
   useEffect(() => {
     let active = true;
@@ -63,503 +52,168 @@ export default function DashboardPage() {
     };
   }, []);
 
+  const countFor = (id: QueueFilter) =>
+    id === 'all'
+      ? metrics.operations.length
+      : metrics.operations.filter((i) => i.category === id).length;
+
   const filteredItems = metrics.operations.filter((item) => {
-    if (activeTabFilter !== 'all' && item.category !== activeTabFilter) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      return (
-        item.code.toLowerCase().includes(q) ||
-        item.title.toLowerCase().includes(q) ||
-        item.subtitle.toLowerCase().includes(q) ||
-        item.department.toLowerCase().includes(q)
-      );
-    }
-    return true;
+    if (filter !== 'all' && item.category !== filter) return false;
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return [item.code, item.title, item.subtitle, item.department].some((v) =>
+      v.toLowerCase().includes(q),
+    );
   });
 
+  const value = (n: number) => (loading ? '—' : n.toLocaleString());
+
+  const stats = [
+    {
+      href: '/academics',
+      label: 'Students',
+      value: value(metrics.studentCount),
+      note: 'Registered in the app',
+    },
+    {
+      href: '/announcements',
+      label: 'Published announcements',
+      value: value(metrics.publishedAnnouncements),
+      note: `${metrics.pushesToday} push ${metrics.pushesToday === 1 ? 'alert' : 'alerts'} sent today`,
+    },
+    {
+      href: '/scholarships',
+      label: 'Scholarship applications',
+      value: value(metrics.totalScholarships),
+      note: `${metrics.pendingScholarships} waiting for review`,
+    },
+    {
+      href: '/claims',
+      label: 'Insurance claims',
+      value: value(metrics.totalClaims),
+      note: `${metrics.pendingClaims} waiting for review`,
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* 1. Header & Quick Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-display text-slate-900 dark:text-white tracking-tight">
-              Executive Operations Overview
-            </h1>
-            <span className="px-2 py-0.5 rounded-full text-xs font-mono font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
-              {loading ? 'Syncing...' : `${metrics.studentCount.toLocaleString()} Students`}
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Real-time monitoring of student announcements, OneSignal push broadcasts, needy
-            scholarships, and SIC Life insurance claims.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <Link
-            href="/scholarships"
-            className="px-3.5 py-2 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200 dark:border-slate-800 shadow-2xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <GraduationCap className="h-4 w-4 text-slate-400" />
-            <span>Review Welfare Queue</span>
-          </Link>
-
+    <div className="space-y-8">
+      <TopHeader
+        title="Overview"
+        rightSlot={
           <Link
             href="/announcements/new"
-            className="px-3.5 py-2 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-xs shadow-xs flex items-center gap-2 transition-all cursor-pointer"
+            className="h-10 px-4 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-sm flex items-center gap-2 transition-colors"
           >
-            <PlusCircle className="h-4 w-4" />
-            <span>Publish Communiqué</span>
+            <Plus className="h-4 w-4" />
+            <span>New announcement</span>
           </Link>
-        </div>
+        }
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {stats.map((s) => (
+          <Link key={s.href} href={s.href} className="group">
+            <SurfaceCard className="h-full transition-colors group-hover:bg-slate-50">
+              <p className="text-sm text-slate-500">{s.label}</p>
+              <p className="mt-2 text-3xl font-display text-slate-900 tabular-nums">{s.value}</p>
+              <p className="mt-1 text-sm text-slate-500">{loading ? '' : s.note}</p>
+            </SurfaceCard>
+          </Link>
+        ))}
       </div>
 
-      {/* 2. Top Inline KPI Metrics Strip */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800">
-        {/* Metric 1: Verified Students */}
-        <Link
-          href="/academics"
-          className="p-3 sm:px-4 sm:py-1 cursor-pointer group hover:bg-slate-50/50 dark:hover:bg-slate-800/20 rounded-lg transition-colors block"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Verified Student Body
-            </span>
-            <span className="text-[10px] font-semibold text-[#1E45FB] dark:text-blue-400 flex items-center gap-0.5">
-              <TrendingUp className="h-3 w-3" /> Live
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {loading ? '—' : metrics.studentCount.toLocaleString()}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                Microsoft Entra @kstu.edu.gh
-              </span>
-            </div>
-            <Sparkline data={[24, 28, 26, 32, 35, 31, 38, 42]} color="#00E96E" />
-          </div>
-        </Link>
-
-        {/* Metric 2: Active Announcements & Push */}
-        <Link
-          href="/announcements"
-          className="p-3 sm:px-4 sm:py-1 cursor-pointer group hover:bg-slate-50/50 dark:hover:bg-slate-800/20 rounded-lg transition-colors block"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Published Notices &amp; News
-            </span>
-            <span className="text-[10px] font-semibold text-[#1E45FB] dark:text-blue-400">
-              OneSignal Ready
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {loading ? '—' : metrics.publishedAnnouncements}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                {metrics.pushesToday} OneSignal alert{metrics.pushesToday === 1 ? '' : 's'} today
-              </span>
-            </div>
-            <Sparkline data={[10, 12, 11, 14, 15, 16, 17, 18]} color="#00E96E" />
-          </div>
-        </Link>
-
-        {/* Metric 3: Scholarship Applications */}
-        <Link
-          href="/scholarships"
-          className="p-3 sm:px-4 sm:py-1 cursor-pointer group hover:bg-slate-50/50 dark:hover:bg-slate-800/20 rounded-lg transition-colors block"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Scholarship Queue
-            </span>
-            <span className="text-[10px] font-semibold bg-[#FFE600] text-slate-900 px-1.5 py-0.2 rounded-full border border-[#FFE600]/80">
-              {metrics.pendingScholarships} pending
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {loading ? '—' : metrics.totalScholarships}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                SRC Needy Student Fund
-              </span>
-            </div>
-            <Sparkline data={[42, 48, 55, 61, 68, 74, 79, 84]} color="#1E45FB" />
-          </div>
-        </Link>
-
-        {/* Metric 4: SIC Life Insurance Claims */}
-        <Link
-          href="/claims"
-          className="p-3 sm:px-4 sm:py-1 cursor-pointer group hover:bg-slate-50/50 dark:hover:bg-slate-800/20 rounded-lg transition-colors block"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              SIC Life Insurance Claims
-            </span>
-            <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950 px-1.5 py-0.2 rounded-full border border-rose-200 dark:border-rose-800">
-              {metrics.pendingClaims} awaiting review
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {loading ? '—' : metrics.totalClaims}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                Group Funeral &amp; Medical
-              </span>
-            </div>
-            <Sparkline data={[12, 15, 18, 20, 23, 25, 29, 31]} color="#00E96E" />
-          </div>
-        </Link>
-      </div>
-
-      {/* Segmented Pill Tab Bar for Active Executive Queue */}
-      <div className="w-full overflow-x-auto no-scrollbar py-1">
-        <div
-          role="tablist"
-          aria-label="Executive operations filters"
-          className="inline-flex items-center p-1 sm:p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs gap-1 min-w-max"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTabFilter === 'all'}
-            onClick={() => setActiveTabFilter('all')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTabFilter === 'all'
-              ? 'bg-[#1E45FB] text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-              }`}
-          >
-            <Activity
-              className={`h-3.5 w-3.5 ${activeTabFilter === 'all' ? 'text-white' : 'text-[#00E96E]'
-                }`}
-            />
-            <span>All Executive Queues</span>
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${activeTabFilter === 'all'
-                ? 'bg-white/20 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                }`}
-            >
-              {metrics.operations.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTabFilter === 'scholarships'}
-            onClick={() => setActiveTabFilter('scholarships')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTabFilter === 'scholarships'
-              ? 'bg-[#1E45FB] text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-              }`}
-          >
-            <GraduationCap
-              className={`h-3.5 w-3.5 ${activeTabFilter === 'scholarships' ? 'text-[#FFE600]' : 'text-amber-500'
-                }`}
-            />
-            <span>Scholarship Queue</span>
-            <span
-              className={`h-4 px-1.5 rounded-full text-[10px] font-mono font-bold flex items-center justify-center ${activeTabFilter === 'scholarships'
-                ? 'bg-white/20 text-white'
-                : 'bg-[#FFE600] text-slate-900'
-                }`}
-            >
-              {metrics.operations.filter((i) => i.category === 'scholarships').length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTabFilter === 'claims'}
-            onClick={() => setActiveTabFilter('claims')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTabFilter === 'claims'
-              ? 'bg-[#1E45FB] text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-              }`}
-          >
-            <HeartHandshake
-              className={`h-3.5 w-3.5 ${activeTabFilter === 'claims' ? 'text-white' : 'text-rose-500'
-                }`}
-            />
-            <span>SIC Life Insurance Claims</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTabFilter === 'announcements'}
-            onClick={() => setActiveTabFilter('announcements')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTabFilter === 'announcements'
-              ? 'bg-[#1E45FB] text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-              }`}
-          >
-            <Megaphone
-              className={`h-3.5 w-3.5 ${activeTabFilter === 'announcements' ? 'text-white' : 'text-[#1E45FB]'
-                }`}
-            />
-            <span>Notice Broadcasts</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 3. Operational Queue Table Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
-        {/* Toolbar: Search & View Actions */}
-        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by dossier code, student name, department, or notice..."
-              className="w-full h-8.5 pl-9 pr-3 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] transition-all"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-auto flex-wrap">
-            <div className="h-8.5 flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 shrink-0">
+      <section className="space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          <h2 className="text-lg font-display text-slate-900 mr-2">Needs attention</h2>
+          <div role="tablist" aria-label="Filter queue" className="inline-flex items-center h-10 p-1 rounded-lg bg-slate-100 self-start">
+            {FILTERS.map((f) => (
               <button
+                key={f.id}
                 type="button"
-                onClick={() => setViewMode('table')}
-                className={`h-7.5 w-7.5 flex items-center justify-center rounded-md cursor-pointer transition-all ${viewMode === 'table'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                title="Table view"
-                aria-label="Table view"
-                aria-pressed={viewMode === 'table'}
+                role="tab"
+                aria-selected={filter === f.id}
+                onClick={() => setFilter(f.id)}
+                className={`h-8 px-3 rounded-md text-sm font-semibold transition-colors cursor-pointer ${
+                  filter === f.id
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
               >
-                <List className="h-4 w-4" />
+                {f.label}
+                <span className="ml-1.5 text-slate-400 tabular-nums">{countFor(f.id)}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                className={`h-7.5 w-7.5 flex items-center justify-center rounded-md cursor-pointer transition-all ${viewMode === 'grid'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                title="Grid/Card view"
-                aria-label="Grid/Card view"
-                aria-pressed={viewMode === 'grid'}
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </button>
-            </div>
-
-            <Link
-              href="/scholarships"
-              className="h-8.5 px-3 text-xs font-semibold bg-[#EEF2FF] text-[#1E45FB] dark:bg-blue-950/40 dark:text-blue-300 border border-[#1E45FB]/25 dark:border-blue-800 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/60 flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-            >
-              <GraduationCap className="h-3.5 w-3.5" />
-              <span>Scholarships Console</span>
-            </Link>
-
-            <Link
-              href="/claims"
-              className="h-8.5 px-3 text-xs font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-            >
-              <HeartHandshake className="h-3.5 w-3.5 text-rose-500" />
-              <span>Claims Console</span>
-            </Link>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="py-12 text-center">
-            <Loader2 className="h-6 w-6 text-[#1E45FB] animate-spin mx-auto mb-2" />
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Loading live executive queues from Supabase...
-            </p>
-          </div>
-        ) : filteredItems.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-            No matching executive queue items yet. Publish an announcement or wait for new student submissions.
-          </div>
-        ) : viewMode === 'table' ? (
-          <div
-            tabIndex={0}
-            role="region"
-            aria-labelledby="ops-table-caption"
-            className="overflow-x-auto"
-          >
-            <table className="w-full text-left text-xs min-w-[760px]">
-              <caption id="ops-table-caption" className="sr-only">
-                Live KsTU SRC Executive Operations Queue
-              </caption>
-              <thead className="bg-[#FAFBFB] dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                <tr>
-                  <th scope="col" className="py-3 px-4">
-                    Dossier / Item
-                  </th>
-                  <th scope="col" className="py-3 px-3">
-                    Department / Portfolio
-                  </th>
-                  <th scope="col" className="py-3 px-3">
-                    Verification Score
-                  </th>
-                  <th scope="col" className="py-3 px-3">
-                    Timestamp
-                  </th>
-                  <th scope="col" className="py-3 px-3">
-                    Status
-                  </th>
-                  <th scope="col" className="py-3 px-4 text-right">
-                    Action
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-slate-700 dark:text-slate-300">
-                {filteredItems.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
-                  >
-                    <th scope="row" className="py-3.5 px-4 font-normal">
-                      <div className="flex items-center gap-2.5">
-                        <div className="h-7 w-7 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 border border-[#1E45FB]/25 flex items-center justify-center text-[#1E45FB] dark:text-blue-400 font-mono font-bold text-[10px] shrink-0">
-                          {item.code.slice(0, 3)}
-                        </div>
-                        <div>
-                          <span className="font-semibold text-slate-900 dark:text-white block truncate max-w-md">
-                            {item.title}
-                          </span>
-                          <span className="text-[11px] font-mono text-slate-400 block">
-                            {item.code} • {item.subtitle}
-                          </span>
-                        </div>
-                      </div>
-                    </th>
-
-                    <td className="py-3.5 px-3">
-                      <span className="font-medium text-slate-800 dark:text-slate-200 block">
-                        {item.department}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-3">
-                      <SegmentedProgressMeter percent={item.completionPercent} />
-                    </td>
-
-                    <td className="py-3.5 px-3 font-mono text-[11px] text-slate-400">
-                      {item.timestamp}
-                    </td>
-
-                    <td className="py-3.5 px-3">
-                      <StatusBadge status={item.status} />
-                    </td>
-
-                    <td className="py-3.5 px-4 text-right">
-                      <Link
-                        href={item.href}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-[#1E45FB] hover:text-white text-slate-700 dark:text-slate-200 transition-colors"
-                      >
-                        <span>Open</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredItems.map((item) => (
-              <div
-                key={item.id}
-                className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col justify-between gap-3"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#EEF2FF] dark:bg-blue-950 text-[#1E45FB] dark:text-blue-400 border border-[#1E45FB]/25">
-                      {item.code}
-                    </span>
-                    <StatusBadge status={item.status} />
-                  </div>
-                  <h3 className="text-sm font-display text-slate-900 dark:text-white">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{item.subtitle}</p>
-                </div>
-
-                <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
-                  <SegmentedProgressMeter percent={item.completionPercent} />
-                  <Link
-                    href={item.href}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E45FB] dark:text-blue-400 hover:underline"
-                  >
-                    <span>Inspect</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </div>
             ))}
           </div>
-        )}
-      </div>
-
-      {/* 4. Secondary Infrastructure & Module Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 shadow-xs space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <BellRing className="h-4 w-4 text-[#1E45FB]" />
-              OneSignal &amp; R2 Media Pipeline
-            </span>
-            <span className="h-2 w-2 rounded-full bg-[#00E96E]" />
+          <div className="relative w-full lg:max-w-xs lg:ml-auto">
+            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search"
+              aria-label="Search the queue"
+              className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-all"
+            />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Client-side HTML5 &lt;canvas&gt; resizes posters to &lt;300 KB WebP thumbnails for instant
-            WhatsApp OG link cards and mobile caching.
-          </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 shadow-xs space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-[#00E96E]" />
-              Private Signed URL Enclave
-            </span>
-            <span className="text-[10px] font-mono text-[#1E45FB] dark:text-blue-400 font-semibold">
-              120s TTL
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Student transcripts, HOD-endorsed forms, and medical certificates are stored in private
-            buckets accessible only via 120-second signed tokens.
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 shadow-xs space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-[#1E45FB]" />
-              Main &amp; Adako Campus Directory
-            </span>
-            <span className="text-[10px] font-mono bg-[#CDF22B]/25 text-slate-900 dark:text-[#CDF22B] px-1.5 py-0.5 rounded font-bold">
-              {loading ? '—' : `${metrics.landmarkCount} MAPPED`}
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Interactive GPS landmarks and nested room directories across Ashanti Hall, faculty
-            blocks, and Adako Jachie Campus.
-          </p>
-        </div>
-      </div>
+        <SurfaceCard className="!p-0 overflow-hidden">
+          {loading ? (
+            <div className="py-16 flex justify-center">
+              <Loader2 className="h-6 w-6 text-slate-400 animate-spin" aria-label="Loading" />
+            </div>
+          ) : filteredItems.length === 0 ? (
+            <div className="py-16 text-center">
+              <p className="text-base font-semibold text-slate-900">Nothing here</p>
+              <p className="text-sm text-slate-500 mt-1">
+                New applications, claims and drafts will show up here.
+              </p>
+            </div>
+          ) : (
+            <div tabIndex={0} role="region" aria-labelledby="ops-table-caption" className="overflow-x-auto">
+              <table className="w-full text-left text-sm min-w-[680px]">
+                <caption id="ops-table-caption" className="sr-only">
+                  Items that need attention
+                </caption>
+                <thead className="text-slate-500 border-b border-slate-100">
+                  <tr>
+                    <th scope="col" className="py-3.5 px-6 font-medium">Item</th>
+                    <th scope="col" className="py-3.5 px-4 font-medium">Department</th>
+                    <th scope="col" className="py-3.5 px-4 font-medium">Status</th>
+                    <th scope="col" className="py-3.5 px-4 font-medium">Date</th>
+                    <th scope="col" className="py-3.5 px-6">
+                      <span className="sr-only">Open</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredItems.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                      <th scope="row" className="py-4 px-6 font-normal max-w-[420px]">
+                        <p className="font-semibold text-slate-900 truncate">{item.title}</p>
+                        <p className="mt-1 text-slate-500 truncate">{item.subtitle}</p>
+                      </th>
+                      <td className="py-4 px-4 text-slate-700">{item.department}</td>
+                      <td className="py-4 px-4 whitespace-nowrap">
+                        <StatusBadge status={item.status} />
+                      </td>
+                      <td className="py-4 px-4 whitespace-nowrap text-slate-500">{item.timestamp}</td>
+                      <td className="py-4 px-6 text-right">
+                        <Link
+                          href={item.href}
+                          className="font-semibold text-[#1E45FB] hover:underline"
+                        >
+                          Open
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </SurfaceCard>
+      </section>
     </div>
   );
 }

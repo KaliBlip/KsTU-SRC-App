@@ -32,32 +32,34 @@ export function TopHeader({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div className="flex items-start gap-2.5">
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex items-start gap-3">
         {leftMode === 'back' ? (
           <button
             type="button"
             aria-label="Go back"
             onClick={handleBack}
-            className="h-8.5 w-8.5 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs transition-colors cursor-pointer shrink-0 mt-0.5"
+            className="h-9 w-9 flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 mt-0.5"
           >
-            <ChevronLeft className="h-4.5 w-4.5" />
+            <ChevronLeft className="h-5 w-5" />
           </button>
         ) : null}
 
         <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl font-display text-slate-900 dark:text-white tracking-tight">
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <h1 className="text-2xl sm:text-[28px] leading-tight font-display text-slate-900 dark:text-white">
               {title}
             </h1>
             {badge ? (
-              <span className="px-2 py-0.5 rounded-full text-xs font-mono font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-2xs">
+              <span className="text-base text-slate-500 dark:text-slate-400 tabular-nums">
                 {badge}
               </span>
             ) : null}
           </div>
           {subtitle ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{subtitle}</p>
+            <p className="text-[15px] text-slate-600 dark:text-slate-400 mt-1.5 max-w-2xl">
+              {subtitle}
+            </p>
           ) : null}
         </div>
       </div>

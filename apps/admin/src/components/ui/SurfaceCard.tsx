@@ -18,8 +18,8 @@ export function SurfaceCard({
       style={style}
       className={
         subtle
-          ? `bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 rounded-xl p-4 ${className}`
-          : `bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5 shadow-xs ${className}`
+          ? `bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 ${className}`
+          : `bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_1px_8px_rgba(15,23,42,0.04)] dark:shadow-none dark:ring-1 dark:ring-slate-800 ${className}`
       }
     >
       {children}
