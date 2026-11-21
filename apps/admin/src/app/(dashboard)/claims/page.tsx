@@ -215,7 +215,7 @@ export default function ClaimsConsolePage() {
       setEditingType(null);
       setTypeName('');
       setTypeDescription('');
-      setTypePdfFile('claim_pdfs/sic_life_insurance_claim_form.pdf');
+      setTypePdfFile('');
       setRequiredDocs(['COMPLETED_FORM', 'DEATH_CERTIFICATE', 'STUDENT_ID']);
       setOptionalDocs(['BURIAL_PERMIT', 'MEDICAL_REPORT']);
       setTypeActive(true);

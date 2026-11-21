@@ -106,7 +106,7 @@ export default function DashboardPage() {
           </Link>
 
           <Link
-            href="/announcements/editor"
+            href="/announcements/new"
             className="px-3.5 py-2 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-xs shadow-xs flex items-center gap-2 transition-all cursor-pointer"
           >
             <PlusCircle className="h-4 w-4" />

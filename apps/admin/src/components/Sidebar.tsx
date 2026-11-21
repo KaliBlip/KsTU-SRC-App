@@ -37,8 +37,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   isCollapsed = false,
   onToggleCollapse,
-  pendingScholarshipsCount = 1,
-  pendingClaimsCount = 1,
+  pendingScholarshipsCount = 0,
+  pendingClaimsCount = 0,
 }) => {
   const pathname = usePathname();
   const router = useRouter();
@@ -63,7 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isRouteActive = (href: string) => {
     if (href === '/') return pathname === '/';
     if (href === '/announcements') {
-      return pathname === '/announcements';
+      return pathname === '/announcements' || pathname.startsWith('/announcements/editor');
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
@@ -242,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 collapsed,
               )}
               {renderNavItem(
-                '/announcements/editor',
+                '/announcements/new',
                 'Publish Communiqué',
                 PlusCircle,
                 undefined,
@@ -345,22 +345,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 undefined,
                 collapsed,
               )}
-              {renderNavItem(
-                '/handover',
-                'Executive Handover',
-                UserCog,
-                undefined,
-                undefined,
-                collapsed,
-              )}
-              {renderNavItem(
-                '/audit-logs',
-                'Security Audit Logs',
-                FileCheck2,
-                undefined,
-                undefined,
-                collapsed,
-              )}
+              {role === 'admin' ? (
+                <>
+                  {renderNavItem(
+                    '/handover',
+                    'Executive Handover',
+                    UserCog,
+                    undefined,
+                    undefined,
+                    collapsed,
+                  )}
+                  {renderNavItem(
+                    '/audit-logs',
+                    'Security Audit Logs',
+                    FileCheck2,
+                    undefined,
+                    undefined,
+                    collapsed,
+                  )}
+                </>
+              ) : null}
             </div>
           ) : null}
         </div>

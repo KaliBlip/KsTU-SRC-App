@@ -23,6 +23,7 @@ import {
   toggleScholarshipTypeStatus,
 } from '@/lib/applications-api';
 import { uploadPdfTemplate } from '@/lib/image-processor';
+import { currentAcademicYear } from '@/lib/governance-api';
 import {
   DOCUMENT_TYPE_CATALOG,
   type ApplicationDocument,
@@ -209,7 +210,7 @@ export default function ScholarshipsConsolePage() {
       setEditingType(null);
       setTypeName('');
       setTypeDescription('');
-      setTypePdfFile('scholarship_pdfs/src_scholarship_form.pdf');
+      setTypePdfFile('');
       setRequiredDocs(['COMPLETED_FORM', 'EXAM_RESULTS']);
       setOptionalDocs(['STUDENT_ID', 'OTHER']);
       setTypeActive(true);
@@ -342,7 +343,7 @@ export default function ScholarshipsConsolePage() {
               Total Applications
             </span>
             <span className="text-[10px] font-semibold text-[#1E45FB] dark:text-blue-400">
-              2026/2027 Cohort
+              {currentAcademicYear()} Cohort
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between">
@@ -351,7 +352,7 @@ export default function ScholarshipsConsolePage() {
                 {applications.length}
               </span>
               <span className="text-[11px] text-slate-400 block mt-0.5">
-                Across {types.length} active schemes
+                Across {types.filter((t) => t.status === 1).length} active schemes
               </span>
             </div>
             <Sparkline data={[12, 18, 22, 29, 34, 41, 48, 56]} color="#1E45FB" />

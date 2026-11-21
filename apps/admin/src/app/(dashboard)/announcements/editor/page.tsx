@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -45,6 +45,12 @@ function AnnouncementEditor() {
   const [loading, setLoading] = useState(!!editId);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitAttempt, setSubmitAttempt] = useState(0);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (errorMessage) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [errorMessage, submitAttempt]);
 
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState<number>(1);
@@ -52,9 +58,9 @@ function AnnouncementEditor() {
     'all' | 'faculty' | 'department' | 'level'
   >('all');
   const [targetFilter, setTargetFilter] = useState('');
-  const [isPublished, setIsPublished] = useState(true);
+  const [isPublished, setIsPublished] = useState(false);
   const [pinned, setPinned] = useState(false);
-  const [sendPush, setSendPush] = useState(true);
+  const [sendPush, setSendPush] = useState(false);
 
   const [processedImages, setProcessedImages] = useState<ProcessedImages | null>(null);
   const [existingFeaturedImage, setExistingFeaturedImage] = useState<string | null>(null);
@@ -197,6 +203,7 @@ function AnnouncementEditor() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage(null);
+    setSubmitAttempt((n) => n + 1);
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
@@ -206,6 +213,21 @@ function AnnouncementEditor() {
 
     if (moments.some((m) => !m.image_sub_title.trim() || !m.image_description.trim())) {
       setErrorMessage('Please fill in both the subtitle and description for each section.');
+      return;
+    }
+
+    if (!processedImages && !existingFeaturedImage) {
+      setErrorMessage('Please select a poster image. Students see it on the feed card and share preview.');
+      return;
+    }
+
+    if (
+      isPublished &&
+      sendPush &&
+      !window.confirm(
+        `Publish "${trimmedTitle}" and send a push notification to student phones now?`,
+      )
+    ) {
       return;
     }
 
@@ -287,6 +309,7 @@ function AnnouncementEditor() {
 
       {errorMessage ? (
         <div
+          ref={errorRef}
           role="alert"
           aria-live="polite"
           className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5 shadow-xs"

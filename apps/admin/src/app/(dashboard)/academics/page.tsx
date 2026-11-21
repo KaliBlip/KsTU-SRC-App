@@ -199,7 +199,7 @@ export default function AcademicsRegistryPage() {
         <div className="p-3 sm:px-4 sm:py-1">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Verified Students
+              Registered Students
             </span>
             <span className="text-[10px] font-semibold text-[#1E45FB] dark:text-blue-400">
               Entra SSO
@@ -208,7 +208,7 @@ export default function AcademicsRegistryPage() {
           <div className="mt-2 flex items-center justify-between">
             <div>
               <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                12,480
+                {students.length.toLocaleString()}
               </span>
               <span className="text-[11px] text-slate-400 block mt-0.5">
                 @kstu.edu.gh directory

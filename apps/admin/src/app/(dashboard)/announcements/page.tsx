@@ -83,6 +83,15 @@ export default function AnnouncementsPage() {
   };
 
   const handleTogglePublish = async (item: Announcement) => {
+    if (item.status !== 1) {
+      if (!item.featured_image) {
+        alert('Add a poster image in the editor before publishing this announcement.');
+        return;
+      }
+      if (!window.confirm(`Publish "${item.title}" to the student feed now?`)) {
+        return;
+      }
+    }
     setActionLoadingId(item.id);
     const newStatus = await toggleAnnouncementPublish(item.id, item.status);
     setAnnouncements((prev) =>
@@ -163,7 +172,7 @@ export default function AnnouncementsPage() {
         subtitle="Publish official council memos, manage breaking news, and dispatch OneSignal push notifications to student phones."
         rightSlot={
           <Link
-            href="/announcements/editor"
+            href="/announcements/new"
             className="px-3.5 py-2 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
           >
             <Plus className="h-4 w-4" />

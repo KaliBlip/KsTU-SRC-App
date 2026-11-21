@@ -8,6 +8,7 @@ import { SrcPortalLogo } from '@/components/SrcPortalLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationsDropdown } from '@/components/NotificationsDropdown';
 import { ProfileDropdown } from '@/components/ProfileDropdown';
+import { getShellCounts } from '@/lib/overview-api';
 import {
   Menu,
   PanelLeftClose,
@@ -39,6 +40,24 @@ export default function DashboardLayout({
       return next;
     });
   };
+
+  const [counts, setCounts] = useState({
+    studentCount: 0,
+    pendingScholarships: 0,
+    pendingClaims: 0,
+  });
+
+  useEffect(() => {
+    let active = true;
+    getShellCounts().then((c) => {
+      if (active) setCounts(c);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const studentLabel = `${counts.studentCount.toLocaleString()} Registered Students`;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -97,13 +116,13 @@ export default function DashboardLayout({
           {/* Right Tools: Telemetry, ThemeToggle, Notifications, Profile Dropdown */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <div
-              title="12,480 Verified Students Active"
-              aria-label="12,480 Verified Students Active"
+              title={studentLabel}
+              aria-label={studentLabel}
               className="hidden md:flex items-center gap-1.5 text-xs font-mono text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800/80 px-2.5 h-8.5 sm:h-9 rounded-lg border border-slate-200/80 dark:border-slate-700/60 shadow-2xs group cursor-default shrink-0"
             >
               <Users className="h-4 w-4 text-[#00E96E] transition-transform group-hover:scale-110" />
               <span className="font-semibold tabular-nums text-slate-800 dark:text-slate-200">
-                12,480
+                {counts.studentCount.toLocaleString()}
               </span>
             </div>
 
@@ -122,8 +141,8 @@ export default function DashboardLayout({
             onCloseMobile={() => setMobileSidebarOpen(false)}
             isCollapsed={sidebarCollapsed}
             onToggleCollapse={toggleSidebarCollapse}
-            pendingScholarshipsCount={1}
-            pendingClaimsCount={1}
+            pendingScholarshipsCount={counts.pendingScholarships}
+            pendingClaimsCount={counts.pendingClaims}
           />
 
           <main className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-6 lg:p-8">

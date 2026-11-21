@@ -57,6 +57,29 @@ function formatStatusLabel(raw?: string | number | null): string {
   return 'Pending';
 }
 
+export async function getShellCounts(): Promise<{
+  studentCount: number;
+  pendingScholarships: number;
+  pendingClaims: number;
+}> {
+  const [students, scholarships, claims] = await Promise.all([
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
+    supabase
+      .from('scholarship_applications')
+      .select('id', { count: 'exact', head: true })
+      .eq('application_status', 'pending'),
+    supabase
+      .from('claims')
+      .select('id', { count: 'exact', head: true })
+      .eq('application_status', 'pending'),
+  ]);
+  return {
+    studentCount: students.count ?? 0,
+    pendingScholarships: scholarships.count ?? 0,
+    pendingClaims: claims.count ?? 0,
+  };
+}
+
 export async function getOverviewMetrics(): Promise<OverviewMetrics> {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);

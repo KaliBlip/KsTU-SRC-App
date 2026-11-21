@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  currentAcademicYear,
   getExecutiveRoster,
   inviteExecutiveOfficer,
   updateExecutiveRoleOrStatus,
@@ -30,9 +31,10 @@ import {
 } from 'lucide-react';
 
 export default function ExecutiveHandoverPage() {
-  const { role } = useAuth();
+  const { role, user } = useAuth();
   const [roster, setRoster] = useState<ExecutiveStaffRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'invited' | 'revoked'>('all');
   const [viewMode, setViewMode] = useViewMode('handover', 'table');
   const [feedback, setFeedback] = useState<{
@@ -45,7 +47,7 @@ export default function ExecutiveHandoverPage() {
   const [email, setEmail] = useState('');
   const [portfolio, setPortfolio] = useState('');
   const [inviteRole, setInviteRole] = useState<'exec' | 'admin'>('exec');
-  const [academicYear, setAcademicYear] = useState('2026/2027');
+  const [academicYear, setAcademicYear] = useState(currentAcademicYear);
   const [inviting, setInviting] = useState(false);
   const inviteDialogRef = useRef<HTMLDialogElement>(null);
 
@@ -72,7 +74,7 @@ export default function ExecutiveHandoverPage() {
     setEmail('');
     setPortfolio('');
     setInviteRole('exec');
-    setAcademicYear('2026/2027');
+    setAcademicYear(currentAcademicYear());
     setTimeout(() => {
       inviteDialogRef.current?.showModal();
     }, 0);
@@ -103,9 +105,17 @@ export default function ExecutiveHandoverPage() {
 
   const handleRoleToggle = async (exec: ExecutiveStaffRecord) => {
     const nextRole = exec.role === 'admin' ? 'exec' : 'admin';
+    const prompt =
+      nextRole === 'admin'
+        ? `Make ${exec.full_name} (${exec.email}) a Super Admin? They will be able to manage roles and read audit logs.`
+        : `Change ${exec.full_name} (${exec.email}) from Super Admin to Executive?`;
+    if (!window.confirm(prompt)) return;
+
+    setBusyId(exec.id);
     const res = await updateExecutiveRoleOrStatus(exec.id, { role: nextRole });
     const updated = await getExecutiveRoster();
     setRoster(updated);
+    setBusyId(null);
     showToast(res.success ? 'success' : 'error', res.message);
   };
 
@@ -119,9 +129,11 @@ export default function ExecutiveHandoverPage() {
     ) {
       return;
     }
+    setBusyId(exec.id);
     const res = await updateExecutiveRoleOrStatus(exec.id, { status: nextStatus });
     const updated = await getExecutiveRoster();
     setRoster(updated);
+    setBusyId(null);
     showToast(res.success ? 'success' : 'error', res.message);
   };
 
@@ -204,7 +216,7 @@ export default function ExecutiveHandoverPage() {
               Active Council Officers
             </span>
             <span className="text-[10px] font-semibold text-[#1E45FB] dark:text-blue-400">
-              2026/2027 Administration
+              {currentAcademicYear()} Administration
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between">
@@ -269,7 +281,7 @@ export default function ExecutiveHandoverPage() {
               Revoked Past Officers
             </span>
             <span className="text-[10px] font-semibold text-slate-500">
-              2025/2026 Handover
+              {currentAcademicYear()} Handover
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between">
@@ -363,7 +375,11 @@ export default function ExecutiveHandoverPage() {
                 </div>
 
                 <footer className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-end gap-2">
-                  {exec.status !== 'revoked' ? (
+                  {exec.id === user?.id ? (
+                    <span className="text-[11px] font-semibold text-slate-400">You</span>
+                  ) : busyId === exec.id ? (
+                    <Loader2 className="h-4 w-4 text-[#1E45FB] animate-spin" />
+                  ) : exec.status !== 'revoked' ? (
                     <>
                       <button
                         type="button"
@@ -474,14 +490,22 @@ export default function ExecutiveHandoverPage() {
                     </td>
 
                     <td className="py-3.5 px-4 text-right">
+                      {exec.id === user?.id ? (
+                        <span className="text-[11px] font-semibold text-slate-400">You</span>
+                      ) : (
                       <div className="flex items-center justify-end gap-1.5">
                         <PillButton
                           type="button"
                           variant="subtle"
+                          disabled={busyId !== null}
                           onClick={() => void handleRoleToggle(exec)}
                           className="py-1 px-2.5 text-[11px]"
                         >
-                          <ShieldCheck className="h-3.5 w-3.5 text-[#1E45FB]" />
+                          {busyId === exec.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <ShieldCheck className="h-3.5 w-3.5 text-[#1E45FB]" />
+                          )}
                           <span>
                             {exec.role === 'admin' ? 'Set as Exec' : 'Promote Admin'}
                           </span>
@@ -490,6 +514,7 @@ export default function ExecutiveHandoverPage() {
                         <PillButton
                           type="button"
                           variant={exec.status === 'revoked' ? 'success' : 'danger'}
+                          disabled={busyId !== null}
                           onClick={() => void handleStatusToggle(exec)}
                           className="py-1 px-2.5 text-[11px]"
                         >
@@ -506,6 +531,7 @@ export default function ExecutiveHandoverPage() {
                           )}
                         </PillButton>
                       </div>
+                      )}
                     </td>
                   </tr>
                 ))}

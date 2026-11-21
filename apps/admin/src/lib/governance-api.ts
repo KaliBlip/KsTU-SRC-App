@@ -264,6 +264,12 @@ export async function getStudentDirectory(query?: string): Promise<StudentProfil
 // =========================================================
 // EXECUTIVE HANDOVER (manage-exec-role Edge Function)
 // =========================================================
+// KsTU academic years start in August.
+export function currentAcademicYear(now: Date = new Date()): string {
+  const start = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+  return `${start}/${start + 1}`;
+}
+
 export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
   try {
     const { data, error } = await supabase
@@ -282,7 +288,7 @@ export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
       full_name: String(row.name || 'SRC Executive'),
       email: String(row.email || ''),
       portfolio: row.role === 'admin' ? 'System Super Admin' : 'SRC Executive Officer',
-      academic_year: '2025/2026',
+      academic_year: currentAcademicYear(),
       role: row.role === 'admin' ? 'admin' : 'exec',
       status: Number(row.status ?? 1) === 0 ? 'revoked' : 'active',
       last_sign_in_at: (row.last_seen as string | null) ?? null,
