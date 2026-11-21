@@ -77,6 +77,8 @@ export interface SaveAnnouncementInput {
   status: number;
   pinned: boolean;
   target_audience: 'all' | 'faculty' | 'department' | 'level';
+  target_faculty_id?: number | null;
+  target_dept_id?: number | null;
   target_filter?: string | null;
   send_push?: boolean;
   moments: Array<{
@@ -96,12 +98,20 @@ export async function saveAnnouncement(
     const nowIso = new Date().toISOString();
     const { data: authData } = await supabase.auth.getUser();
 
+    const dbAudience =
+      input.target_audience === 'faculty' || input.target_audience === 'department'
+        ? input.target_audience
+        : 'all';
+
     const dbPayload = {
       title: input.title,
       category_id: input.category_id,
       featured_image: input.featured_image || '',
       featured_image_min: input.featured_image_min || input.featured_image || '',
       status: input.status,
+      target_audience: dbAudience,
+      target_faculty_id: dbAudience !== 'all' ? (input.target_faculty_id ?? null) : null,
+      target_dept_id: dbAudience === 'department' ? (input.target_dept_id ?? null) : null,
       updated_at: nowIso,
     };
 

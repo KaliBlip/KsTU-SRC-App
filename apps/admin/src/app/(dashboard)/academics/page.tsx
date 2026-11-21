@@ -10,6 +10,7 @@ import {
   saveProgram,
   getStudentDirectory,
 } from '@/lib/governance-api';
+import { useAuth } from '@/context/AuthContext';
 import type {
   Faculty,
   Department,
@@ -38,6 +39,8 @@ import {
 } from 'lucide-react';
 
 export default function AcademicsRegistryPage() {
+  const { role } = useAuth();
+  const isScopedExec = role === 'faculty_exec' || role === 'dept_exec';
   const [activeTab, setActiveTab] = useState<'students' | 'programs' | 'departments' | 'faculties'>(
     'students',
   );
@@ -141,36 +144,46 @@ export default function AcademicsRegistryPage() {
   return (
     <div className="space-y-6">
       <TopHeader
-        title="Academic Registry & Student Directory"
-        badge={`${faculties.length} Faculties • ${programs.length} Programmes`}
-        subtitle="Manage official KsTU faculties, departments, and accredited programmes used for Microsoft Entra student profile onboarding."
+        title={isScopedExec ? 'Student Directory' : 'Academic Registry & Student Directory'}
+        badge={
+          isScopedExec
+            ? `${students.length} Students in Scope`
+            : `${faculties.length} Faculties • ${programs.length} Programmes`
+        }
+        subtitle={
+          isScopedExec
+            ? 'Verified KsTU students registered under your assigned faculty or department.'
+            : 'Manage official KsTU faculties, departments, and accredited programmes used for Microsoft Entra student profile onboarding.'
+        }
         rightSlot={
-          <div className="flex items-center gap-2 flex-wrap">
-            <PillButton
-              type="button"
-              variant="subtle"
-              onClick={() => openModal('faculty')}
-            >
-              <Plus className="h-3.5 w-3.5 text-[#1E45FB]" />
-              <span>New Faculty</span>
-            </PillButton>
-            <PillButton
-              type="button"
-              variant="subtle"
-              onClick={() => openModal('department')}
-            >
-              <Plus className="h-3.5 w-3.5 text-[#1E45FB]" />
-              <span>New Dept</span>
-            </PillButton>
-            <PillButton
-              type="button"
-              variant="primary"
-              onClick={() => openModal('program')}
-            >
-              <Plus className="h-4 w-4" />
-              <span>New Programme</span>
-            </PillButton>
-          </div>
+          !isScopedExec ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <PillButton
+                type="button"
+                variant="subtle"
+                onClick={() => openModal('faculty')}
+              >
+                <Plus className="h-3.5 w-3.5 text-[#1E45FB]" />
+                <span>New Faculty</span>
+              </PillButton>
+              <PillButton
+                type="button"
+                variant="subtle"
+                onClick={() => openModal('department')}
+              >
+                <Plus className="h-3.5 w-3.5 text-[#1E45FB]" />
+                <span>New Dept</span>
+              </PillButton>
+              <PillButton
+                type="button"
+                variant="primary"
+                onClick={() => openModal('program')}
+              >
+                <Plus className="h-4 w-4" />
+                <span>New Programme</span>
+              </PillButton>
+            </div>
+          ) : undefined
         }
       />
 
@@ -308,53 +321,57 @@ export default function AcademicsRegistryPage() {
             <span>Verified Student Directory</span>
           </button>
 
-          <button
-            type="button"
-            role="tab"
-            id="tab-programs"
-            aria-selected={activeTab === 'programs'}
-            onClick={() => setActiveTab('programs')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === 'programs'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>Programmes ({programs.length})</span>
-          </button>
+          {!isScopedExec ? (
+            <>
+              <button
+                type="button"
+                role="tab"
+                id="tab-programs"
+                aria-selected={activeTab === 'programs'}
+                onClick={() => setActiveTab('programs')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === 'programs'
+                    ? 'bg-[#1E45FB] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>Programmes ({programs.length})</span>
+              </button>
 
-          <button
-            type="button"
-            role="tab"
-            id="tab-departments"
-            aria-selected={activeTab === 'departments'}
-            onClick={() => setActiveTab('departments')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === 'departments'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <Layers className="h-3.5 w-3.5" />
-            <span>Departments ({departments.length})</span>
-          </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-departments"
+                aria-selected={activeTab === 'departments'}
+                onClick={() => setActiveTab('departments')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === 'departments'
+                    ? 'bg-[#1E45FB] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span>Departments ({departments.length})</span>
+              </button>
 
-          <button
-            type="button"
-            role="tab"
-            id="tab-faculties"
-            aria-selected={activeTab === 'faculties'}
-            onClick={() => setActiveTab('faculties')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === 'faculties'
-                ? 'bg-[#1E45FB] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <Building className="h-3.5 w-3.5" />
-            <span>Faculties ({faculties.length})</span>
-          </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-faculties"
+                aria-selected={activeTab === 'faculties'}
+                onClick={() => setActiveTab('faculties')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === 'faculties'
+                    ? 'bg-[#1E45FB] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <Building className="h-3.5 w-3.5" />
+                <span>Faculties ({faculties.length})</span>
+              </button>
+            </>
+          ) : null}
         </div>
         <ViewModeToggle value={viewMode} onChange={setViewMode} />
       </div>

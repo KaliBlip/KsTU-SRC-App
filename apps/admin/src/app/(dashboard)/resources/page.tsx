@@ -11,6 +11,7 @@ import {
   uploadResourceFile,
 } from '@/lib/resources-api';
 import { getDepartments, getFaculties, getPrograms } from '@/lib/governance-api';
+import { useAuth } from '@/context/AuthContext';
 import {
   RESOURCE_CATEGORIES,
   type AcademicProgram,
@@ -94,6 +95,10 @@ const CATEGORY_META: Record<
 const LEVELS = ['100', '200', '300', '400'];
 
 export default function CampusResourcesConsolePage() {
+  const { role, profile } = useAuth();
+  const isFacultyExec = role === 'faculty_exec';
+  const isDeptExec = role === 'dept_exec';
+
   const [resources, setResources] = useState<CampusResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<ResourceCategory | 'all'>('all');
@@ -227,8 +232,14 @@ export default function CampusResourcesConsolePage() {
       setFileName('');
       setFileSize(0);
       setMimeType('application/pdf');
-      setFacultyId('');
-      setDepartmentId('');
+      setFacultyId(
+        (isFacultyExec || isDeptExec) && profile?.faculty_id
+          ? String(profile.faculty_id)
+          : '',
+      );
+      setDepartmentId(
+        isDeptExec && profile?.dept_id ? String(profile.dept_id) : '',
+      );
       setProgramId('');
       setCourseCode('');
       setCourseTitle('');
@@ -353,7 +364,11 @@ export default function CampusResourcesConsolePage() {
     }
   };
 
-  const showAcademicFields = category === 'past_questions' || category === 'timetables';
+  const showAcademicFields =
+    category === 'past_questions' ||
+    category === 'timetables' ||
+    isFacultyExec ||
+    isDeptExec;
 
   return (
     <div className="space-y-5">
@@ -915,6 +930,7 @@ export default function CampusResourcesConsolePage() {
                   <FormSelect
                     id="res-faculty"
                     label="Faculty"
+                    disabled={isFacultyExec || isDeptExec}
                     value={facultyId}
                     onChange={(e) => {
                       setFacultyId(e.target.value);
@@ -922,7 +938,9 @@ export default function CampusResourcesConsolePage() {
                       setProgramId('');
                     }}
                   >
-                    <option value="">All Faculties</option>
+                    {!isFacultyExec && !isDeptExec ? (
+                      <option value="">All Faculties</option>
+                    ) : null}
                     {faculties.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.name}
@@ -933,13 +951,14 @@ export default function CampusResourcesConsolePage() {
                   <FormSelect
                     id="res-department"
                     label="Department"
+                    disabled={isDeptExec}
                     value={departmentId}
                     onChange={(e) => {
                       setDepartmentId(e.target.value);
                       setProgramId('');
                     }}
                   >
-                    <option value="">All Departments</option>
+                    {!isDeptExec ? <option value="">All Departments</option> : null}
                     {filteredDepartments.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name}

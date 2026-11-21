@@ -23,6 +23,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { ROLE_LABELS } from '@kstu-src/shared';
 
 interface SidebarProps {
   isMobileOpen: boolean;
@@ -43,7 +44,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, profile, role } = useAuth();
+  const { user, profile, role, canAccess } = useAuth();
   const [searchFilter, setSearchFilter] = useState('');
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
@@ -206,6 +207,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* SECTION: COMMUNICATIONS & MEDIA */}
+        {canAccess('announcements') ? (
         <div>
           {collapsed ? (
             <div className="my-1.5 mx-2 border-t border-slate-200/80 dark:border-slate-800/80" />
@@ -253,8 +255,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           ) : null}
         </div>
+        ) : null}
 
         {/* SECTION: WELFARE & CLAIMS */}
+        {(canAccess('scholarships') || canAccess('claims')) ? (
         <div>
           {collapsed ? (
             <div className="my-1.5 mx-2 border-t border-slate-200/80 dark:border-slate-800/80" />
@@ -270,7 +274,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
 
           <div className={collapsed ? 'space-y-1' : 'space-y-1 mt-1'}>
-            {renderNavItem(
+            {canAccess('scholarships') ? renderNavItem(
               '/scholarships',
               'Scholarships Console',
               GraduationCap,
@@ -287,8 +291,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               ) : null,
               pendingScholarshipsCount > 0 ? 'yellow' : undefined,
               collapsed,
-            )}
-            {renderNavItem(
+            ) : null}
+            {canAccess('claims') ? renderNavItem(
               '/claims',
               'Insurance Claims',
               HeartHandshake,
@@ -305,11 +309,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               ) : null,
               pendingClaimsCount > 0 ? 'rose' : undefined,
               collapsed,
-            )}
+            ) : null}
           </div>
         </div>
+        ) : null}
 
         {/* SECTION: CAMPUS & GOVERNANCE */}
+        {(canAccess('resources') || canAccess('campus_map') || canAccess('academics') || canAccess('handover') || canAccess('audit_logs')) ? (
         <div>
           {collapsed ? (
             <div className="my-1.5 mx-2 border-t border-slate-200/80 dark:border-slate-800/80" />
@@ -330,49 +336,52 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {(collapsed || openSections.governance) ? (
             <div className={collapsed ? 'space-y-1' : 'space-y-1 mt-1'}>
-              {renderNavItem(
+              {canAccess('resources') ? renderNavItem(
                 '/resources',
                 'Campus Resources',
                 FolderOpen,
                 undefined,
                 undefined,
                 collapsed,
-              )}
-              {renderNavItem(
+              ) : null}
+              {canAccess('campus_map') ? renderNavItem(
                 '/campus-map',
                 'Campus Landmarks',
                 MapPin,
                 undefined,
                 undefined,
                 collapsed,
-              )}
-              {renderNavItem(
+              ) : null}
+              {canAccess('academics') ? renderNavItem(
                 '/academics',
-                'Academic Registry',
+                role === 'faculty_exec' || role === 'dept_exec'
+                  ? 'Student Directory'
+                  : 'Academic Registry',
                 BookOpen,
                 undefined,
                 undefined,
                 collapsed,
-              )}
-              {renderNavItem(
+              ) : null}
+              {canAccess('handover') ? renderNavItem(
                 '/handover',
-                'Executive Handover',
+                'Users & Roles',
                 UserCog,
                 undefined,
                 undefined,
                 collapsed,
-              )}
-              {renderNavItem(
+              ) : null}
+              {canAccess('audit_logs') ? renderNavItem(
                 '/audit-logs',
                 'Security Audit Logs',
                 FileCheck2,
                 undefined,
                 undefined,
                 collapsed,
-              )}
+              ) : null}
             </div>
           ) : null}
         </div>
+        ) : null}
 
         {/* External Portals */}
         {!collapsed ? (
@@ -410,7 +419,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => router.push('/reset-password')}
-            title={`${displayName} (${role === 'admin' ? 'Super Admin' : 'Executive'})`}
+            title={`${displayName} (${role ? ROLE_LABELS[role] : 'Executive'})`}
             aria-label="Executive Profile"
             className="relative p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >

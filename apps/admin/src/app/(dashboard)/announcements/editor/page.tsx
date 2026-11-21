@@ -1,13 +1,21 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import {
+  BooleanPillSelector,
+  FormField,
+  FormSelect,
+  FormTextarea,
+  PillButton,
+} from '@/components/ui/FormControls';
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { TopHeader } from '@/components/ui/TopHeader';
+import { useAuth } from '@/context/AuthContext';
 import {
   getAnnouncementById,
   saveAnnouncement,
   type SaveAnnouncementInput,
 } from '@/lib/announcements-api';
+import { getDepartments, getFaculties } from '@/lib/governance-api';
 import {
   processAnnouncementImage,
   processMomentImage,
@@ -17,44 +25,74 @@ import {
   type ProcessedImages,
   type ProcessedMomentImage,
 } from '@/lib/image-processor';
-import { ANNOUNCEMENT_CATEGORIES, MEDIA_FOLDERS } from '@kstu-src/shared';
-import { TopHeader } from '@/components/ui/TopHeader';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import {
-  FormField,
-  FormSelect,
-  FormTextarea,
-  BooleanPillSelector,
-  PillButton,
-} from '@/components/ui/FormControls';
+  ANNOUNCEMENT_CATEGORIES,
+  MEDIA_FOLDERS,
+  type Department,
+  type Faculty,
+} from '@kstu-src/shared';
 import {
-  Upload,
+  AlertCircle,
+  Image as ImageIcon,
+  Loader2,
   Plus,
   Trash2,
-  AlertCircle,
-  Loader2,
-  Image as ImageIcon,
+  Upload,
 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import React, { Suspense, useEffect, useState } from 'react';
 
 function AnnouncementEditor() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { role, profile } = useAuth();
   const editIdStr = searchParams.get('id');
   const editId = editIdStr ? Number(editIdStr) : undefined;
+
+  const isFacultyExec = role === 'faculty_exec';
+  const isDeptExec = role === 'dept_exec';
 
   const [loading, setLoading] = useState(!!editId);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const [faculties, setFaculties] = useState<Faculty[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState<number>(1);
   const [targetAudience, setTargetAudience] = useState<
     'all' | 'faculty' | 'department' | 'level'
-  >('all');
+  >(isDeptExec ? 'department' : isFacultyExec ? 'faculty' : 'all');
+  const [targetFacultyId, setTargetFacultyId] = useState<string>(
+    profile?.faculty_id ? String(profile.faculty_id) : '',
+  );
+  const [targetDeptId, setTargetDeptId] = useState<string>(
+    profile?.dept_id ? String(profile.dept_id) : '',
+  );
   const [targetFilter, setTargetFilter] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [pinned, setPinned] = useState(false);
   const [sendPush, setSendPush] = useState(true);
+
+  useEffect(() => {
+    Promise.all([getFaculties(), getDepartments()]).then(([facs, depts]) => {
+      setFaculties(facs);
+      setDepartments(depts);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (isDeptExec) {
+      setTargetAudience('department');
+      if (profile?.faculty_id) setTargetFacultyId(String(profile.faculty_id));
+      if (profile?.dept_id) setTargetDeptId(String(profile.dept_id));
+    } else if (isFacultyExec) {
+      setTargetAudience((prev) => (prev === 'department' ? 'department' : 'faculty'));
+      if (profile?.faculty_id) setTargetFacultyId(String(profile.faculty_id));
+    }
+  }, [isDeptExec, isFacultyExec, profile?.faculty_id, profile?.dept_id]);
 
   const [processedImages, setProcessedImages] = useState<ProcessedImages | null>(null);
   const [existingFeaturedImage, setExistingFeaturedImage] = useState<string | null>(null);
@@ -236,6 +274,26 @@ function AnnouncementEditor() {
         }),
       );
 
+      const resolvedFacId =
+        targetAudience === 'faculty' || targetAudience === 'department'
+          ? (targetFacultyId ? Number(targetFacultyId) : profile?.faculty_id ?? null)
+          : null;
+      const resolvedDeptId =
+        targetAudience === 'department'
+          ? (targetDeptId ? Number(targetDeptId) : profile?.dept_id ?? null)
+          : null;
+
+      if (targetAudience === 'faculty' && !resolvedFacId) {
+        setErrorMessage('Please select a target Faculty.');
+        setSubmitting(false);
+        return;
+      }
+      if (targetAudience === 'department' && !resolvedDeptId) {
+        setErrorMessage('Please select a target Department.');
+        setSubmitting(false);
+        return;
+      }
+
       const input: SaveAnnouncementInput = {
         title: trimmedTitle,
         category_id: categoryId,
@@ -244,7 +302,14 @@ function AnnouncementEditor() {
         status: isPublished ? 1 : 0,
         pinned,
         target_audience: targetAudience,
-        target_filter: targetFilter.trim() || null,
+        target_faculty_id: resolvedFacId,
+        target_dept_id: resolvedDeptId,
+        target_filter:
+          targetAudience === 'faculty' && resolvedFacId
+            ? String(resolvedFacId)
+            : targetAudience === 'department' && resolvedDeptId
+              ? String(resolvedDeptId)
+              : targetFilter.trim() || null,
         send_push: sendPush && isPublished,
         moments: resolvedMoments,
       };
@@ -330,6 +395,7 @@ function AnnouncementEditor() {
             <FormSelect
               id="audience-select"
               label="Target Audience"
+              disabled={isDeptExec}
               value={targetAudience}
               onChange={(e) =>
                 setTargetAudience(
@@ -337,24 +403,63 @@ function AnnouncementEditor() {
                 )
               }
             >
-              <option value="all">Entire Student Body (All KsTU)</option>
-              <option value="faculty">Specific Faculty</option>
+              {!isFacultyExec && !isDeptExec ? (
+                <option value="all">Entire Student Body (All KsTU)</option>
+              ) : null}
+              {!isDeptExec ? <option value="faculty">Specific Faculty</option> : null}
               <option value="department">Specific Department</option>
-              <option value="level">Specific Academic Level</option>
+              {!isFacultyExec && !isDeptExec ? (
+                <option value="level">Specific Academic Level</option>
+              ) : null}
             </FormSelect>
           </div>
 
-          {targetAudience !== 'all' ? (
+          {(targetAudience === 'faculty' || targetAudience === 'department') ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormSelect
+                id="target-faculty-select"
+                label="Target Faculty"
+                required
+                disabled={isFacultyExec || isDeptExec}
+                value={targetFacultyId}
+                onChange={(e) => {
+                  setTargetFacultyId(e.target.value);
+                  setTargetDeptId('');
+                }}
+              >
+                <option value="">Select Faculty...</option>
+                {faculties.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </FormSelect>
+
+              {targetAudience === 'department' ? (
+                <FormSelect
+                  id="target-dept-select"
+                  label="Target Department"
+                  required
+                  disabled={isDeptExec}
+                  value={targetDeptId}
+                  onChange={(e) => setTargetDeptId(e.target.value)}
+                >
+                  <option value="">Select Department...</option>
+                  {departments
+                    .filter((d) => !targetFacultyId || String(d.faculty_id) === targetFacultyId)
+                    .map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                </FormSelect>
+              ) : null}
+            </div>
+          ) : targetAudience === 'level' ? (
             <FormField
               id="target-filter"
-              label={`Target Specific Filter (${targetAudience.toUpperCase()})`}
-              placeholder={
-                targetAudience === 'faculty'
-                  ? 'e.g. Faculty of Applied Sciences and Technology (FAST)'
-                  : targetAudience === 'department'
-                    ? 'e.g. Computer Science'
-                    : 'e.g. Level 100 & Level 200'
-              }
+              label="Target Academic Level"
+              placeholder="e.g. 100, 200"
               value={targetFilter}
               onChange={(e) => setTargetFilter(e.target.value)}
             />

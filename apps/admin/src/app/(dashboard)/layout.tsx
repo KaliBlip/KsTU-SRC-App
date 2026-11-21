@@ -2,7 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { AdminModuleKey } from '@kstu-src/shared';
 import { AdminGuard } from '@/components/AdminGuard';
+import { ModuleAccessGuard } from '@/components/ui/ModuleAccessGuard';
 import { Sidebar } from '@/components/Sidebar';
 import { SrcPortalLogo } from '@/components/SrcPortalLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -17,11 +20,25 @@ import {
 
 const SIDEBAR_STORAGE_KEY = 'kstu_src_sidebar_collapsed_v1';
 
+function resolveModuleForPath(pathname: string): AdminModuleKey {
+  if (pathname.startsWith('/announcements')) return 'announcements';
+  if (pathname.startsWith('/resources')) return 'resources';
+  if (pathname.startsWith('/scholarships')) return 'scholarships';
+  if (pathname.startsWith('/claims')) return 'claims';
+  if (pathname.startsWith('/campus-map')) return 'campus_map';
+  if (pathname.startsWith('/academics')) return 'academics';
+  if (pathname.startsWith('/handover')) return 'handover';
+  if (pathname.startsWith('/audit-logs')) return 'audit_logs';
+  return 'overview';
+}
+
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const activeModule = resolveModuleForPath(pathname);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -127,7 +144,9 @@ export default function DashboardLayout({
           />
 
           <main className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-6 lg:p-8">
-            <div className="max-w-7xl mx-auto space-y-6">{children}</div>
+            <div className="max-w-7xl mx-auto space-y-6">
+              <ModuleAccessGuard moduleKey={activeModule}>{children}</ModuleAccessGuard>
+            </div>
           </main>
         </div>
       </div>

@@ -10,7 +10,112 @@
 // ENUMS & LOOKUPS
 // =========================================================
 
-export type UserRole = 'student' | 'exec' | 'admin';
+export type UserRole = 'student' | 'dept_exec' | 'faculty_exec' | 'exec' | 'admin';
+
+export type StaffRole = Exclude<UserRole, 'student'>;
+
+export const STAFF_ROLES: StaffRole[] = [
+  'admin',
+  'exec',
+  'faculty_exec',
+  'dept_exec',
+];
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  admin: 'Super Admin',
+  exec: 'SRC Central Exec',
+  faculty_exec: 'Faculty Executive',
+  dept_exec: 'Department Executive',
+  student: 'Student',
+};
+
+export type AdminModuleKey =
+  | 'overview'
+  | 'announcements'
+  | 'resources'
+  | 'scholarships'
+  | 'claims'
+  | 'campus_map'
+  | 'academics'
+  | 'handover'
+  | 'audit_logs';
+
+export const EXEC_TOGGLEABLE_MODULES: Array<{
+  key: AdminModuleKey;
+  label: string;
+  description: string;
+}> = [
+  {
+    key: 'announcements',
+    label: 'Announcements & Push',
+    description: 'Publish communiqués and dispatch OneSignal broadcasts.',
+  },
+  {
+    key: 'resources',
+    label: 'Campus Resources',
+    description: 'Upload past questions, legal documents, and timetables.',
+  },
+  {
+    key: 'scholarships',
+    label: 'Scholarships Console',
+    description: 'Review and approve student scholarship applications.',
+  },
+  {
+    key: 'claims',
+    label: 'Insurance Claims',
+    description: 'Process SIC student welfare & bereavement claims.',
+  },
+  {
+    key: 'campus_map',
+    label: 'Campus Landmarks',
+    description: 'Manage GPS landmarks and nested building places.',
+  },
+  {
+    key: 'academics',
+    label: 'Academic Registry',
+    description: 'Manage faculties, departments, programmes, and student directory.',
+  },
+];
+
+export const DEFAULT_EXEC_MODULES: AdminModuleKey[] = EXEC_TOGGLEABLE_MODULES.map(
+  (m) => m.key,
+);
+
+export function isStaffRole(role?: UserRole | string | null): role is StaffRole {
+  return (
+    role === 'admin' ||
+    role === 'exec' ||
+    role === 'faculty_exec' ||
+    role === 'dept_exec'
+  );
+}
+
+export function canAccessModule(
+  role: UserRole | null | undefined,
+  permissions: AdminModuleKey[] | null | undefined,
+  moduleKey: AdminModuleKey,
+): boolean {
+  if (!role || role === 'student') return false;
+  if (role === 'admin') return true;
+  if (moduleKey === 'overview') return true;
+  if (moduleKey === 'handover' || moduleKey === 'audit_logs') return false;
+
+  if (role === 'faculty_exec' || role === 'dept_exec') {
+    return (
+      moduleKey === 'announcements' ||
+      moduleKey === 'resources' ||
+      moduleKey === 'academics'
+    );
+  }
+
+  // SRC Central Exec (`exec`): all operational modules by default when permissions is null/undefined
+  if (role === 'exec') {
+    if (!permissions || permissions.length === 0) return true;
+    return permissions.includes(moduleKey);
+  }
+
+  return false;
+}
 
 export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
 
@@ -470,8 +575,15 @@ export interface ExecutiveStaffRecord {
   email: string;
   portfolio: string;
   academic_year: string;
-  role: 'exec' | 'admin';
+  role: StaffRole;
+  previous_role?: StaffRole | null;
+  faculty_id?: number | null;
+  faculty_name?: string | null;
+  dept_id?: number | null;
+  dept_name?: string | null;
+  permissions?: AdminModuleKey[] | null;
   status: 'active' | 'invited' | 'revoked';
+  revoked_at?: string | null;
   last_sign_in_at: string | null;
   created_at: string;
 }
