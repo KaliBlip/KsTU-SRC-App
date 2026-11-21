@@ -123,7 +123,7 @@ export default function LoginScreen() {
     if (matchCheck.state !== 'match') {
       toast.warning(
         'Email & Index Mismatch',
-        'The last 6 digits before @kstu.edu.gh must match the last 6 digits of your index number.',
+        'Invalid student email or index number.',
       );
       return;
     }
@@ -434,8 +434,7 @@ export default function LoginScreen() {
                           fontFamily: roofiTypography.fontFamily.body,
                         },
                       ]}>
-                      Last 6 digits before @kstu.edu.gh must match the last 6 digits of your index
-                      number.
+                      Invalid student email or index number.
                     </Text>
                   </View>
                 ) : null}

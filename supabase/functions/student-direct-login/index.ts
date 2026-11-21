@@ -103,8 +103,7 @@ Deno.serve(async (req: Request) => {
   if (!emailDigits || emailDigits !== indexLast6) {
     return jsonResponse(
       {
-        error:
-          'Your student email does not match your index number. The last 6 digits before @kstu.edu.gh must match the last 6 digits of your index number.',
+        error: 'Invalid student email or index number.',
       },
       400,
     );
