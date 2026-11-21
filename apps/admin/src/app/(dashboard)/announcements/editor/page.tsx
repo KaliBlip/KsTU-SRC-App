@@ -391,15 +391,30 @@ function AnnouncementEditor() {
                   alt="Poster preview"
                   className="w-full h-full object-cover"
                 />
-              ) : existingFeaturedImageMin ? (
-                <div className="p-3 text-center">
-                  <span className="text-[#1E45FB] dark:text-blue-400 font-mono text-[11px] block truncate">
-                    {existingFeaturedImageMin}
-                  </span>
-                  <span className="text-slate-400 text-[11px] mt-1 block">
-                    Active Poster
-                  </span>
-                </div>
+              ) : existingFeaturedImage || existingFeaturedImageMin ? (
+                (() => {
+                  const posterUrl = resolveAdminMediaUrl(
+                    MEDIA_FOLDERS.announcements,
+                    existingFeaturedImage || existingFeaturedImageMin,
+                  );
+                  return posterUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={posterUrl}
+                      alt="Active announcement poster"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="p-3 text-center">
+                      <span className="text-[#1E45FB] dark:text-blue-400 font-mono text-[11px] block truncate">
+                        {existingFeaturedImage || existingFeaturedImageMin}
+                      </span>
+                      <span className="text-slate-400 text-[11px] mt-1 block">
+                        Active Poster
+                      </span>
+                    </div>
+                  );
+                })()
               ) : (
                 <div className="flex flex-col items-center gap-1.5 text-slate-400">
                   <ImageIcon className="h-6 w-6" />
