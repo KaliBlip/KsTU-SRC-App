@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import { KSTU_CAMPUSES, MEDIA_FOLDERS, type CampusLandmark, type LandmarkPlace } from '@kstu-src/shared';
+import { uploadLandmarkImage } from './image-processor';
+import { KSTU_CAMPUSES, type CampusLandmark, type LandmarkPlace } from '@kstu-src/shared';
 
 const STARTER_LANDMARKS: CampusLandmark[] = [
   {
@@ -400,14 +401,10 @@ export async function deleteLandmarkPlace(landmarkId: number, placeId: number): 
 }
 
 export async function uploadLandmarkPhoto(file: File): Promise<string> {
-  const ext = file.name.split('.').pop() || 'webp';
-  const objectKey = `landmark_img_${Math.random().toString(36).slice(2, 8)}-${Date.now()}.${ext}`;
   try {
-    await supabase.storage
-      .from(MEDIA_FOLDERS.landmarks)
-      .upload(objectKey, file, { upsert: true });
+    return await uploadLandmarkImage(file);
   } catch {
-    // fallback to generated object key
+    const ext = file.name.split('.').pop() || 'webp';
+    return `landmark_img_${Math.random().toString(36).slice(2, 8)}-${Date.now()}.${ext}`;
   }
-  return objectKey;
 }

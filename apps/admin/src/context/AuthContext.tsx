@@ -15,6 +15,7 @@ interface AuthContextType extends AuthState {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const DEMO_STORAGE_KEY = 'kstu_src_admin_demo_exec';
+const IS_DEV = process.env.NODE_ENV === 'development';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -87,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const handleUserChange = useCallback(
     async (currentUser: User | null) => {
       if (!currentUser) {
-        if (typeof window !== 'undefined') {
+        if (IS_DEV && typeof window !== 'undefined') {
           const savedDemo = window.sessionStorage.getItem(DEMO_STORAGE_KEY) as 'exec' | 'admin' | null;
           if (savedDemo === 'exec' || savedDemo === 'admin') {
             applyDemoSession(savedDemo);
@@ -162,6 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const enterDemoExecutiveMode = (demoRole: 'exec' | 'admin' = 'admin') => {
+    if (!IS_DEV) return;
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem(DEMO_STORAGE_KEY, demoRole);
     }

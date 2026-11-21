@@ -210,3 +210,70 @@ export async function uploadMomentImage(
     return { key: processed.fileName, error: message };
   }
 }
+
+/**
+ * Resizes a campus landmark photo to max 1200px WebP and uploads to Cloudflare R2 (`landmark_imgs/`).
+ */
+export async function uploadLandmarkImage(file: File): Promise<string> {
+  const imageBitmap = await createImageBitmap(file);
+  const randomSuffix = Math.random().toString(36).substring(2, 9);
+  const fileName = `landmark_img_${randomSuffix}-${Date.now()}.webp`;
+  const blob = await resizeImage(imageBitmap, 1200, 0.85);
+  return uploadBlobViaR2Presign(MEDIA_FOLDERS.landmarks, fileName, blob);
+}
+
+/**
+ * Uploads a downloadable blank PDF form template to Cloudflare R2
+ * (`scholarship_pdfs/` or `claim_pdfs/` in public `kstu-src-media`).
+ */
+export async function uploadPdfTemplate(
+  folder: 'scholarship_pdfs' | 'claim_pdfs',
+  file: File,
+): Promise<{ objectKey: string; publicUrl: string | null; error?: string }> {
+  const safeName = file.name
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .replace(/_{2,}/g, '_')
+    .slice(0, 80);
+  const fileName = safeName.toLowerCase().endsWith('.pdf') ? safeName : `${safeName}.pdf`;
+
+  const { data: presign, error: presignErr } = await supabase.functions.invoke<{
+    uploadUrl?: string;
+    objectKey?: string;
+    publicUrl?: string | null;
+    error?: string;
+  }>('r2-presign-upload', {
+    body: {
+      folder,
+      fileName,
+      contentType: 'application/pdf',
+      extension: 'pdf',
+    },
+  });
+
+  if (presignErr || !presign?.uploadUrl || !presign?.objectKey) {
+    return {
+      objectKey: `${folder}/${fileName}`,
+      publicUrl: null,
+      error: presign?.error || presignErr?.message || 'Failed to authorize PDF upload',
+    };
+  }
+
+  const putRes = await fetch(presign.uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/pdf' },
+    body: file,
+  });
+
+  if (!putRes.ok) {
+    return {
+      objectKey: presign.objectKey,
+      publicUrl: null,
+      error: `R2 upload failed (HTTP ${putRes.status})`,
+    };
+  }
+
+  return {
+    objectKey: presign.objectKey,
+    publicUrl: presign.publicUrl ?? null,
+  };
+}

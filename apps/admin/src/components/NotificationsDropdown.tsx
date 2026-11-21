@@ -2,6 +2,10 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import {
+  getLiveNotifications,
+  type LiveNotificationItem,
+} from '@/lib/overview-api';
+import {
   Bell,
   CheckCheck,
   AlertTriangle,
@@ -11,55 +15,26 @@ import {
   X,
 } from 'lucide-react';
 
-export interface ExecutiveNotification {
-  id: string;
-  title: string;
-  message: string;
-  time: string;
-  type: 'alert' | 'info' | 'success' | 'warning';
-  read: boolean;
-}
-
-const INITIAL_NOTIFICATIONS: ExecutiveNotification[] = [
-  {
-    id: 'notif_1',
-    title: '26 Needy Scholarship Applications Pending',
-    message: 'Students from FAST and Engineering have uploaded signed HOD forms awaiting committee review.',
-    time: '8m ago',
-    type: 'warning',
-    read: false,
-  },
-  {
-    id: 'notif_2',
-    title: 'OneSignal Push Broadcast Delivered',
-    message: 'Exam Verification Protocol notice delivered to 12,480 verified student devices.',
-    time: '24m ago',
-    type: 'success',
-    read: false,
-  },
-  {
-    id: 'notif_3',
-    title: 'New SIC Life Insurance Claim Filed',
-    message: 'Level 300 Automotive Engineering student uploaded KATH medical certificate and burial permit.',
-    time: '1h ago',
-    type: 'info',
-    read: false,
-  },
-  {
-    id: 'notif_4',
-    title: 'Supabase RLS & Audit Enclave Verified',
-    message: 'Append-only audit triggers and 120-second private storage signed URLs active.',
-    time: '3h ago',
-    type: 'alert',
-    read: true,
-  },
-];
+export type ExecutiveNotification = LiveNotificationItem;
 
 export const NotificationsDropdown: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] =
-    useState<ExecutiveNotification[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<ExecutiveNotification[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    getLiveNotifications()
+      .then((items) => {
+        if (active) setNotifications(items);
+      })
+      .catch(() => {
+        // leave empty on transient offline state
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
