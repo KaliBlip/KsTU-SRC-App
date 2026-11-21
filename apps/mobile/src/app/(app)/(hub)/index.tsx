@@ -186,13 +186,25 @@ export default function HubHomeScreen() {
               ]}>
               Trending News
             </Text>
-            <Pressable onPress={() => router.push('/(app)/(hub)/trending')}>
+            <Pressable
+              onPress={() => router.push('/(app)/(hub)/trending')}
+              accessibilityRole="button"
+              accessibilityLabel="See all trending news"
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.seeAllPill,
+                {
+                  backgroundColor: theme.surfaceSubtle,
+                  borderColor: theme.border,
+                },
+                pressed && styles.pressed,
+              ]}>
               <Text
                 style={[
                   styles.seeAll,
                   {
-                    color: theme.primary,
-                    fontFamily: roofiTypography.fontFamily.body,
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.bodyBold,
                   },
                 ]}>
                 See All
@@ -274,6 +286,14 @@ const styles = StyleSheet.create({
     paddingVertical: roofiSpacing[2],
   },
   sectionTitle: { fontSize: 20 },
-  seeAll: { fontSize: 13 },
+  seeAllPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: roofiRadii.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  seeAll: { fontSize: 12 },
   pressed: { opacity: 0.78 },
 });
