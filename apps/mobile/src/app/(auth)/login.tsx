@@ -1,20 +1,20 @@
 import { Image } from 'expo-image';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { type Href, Redirect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import {
   AlertCircle,
-  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  ChevronsRight,
   Eye,
   EyeOff,
   Hash,
   KeyRound,
   Lock,
   Mail,
-  ShieldCheck,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
@@ -30,15 +30,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AuthBackdrop } from '@/components/auth/AuthBackdrop';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { SHARE_BASE_URL } from '@/config/env';
-import {
-  brandPalette,
-  roofiRadii,
-  roofiSpacing,
-  roofiTypography,
-} from '@/constants/theme';
+import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useLogin, useStudentDirectLogin } from '@/hooks/use-auth';
 import {
   getPasskeyCredentials,
@@ -46,13 +39,11 @@ import {
 } from '@/lib/storage';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
-import { useTheme } from '@/theme/useTheme';
 
-const SRC_CRESTS = require('@/assets/images/kstu-src-crests.png');
+const SRC_LOGO = require('@/assets/images/src.jpeg');
 const KSTU_DOMAIN = '@kstu.edu.gh';
 
 export default function LoginScreen() {
-  const theme = useTheme();
   const status = useAuthStore((s) => s.status);
 
   // Student Direct Login state
@@ -72,7 +63,6 @@ export default function LoginScreen() {
   const reviewerLoginMutation = useLogin();
 
   const handleEmailChange = (raw: string) => {
-    // Strip @kstu.edu.gh (or anything after @) if the student pastes their full email
     const cleaned = raw
       .replace(/\s+/g, '')
       .replace(/@kstu\.edu\.gh$/i, '')
@@ -122,7 +112,7 @@ export default function LoginScreen() {
     }
     if (matchCheck.state !== 'match') {
       toast.warning(
-        'Email & Index Mismatch',
+        'Sign-In Error',
         'Invalid student email or index number.',
       );
       return;
@@ -140,7 +130,7 @@ export default function LoginScreen() {
         onError: (err) => {
           toast.error(
             'Sign-In Failed',
-            err.message || 'Please check your KsTU student email and index number.',
+            err.message || 'Invalid student email or index number.',
           );
         },
       },
@@ -216,8 +206,8 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.root}>
-      <AuthBackdrop />
-      <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="dark" />
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -225,292 +215,164 @@ export default function LoginScreen() {
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
-            {/* Editorial Hero Header */}
-            <View style={styles.hero}>
+            {/* Top Brand & Form Section */}
+            <View style={styles.mainBlock}>
+              {/* Brand Row */}
               <View style={styles.brandRow}>
-                <View style={styles.crestBadge}>
-                  <Image
-                    source={SRC_CRESTS}
-                    style={styles.crestImg}
-                    contentFit="contain"
-                  />
+                <Image
+                  source={SRC_LOGO}
+                  style={styles.logoImg}
+                  contentFit="cover"
+                />
+                <View style={styles.brandTextWrap}>
+                  <Text style={styles.brandPrimary}>KsTU SRC</Text>
+                  <Text style={styles.brandAccent}>Connect</Text>
                 </View>
               </View>
 
-              <Text
-                style={[
-                  styles.heroTitle,
-                  {
-                    color: '#FFFFFF',
-                    fontFamily: roofiTypography.fontFamily.display,
-                  },
-                ]}>
-                KsTU Student Hub
-              </Text>
-              <Text
-                style={[
-                  styles.subtitle,
-                  {
-                    color: 'rgba(255,255,255,0.86)',
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                Sign in with your{' '}
-                <Text style={{ fontFamily: roofiTypography.fontFamily.bodyBold }}>
-                  @kstu.edu.gh
-                </Text>{' '}
-                student email and index number to access SRC broadcasts, campus
-                resources, scholarships, and welfare claims.
-              </Text>
-            </View>
-
-            {/* Primary Student Sign-In Card */}
-            <SurfaceCard style={styles.card}>
-              <View style={styles.ssoBadgeRow}>
-                <View
-                  style={[
-                    styles.ssoBadge,
-                    { backgroundColor: theme.personal.surface },
-                  ]}>
-                  <Text
-                    style={[
-                      styles.ssoBadgeText,
-                      {
-                        color: theme.primary,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
-                    ]}>
-                    KSTU STUDENT SIGN-IN
-                  </Text>
-                </View>
-              </View>
-
-              {/* Student Email with Inline @kstu.edu.gh Suffix */}
-              <View style={styles.fieldGroup}>
-                <Text
-                  style={[
-                    styles.fieldLabel,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  Student Email
+              {/* Editorial Header */}
+              <View style={styles.header}>
+                <Text style={styles.title}>Sign in to{'\n'}Student Hub</Text>
+                <Text style={styles.subtitle}>
+                  Enter your{' '}
+                  <Text style={styles.subtitleStrong}>@kstu.edu.gh</Text> email
+                  and index number.
                 </Text>
-                <View
-                  style={[
-                    styles.emailCompositeWrap,
-                    {
-                      backgroundColor: theme.surfaceSubtle,
-                      borderColor:
-                        focusedField === 'email' ? theme.primary : theme.border,
-                    },
-                  ]}>
-                  <Mail
-                    size={17}
-                    color={
-                      focusedField === 'email' ? theme.primary : theme.mutedText
-                    }
-                    strokeWidth={1.8}
-                  />
-                  <TextInput
-                    style={[
-                      styles.input,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}
-                    value={emailPrefix}
-                    onChangeText={handleEmailChange}
-                    onFocus={() => setFocusedField('email')}
-                    onBlur={() => setFocusedField(null)}
-                    placeholder="sd.dotitiku620003"
-                    placeholderTextColor={theme.mutedText}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="email-address"
-                    returnKeyType="next"
-                  />
+              </View>
+
+              {/* Form Fields */}
+              <View style={styles.form}>
+                {/* Student Email with Inline @kstu.edu.gh Suffix */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Student Email</Text>
                   <View
                     style={[
-                      styles.domainSuffixBox,
-                      {
-                        backgroundColor: theme.personal.surface,
-                        borderLeftColor: theme.border,
-                      },
+                      styles.emailCompositeWrap,
+                      focusedField === 'email' && styles.inputFocused,
                     ]}>
-                    <Text
-                      style={[
-                        styles.domainSuffixText,
-                        {
-                          color: theme.primaryText,
-                          fontFamily: roofiTypography.fontFamily.mono,
-                        },
-                      ]}>
-                      {KSTU_DOMAIN}
-                    </Text>
+                    <Mail
+                      size={18}
+                      color={focusedField === 'email' ? '#1E45FB' : '#94A3B8'}
+                      strokeWidth={1.8}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      value={emailPrefix}
+                      onChangeText={handleEmailChange}
+                      onFocus={() => setFocusedField('email')}
+                      onBlur={() => setFocusedField(null)}
+                      placeholder="sd.dotitiku620003"
+                      placeholderTextColor="#94A3B8"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      keyboardType="email-address"
+                      returnKeyType="next"
+                    />
+                    <View style={styles.domainSuffixBox}>
+                      <Text style={styles.domainSuffixText}>{KSTU_DOMAIN}</Text>
+                    </View>
                   </View>
                 </View>
-              </View>
 
-              {/* Index Number */}
-              <View style={styles.fieldGroup}>
-                <Text
-                  style={[
-                    styles.fieldLabel,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  Index Number
-                </Text>
-                <View
-                  style={[
-                    styles.inputWrap,
-                    {
-                      backgroundColor: theme.surfaceSubtle,
-                      borderColor:
-                        focusedField === 'index'
-                          ? theme.primary
-                          : matchCheck.state === 'mismatch'
-                            ? theme.error
-                            : matchCheck.state === 'match'
-                              ? theme.success
-                              : theme.border,
-                    },
-                  ]}>
-                  <Hash
-                    size={17}
-                    color={
-                      focusedField === 'index' ? theme.primary : theme.mutedText
-                    }
-                    strokeWidth={1.8}
-                  />
-                  <TextInput
+                {/* Index Number */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Index Number</Text>
+                  <View
                     style={[
-                      styles.input,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.mono,
-                      },
-                    ]}
-                    value={indexNo}
-                    onChangeText={(t) => setIndexNo(t.replace(/\s+/g, ''))}
-                    onFocus={() => setFocusedField('index')}
-                    onBlur={() => setFocusedField(null)}
-                    placeholder="052242620003"
-                    placeholderTextColor={theme.mutedText}
-                    keyboardType="number-pad"
-                    returnKeyType="done"
-                    onSubmitEditing={handleStudentLogin}
-                  />
+                      styles.inputWrap,
+                      focusedField === 'index' && styles.inputFocused,
+                      matchCheck.state === 'mismatch' && styles.inputError,
+                      matchCheck.state === 'match' && styles.inputSuccess,
+                    ]}>
+                    <Hash
+                      size={18}
+                      color={focusedField === 'index' ? '#1E45FB' : '#94A3B8'}
+                      strokeWidth={1.8}
+                    />
+                    <TextInput
+                      style={[styles.input, styles.monoInput]}
+                      value={indexNo}
+                      onChangeText={(t) => setIndexNo(t.replace(/\s+/g, ''))}
+                      onFocus={() => setFocusedField('index')}
+                      onBlur={() => setFocusedField(null)}
+                      placeholder="052242620003"
+                      placeholderTextColor="#94A3B8"
+                      keyboardType="number-pad"
+                      returnKeyType="done"
+                      onSubmitEditing={handleStudentLogin}
+                    />
+                  </View>
+
+                  {matchCheck.state === 'match' ? (
+                    <View style={styles.matchRow}>
+                      <CheckCircle2 size={14} color="#059669" strokeWidth={2.2} />
+                      <Text style={styles.matchSuccessText}>
+                        Verified for {emailPrefix.trim().toLowerCase()}
+                        {KSTU_DOMAIN}
+                      </Text>
+                    </View>
+                  ) : matchCheck.state === 'mismatch' ? (
+                    <View style={styles.matchRow}>
+                      <AlertCircle size={14} color="#DC2626" strokeWidth={2.2} />
+                      <Text style={styles.matchErrorText}>
+                        Invalid student email or index number.
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
 
-                {matchCheck.state === 'match' ? (
-                  <View style={styles.matchRow}>
-                    <CheckCircle2 size={14} color={theme.success} strokeWidth={2.2} />
-                    <Text
-                      style={[
-                        styles.matchText,
-                        {
-                          color: theme.success,
-                          fontFamily: roofiTypography.fontFamily.bodyBold,
-                        },
-                      ]}>
-                      Index number matches {emailPrefix.trim().toLowerCase()}
-                      {KSTU_DOMAIN}
+                {/* Primary CTA — matches editorial dark pill */}
+                <View style={styles.actionsBlock}>
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.primaryButton,
+                      (isBusy || pressed) && styles.pressed,
+                    ]}
+                    onPress={handleStudentLogin}
+                    disabled={isBusy}>
+                    {studentLoginMutation.isPending ? (
+                      <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                      <>
+                        <Text style={styles.primaryButtonText}>Continue</Text>
+                        <ChevronsRight
+                          size={20}
+                          color="#FFFFFF"
+                          strokeWidth={2.2}
+                        />
+                      </>
+                    )}
+                  </Pressable>
+
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.passkeyButton,
+                      (isBusy || pressed) && styles.pressed,
+                    ]}
+                    onPress={() => void handlePasskeyLogin()}
+                    disabled={isBusy}>
+                    <KeyRound size={16} color="#0F172A" strokeWidth={1.9} />
+                    <Text style={styles.passkeyButtonText}>
+                      Unlock with Biometrics
                     </Text>
-                  </View>
-                ) : matchCheck.state === 'mismatch' ? (
-                  <View style={styles.matchRow}>
-                    <AlertCircle size={14} color={theme.error} strokeWidth={2.2} />
-                    <Text
-                      style={[
-                        styles.matchText,
-                        {
-                          color: theme.error,
-                          fontFamily: roofiTypography.fontFamily.body,
-                        },
-                      ]}>
-                      Invalid student email or index number.
-                    </Text>
-                  </View>
-                ) : null}
+                  </Pressable>
+                </View>
               </View>
+            </View>
 
-              <Pressable
-                style={({ pressed }) => [
-                  styles.primaryButton,
-                  { backgroundColor: brandPalette.ultramarineBlue },
-                  (isBusy || pressed) && styles.buttonPressed,
-                ]}
-                onPress={handleStudentLogin}
-                disabled={isBusy}>
-                {studentLoginMutation.isPending ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <>
-                    <Text
-                      style={[
-                        styles.primaryButtonText,
-                        { fontFamily: roofiTypography.fontFamily.bodyBold },
-                      ]}>
-                      Continue
-                    </Text>
-                    <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.2} />
-                  </>
-                )}
-              </Pressable>
-
-              <Pressable
-                style={({ pressed }) => [
-                  styles.passkeyButton,
-                  {
-                    backgroundColor: theme.surfaceSubtle,
-                    borderColor: theme.border,
-                  },
-                  (isBusy || pressed) && styles.buttonPressed,
-                ]}
-                onPress={() => void handlePasskeyLogin()}
-                disabled={isBusy}>
-                <KeyRound size={17} color={theme.foreground} strokeWidth={1.9} />
-                <Text
-                  style={[
-                    styles.passkeyButtonText,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  Unlock with Biometrics / Passkey
-                </Text>
-              </Pressable>
-
-              {/* Subtle Reviewer / Test Account Sign-In Disclosure */}
-              <View
-                style={[
-                  styles.reviewerWrap,
-                  { borderTopColor: theme.divider },
-                ]}>
+            {/* Bottom Footer & Subtle Reviewer Disclosure */}
+            <View style={styles.footerBlock}>
+              <View style={styles.reviewerWrap}>
                 <Pressable
                   onPress={() => setShowReviewerLogin((prev) => !prev)}
                   style={styles.reviewerToggle}>
-                  <Text
-                    style={[
-                      styles.reviewerToggleText,
-                      {
-                        color: theme.mutedText,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    App Review / Test Account Sign-In
+                  <Text style={styles.reviewerToggleText}>
+                    App Review / Test Account
                   </Text>
                   {showReviewerLogin ? (
-                    <ChevronUp size={15} color={theme.mutedText} />
+                    <ChevronUp size={15} color="#94A3B8" />
                   ) : (
-                    <ChevronDown size={15} color={theme.mutedText} />
+                    <ChevronDown size={15} color="#94A3B8" />
                   )}
                 </Pressable>
 
@@ -519,33 +381,21 @@ export default function LoginScreen() {
                     <View
                       style={[
                         styles.inputWrap,
-                        {
-                          backgroundColor: theme.surfaceSubtle,
-                          borderColor:
-                            focusedField === 'id' ? theme.primary : theme.border,
-                        },
+                        focusedField === 'id' && styles.inputFocused,
                       ]}>
                       <Mail
                         size={17}
-                        color={
-                          focusedField === 'id' ? theme.primary : theme.mutedText
-                        }
+                        color={focusedField === 'id' ? '#1E45FB' : '#94A3B8'}
                         strokeWidth={1.8}
                       />
                       <TextInput
-                        style={[
-                          styles.input,
-                          {
-                            color: theme.foreground,
-                            fontFamily: roofiTypography.fontFamily.body,
-                          },
-                        ]}
+                        style={styles.input}
                         value={identifier}
                         onChangeText={setIdentifier}
                         onFocus={() => setFocusedField('id')}
                         onBlur={() => setFocusedField(null)}
                         placeholder="appreview@src-kstu.com"
-                        placeholderTextColor={theme.mutedText}
+                        placeholderTextColor="#94A3B8"
                         autoCapitalize="none"
                         autoCorrect={false}
                         keyboardType="email-address"
@@ -556,33 +406,21 @@ export default function LoginScreen() {
                     <View
                       style={[
                         styles.inputWrap,
-                        {
-                          backgroundColor: theme.surfaceSubtle,
-                          borderColor:
-                            focusedField === 'pw' ? theme.primary : theme.border,
-                        },
+                        focusedField === 'pw' && styles.inputFocused,
                       ]}>
                       <Lock
                         size={17}
-                        color={
-                          focusedField === 'pw' ? theme.primary : theme.mutedText
-                        }
+                        color={focusedField === 'pw' ? '#1E45FB' : '#94A3B8'}
                         strokeWidth={1.8}
                       />
                       <TextInput
-                        style={[
-                          styles.input,
-                          {
-                            color: theme.foreground,
-                            fontFamily: roofiTypography.fontFamily.body,
-                          },
-                        ]}
+                        style={styles.input}
                         value={password}
                         onChangeText={setPassword}
                         onFocus={() => setFocusedField('pw')}
                         onBlur={() => setFocusedField(null)}
                         placeholder="Reviewer password"
-                        placeholderTextColor={theme.mutedText}
+                        placeholderTextColor="#94A3B8"
                         secureTextEntry={!showPassword}
                         autoCapitalize="none"
                         returnKeyType="done"
@@ -592,17 +430,9 @@ export default function LoginScreen() {
                         onPress={() => setShowPassword((v) => !v)}
                         hitSlop={10}>
                         {showPassword ? (
-                          <EyeOff
-                            size={17}
-                            color={theme.mutedText}
-                            strokeWidth={1.8}
-                          />
+                          <EyeOff size={17} color="#94A3B8" strokeWidth={1.8} />
                         ) : (
-                          <Eye
-                            size={17}
-                            color={theme.mutedText}
-                            strokeWidth={1.8}
-                          />
+                          <Eye size={17} color="#94A3B8" strokeWidth={1.8} />
                         )}
                       </Pressable>
                     </View>
@@ -610,22 +440,14 @@ export default function LoginScreen() {
                     <Pressable
                       style={({ pressed }) => [
                         styles.reviewerSubmitBtn,
-                        { backgroundColor: theme.foreground },
-                        (isBusy || pressed) && styles.buttonPressed,
+                        (isBusy || pressed) && styles.pressed,
                       ]}
                       onPress={handleReviewerLogin}
                       disabled={isBusy}>
                       {reviewerLoginMutation.isPending ? (
-                        <ActivityIndicator color={theme.background} />
+                        <ActivityIndicator color="#FFFFFF" />
                       ) : (
-                        <Text
-                          style={[
-                            styles.reviewerSubmitText,
-                            {
-                              color: theme.background,
-                              fontFamily: roofiTypography.fontFamily.bodyBold,
-                            },
-                          ]}>
+                        <Text style={styles.reviewerSubmitText}>
                           Sign In with Reviewer Credentials
                         </Text>
                       )}
@@ -633,56 +455,24 @@ export default function LoginScreen() {
                   </View>
                 ) : null}
               </View>
-            </SurfaceCard>
 
-            {/* Support & Privacy Links */}
-            <View style={styles.linksRow}>
-              <Pressable
-                onPress={() =>
-                  void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/support`)
-                }
-                hitSlop={8}>
-                <Text
-                  style={[
-                    styles.footerLink,
-                    { fontFamily: roofiTypography.fontFamily.bodyBold },
-                  ]}>
-                  Helpdesk (support@src-kstu.com)
-                </Text>
-              </Pressable>
-              <Text style={styles.dotSep}>·</Text>
-              <Pressable
-                onPress={() =>
-                  void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/privacy`)
-                }
-                hitSlop={8}>
-                <Text
-                  style={[
-                    styles.footerLink,
-                    { fontFamily: roofiTypography.fontFamily.body },
-                  ]}>
-                  Privacy Policy
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* Trust / Portal Note */}
-            <View style={styles.footerNote}>
-              <ShieldCheck
-                size={15}
-                color="rgba(255,255,255,0.78)"
-                strokeWidth={1.8}
-              />
-              <Text
-                style={[
-                  styles.footerText,
-                  {
-                    color: 'rgba(255,255,255,0.78)',
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                Kumasi Technical University · Official SRC Portal
-              </Text>
+              <View style={styles.linksRow}>
+                <Pressable
+                  onPress={() =>
+                    void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/support`)
+                  }
+                  hitSlop={8}>
+                  <Text style={styles.footerLink}>Helpdesk</Text>
+                </Pressable>
+                <Text style={styles.dotSep}>·</Text>
+                <Pressable
+                  onPress={() =>
+                    void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/privacy`)
+                  }
+                  hitSlop={8}>
+                  <Text style={styles.footerLink}>Privacy Policy</Text>
+                </Pressable>
+              </View>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -692,88 +482,141 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  safeArea: { flex: 1 },
-  flex: { flex: 1 },
+  root: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  safeArea: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: roofiSpacing[5],
-    paddingTop: roofiSpacing[6],
-    paddingBottom: roofiSpacing[8],
-    justifyContent: 'center',
-    gap: roofiSpacing[5],
+    paddingHorizontal: roofiSpacing[6],
+    paddingTop: roofiSpacing[5],
+    paddingBottom: roofiSpacing[5],
+    justifyContent: 'space-between',
+    gap: roofiSpacing[6],
   },
-  hero: {
-    gap: roofiSpacing[3],
+  mainBlock: {
+    gap: roofiSpacing[6],
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[3],
-    marginBottom: roofiSpacing[1],
+    gap: 10,
   },
-  crestBadge: {
-    height: 54,
-    width: 112,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: roofiRadii.xl,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
+  logoImg: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  crestImg: {
-    width: '100%',
-    height: '100%',
+  brandTextWrap: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 5,
   },
-  heroTitle: {
-    fontSize: 32,
-    lineHeight: 37,
+  brandPrimary: {
+    fontSize: 18,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  brandAccent: {
+    fontSize: 18,
+    color: '#1E45FB',
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  header: {
+    gap: 8,
+  },
+  title: {
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -0.8,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.display,
   },
   subtitle: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#64748B',
+    fontFamily: roofiTypography.fontFamily.body,
   },
-  card: {
-    padding: roofiSpacing[5],
+  subtitleStrong: {
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  form: {
     gap: roofiSpacing[4],
   },
-  ssoBadgeRow: {
-    flexDirection: 'row',
-  },
-  ssoBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
-  },
-  ssoBadgeText: {
-    fontSize: 10,
-    letterSpacing: 0.8,
-  },
   fieldGroup: {
-    gap: 6,
+    gap: 7,
   },
   fieldLabel: {
     fontSize: 13,
+    color: '#334155',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   emailCompositeWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: roofiRadii.xl,
-    paddingLeft: roofiSpacing[3],
-    height: 50,
-    overflow: 'hidden',
-    gap: roofiSpacing[2],
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8F9FA',
+    borderRadius: 16,
+    paddingLeft: 14,
+    paddingRight: 6,
+    height: 54,
+    gap: 10,
   },
   domainSuffixBox: {
-    height: '100%',
-    paddingHorizontal: 11,
-    borderLeftWidth: 1,
+    height: 38,
+    paddingHorizontal: 12,
+    borderRadius: 11,
+    backgroundColor: '#EEF2FF',
     justifyContent: 'center',
   },
   domainSuffixText: {
     fontSize: 12,
+    color: '#1E45FB',
+    fontFamily: roofiTypography.fontFamily.mono,
+  },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8F9FA',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    height: 54,
+  },
+  inputFocused: {
+    borderColor: '#1E45FB',
+    backgroundColor: '#FFFFFF',
+  },
+  inputError: {
+    borderColor: '#DC2626',
+    backgroundColor: '#FEF2F2',
+  },
+  inputSuccess: {
+    borderColor: '#059669',
+    backgroundColor: '#FFFFFF',
+  },
+  input: {
+    flex: 1,
+    fontSize: 15,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.body,
+    paddingVertical: 0,
+  },
+  monoInput: {
+    fontFamily: roofiTypography.fontFamily.mono,
   },
   matchRow: {
     flexDirection: 'row',
@@ -781,29 +624,42 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 2,
   },
-  matchText: {
+  matchSuccessText: {
     fontSize: 12,
+    color: '#059669',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
     flex: 1,
   },
+  matchErrorText: {
+    fontSize: 12,
+    color: '#DC2626',
+    fontFamily: roofiTypography.fontFamily.body,
+    flex: 1,
+  },
+  actionsBlock: {
+    gap: 12,
+    paddingTop: 6,
+  },
   primaryButton: {
-    height: 52,
+    height: 56,
     borderRadius: roofiRadii.pill,
+    backgroundColor: '#111111',
+    paddingHorizontal: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  buttonPressed: {
-    opacity: 0.85,
+    justifyContent: 'space-between',
   },
   primaryButtonText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 15,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   passkeyButton: {
-    height: 46,
+    height: 50,
     borderRadius: roofiRadii.pill,
     borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -811,68 +667,64 @@ const styles = StyleSheet.create({
   },
   passkeyButtonText: {
     fontSize: 14,
+    color: '#0F172A',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  footerBlock: {
+    gap: 14,
+    paddingTop: roofiSpacing[3],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#E2E8F0',
   },
   reviewerWrap: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: roofiSpacing[3],
-    gap: roofiSpacing[3],
+    gap: 12,
   },
   reviewerToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    gap: 6,
     paddingVertical: 4,
   },
   reviewerToggleText: {
     fontSize: 12,
+    color: '#94A3B8',
+    fontFamily: roofiTypography.fontFamily.body,
   },
   reviewerForm: {
-    gap: roofiSpacing[3],
-  },
-  inputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[3],
-    borderWidth: 1,
-    borderRadius: roofiRadii.xl,
-    paddingHorizontal: roofiSpacing[3],
-    height: 50,
-  },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    paddingVertical: 0,
+    gap: 10,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: '#F8F9FA',
   },
   reviewerSubmitBtn: {
     height: 46,
     borderRadius: roofiRadii.pill,
+    backgroundColor: '#1E45FB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   reviewerSubmitText: {
     fontSize: 13,
+    color: '#FFFFFF',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   linksRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 10,
   },
   footerLink: {
-    color: brandPalette.golden,
+    color: '#64748B',
     fontSize: 13,
+    fontFamily: roofiTypography.fontFamily.body,
   },
   dotSep: {
-    color: 'rgba(255,255,255,0.6)',
+    color: '#CBD5E1',
     fontSize: 13,
-  },
-  footerNote: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  footerText: {
-    fontSize: 12,
   },
 });
