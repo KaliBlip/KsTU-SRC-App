@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
+import 'lenis/dist/lenis.css';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
-import { ThemeProvider } from '@/context/ThemeContext';
 
 export const metadata: Metadata = {
   title: 'KsTU SRC Executive Portal',
@@ -15,7 +15,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className="h-full antialiased" style={{ colorScheme: 'light' }}>
       <body
         style={{
           backgroundColor: 'var(--background)',
@@ -24,9 +24,7 @@ export default function RootLayout({
         }}
         className="min-h-full flex flex-col selection:bg-[#3670FF]/20 selection:text-[#3670FF]"
       >
-        <ThemeProvider>
-          <AuthProvider>{children}</AuthProvider>
-        </ThemeProvider>
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );
