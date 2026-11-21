@@ -103,7 +103,7 @@ export default function AnnouncementDetailScreen() {
       <TopHeader
         floating
         title="Announcement"
-        subtitle="Campus Hub · Details"
+        subtitle="Campus Social · Details"
         leftMode="back"
         rightSlot={
           item ? (

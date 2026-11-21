@@ -77,7 +77,7 @@ export default function HubHomeScreen() {
       <TopHeader
         floating
         title={`Hi, ${firstName(user?.name) || 'Student'}`}
-        subtitle="KsTU SRC · Campus Hub"
+        subtitle="KsTU SRC · Campus Social"
         rightSlot={
           <Pressable
             onPress={() => router.push('/(app)/profile')}
