@@ -54,7 +54,6 @@ function formatStatusLabel(raw?: string | number | null): string {
   const s = String(raw || 'pending').toLowerCase();
   if (s === 'approved') return 'Approved';
   if (s === 'rejected') return 'Rejected';
-  if (s === 'under_review') return 'Under Review';
   return 'Pending';
 }
 
@@ -86,21 +85,25 @@ export async function getOverviewMetrics(): Promise<OverviewMetrics> {
     supabase
       .from('scholarship_applications')
       .select('id', { count: 'exact', head: true })
-      .in('status', ['pending', 'under_review']),
-    supabase.from('claim_applications').select('id', { count: 'exact', head: true }),
+      .eq('application_status', 'pending'),
+    supabase.from('claims').select('id', { count: 'exact', head: true }),
     supabase
-      .from('claim_applications')
+      .from('claims')
       .select('id', { count: 'exact', head: true })
-      .in('status', ['pending', 'under_review']),
+      .eq('application_status', 'pending'),
     supabase.from('campus_landmarks').select('id', { count: 'exact', head: true }),
     supabase
       .from('scholarship_applications')
-      .select('id, status, created_at, applicant:profiles(full_name, index_no, department), scheme:scholarship_types(name)')
+      .select(
+        'id, student_full_name, student_number, student_department, application_status, created_at, scheme:scholarship_types(name)',
+      )
       .order('created_at', { ascending: false })
       .limit(8),
     supabase
-      .from('claim_applications')
-      .select('id, status, deceased_name, created_at, applicant:profiles(full_name, index_no, department), policy:claim_types(name)')
+      .from('claims')
+      .select(
+        'id, student_full_name, student_number, student_department, name_of_deceased, application_status, created_at, policy:claim_types(name)',
+      )
       .order('created_at', { ascending: false })
       .limit(8),
     supabase
@@ -113,18 +116,20 @@ export async function getOverviewMetrics(): Promise<OverviewMetrics> {
   const operations: OperationalItem[] = [];
 
   for (const row of (recentScholarshipsRes.data || []) as Array<Record<string, unknown>>) {
-    const applicant = (row.applicant || {}) as Record<string, string | null>;
     const scheme = (row.scheme || {}) as Record<string, string | null>;
     const createdAt = String(row.created_at || new Date().toISOString());
+    const appStatus = String(row.application_status || 'pending');
     operations.push({
       id: `sch-${row.id}`,
       code: `SCH-${row.id}`,
-      title: `${applicant.full_name || 'Student Applicant'} — ${scheme.name || 'SRC Scholarship'}`,
-      subtitle: applicant.index_no ? `Index: ${applicant.index_no} • Private R2 Vault` : 'Private R2 Vault',
+      title: `${String(row.student_full_name || 'Student Applicant')} — ${scheme.name || 'SRC Scholarship'}`,
+      subtitle: row.student_number
+        ? `Index: ${String(row.student_number)} • Private R2 Vault`
+        : 'Private R2 Vault',
       category: 'scholarships',
-      department: applicant.department || 'KsTU Student Welfare',
-      completionPercent: row.status === 'approved' || row.status === 'rejected' ? 100 : 75,
-      status: formatStatusLabel(row.status as string),
+      department: String(row.student_department || 'KsTU Student Welfare'),
+      completionPercent: appStatus === 'approved' || appStatus === 'rejected' ? 100 : 75,
+      status: formatStatusLabel(appStatus),
       href: '/scholarships',
       timestamp: formatRelativeTime(createdAt),
       createdAtMs: new Date(createdAt).getTime(),
@@ -132,19 +137,21 @@ export async function getOverviewMetrics(): Promise<OverviewMetrics> {
   }
 
   for (const row of (recentClaimsRes.data || []) as Array<Record<string, unknown>>) {
-    const applicant = (row.applicant || {}) as Record<string, string | null>;
     const policy = (row.policy || {}) as Record<string, string | null>;
     const createdAt = String(row.created_at || new Date().toISOString());
-    const deceased = row.deceased_name ? `Deceased: ${row.deceased_name}` : 'Insurance Claim Dossier';
+    const appStatus = String(row.application_status || 'pending');
+    const deceased = row.name_of_deceased
+      ? `Deceased: ${String(row.name_of_deceased)}`
+      : 'Insurance Claim Dossier';
     operations.push({
       id: `clm-${row.id}`,
       code: `CLM-${row.id}`,
-      title: `${applicant.full_name || 'Student Claimant'} — ${policy.name || 'SIC Life Insurance Claim'}`,
+      title: `${String(row.student_full_name || 'Student Claimant')} — ${policy.name || 'SIC Life Insurance Claim'}`,
       subtitle: `${deceased} • Private R2 Vault`,
       category: 'claims',
-      department: applicant.department || 'KsTU Student Welfare',
-      completionPercent: row.status === 'approved' || row.status === 'rejected' ? 100 : 75,
-      status: formatStatusLabel(row.status as string),
+      department: String(row.student_department || 'KsTU Student Welfare'),
+      completionPercent: appStatus === 'approved' || appStatus === 'rejected' ? 100 : 75,
+      status: formatStatusLabel(appStatus),
       href: '/claims',
       timestamp: formatRelativeTime(createdAt),
       createdAtMs: new Date(createdAt).getTime(),
@@ -192,13 +199,13 @@ export async function getLiveNotifications(): Promise<LiveNotificationItem[]> {
     supabase
       .from('scholarship_applications')
       .select('id, created_at', { count: 'exact' })
-      .in('status', ['pending', 'under_review'])
+      .eq('application_status', 'pending')
       .order('created_at', { ascending: false })
       .limit(1),
     supabase
-      .from('claim_applications')
+      .from('claims')
       .select('id, created_at', { count: 'exact' })
-      .in('status', ['pending', 'under_review'])
+      .eq('application_status', 'pending')
       .order('created_at', { ascending: false })
       .limit(1),
     supabase
