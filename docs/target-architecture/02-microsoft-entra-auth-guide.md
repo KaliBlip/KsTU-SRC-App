@@ -59,7 +59,7 @@ Ask KsTU's Directorate of ICT (or an admin with `Cloud Application Administrator
 3. **Directory (Tenant) ID** (`KSTU_TENANT_ID` — GUID, verifiable via `https://login.microsoftonline.com/kstu.edu.gh/v2.0/.well-known/openid-configuration`)
 
 > [!IMPORTANT]
-> Confirm with KsTU ICT whether students also use any subdomain UPN (e.g. `@st.kstu.edu.gh`) in addition to `@kstu.edu.gh` before writing the domain regex below. In production fixture `01-post-login.json`, student email is `sd.dotitiaku620003@kstu.edu.gh`.
+> Confirm with KsTU ICT whether students also use any subdomain UPN (e.g. `@st.kstu.edu.gh`) in addition to `@kstu.edu.gh` before writing the domain regex below. In production fixture `01-post-login.json`, student email is `sd.kfrimpong620003@kstu.edu.gh`.
 
 ---
 

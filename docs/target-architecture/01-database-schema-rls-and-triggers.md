@@ -96,7 +96,7 @@ CREATE TABLE public.profiles (
   profile_completed BOOLEAN NOT NULL DEFAULT FALSE,
 
   -- Student academic details (nullable until complete-profile onboarding)
-  index_no          VARCHAR(20) UNIQUE,                       -- Preserves leading zeros (e.g. '052242620003')
+  index_no          VARCHAR(20) UNIQUE,                       -- Preserves leading zeros (e.g. '051234567890')
   gender            TEXT CHECK (gender IN ('male', 'female')),
   user_img          TEXT,                                     -- R2 key under user_imgs/
   phone             VARCHAR(20),
