@@ -54,7 +54,7 @@ const CAMPUS_HUB_ITEMS: DrawerItemConfig[] = [
 
 const CLAIMS_ITEMS: DrawerItemConfig[] = [
   {
-    label: 'Scholarship and Claims',
+    label: 'Scholarship and Insurance',
     href: '/(app)/welfare',
     icon: HeartHandshake,
   },

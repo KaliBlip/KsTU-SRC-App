@@ -34,7 +34,7 @@ export default function AppLayout() {
       }}>
       <Drawer.Screen name="(hub)" options={{ title: 'Campus Social' }} />
       <Drawer.Screen name="(resources)" options={{ title: 'Resources' }} />
-      <Drawer.Screen name="welfare" options={{ title: 'Scholarship and Claims' }} />
+      <Drawer.Screen name="welfare" options={{ title: 'Scholarship and Insurance' }} />
       <Drawer.Screen name="profile" options={{ title: 'My Profile' }} />
       <Drawer.Screen name="about" options={{ title: 'About KsTU SRC' }} />
       <Drawer.Screen
