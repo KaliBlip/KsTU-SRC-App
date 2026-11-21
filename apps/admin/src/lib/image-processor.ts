@@ -10,6 +10,46 @@ export interface ProcessedImages {
   thumbnailSizeKb: number;
 }
 
+export interface ProcessedMomentImage {
+  blob: Blob;
+  fileName: string;
+  previewUrl: string;
+  sizeKb: number;
+}
+
+const DEFAULT_R2_PUBLIC_URL = 'https://pub-65427695b0e5424880c56569c6cf0692.r2.dev';
+
+/**
+ * Resolves a stored R2 object key or bare filename into a displayable public URL.
+ */
+export function resolveAdminMediaUrl(
+  folder: string,
+  rawKey?: string | null,
+): string | null {
+  if (!rawKey || rawKey === '1') return null;
+  if (/^https?:\/\//i.test(rawKey) || rawKey.startsWith('blob:')) return rawKey;
+  const base = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(
+    /\/+$/,
+    '',
+  );
+  const clean = rawKey.replace(/^\/+/, '');
+  return clean.startsWith(`${folder}/`) ? `${base}/${clean}` : `${base}/${folder}/${clean}`;
+}
+
+/**
+ * Resizes a key moment image in the browser to max 1200px WebP.
+ */
+export async function processMomentImage(file: File): Promise<ProcessedMomentImage> {
+  const imageBitmap = await createImageBitmap(file);
+  const randomSuffix = Math.random().toString(36).substring(2, 9);
+  const timestamp = Date.now();
+  const fileName = `moment_img_${randomSuffix}-${timestamp}.webp`;
+  const blob = await resizeImage(imageBitmap, 1200, 0.85);
+  const previewUrl = URL.createObjectURL(blob);
+  const sizeKb = Math.round(blob.size / 1024);
+  return { blob, fileName, previewUrl, sizeKb };
+}
+
 /**
  * Resizes an image file in the browser using HTML5 Canvas.
  * Generates both full-resolution (max 1200px) and a lightweight thumbnail
@@ -149,5 +189,24 @@ export async function uploadAnnouncementImages(processed: ProcessedImages): Prom
       featured_image_min: processed.thumbnailFileName,
       error: message,
     };
+  }
+}
+
+/**
+ * Uploads a single processed key moment WebP image to Cloudflare R2 (`moment_imgs/`).
+ */
+export async function uploadMomentImage(
+  processed: ProcessedMomentImage,
+): Promise<{ key: string; error?: string }> {
+  try {
+    const key = await uploadBlobViaR2Presign(
+      MEDIA_FOLDERS.moments,
+      processed.fileName,
+      processed.blob,
+    );
+    return { key };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Upload failed';
+    return { key: processed.fileName, error: message };
   }
 }
