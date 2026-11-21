@@ -47,7 +47,7 @@ const SLIDES = [
   },
   {
     key: 'campus',
-    tag: 'CAMPUS HUB & MAP',
+    tag: 'CAMPUS SOCIAL & MAP',
     title: 'Navigate KsTU\nwith Ease',
     description:
       'Find lecture halls, faculties, and landmarks with live walking routes from your location.',

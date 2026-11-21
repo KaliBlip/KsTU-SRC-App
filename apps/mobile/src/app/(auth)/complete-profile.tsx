@@ -531,7 +531,7 @@ export default function CompleteProfileScreen() {
                         styles.submitText,
                         { fontFamily: roofiTypography.fontFamily.bodyBold },
                       ]}>
-                      Save &amp; Enter Campus Hub
+                      Save &amp; Enter Campus Social
                     </Text>
                     <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.2} />
                   </>

@@ -95,7 +95,7 @@ export function AnimatedSplashOverlay({ ready, onFinish }: Props) {
             styles.sub,
             { fontFamily: roofiTypography.fontFamily.body },
           ]}>
-          Kumasi Technical University · Campus Hub
+          Kumasi Technical University · Campus Social
         </Text>
       </Animated.View>
     </Animated.View>

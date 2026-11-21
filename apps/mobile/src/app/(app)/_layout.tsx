@@ -32,7 +32,7 @@ export default function AppLayout() {
           backgroundColor: 'transparent',
         },
       }}>
-      <Drawer.Screen name="(hub)" options={{ title: 'Campus Hub' }} />
+      <Drawer.Screen name="(hub)" options={{ title: 'Campus Social' }} />
       <Drawer.Screen name="scholarships" options={{ title: 'Scholarships' }} />
       <Drawer.Screen name="claims" options={{ title: 'Insurance Claims' }} />
       <Drawer.Screen name="profile" options={{ title: 'My Profile' }} />

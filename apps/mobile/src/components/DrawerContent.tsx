@@ -225,7 +225,7 @@ export function DrawerContent(props: DrawerContentProps) {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        {renderGroup('Campus Hub', CAMPUS_HUB_ITEMS)}
+        {renderGroup('Campus Social', CAMPUS_HUB_ITEMS)}
         {renderGroup('Claims', CLAIMS_ITEMS)}
         {renderGroup('Account & Info', ACCOUNT_ITEMS)}
 
