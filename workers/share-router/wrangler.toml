@@ -6,8 +6,8 @@ compatibility_date = "2025-01-01"
 # - src-kstu.com/a/*
 # - src-kstu.com/.well-known/*
 [vars]
-SUPABASE_URL = "https://api.src-kstu.com"
-MEDIA_BASE_URL = "https://media.src-kstu.com"
+SUPABASE_URL = "https://yidgbcupynucwlgpgofg.supabase.co"
+MEDIA_BASE_URL = "https://pub-65427695b0e5424880c56569c6cf0692.r2.dev"
 IOS_STORE_URL = "https://apps.apple.com/app/kstu-src-connect/id6738000000"
 ANDROID_STORE_URL = "https://play.google.com/store/apps/details?id=com.kstu.src"
 ANDROID_SHA256_CERT_FINGERPRINT = "REPLACE_WITH_EAS_PLAY_SIGNING_SHA256"
