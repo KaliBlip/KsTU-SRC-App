@@ -13,20 +13,7 @@ import { resolveAdminMediaUrl } from '@/lib/image-processor';
 import { dispatchAnnouncementPush } from '@/lib/push-service';
 import type { Announcement } from '@kstu-src/shared';
 import { ANNOUNCEMENT_CATEGORIES, MEDIA_FOLDERS } from '@kstu-src/shared';
-import {
-  BellRing,
-  CheckCircle,
-  Edit,
-  Eye,
-  Loader2,
-  Megaphone,
-  Pin,
-  Plus,
-  Search,
-  Smartphone,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Eye, Loader2, Pencil, Pin, Plus, Search, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
@@ -83,6 +70,15 @@ export default function AnnouncementsPage() {
   };
 
   const handleTogglePublish = async (item: Announcement) => {
+    if (item.status !== 1) {
+      if (!item.featured_image) {
+        alert('Add a poster image in the editor before publishing this announcement.');
+        return;
+      }
+      if (!window.confirm(`Publish "${item.title}" to the student feed now?`)) {
+        return;
+      }
+    }
     setActionLoadingId(item.id);
     const newStatus = await toggleAnnouncementPublish(item.id, item.status);
     setAnnouncements((prev) =>
@@ -155,19 +151,102 @@ export default function AnnouncementsPage() {
     setTimeout(() => setFeedbackMessage(null), 4000);
   };
 
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+
+  const shareUrl = (id: number) => `https://src-kstu.com/a/${id}`;
+
+  const copyShareLink = async (id: number) => {
+    await navigator.clipboard.writeText(shareUrl(id));
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  const audienceLabel = (item: Announcement) =>
+    item.target_audience === 'all' || !item.target_audience
+      ? null
+      : item.target_filter || item.target_audience;
+
+  const iconButton =
+    'h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-40';
+
+  const renderPush = (item: Announcement, isLoading: boolean) => {
+    if (item.push_sent_at) {
+      return <span className="text-sm text-slate-500 dark:text-slate-400">Sent</span>;
+    }
+    if (item.status !== 1) {
+      return <span className="text-sm text-slate-400 dark:text-slate-500">—</span>;
+    }
+    return (
+      <button
+        type="button"
+        onClick={() => void handleDispatchPush(item)}
+        disabled={isLoading}
+        className="text-sm font-semibold text-[#1E45FB] dark:text-blue-400 hover:underline cursor-pointer disabled:opacity-50"
+      >
+        Send push
+      </button>
+    );
+  };
+
+  const renderActions = (item: Announcement, isLoading: boolean) => (
+    <div className="flex items-center justify-end gap-0.5">
+      <button
+        type="button"
+        onClick={() => openPreviewModal(item)}
+        aria-label="Preview"
+        title="Preview"
+        className={iconButton}
+      >
+        <Eye className="h-4 w-4" />
+      </button>
+      <Link
+        href={`/announcements/editor?id=${item.id}`}
+        aria-label="Edit"
+        title="Edit"
+        className={iconButton}
+      >
+        <Pencil className="h-4 w-4" />
+      </Link>
+      <button
+        type="button"
+        onClick={() => void handleDelete(item.id)}
+        disabled={isLoading}
+        aria-label="Delete announcement"
+        title="Delete"
+        className={`${iconButton} hover:text-rose-600 dark:hover:text-rose-400`}
+      >
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </div>
+  );
+
+  const renderStatus = (item: Announcement, isLoading: boolean) => (
+    <button
+      type="button"
+      onClick={() => void handleTogglePublish(item)}
+      disabled={isLoading}
+      title={item.status === 1 ? 'Unpublish' : 'Publish'}
+      className="cursor-pointer disabled:opacity-50"
+    >
+      <StatusBadge status={item.status === 1 ? 'Published' : 'Draft'} />
+    </button>
+  );
+
   return (
     <div className="space-y-6">
       <TopHeader
-        title="Announcements & Notices"
-        badge={`${announcements.length} Total`}
-        subtitle="Publish official council memos, manage breaking news, and dispatch OneSignal push notifications to student phones."
+        title="Announcements"
+        badge={loading ? undefined : String(announcements.length)}
         rightSlot={
           <Link
-            href="/announcements/editor"
-            className="px-3.5 py-2 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+            href="/announcements/new"
+            className="h-10 px-4 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-sm flex items-center gap-2 transition-colors"
           >
             <Plus className="h-4 w-4" />
-            <span>New Announcement</span>
+            <span>New announcement</span>
           </Link>
         }
       />
@@ -176,479 +255,324 @@ export default function AnnouncementsPage() {
         <div
           role="alert"
           aria-live="polite"
-          className={`p-3 rounded-xl border text-xs flex items-center justify-between shadow-xs ${feedbackMessage.type === 'success'
-            ? 'bg-[#EEF2FF] dark:bg-blue-950/40 border-[#1E45FB]/30 text-[#1E45FB] dark:text-blue-300'
-            : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-            }`}
+          className={`px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4 ${
+            feedbackMessage.type === 'success'
+              ? 'bg-[#EEF2FF] dark:bg-blue-950/40 text-[#1E45FB] dark:text-blue-300'
+              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+          }`}
         >
-          <div className="flex items-center gap-2">
-            <CheckCircle className="h-4 w-4 shrink-0 text-[#00E96E]" />
-            <span className="font-medium">{feedbackMessage.text}</span>
-          </div>
+          <span className="font-medium">{feedbackMessage.text}</span>
           <button
             type="button"
             onClick={() => setFeedbackMessage(null)}
-            className="text-xs font-semibold hover:underline cursor-pointer"
+            aria-label="Dismiss"
+            className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
           >
-            Dismiss
+            <X className="h-4 w-4" />
           </button>
         </div>
       ) : null}
 
-      {/* Conceptzilla Data Table Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
-        {/* Toolbar: Search & Filter Controls */}
-        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              aria-label="Search announcements by title"
-              placeholder="Search announcements by title..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-8.5 pl-9 pr-3 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] transition-all"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <FormSelect
-              id="cat-filter"
-              aria-label="Filter by Category"
-              value={selectedCategory ?? ''}
-              onChange={(e) =>
-                setSelectedCategory(e.target.value ? Number(e.target.value) : undefined)
-              }
-            >
-              <option value="">All Categories</option>
-              {ANNOUNCEMENT_CATEGORIES.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </FormSelect>
-
-            <FormSelect
-              id="status-filter"
-              aria-label="Filter by Publication Status"
-              value={selectedStatus !== undefined ? String(selectedStatus) : ''}
-              onChange={(e) =>
-                setSelectedStatus(e.target.value !== '' ? Number(e.target.value) : undefined)
-              }
-            >
-              <option value="">All Status</option>
-              <option value="1">Published Only</option>
-              <option value="0">Drafts Only</option>
-            </FormSelect>
-
-            <ViewModeToggle value={viewMode} onChange={setViewMode} />
-          </div>
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <input
+            type="search"
+            aria-label="Search announcements"
+            placeholder="Search by title"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full h-10 pl-9 pr-3 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-all"
+          />
         </div>
 
-        {loading ? (
-          <div className="py-16 text-center">
-            <Loader2 className="h-7 w-7 text-[#1E45FB] animate-spin mx-auto mb-2" />
-            <p className="text-xs text-slate-400">Loading KsTU SRC announcements...</p>
-          </div>
-        ) : announcements.length === 0 ? (
-          <div className="py-14 text-center space-y-2">
-            <Megaphone className="h-7 w-7 text-slate-400 mx-auto" />
-            <h3 className="text-base font-display text-slate-900 dark:text-white">
-              No Announcements Found
-            </h3>
-            <p className="text-xs text-slate-500">
-              No announcements match your search or filter criteria.
-            </p>
-          </div>
-        ) : viewMode === 'grid' ? (
-          <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {announcements.map((item) => {
-              const isPublished = item.status === 1;
-              const hasPushSent = !!item.push_sent_at;
-              const isLoading = actionLoadingId === item.id;
+        <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+          <FormSelect
+            id="cat-filter"
+            aria-label="Filter by category"
+            value={selectedCategory ?? ''}
+            onChange={(e) =>
+              setSelectedCategory(e.target.value ? Number(e.target.value) : undefined)
+            }
+          >
+            <option value="">All categories</option>
+            {ANNOUNCEMENT_CATEGORIES.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
+            ))}
+          </FormSelect>
 
-              return (
-                <article
-                  key={item.id}
-                  className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3 hover:border-[#1E45FB]/40 dark:hover:border-blue-500/40 transition-colors"
-                >
-                  <header className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px]">
-                        {item.category_name}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void handleTogglePublish(item)}
-                        disabled={isLoading}
-                        className="cursor-pointer"
-                      >
-                        <StatusBadge status={isPublished ? 'Published' : 'Pending Draft'} />
-                      </button>
-                    </div>
-                    <h3 className="text-sm font-display text-slate-900 dark:text-white leading-snug line-clamp-2 flex items-start gap-1.5">
-                      {item.pinned ? (
-                        <Pin className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
-                      ) : null}
-                      <span>{item.title}</span>
-                    </h3>
-                  </header>
+          <FormSelect
+            id="status-filter"
+            aria-label="Filter by status"
+            value={selectedStatus !== undefined ? String(selectedStatus) : ''}
+            onChange={(e) =>
+              setSelectedStatus(e.target.value !== '' ? Number(e.target.value) : undefined)
+            }
+          >
+            <option value="">Any status</option>
+            <option value="1">Published</option>
+            <option value="0">Drafts</option>
+          </FormSelect>
 
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                    <span>#{item.id}</span>
-                    <span>•</span>
-                    <span>{item.created_at.slice(0, 10)}</span>
-                    <span>•</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Eye className="h-3 w-3" aria-hidden="true" />
-                      {item.views}
-                    </span>
-                    <span>•</span>
-                    <span className="text-[#1E45FB] dark:text-blue-400 font-sans font-semibold">
-                      {item.target_audience === 'all' || !item.target_audience
-                        ? 'All KsTU'
-                        : item.target_filter || item.target_audience}
-                    </span>
-                  </div>
+          <ViewModeToggle value={viewMode} onChange={setViewMode} />
+        </div>
+      </div>
 
-                  <footer className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
-                    {hasPushSent ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
-                        <CheckCircle className="h-3.5 w-3.5 text-[#00E96E]" aria-hidden="true" />
-                        Dispatched
-                      </span>
-                    ) : (
-                      <PillButton
-                        type="button"
-                        variant={isPublished ? 'gold' : 'subtle'}
-                        onClick={() => void handleDispatchPush(item)}
-                        disabled={isLoading || !isPublished}
-                        className="py-1 px-2.5 text-[11px]"
-                      >
-                        <BellRing className="h-3 w-3" aria-hidden="true" />
-                        <span>Send Push</span>
-                      </PillButton>
-                    )}
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openPreviewModal(item)}
-                        aria-label="Preview Mobile & WhatsApp Card"
-                        className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 cursor-pointer"
-                      >
-                        <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <Link
-                        href={`/announcements/editor?id=${item.id}`}
-                        aria-label="Edit announcement"
-                        className="p-1.5 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 hover:bg-blue-100"
-                      >
-                        <Edit className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => void handleDelete(item.id)}
-                        disabled={isLoading}
-                        aria-label="Delete announcement"
-                        className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </footer>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
+      {loading ? (
+        <SurfaceCard className="py-16 flex justify-center">
+          <Loader2 className="h-6 w-6 text-slate-400 animate-spin" aria-label="Loading" />
+        </SurfaceCard>
+      ) : announcements.length === 0 ? (
+        <SurfaceCard className="py-16 text-center">
+          <p className="text-base font-semibold text-slate-900 dark:text-white">
+            No announcements found
+          </p>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Try a different search or filter.
+          </p>
+        </SurfaceCard>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {announcements.map((item) => {
+            const isLoading = actionLoadingId === item.id;
+            const audience = audienceLabel(item);
+            return (
+              <SurfaceCard key={item.id} className="data-card flex flex-col gap-4 !p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm text-slate-500 dark:text-slate-400">
+                    {item.category_name}
+                  </span>
+                  {renderStatus(item, isLoading)}
+                </div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white leading-snug line-clamp-3">
+                  {item.pinned ? (
+                    <Pin className="inline h-4 w-4 text-amber-500 mr-1.5 -mt-0.5" aria-label="Pinned" />
+                  ) : null}
+                  {item.title}
+                </h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {formatDate(item.created_at)} · {item.views} views
+                  {audience ? ` · ${audience}` : ''}
+                </p>
+                <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  {renderPush(item, isLoading)}
+                  {renderActions(item, isLoading)}
+                </div>
+              </SurfaceCard>
+            );
+          })}
+        </div>
+      ) : (
+        <SurfaceCard className="!p-0 overflow-hidden">
           <div
             tabIndex={0}
             role="region"
             aria-labelledby="announcements-table-caption"
             className="overflow-x-auto max-w-full"
           >
-            <table className="w-full text-left text-xs min-w-[760px]">
+            <table className="w-full text-left text-sm min-w-[720px]">
               <caption id="announcements-table-caption" className="sr-only">
-                KsTU SRC Announcements and Push Broadcast Status
+                Announcements
               </caption>
-              <thead className="bg-[#FAFBFB] dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider sticky top-0 z-10">
+              <thead className="text-sm text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
                 <tr>
-                  <th scope="col" className="py-3 px-4">
-                    Announcement
+                  <th scope="col" className="py-3.5 px-6 font-medium">
+                    Title
                   </th>
-                  <th scope="col" className="py-3 px-3">
+                  <th scope="col" className="py-3.5 px-4 font-medium">
                     Category
                   </th>
-                  <th scope="col" className="py-3 px-3">
-                    Audience
-                  </th>
-                  <th scope="col" className="py-3 px-3">
+                  <th scope="col" className="py-3.5 px-4 font-medium">
                     Status
                   </th>
-                  <th scope="col" className="py-3 px-3">
-                    Push Alert
+                  <th scope="col" className="py-3.5 px-4 font-medium">
+                    Push
                   </th>
-                  <th scope="col" className="py-3 px-4 text-right">
-                    Actions
+                  <th scope="col" className="py-3.5 px-6">
+                    <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-slate-700 dark:text-slate-300">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {announcements.map((item) => {
-                  const isPublished = item.status === 1;
-                  const hasPushSent = !!item.push_sent_at;
                   const isLoading = actionLoadingId === item.id;
-
+                  const audience = audienceLabel(item);
                   return (
                     <tr
                       key={item.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                     >
-                      <th scope="row" className="py-3.5 px-4 min-w-[280px] font-normal">
-                        <div className="flex items-start gap-2.5">
+                      <th scope="row" className="py-4 px-6 font-normal max-w-[460px]">
+                        <p className="font-semibold text-slate-900 dark:text-white line-clamp-2 leading-snug">
                           {item.pinned ? (
-                            <span
-                              title="Pinned to top of mobile feed"
-                              className="p-1.5 rounded-lg bg-[#FFE600] text-slate-900 shrink-0 mt-0.5"
-                            >
-                              <Pin className="h-3 w-3" />
-                            </span>
+                            <Pin
+                              className="inline h-4 w-4 text-amber-500 mr-1.5 -mt-0.5"
+                              aria-label="Pinned"
+                            />
                           ) : null}
-                          <div>
-                            <p className="font-semibold text-slate-900 dark:text-white line-clamp-2 leading-snug">
-                              {item.title}
-                            </p>
-                            <div className="flex items-center gap-2.5 mt-1 text-[11px] font-mono text-slate-400">
-                              <span>#{item.id}</span>
-                              <span>•</span>
-                              <span>{item.created_at.slice(0, 10)}</span>
-                              <span>•</span>
-                              <span className="inline-flex items-center gap-1">
-                                <Eye className="h-3 w-3" />
-                                {item.views}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
+                          {item.title}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                          {formatDate(item.created_at)} · {item.views} views
+                          {audience ? ` · ${audience}` : ''}
+                        </p>
                       </th>
-
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px]">
-                          {item.category_name}
-                        </span>
+                      <td className="py-4 px-4 whitespace-nowrap text-slate-700 dark:text-slate-300">
+                        {item.category_name}
                       </td>
-
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        {item.target_audience === 'all' || !item.target_audience ? (
-                          <span className="text-[#1E45FB] dark:text-blue-400 font-semibold text-xs">
-                            All KsTU
-                          </span>
-                        ) : (
-                          <span className="text-slate-700 dark:text-slate-300 font-mono text-[11px]">
-                            {item.target_filter || item.target_audience}
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => void handleTogglePublish(item)}
-                          disabled={isLoading}
-                          title={
-                            isPublished ? 'Click to unpublish (draft)' : 'Click to publish live'
-                          }
-                          className="cursor-pointer"
-                        >
-                          <StatusBadge status={isPublished ? 'Published' : 'Pending Draft'} />
-                        </button>
-                      </td>
-
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        {hasPushSent ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
-                            <CheckCircle className="h-3.5 w-3.5 text-[#00E96E]" />
-                            Dispatched
-                          </span>
-                        ) : (
-                          <PillButton
-                            type="button"
-                            variant={isPublished ? 'gold' : 'subtle'}
-                            onClick={() => void handleDispatchPush(item)}
-                            disabled={isLoading || !isPublished}
-                            className="py-1 px-2.5 text-[11px]"
-                          >
-                            <BellRing className="h-3 w-3" />
-                            <span>Send Push</span>
-                          </PillButton>
-                        )}
-                      </td>
-
-                      <td className="py-3.5 px-4 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openPreviewModal(item)}
-                            aria-label="Preview Mobile & WhatsApp Card"
-                            title="Preview Mobile & WhatsApp Card"
-                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                          >
-                            <Smartphone className="h-3.5 w-3.5" />
-                          </button>
-
-                          <Link
-                            href={`/announcements/editor?id=${item.id}`}
-                            aria-label="Edit announcement"
-                            title="Edit announcement"
-                            className="p-1.5 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 hover:bg-blue-100 transition-colors"
-                          >
-                            <Edit className="h-3.5 w-3.5" />
-                          </Link>
-
-                          <button
-                            type="button"
-                            onClick={() => void handleDelete(item.id)}
-                            disabled={isLoading}
-                            aria-label="Delete announcement"
-                            title="Delete announcement"
-                            className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
+                      <td className="py-4 px-4 whitespace-nowrap">{renderStatus(item, isLoading)}</td>
+                      <td className="py-4 px-4 whitespace-nowrap">{renderPush(item, isLoading)}</td>
+                      <td className="py-4 px-6 whitespace-nowrap">{renderActions(item, isLoading)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+        </SurfaceCard>
+      )}
 
-      {/* Native <dialog> Modal for Mobile & WhatsApp Card Preview */}
       <dialog
         ref={dialogRef}
         aria-labelledby="preview-dialog-title"
         onClose={() => setPreviewItem(null)}
-        className="max-w-lg w-full m-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl p-0"
+        className="max-w-4xl w-[calc(100%-2rem)] m-auto rounded-2xl bg-white text-slate-900 shadow-2xl p-0"
       >
         {previewItem ? (
-          <div>
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90">
-              <div className="flex items-center gap-2">
-                <Smartphone className="h-4.5 w-4.5 text-[#1E45FB]" />
-                <h2
-                  id="preview-dialog-title"
-                  className="text-lg font-display text-slate-900 dark:text-white"
-                >
-                  Mobile &amp; WhatsApp OG Preview
-                </h2>
-              </div>
+          <div className="flex flex-col max-h-[90vh]">
+            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-100">
+              <h2 id="preview-dialog-title" className="text-lg font-display truncate">
+                Preview
+              </h2>
               <button
                 type="button"
                 onClick={closePreviewModal}
-                aria-label="Close preview dialog"
-                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Close preview"
+                className={iconButton}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-5 max-h-[75vh] overflow-y-auto">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
-                  1. WhatsApp Link Card (src-kstu.com/a/{previewItem.id})
-                </span>
-                <SurfaceCard subtle className="space-y-2.5">
-                  <div className="h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-xs">
+            <div className="flex-1 overflow-y-auto bg-slate-50 p-6 grid gap-8 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)] justify-center">
+              <section className="space-y-3">
+                <h3 className="text-sm font-semibold text-slate-500">In the app</h3>
+                <div className="mx-auto w-full max-w-[360px] rounded-[2.25rem] bg-slate-900 p-2.5 shadow-lg">
+                  <div className="rounded-[1.75rem] bg-white overflow-hidden h-[600px] overflow-y-auto">
                     {(() => {
                       const posterUrl = resolveAdminMediaUrl(
                         MEDIA_FOLDERS.announcements,
-                        previewItem.featured_image_min || previewItem.featured_image,
+                        previewItem.featured_image,
                       );
                       return posterUrl ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={posterUrl}
-                          alt={previewItem.title}
-                          className="w-full h-full object-cover"
-                        />
+                        <img src={posterUrl} alt="" className="w-full h-auto block" />
                       ) : (
-                        <span className="text-slate-400">Default KsTU SRC Crest Thumbnail</span>
+                        <div className="h-48 bg-slate-100 flex items-center justify-center text-sm text-slate-400">
+                          No poster image
+                        </div>
                       );
                     })()}
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-display text-slate-900 dark:text-white">
-                      {previewItem.title}
-                    </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      {previewItem.get_announcement_key_moments?.[0]?.image_description ||
-                        'Tap to read the full notice on the KsTU SRC Mobile App.'}
-                    </p>
-                    <span className="text-[11px] font-mono text-slate-400 block mt-1">
-                      src-kstu.com
-                    </span>
-                  </div>
-                </SurfaceCard>
-              </div>
 
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
-                  2. Mobile App Notice Screen
-                </span>
-                <SurfaceCard subtle className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <StatusBadge status={previewItem.category_name || 'Notice'} />
-                    <span className="text-[11px] font-mono text-slate-400">
-                      {previewItem.created_at.slice(0, 10)}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-display text-slate-900 dark:text-white">
-                    {previewItem.title}
-                  </h3>
-
-                  {previewItem.get_announcement_key_moments &&
-                    previewItem.get_announcement_key_moments.length > 0 ? (
-                    <div className="space-y-3 pt-3 border-t border-slate-200/70 dark:border-slate-700">
-                      {previewItem.get_announcement_key_moments.map((m, idx) => {
-                        const momentImgUrl = resolveAdminMediaUrl(
-                          MEDIA_FOLDERS.moments,
-                          m.image,
-                        );
-                        return (
-                          <div key={idx} className="space-y-1.5">
-                            {momentImgUrl ? (
-                              <div className="rounded-xl overflow-hidden border border-slate-200/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-900">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                  src={momentImgUrl}
-                                  alt={m.image_sub_title || `Section ${idx + 1}`}
-                                  className="w-full max-h-48 object-cover"
-                                />
-                              </div>
-                            ) : null}
-                            <h5 className="text-xs font-bold text-[#1E45FB] dark:text-blue-400">
-                              {m.image_sub_title}
-                            </h5>
-                            <p className="text-xs text-slate-600 dark:text-slate-300">
-                              {m.image_description}
-                            </p>
-                          </div>
-                        );
-                      })}
+                    <div className="px-5 py-4 space-y-3">
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-100 text-[13px] text-slate-500">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Eye className="h-4 w-4" /> {previewItem.views} views
+                        </span>
+                        <span>{formatDate(previewItem.created_at)}</span>
+                      </div>
+                      <p className="font-display-medium text-[22px] leading-7 text-slate-900">
+                        {previewItem.title}
+                      </p>
                     </div>
-                  ) : null}
-                </SurfaceCard>
-              </div>
+
+                    {previewItem.get_announcement_key_moments?.length ? (
+                      <div className="px-5 pb-6 space-y-3">
+                        <p className="text-xs font-medium text-slate-400">Key details</p>
+                        {previewItem.get_announcement_key_moments.map((m, idx) => {
+                          const momentImgUrl = resolveAdminMediaUrl(MEDIA_FOLDERS.moments, m.image);
+                          return (
+                            <div key={idx} className="rounded-2xl bg-slate-50 overflow-hidden">
+                              {momentImgUrl ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img src={momentImgUrl} alt="" className="w-full h-auto block" />
+                              ) : null}
+                              <div className="p-4 space-y-2">
+                                {m.image_sub_title ? (
+                                  <div className="flex items-center gap-2.5">
+                                    <span className="h-6 w-6 shrink-0 rounded-full bg-[#EEF2FF] text-[#1E45FB] text-xs font-bold flex items-center justify-center">
+                                      {idx + 1}
+                                    </span>
+                                    <p className="font-display-medium text-base text-slate-900">
+                                      {m.image_sub_title}
+                                    </p>
+                                  </div>
+                                ) : null}
+                                {m.image_description ? (
+                                  <p className="text-sm leading-[22px] text-slate-600 whitespace-pre-line">
+                                    {m.image_description}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </section>
+
+              <section className="space-y-3 min-w-0">
+                <h3 className="text-sm font-semibold text-slate-500">Shared on WhatsApp</h3>
+                <div className="rounded-2xl bg-[#EFEAE2] p-5">
+                  <div className="ml-auto max-w-[340px] rounded-xl rounded-tr-sm bg-[#D9FDD3] p-1.5 shadow-sm">
+                    <div className="rounded-lg bg-white/70 overflow-hidden">
+                      {(() => {
+                        const thumbUrl = resolveAdminMediaUrl(
+                          MEDIA_FOLDERS.announcements,
+                          previewItem.featured_image_min || previewItem.featured_image,
+                        );
+                        return thumbUrl ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img src={thumbUrl} alt="" className="w-full aspect-[1.91/1] object-cover block" />
+                        ) : null;
+                      })()}
+                      <div className="px-3 py-2">
+                        <p className="text-sm font-semibold text-slate-900 line-clamp-2">
+                          {previewItem.title}
+                        </p>
+                        <p className="text-[13px] text-slate-600 line-clamp-2 mt-0.5">
+                          Tap to read the full verified notice on the KsTU SRC Mobile App.
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1">src-kstu.com</p>
+                      </div>
+                    </div>
+                    <p className="px-1.5 pt-1.5 pb-0.5 text-sm text-[#027EB5] break-all">
+                      {shareUrl(previewItem.id)}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-sm text-slate-500">
+                  {previewItem.status === 1
+                    ? 'This is what people see when the link is shared.'
+                    : 'Drafts can’t be opened from a shared link until they’re published.'}
+                </p>
+              </section>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex justify-end">
-              <PillButton type="button" variant="subtle" onClick={closePreviewModal} autoFocus>
-                Close Preview
+            <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-slate-100">
+              <PillButton type="button" variant="subtle" onClick={() => void copyShareLink(previewItem.id)}>
+                {copiedId === previewItem.id ? 'Link copied' : 'Copy link'}
               </PillButton>
+              <Link
+                href={`/announcements/editor?id=${previewItem.id}`}
+                className="h-10 px-4 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-sm inline-flex items-center transition-colors"
+              >
+                Edit
+              </Link>
             </div>
           </div>
         ) : null}

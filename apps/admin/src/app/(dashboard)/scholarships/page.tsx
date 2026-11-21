@@ -8,7 +8,6 @@ import {
   PillButton,
   StatusBadge,
 } from '@/components/ui/FormControls';
-import { Sparkline } from '@/components/ui/Sparkline';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
@@ -23,6 +22,8 @@ import {
   toggleScholarshipTypeStatus,
 } from '@/lib/applications-api';
 import { uploadPdfTemplate } from '@/lib/image-processor';
+import { currentAcademicYear } from '@/lib/governance-api';
+import { docCount, docLabel, statusLabel } from '@/lib/labels';
 import {
   DOCUMENT_TYPE_CATALOG,
   type ApplicationDocument,
@@ -31,23 +32,11 @@ import {
   type ScholarshipType,
 } from '@kstu-src/shared';
 import {
-  CheckCircle2,
-  Clock,
-  Download,
-  Edit,
-  ExternalLink,
-  Eye,
-  FileText,
-  GraduationCap,
-  Layers,
   Loader2,
-  Lock,
   Plus,
   Search,
-  ShieldCheck,
   Upload,
   X,
-  XCircle,
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -209,7 +198,7 @@ export default function ScholarshipsConsolePage() {
       setEditingType(null);
       setTypeName('');
       setTypeDescription('');
-      setTypePdfFile('scholarship_pdfs/src_scholarship_form.pdf');
+      setTypePdfFile('');
       setRequiredDocs(['COMPLETED_FORM', 'EXAM_RESULTS']);
       setOptionalDocs(['STUDENT_ID', 'OTHER']);
       setTypeActive(true);
@@ -287,11 +276,10 @@ export default function ScholarshipsConsolePage() {
   const rejectedCount = applications.filter((a) => a.application_status === 'rejected').length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <TopHeader
-        title="Scholarships Console"
-        badge={`${applications.length} Dossiers`}
-        subtitle="Evaluate student financial aid applications, verify private PDF transcripts via 120-second signed URLs, and record committee decisions."
+        title="Scholarships"
+        badge={loading ? undefined : String(applications.length)}
         rightSlot={
           <div className="flex items-center gap-2">
             <PillButton
@@ -300,12 +288,11 @@ export default function ScholarshipsConsolePage() {
               onClick={() => exportScholarshipsToCsv(applications)}
               disabled={applications.length === 0}
             >
-              <Download className="h-4 w-4 text-slate-400" />
-              <span>Export CSV</span>
+              Export CSV
             </PillButton>
             <PillButton type="button" variant="primary" onClick={() => openTypeModal()}>
               <Plus className="h-4 w-4" />
-              <span>New Scheme</span>
+              <span>New scheme</span>
             </PillButton>
           </div>
         }
@@ -315,503 +302,255 @@ export default function ScholarshipsConsolePage() {
         <div
           role="alert"
           aria-live="polite"
-          className={`p-3 rounded-xl border text-xs flex items-center justify-between shadow-xs ${feedback.type === 'success'
-            ? 'bg-[#EEF2FF] dark:bg-blue-950/40 border-[#1E45FB]/30 text-[#1E45FB] dark:text-blue-300'
-            : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-            }`}
+          className={`px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4 ${
+            feedback.type === 'success'
+              ? 'bg-[#EEF2FF] text-[#1E45FB]'
+              : 'bg-rose-50 text-rose-700'
+          }`}
         >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00E96E]" />
-            <span className="font-medium">{feedback.text}</span>
-          </div>
+          <span className="font-medium">{feedback.text}</span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-xs font-semibold hover:underline cursor-pointer"
+            aria-label="Dismiss"
+            className="p-1 rounded-md hover:bg-black/5 cursor-pointer"
           >
-            Dismiss
+            <X className="h-4 w-4" />
           </button>
         </div>
       ) : null}
 
-      {/* Inline 4-Column Divided KPI Metrics Strip with Sparklines (Conceptzilla Style) */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800">
-        <div className="p-3 sm:px-4 sm:py-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Total Applications
-            </span>
-            <span className="text-[10px] font-semibold text-[#1E45FB] dark:text-blue-400">
-              2026/2027 Cohort
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {applications.length}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                Across {types.length} active schemes
-              </span>
-            </div>
-            <Sparkline data={[12, 18, 22, 29, 34, 41, 48, 56]} color="#1E45FB" />
-          </div>
-        </div>
-
-        <div className="p-3 sm:px-4 sm:py-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Pending Committee Review
-            </span>
-            <span className="text-[10px] font-semibold bg-[#FFE600] text-slate-900 px-1.5 py-0.2 rounded-full border border-[#FFE600]/80">
-              Action Required
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {pendingCount}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                Awaiting verification
-              </span>
-            </div>
-            <Sparkline data={[5, 8, 6, 9, 7, 11, 8, 6]} color="#FFE600" />
-          </div>
-        </div>
-
-        <div className="p-3 sm:px-4 sm:py-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Approved Beneficiaries
-            </span>
-            <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-              Verified HOD Stamp
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {approvedCount}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                Ready for disbursement
-              </span>
-            </div>
-            <Sparkline data={[4, 7, 11, 14, 18, 21, 25, 29]} color="#00E96E" />
-          </div>
-        </div>
-
-        <div className="p-3 sm:px-4 sm:py-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Returned / Rejected
-            </span>
-            <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
-              Incomplete Docs
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div>
-              <span className="text-2xl font-display tracking-tight text-slate-900 dark:text-white tabular-nums">
-                {rejectedCount}
-              </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
-                Feedback sent to student
-              </span>
-            </div>
-            <Sparkline data={[1, 1, 2, 2, 1, 3, 2, 2]} color="#1E45FB" />
-          </div>
-        </div>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        {[
+          {
+            label: 'Applications',
+            value: applications.length,
+            note: `${types.filter((t) => t.status === 1).length} open ${
+              types.filter((t) => t.status === 1).length === 1 ? 'scheme' : 'schemes'
+            } · ${currentAcademicYear()}`,
+          },
+          { label: 'Waiting for review', value: pendingCount, note: 'Need a decision' },
+          { label: 'Approved', value: approvedCount, note: 'Ready for disbursement' },
+          { label: 'Rejected', value: rejectedCount, note: 'Student was notified' },
+        ].map((s) => (
+          <SurfaceCard key={s.label}>
+            <p className="text-sm text-slate-500">{s.label}</p>
+            <p className="mt-2 text-3xl font-display text-slate-900 tabular-nums">
+              {loading ? '—' : s.value}
+            </p>
+            <p className="mt-1 text-sm text-slate-500">{s.note}</p>
+          </SurfaceCard>
+        ))}
       </div>
 
-      {/* Segmented Pill Tab Bar */}
-      <div className="w-full overflow-x-auto no-scrollbar py-1">
-        <div
-          role="tablist"
-          aria-label="Scholarships Console Sections"
-          className="inline-flex items-center p-1 sm:p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs gap-1 min-w-max"
-        >
+      <div role="tablist" aria-label="Scholarship sections" className="inline-flex items-center h-10 p-1 rounded-lg bg-slate-100">
+        {(
+          [
+            { id: 'queue', label: 'Applications', count: applications.length, tabId: 'tab-scholarship-queue' },
+            { id: 'types', label: 'Schemes', count: types.length, tabId: 'tab-scholarship-types' },
+          ] as const
+        ).map((t) => (
           <button
+            key={t.id}
             type="button"
             role="tab"
-            id="tab-scholarship-queue"
-            aria-selected={activeTab === 'queue'}
-            onClick={() => setActiveTab('queue')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTab === 'queue'
-              ? 'bg-[#1E45FB] text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-              }`}
+            id={t.tabId}
+            aria-selected={activeTab === t.id}
+            onClick={() => setActiveTab(t.id)}
+            className={`h-8 px-3 rounded-md text-sm font-semibold transition-colors cursor-pointer ${
+              activeTab === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
+            }`}
           >
-            <GraduationCap
-              className={`h-3.5 w-3.5 ${activeTab === 'queue' ? 'text-white' : 'text-[#1E45FB]'
-                }`}
-            />
-            <span>Applications Review Queue</span>
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${activeTab === 'queue'
-                ? 'bg-white/20 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                }`}
-            >
-              {applications.length}
-            </span>
+            {t.label}
+            <span className="ml-1.5 text-slate-400 tabular-nums">{t.count}</span>
           </button>
-
-          <button
-            type="button"
-            role="tab"
-            id="tab-scholarship-types"
-            aria-selected={activeTab === 'types'}
-            onClick={() => setActiveTab('types')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${activeTab === 'types'
-              ? 'bg-[#1E45FB] text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
-              }`}
-          >
-            <Layers
-              className={`h-3.5 w-3.5 ${activeTab === 'types' ? 'text-white' : 'text-slate-400'
-                }`}
-            />
-            <span>Scholarship Schemes &amp; PDF Forms</span>
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${activeTab === 'types'
-                ? 'bg-white/20 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                }`}
-            >
-              {types.length}
-            </span>
-          </button>
-        </div>
+        ))}
       </div>
 
-      {/* TAB 1: APPLICATIONS REVIEW QUEUE */}
-      <div
-        role="tabpanel"
-        aria-labelledby="tab-scholarship-queue"
-        hidden={activeTab !== 'queue'}
-      >
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden shadow-xs">
-          {/* Toolbar */}
-          <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                aria-label="Search applicants by name, index number, or department"
-                placeholder="Search by student name, index number, department, or programme..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-8.5 pl-9 pr-3 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] transition-all"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <FormSelect
-                id="sch-status-filter"
-                aria-label="Filter by Application Status"
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value as ApplicationStatus | 'all')
-                }
-              >
-                <option value="all">All Statuses</option>
-                <option value="pending">Pending Review</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-              </FormSelect>
-
-              <FormSelect
-                id="sch-type-filter"
-                aria-label="Filter by Scholarship Scheme"
-                value={typeFilter ?? ''}
-                onChange={(e) =>
-                  setTypeFilter(e.target.value ? Number(e.target.value) : undefined)
-                }
-              >
-                <option value="">All Schemes</option>
-                {types.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </FormSelect>
-
-              <ViewModeToggle value={viewMode} onChange={setViewMode} />
-            </div>
+      <div role="tabpanel" aria-labelledby="tab-scholarship-queue" hidden={activeTab !== 'queue'} className="space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="search"
+              aria-label="Search applications"
+              placeholder="Search by name, index number or department"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-all"
+            />
           </div>
-
-          {loading ? (
-            <div className="py-16 text-center">
-              <Loader2 className="h-7 w-7 text-[#1E45FB] animate-spin mx-auto mb-2" />
-              <p className="text-xs text-slate-400">Loading scholarship applications...</p>
-            </div>
-          ) : applications.length === 0 ? (
-            <div className="py-14 text-center space-y-2">
-              <GraduationCap className="h-7 w-7 text-slate-400 mx-auto" />
-              <h3 className="text-base font-display text-slate-900 dark:text-white">
-                No Scholarship Applications Found
-              </h3>
-              <p className="text-xs text-slate-500">
-                No applications match your current filter selection.
-              </p>
-            </div>
-          ) : viewMode === 'grid' ? (
-            <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {applications.map((app) => (
-                <article
-                  key={app.id}
-                  className="data-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#FAFBFB] dark:bg-slate-900/70 p-4 flex flex-col justify-between gap-3 hover:border-[#1E45FB]/40 dark:hover:border-blue-500/40 transition-colors"
-                >
-                  <header className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="px-2 py-0.5 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 border border-[#1E45FB]/25 text-[#1E45FB] dark:text-blue-400 font-mono font-bold text-[10px]">
-                        #{app.id}
-                      </span>
-                      <StatusBadge
-                        status={
-                          app.application_status === 'approved'
-                            ? 'Approved'
-                            : app.application_status === 'rejected'
-                              ? 'Rejected'
-                              : 'Pending Review'
-                        }
-                      />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-display text-slate-900 dark:text-white leading-snug">
-                        {app.student_full_name}
-                      </h3>
-                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
-                        ID: {app.student_number} • {app.contact_number}
-                      </p>
-                    </div>
-                  </header>
-
-                  <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                    <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2.5 space-y-0.5">
-                      <p className="font-semibold text-slate-900 dark:text-white">
-                        {app.student_programme}
-                      </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {app.student_department}
-                      </p>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
-                      Guardian: <strong className="text-slate-700 dark:text-slate-200">{app.parent_guardian_name}</strong> ({app.occupation}) · {app.needy_reason}
-                    </p>
-                  </div>
-
-                  <footer className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                      <Lock className="h-3 w-3 text-[#1E45FB]" aria-hidden="true" />
-                      {app.documents?.length ?? 0} private doc{(app.documents?.length ?? 0) === 1 ? '' : 's'}
-                    </span>
-                    <PillButton
-                      type="button"
-                      variant="primary"
-                      onClick={() => openReviewModal(app)}
-                      className="py-1.5 px-3 text-[11px]"
-                    >
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Review Dossier</span>
-                    </PillButton>
-                  </footer>
-                </article>
+          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+            <FormSelect
+              id="sch-status-filter"
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as ApplicationStatus | 'all')}
+            >
+              <option value="all">Any status</option>
+              <option value="pending">Waiting for review</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </FormSelect>
+            <FormSelect
+              id="sch-type-filter"
+              aria-label="Filter by scheme"
+              value={typeFilter ?? ''}
+              onChange={(e) => setTypeFilter(e.target.value ? Number(e.target.value) : undefined)}
+            >
+              <option value="">All schemes</option>
+              {types.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
               ))}
-            </div>
-          ) : (
-            <div
-              tabIndex={0}
-              role="region"
-              aria-labelledby="scholarships-table-caption"
-              className="overflow-x-auto max-w-full"
-            >
-              <table className="w-full text-left text-xs min-w-[780px]">
+            </FormSelect>
+            <ViewModeToggle value={viewMode} onChange={setViewMode} />
+          </div>
+        </div>
+
+        {loading ? (
+          <SurfaceCard className="py-16 flex justify-center">
+            <Loader2 className="h-6 w-6 text-slate-400 animate-spin" aria-label="Loading" />
+          </SurfaceCard>
+        ) : applications.length === 0 ? (
+          <SurfaceCard className="py-16 text-center">
+            <p className="text-base font-semibold text-slate-900">No applications yet</p>
+            <p className="text-sm text-slate-500 mt-1">
+              Applications students submit from the app will appear here.
+            </p>
+          </SurfaceCard>
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {applications.map((app) => (
+              <SurfaceCard key={app.id} className="data-card flex flex-col gap-4 !p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">{app.student_full_name}</p>
+                    <p className="text-sm text-slate-500">{app.student_number}</p>
+                  </div>
+                  <StatusBadge status={statusLabel(app.application_status)} />
+                </div>
+                <div className="text-sm space-y-1">
+                  <p className="text-slate-700">{app.student_programme}</p>
+                  <p className="text-slate-500 line-clamp-2">{app.needy_reason}</p>
+                </div>
+                <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <span className="text-sm text-slate-500">
+                    {docCount(app.documents?.length ?? 0)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openReviewModal(app)}
+                    className="text-sm font-semibold text-[#1E45FB] hover:underline cursor-pointer"
+                  >
+                    Review
+                  </button>
+                </div>
+              </SurfaceCard>
+            ))}
+          </div>
+        ) : (
+          <SurfaceCard className="!p-0 overflow-hidden">
+            <div tabIndex={0} role="region" aria-labelledby="scholarships-table-caption" className="overflow-x-auto">
+              <table className="w-full text-left text-sm min-w-[760px]">
                 <caption id="scholarships-table-caption" className="sr-only">
-                  KsTU SRC Scholarship Applications Review Queue
+                  Scholarship applications
                 </caption>
-                <thead className="bg-[#FAFBFB] dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider sticky top-0 z-10">
+                <thead className="text-slate-500 border-b border-slate-100">
                   <tr>
-                    <th scope="col" className="py-3 px-4">
-                      Applicant Student
-                    </th>
-                    <th scope="col" className="py-3 px-3">
-                      Department &amp; Programme
-                    </th>
-                    <th scope="col" className="py-3 px-3">
-                      Household &amp; Need
-                    </th>
-                    <th scope="col" className="py-3 px-3">
-                      Private Docs
-                    </th>
-                    <th scope="col" className="py-3 px-3">
-                      Status
-                    </th>
-                    <th scope="col" className="py-3 px-4 text-right">
-                      Action
+                    <th scope="col" className="py-3.5 px-6 font-medium">Student</th>
+                    <th scope="col" className="py-3.5 px-4 font-medium">Programme</th>
+                    <th scope="col" className="py-3.5 px-4 font-medium">Reason</th>
+                    <th scope="col" className="py-3.5 px-4 font-medium">Documents</th>
+                    <th scope="col" className="py-3.5 px-4 font-medium">Status</th>
+                    <th scope="col" className="py-3.5 px-6">
+                      <span className="sr-only">Review</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-slate-700 dark:text-slate-300">
+                <tbody className="divide-y divide-slate-100">
                   {applications.map((app) => (
-                    <tr
-                      key={app.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
-                    >
-                      <th scope="row" className="py-3.5 px-4 font-normal min-w-[220px]">
-                        <div className="flex items-center gap-2.5">
-                          <div className="h-7 w-7 rounded-lg bg-[#EEF2FF] dark:bg-blue-950/60 border border-[#1E45FB]/25 flex items-center justify-center text-[#1E45FB] dark:text-blue-400 font-mono font-bold text-[10px] shrink-0">
-                            #{app.id}
-                          </div>
-                          <div>
-                            <span className="font-semibold text-slate-900 dark:text-white block">
-                              {app.student_full_name}
-                            </span>
-                            <span className="text-[11px] font-mono text-slate-400 block">
-                              ID: {app.student_number} • {app.contact_number}
-                            </span>
-                          </div>
-                        </div>
+                    <tr key={app.id} className="hover:bg-slate-50 transition-colors">
+                      <th scope="row" className="py-4 px-6 font-normal">
+                        <p className="font-semibold text-slate-900">{app.student_full_name}</p>
+                        <p className="mt-1 text-slate-500">{app.student_number}</p>
                       </th>
-
-                      <td className="py-3.5 px-3 min-w-[200px]">
-                        <span className="font-semibold text-slate-900 dark:text-white block">
-                          {app.student_programme}
-                        </span>
-                        <span className="text-[11px] text-slate-400 block">
-                          {app.student_department}
-                        </span>
+                      <td className="py-4 px-4 max-w-[220px]">
+                        <p className="text-slate-700 truncate">{app.student_programme}</p>
+                        <p className="mt-1 text-slate-500 truncate">{app.student_department}</p>
                       </td>
-
-                      <td className="py-3.5 px-3 max-w-[260px]">
-                        <p className="text-slate-700 dark:text-slate-300 line-clamp-2">
-                          {app.needy_reason}
-                        </p>
-                        <span className="text-[11px] font-mono text-slate-400 block mt-0.5">
-                          Guardian: {app.parent_guardian_name} ({app.number_of_siblings} siblings)
-                        </span>
+                      <td className="py-4 px-4 max-w-[260px]">
+                        <p className="text-slate-700 line-clamp-2">{app.needy_reason}</p>
                       </td>
-
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#EEF2FF] dark:bg-blue-950/50 text-[#1E45FB] dark:text-blue-400 border border-[#1E45FB]/25">
-                          <Lock className="h-3 w-3" />
-                          <span>{app.documents?.length || 0} PDFs</span>
-                        </span>
+                      <td className="py-4 px-4 whitespace-nowrap text-slate-500">
+                        {docCount(app.documents?.length ?? 0)}
                       </td>
-
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <StatusBadge status={app.application_status} />
+                      <td className="py-4 px-4 whitespace-nowrap">
+                        <StatusBadge status={statusLabel(app.application_status)} />
                         {app.approved_by_name ? (
-                          <span className="text-[10px] text-slate-400 block mt-0.5">
-                            by {app.approved_by_name}
-                          </span>
+                          <p className="mt-1 text-slate-500">by {app.approved_by_name}</p>
                         ) : null}
                       </td>
-
-                      <td className="py-3.5 px-4 whitespace-nowrap text-right">
-                        <PillButton
+                      <td className="py-4 px-6 text-right">
+                        <button
                           type="button"
-                          variant={
-                            app.application_status === 'pending' ? 'primary' : 'subtle'
-                          }
                           onClick={() => openReviewModal(app)}
-                          className="py-1.5 px-3"
+                          className="font-semibold text-[#1E45FB] hover:underline cursor-pointer"
                         >
-                          <Eye className="h-3.5 w-3.5" />
-                          <span>Inspect &amp; Review</span>
-                        </PillButton>
+                          Review
+                        </button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          )}
-        </div>
+          </SurfaceCard>
+        )}
       </div>
 
-      {/* TAB 2: SCHOLARSHIP SCHEMES & PDF FORMS */}
-      <div
-        role="tabpanel"
-        aria-labelledby="tab-scholarship-types"
-        hidden={activeTab !== 'types'}
-      >
+      <div role="tabpanel" aria-labelledby="tab-scholarship-types" hidden={activeTab !== 'types'}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {types.map((item) => (
-            <SurfaceCard key={item.id} className="flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg font-display text-slate-900 dark:text-white">
-                      {item.name}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      {item.description}
-                    </p>
-                  </div>
-                  <StatusBadge status={item.status === 1 ? 'Active' : 'Inactive'} />
+            <SurfaceCard key={item.id} className="flex flex-col gap-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-lg font-display text-slate-900">{item.name}</h3>
+                  {item.description ? (
+                    <p className="text-sm text-slate-500 mt-1 line-clamp-3">{item.description}</p>
+                  ) : null}
                 </div>
-
-                {item.pdf_file ? (
-                  <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 font-mono text-[11px] text-[#1E45FB] dark:text-blue-400 flex items-center gap-2 truncate">
-                    <FileText className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.pdf_file}</span>
-                  </div>
-                ) : null}
-
-                <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Required Uploads
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {item.required_document_types.map((code) => (
-                      <span
-                        key={code}
-                        className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-[#EEF2FF] dark:bg-blue-950/60 text-[#1E45FB] dark:text-blue-400 border border-[#1E45FB]/25"
-                      >
-                        {code} *
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {item.optional_document_types.length > 0 ? (
-                  <div className="space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Optional Uploads
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.optional_document_types.map((code) => (
-                        <span
-                          key={code}
-                          className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                        >
-                          {code}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
+                <StatusBadge status={item.status === 1 ? 'Open' : 'Closed'} />
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                <PillButton
-                  type="button"
-                  variant="subtle"
-                  onClick={() => void handleToggleTypeStatus(item)}
-                >
-                  {item.status === 1 ? 'Pause Scheme' : 'Activate Scheme'}
-                </PillButton>
+              <dl className="text-sm space-y-2">
+                <div>
+                  <dt className="text-slate-500">Required documents</dt>
+                  <dd className="text-slate-800 mt-0.5">
+                    {item.required_document_types.map(docLabel).join(', ') || 'None'}
+                  </dd>
+                </div>
+                {item.optional_document_types.length > 0 ? (
+                  <div>
+                    <dt className="text-slate-500">Optional</dt>
+                    <dd className="text-slate-800 mt-0.5">
+                      {item.optional_document_types.map(docLabel).join(', ')}
+                    </dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt className="text-slate-500">Application form</dt>
+                  <dd className="text-slate-800 mt-0.5">{item.pdf_file ? 'PDF attached' : 'No form'}</dd>
+                </div>
+              </dl>
 
-                <PillButton
-                  type="button"
-                  variant="primary"
-                  onClick={() => openTypeModal(item)}
-                >
-                  <Edit className="h-3.5 w-3.5" />
-                  <span>Configure Scheme</span>
+              <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
+                <PillButton type="button" variant="subtle" onClick={() => void handleToggleTypeStatus(item)}>
+                  {item.status === 1 ? 'Close scheme' : 'Open scheme'}
+                </PillButton>
+                <PillButton type="button" variant="primary" onClick={() => openTypeModal(item)}>
+                  Edit
                 </PillButton>
               </div>
             </SurfaceCard>
@@ -819,256 +558,178 @@ export default function ScholarshipsConsolePage() {
         </div>
       </div>
 
-      {/* NATIVE <dialog> MODAL 1: APPLICATION INSPECTION, SIGNED URL VIEWER & RPC DECISION */}
       <dialog
         ref={reviewDialogRef}
         aria-labelledby="review-scholarship-title"
         onClose={() => setSelectedApp(null)}
-        className="max-w-2xl w-full m-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl p-0"
+        className="max-w-2xl w-[calc(100%-2rem)] m-auto rounded-2xl bg-white text-slate-900 shadow-2xl p-0"
       >
         {selectedApp ? (
-          <div>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90">
-              <div>
-                <span className="text-[11px] font-mono text-slate-400 block">
-                  APPLICATION #{selectedApp.id} • {selectedApp.scholarship_name}
-                </span>
-                <h2
-                  id="review-scholarship-title"
-                  className="text-xl font-display text-slate-900 dark:text-white"
-                >
+          <div className="flex flex-col max-h-[90vh]">
+            <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-100">
+              <div className="min-w-0">
+                <h2 id="review-scholarship-title" className="text-xl font-display text-slate-900">
                   {selectedApp.student_full_name}
                 </h2>
+                <p className="text-sm text-slate-500 mt-1">{selectedApp.scholarship_name}</p>
               </div>
-              <div className="flex items-center gap-2.5">
-                <StatusBadge status={selectedApp.application_status} />
+              <div className="flex items-center gap-2 shrink-0">
+                <StatusBadge status={statusLabel(selectedApp.application_status)} />
                 <button
                   type="button"
                   onClick={closeReviewModal}
-                  aria-label="Close review dialog"
-                  className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  aria-label="Close"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <SurfaceCard subtle className="space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Student Academic Profile
-                  </span>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    Index No: {selectedApp.student_number}
-                  </p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">
-                    {selectedApp.student_programme}
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    {selectedApp.student_department}
-                  </p>
-                  <p className="text-[11px] font-mono text-[#1E45FB] dark:text-blue-400">
-                    Tel: {selectedApp.contact_number}
-                  </p>
-                </SurfaceCard>
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                {[
+                  ['Index number', selectedApp.student_number],
+                  ['Phone', selectedApp.contact_number],
+                  ['Programme', selectedApp.student_programme],
+                  ['Department', selectedApp.student_department],
+                  ['Guardian', `${selectedApp.parent_guardian_name}${selectedApp.occupation ? ` · ${selectedApp.occupation}` : ''}`],
+                  ['Parent alive', selectedApp.is_parent_alive ? 'Yes' : 'No'],
+                  ['Siblings', String(selectedApp.number_of_siblings)],
+                  ['Received SRC support before', selectedApp.benefited_previously ? 'Yes' : 'No'],
+                ].map(([label, val]) => (
+                  <div key={label}>
+                    <dt className="text-slate-500">{label}</dt>
+                    <dd className="mt-0.5 text-slate-900">{val || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
 
-                <SurfaceCard subtle className="space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Guardian &amp; Household Background
-                  </span>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    {selectedApp.parent_guardian_name}
-                  </p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Occupation: {selectedApp.occupation}
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    Parent Alive: {selectedApp.is_parent_alive ? 'Yes' : 'No (Deceased)'} •
-                    Siblings: {selectedApp.number_of_siblings}
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    Previous SRC Beneficiary: {selectedApp.benefited_previously ? 'Yes' : 'No'}
-                  </p>
-                </SurfaceCard>
-              </div>
-
-              <SurfaceCard subtle className="space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Applicant Statement of Financial Need
-                </span>
-                <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
-                  {selectedApp.needy_reason}
+              <section>
+                <h3 className="text-sm text-slate-500">Reason for applying</h3>
+                <p className="mt-1 text-[15px] leading-relaxed text-slate-900 whitespace-pre-line">
+                  {selectedApp.needy_reason || '—'}
                 </p>
-              </SurfaceCard>
+              </section>
 
-              {/* Private Documents Signed URL Viewer */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-display text-slate-900 dark:text-white">
-                    Private Supporting Documents (scholarship_documents)
-                  </span>
-                  <span className="text-[10px] font-mono text-[#1E45FB] dark:text-blue-400 font-semibold">
-                    120-SECOND SIGNED URL TTL
-                  </span>
-                </div>
-
+              <section>
+                <h3 className="text-sm text-slate-500">Documents</h3>
                 {selectedApp.documents && selectedApp.documents.length > 0 ? (
-                  <div className="space-y-2.5">
+                  <ul className="mt-2 divide-y divide-slate-100 rounded-xl bg-slate-50">
                     {selectedApp.documents.map((doc) => {
                       const signed = signedUrls[doc.id];
                       return (
-                        <SurfaceCard key={doc.id} subtle className="space-y-2">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <FileText className="h-4.5 w-4.5 text-[#1E45FB] shrink-0" />
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                                  {doc.original_filename}
-                                </p>
-                                <p className="text-[11px] font-mono text-slate-400">
-                                  {doc.document_type} •{' '}
-                                  {doc.file_size
-                                    ? `${Math.round(doc.file_size / 1024)} KB`
-                                    : 'PDF/Image'}
-                                </p>
-                              </div>
-                            </div>
-
-                            <PillButton
+                        <li key={doc.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-900 truncate">
+                              {docLabel(doc.document_type)}
+                            </p>
+                            <p className="text-sm text-slate-500 truncate">
+                              {doc.original_filename}
+                              {doc.file_size ? ` · ${Math.round(doc.file_size / 1024)} KB` : ''}
+                            </p>
+                          </div>
+                          {signed?.url && !signed.loading ? (
+                            <a
+                              href={signed.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-sm font-semibold text-[#1E45FB] hover:underline shrink-0"
+                            >
+                              Open
+                            </a>
+                          ) : (
+                            <button
                               type="button"
-                              variant="primary"
                               onClick={() => void handleGenerateSignedUrl(doc)}
                               disabled={signed?.loading}
-                              className="py-1.5 px-3"
+                              className="text-sm font-semibold text-[#1E45FB] hover:underline shrink-0 cursor-pointer disabled:opacity-50"
                             >
-                              {signed?.loading ? (
-                                <>
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                  <span>Signing...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <ShieldCheck className="h-3.5 w-3.5" />
-                                  <span>Generate 120s Signed URL</span>
-                                </>
-                              )}
-                            </PillButton>
-                          </div>
-
-                          {signed && !signed.loading ? (
-                            <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs flex items-center justify-between gap-2">
-                              <div className="min-w-0 flex-1">
-                                <span className="text-[#00E96E] font-semibold block">
-                                  Signed Access Token Active (Expires at {signed.expiresAt})
-                                </span>
-                                <span className="text-[11px] font-mono text-slate-400 block truncate">
-                                  Path: {doc.storage_path}
-                                </span>
-                              </div>
-                              {signed.url ? (
-                                <a
-                                  href={signed.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 text-[#1E45FB] dark:text-blue-400 font-semibold shrink-0 hover:underline"
-                                >
-                                  <span>Open Document</span>
-                                  <ExternalLink className="h-3.5 w-3.5" />
-                                </a>
-                              ) : null}
-                            </div>
-                          ) : null}
-                        </SurfaceCard>
+                              {signed?.loading ? 'Loading…' : 'View'}
+                            </button>
+                          )}
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 ) : (
-                  <SurfaceCard subtle className="text-center py-6">
-                    <p className="text-xs text-slate-400">
-                      No supporting documents attached to this application.
-                    </p>
-                  </SurfaceCard>
+                  <p className="mt-1 text-sm text-slate-500">No documents attached.</p>
                 )}
-              </div>
+              </section>
 
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                <FormTextarea
-                  id="rejection-reason-input"
-                  label="Executive Decision / Rejection Reason (Sent to Student on Rejection)"
-                  rows={3}
-                  placeholder="If rejecting, specify which document or requirement was incomplete (e.g., Missing HOD stamp on Page 2)..."
-                  value={rejectionReason}
-                  onChange={(e) => setRejectionReason(e.target.value)}
-                />
+              <FormTextarea
+                id="rejection-reason-input"
+                label="Note to student"
+                rows={3}
+                placeholder="Required if you reject. Say what is missing or wrong."
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+              />
+            </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
-                  <PillButton
-                    type="button"
-                    variant="subtle"
-                    disabled={reviewing}
-                    onClick={() => void handleReviewDecision('pending')}
-                  >
-                    <Clock className="h-4 w-4" />
-                    <span>Reset to Pending</span>
-                  </PillButton>
-
-                  <div className="flex items-center gap-2">
-                    <PillButton
-                      type="button"
-                      variant="danger"
-                      disabled={reviewing}
-                      onClick={() => void handleReviewDecision('rejected')}
-                    >
-                      <XCircle className="h-4 w-4" />
-                      <span>Reject Application</span>
-                    </PillButton>
-
-                    <PillButton
-                      type="button"
-                      variant="success"
-                      disabled={reviewing}
-                      onClick={() => void handleReviewDecision('approved')}
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>Approve Scholarship</span>
-                    </PillButton>
-                  </div>
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-slate-100">
+              {selectedApp.application_status !== 'pending' ? (
+                <button
+                  type="button"
+                  disabled={reviewing}
+                  onClick={() => void handleReviewDecision('pending')}
+                  className="text-sm font-semibold text-slate-500 hover:text-slate-900 cursor-pointer disabled:opacity-50"
+                >
+                  Move back to review
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2">
+                <PillButton
+                  type="button"
+                  variant="danger"
+                  disabled={reviewing}
+                  onClick={() => void handleReviewDecision('rejected')}
+                >
+                  Reject
+                </PillButton>
+                <PillButton
+                  type="button"
+                  variant="primary"
+                  disabled={reviewing}
+                  onClick={() => void handleReviewDecision('approved')}
+                >
+                  Approve
+                </PillButton>
               </div>
             </div>
           </div>
         ) : null}
       </dialog>
 
-      {/* NATIVE <dialog> MODAL 2: SCHOLARSHIP SCHEME & DOCUMENT PICKER CRUD */}
       <dialog
         ref={typeDialogRef}
         aria-labelledby="scholarship-type-dialog-title"
-        className="max-w-xl w-full m-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl p-0"
+        className="max-w-xl w-[calc(100%-2rem)] m-auto rounded-2xl bg-white text-slate-900 shadow-2xl p-0"
       >
         <form onSubmit={handleSaveType}>
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
             <h2
               id="scholarship-type-dialog-title"
               className="text-lg font-display text-slate-900 dark:text-white"
             >
-              {editingType ? 'Configure Scholarship Scheme' : 'New Scholarship Scheme'}
+              {editingType ? 'Edit scheme' : 'New scheme'}
             </h2>
             <button
               type="button"
               onClick={closeTypeModal}
-              aria-label="Close scheme dialog"
-              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              aria-label="Close"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+          <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto">
             <FormField
               id="scheme-name"
-              label="Scholarship Scheme Name"
+              label="Name"
               required
               placeholder="e.g. SRC Needy Scholarship"
               value={typeName}
@@ -1077,10 +738,10 @@ export default function ScholarshipsConsolePage() {
 
             <FormTextarea
               id="scheme-desc"
-              label="Applicant Instructions"
+              label="Instructions for students"
               required
               rows={3}
-              placeholder="Instructions displayed on the mobile app..."
+              placeholder="Shown to students in the app before they apply"
               value={typeDescription}
               onChange={(e) => setTypeDescription(e.target.value)}
             />
@@ -1088,22 +749,22 @@ export default function ScholarshipsConsolePage() {
             <div className="space-y-2">
               <FormField
                 id="scheme-pdf"
-                label="Downloadable PDF Application Form Key (R2 scholarship_pdfs/)"
-                placeholder="scholarship_pdfs/src_needy_scholarship_form.pdf"
+                label="Application form (PDF)"
+                placeholder="Upload a PDF, or paste its storage key"
                 value={typePdfFile}
                 onChange={(e) => setTypePdfFile(e.target.value)}
               />
               <div className="flex items-center gap-2">
                 <label
                   htmlFor="scheme-pdf-upload"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#1E45FB] hover:text-[#1E45FB] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 h-9 rounded-lg bg-slate-100 hover:bg-slate-200/80 px-3 text-sm font-semibold text-slate-800 transition-colors cursor-pointer"
                 >
                   {uploadingPdf ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1E45FB]" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Upload className="h-3.5 w-3.5 text-[#1E45FB]" />
+                    <Upload className="h-4 w-4" />
                   )}
-                  <span>{uploadingPdf ? 'Uploading PDF to R2...' : 'Upload PDF Form to R2'}</span>
+                  <span>{uploadingPdf ? 'Uploading…' : 'Upload PDF'}</span>
                 </label>
                 <input
                   id="scheme-pdf-upload"
@@ -1122,7 +783,7 @@ export default function ScholarshipsConsolePage() {
                       setTypePdfFile(res.objectKey);
                       setFeedback({
                         type: 'success',
-                        text: `Uploaded ${file.name} to R2 (${res.objectKey}).`,
+                        text: `Uploaded ${file.name}.`,
                       });
                     }
                     e.target.value = '';
@@ -1133,23 +794,18 @@ export default function ScholarshipsConsolePage() {
             </div>
 
             <div className="space-y-2">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
-                Required Document Uploads (Mandatory on Mobile)
-              </span>
+              <span className="text-sm font-semibold text-slate-800 block">Required documents</span>
               <div className="flex flex-wrap gap-1.5">
                 {DOCUMENT_TYPE_CATALOG.map((doc) => {
                   const active = requiredDocs.includes(doc.code);
                   return (
                     <button
-                      key={doc.code}
+                      key={docLabel(doc.code)}
                       type="button"
                       onClick={() => toggleDocRequirement(doc.code, 'required')}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer transition-all ${active
-                        ? 'bg-[#1E45FB] text-white shadow-xs'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                        }`}
+                      className={`h-8 px-3 rounded-full text-sm font-medium cursor-pointer transition-colors ${active ? 'bg-[#1E45FB] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80' }`}
                     >
-                      {doc.code}
+                      {docLabel(doc.code)}
                     </button>
                   );
                 })}
@@ -1157,23 +813,18 @@ export default function ScholarshipsConsolePage() {
             </div>
 
             <div className="space-y-2">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
-                Optional Document Uploads
-              </span>
+              <span className="text-sm font-semibold text-slate-800 block">Optional documents</span>
               <div className="flex flex-wrap gap-1.5">
                 {DOCUMENT_TYPE_CATALOG.map((doc) => {
                   const active = optionalDocs.includes(doc.code);
                   return (
                     <button
-                      key={doc.code}
+                      key={docLabel(doc.code)}
                       type="button"
                       onClick={() => toggleDocRequirement(doc.code, 'optional')}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer transition-all ${active
-                        ? 'bg-[#FFE600] text-slate-900'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                        }`}
+                      className={`h-8 px-3 rounded-full text-sm font-medium cursor-pointer transition-colors ${active ? 'bg-[#EEF2FF] text-[#1E45FB]' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80' }`}
                     >
-                      {doc.code}
+                      {docLabel(doc.code)}
                     </button>
                   );
                 })}
@@ -1181,20 +832,20 @@ export default function ScholarshipsConsolePage() {
             </div>
 
             <BooleanPillSelector
-              label="Scheme Availability on Mobile App"
+              label="Status"
               value={typeActive}
               onChange={setTypeActive}
-              yesLabel="Active (Open)"
+              yesLabel="Open"
               noLabel="Closed"
             />
           </div>
 
-          <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+          <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-2">
             <PillButton type="button" variant="subtle" onClick={closeTypeModal}>
               Cancel
             </PillButton>
             <PillButton type="submit" variant="primary" disabled={savingType}>
-              {savingType ? 'Saving...' : 'Save Scholarship Scheme'}
+              {savingType ? 'Saving…' : 'Save scheme'}
             </PillButton>
           </div>
         </form>

@@ -204,6 +204,13 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Target profile not found' }, 404);
   }
 
+  if (targetUserId === caller.id) {
+    return jsonResponse(
+      { error: 'You cannot change your own role or access. Ask another Super Admin.' },
+      409,
+    );
+  }
+
   if (action === 'update_role') {
     const newRole: 'exec' | 'admin' =
       body.role === 'admin' ? 'admin' : 'exec';
@@ -221,11 +228,8 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    await adminClient.auth.admin.updateUserById(targetUserId, {
-      app_metadata: { role: newRole },
-    });
-
-    const { error: updateErr } = await adminClient
+    // Caller-scoped so the audit trigger records auth.uid() as the acting admin.
+    const { error: updateErr } = await callerClient
       .from('profiles')
       .update({ role: newRole, updated_at: new Date().toISOString() })
       .eq('id', targetUserId);
@@ -233,6 +237,10 @@ Deno.serve(async (req: Request) => {
     if (updateErr) {
       return jsonResponse({ error: updateErr.message }, 500);
     }
+
+    await adminClient.auth.admin.updateUserById(targetUserId, {
+      app_metadata: { role: newRole },
+    });
 
     return jsonResponse({
       success: true,
@@ -255,11 +263,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    await adminClient.auth.admin.updateUserById(targetUserId, {
-      app_metadata: { role: 'student', revoked_exec: true },
-    });
-
-    const { error: revokeErr } = await adminClient
+    const { error: revokeErr } = await callerClient
       .from('profiles')
       .update({
         role: 'student',
@@ -272,6 +276,10 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: revokeErr.message }, 500);
     }
 
+    await adminClient.auth.admin.updateUserById(targetUserId, {
+      app_metadata: { role: 'student', revoked_exec: true },
+    });
+
     return jsonResponse({
       success: true,
       user_id: targetUserId,
@@ -283,11 +291,7 @@ Deno.serve(async (req: Request) => {
     const restoredRole: 'exec' | 'admin' =
       body.role === 'admin' ? 'admin' : 'exec';
 
-    await adminClient.auth.admin.updateUserById(targetUserId, {
-      app_metadata: { role: restoredRole, revoked_exec: false },
-    });
-
-    const { error: restoreErr } = await adminClient
+    const { error: restoreErr } = await callerClient
       .from('profiles')
       .update({
         role: restoredRole,
@@ -299,6 +303,10 @@ Deno.serve(async (req: Request) => {
     if (restoreErr) {
       return jsonResponse({ error: restoreErr.message }, 500);
     }
+
+    await adminClient.auth.admin.updateUserById(targetUserId, {
+      app_metadata: { role: restoredRole, revoked_exec: false },
+    });
 
     return jsonResponse({
       success: true,

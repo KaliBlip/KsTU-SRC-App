@@ -7,7 +7,6 @@ import {
 } from '@/lib/overview-api';
 import {
   Bell,
-  CheckCheck,
   AlertTriangle,
   ShieldCheck,
   GraduationCap,
@@ -94,27 +93,23 @@ export const NotificationsDropdown: React.FC = () => {
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-label="View notifications"
-        className="relative h-8.5 w-8.5 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-all cursor-pointer shadow-2xs group shrink-0"
+        className="relative h-10 w-10 flex items-center justify-center rounded-full text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
       >
-        <Bell className="h-4 w-4 transition-transform group-hover:scale-110 group-hover:rotate-6" />
+        <Bell className="h-5 w-5" />
         {unreadCount > 0 ? (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#1E45FB] px-1 text-[10px] font-bold font-mono text-white shadow-xs">
+          <span className="absolute top-1 right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#1E45FB] px-1 text-[11px] font-bold text-white">
             {unreadCount}
           </span>
         ) : null}
       </button>
 
       {isOpen ? (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl z-50 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-xl bg-white shadow-xl ring-1 ring-slate-200/70 z-50 overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold tracking-tight text-slate-900 dark:text-white">
-                Executive Alerts
-              </span>
+              <span className="text-sm font-semibold text-slate-900">Notifications</span>
               {unreadCount > 0 ? (
-                <span className="text-[10px] font-mono font-semibold bg-[#FFE600] text-slate-900 px-1.5 py-0.2 rounded border border-[#FFE600]/80">
-                  {unreadCount} new
-                </span>
+                <span className="text-sm text-slate-500">{unreadCount} new</span>
               ) : null}
             </div>
 
@@ -122,49 +117,40 @@ export const NotificationsDropdown: React.FC = () => {
               <button
                 type="button"
                 onClick={markAllAsRead}
-                className="text-[11px] font-medium text-[#1E45FB] dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-sm font-semibold text-[#1E45FB] hover:underline cursor-pointer"
               >
-                <CheckCheck className="h-3 w-3" />
-                <span>Mark all read</span>
+                Mark all read
               </button>
             ) : null}
           </div>
 
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
             {notifications.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400">
-                No active executive notifications.
+              <div className="p-8 text-center text-sm text-slate-500">
+                You’re all caught up.
               </div>
             ) : (
               notifications.map((notif) => (
                 <div
                   key={notif.id}
                   onClick={() => markAsRead(notif.id)}
-                  className={`p-3.5 flex items-start gap-3 transition-colors cursor-pointer group ${
-                    notif.read
-                      ? 'bg-transparent hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                      : 'bg-[#EEF2FF]/60 dark:bg-blue-950/20 hover:bg-[#EEF2FF] dark:hover:bg-blue-950/40'
-                  }`}
+                  className={`p-3.5 flex items-start gap-3 transition-colors cursor-pointer group ${ notif.read ? 'bg-transparent hover:bg-slate-50 dark:hover:bg-slate-800/50' : 'bg-[#EEF2FF]/60 dark:bg-blue-950/20 hover:bg-[#EEF2FF] dark:hover:bg-blue-950/40' }`}
                 >
                   <span className="inline-flex shrink-0">{getIcon(notif.type)}</span>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1 mb-0.5">
                       <h4
-                        className={`text-xs truncate ${
-                          notif.read
-                            ? 'font-medium text-slate-800 dark:text-slate-300'
-                            : 'font-bold text-slate-900 dark:text-white'
-                        }`}
+                        className={`text-sm truncate ${ notif.read ? 'font-medium text-slate-800 dark:text-slate-300' : 'font-bold text-slate-900 dark:text-white' }`}
                       >
                         {notif.title}
                       </h4>
-                      <span className="text-[10px] font-mono text-slate-400 whitespace-nowrap">
+                      <span className="text-xs text-slate-500 whitespace-nowrap">
                         {notif.time}
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                    <p className="text-sm text-slate-600 leading-snug">
                       {notif.message}
                     </p>
                   </div>
@@ -172,7 +158,7 @@ export const NotificationsDropdown: React.FC = () => {
                   <button
                     type="button"
                     onClick={(e) => clearNotification(notif.id, e)}
-                    className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-opacity p-0.5 cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 transition-opacity p-0.5 cursor-pointer"
                     aria-label="Dismiss notification"
                   >
                     <X className="h-3 w-3" />
@@ -180,12 +166,6 @@ export const NotificationsDropdown: React.FC = () => {
                 </div>
               ))
             )}
-          </div>
-
-          <div className="px-4 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950 text-center">
-            <span className="text-[10px] font-mono text-slate-400">
-              KsTU SRC Real-Time Operations Telemetry
-            </span>
           </div>
         </div>
       ) : null}
