@@ -1,0 +1,22 @@
+name = "kstu-src-news-sync"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Runs automatically every 4 hours (00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC/GMT)
+[triggers]
+crons = ["0 */4 * * *"]
+
+# Native Cloudflare R2 binding for zero-egress image mirroring
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "kstu-src-media"
+
+[vars]
+SUPABASE_URL = "https://yidgbcupynucwlgpgofg.supabase.co"
+# "0" = Save as Draft for 1-click executive review in Admin Portal (recommended)
+# "1" = Auto-publish directly to Trending News / Notice Board (no OneSignal push)
+PUBLISH_STATUS = "0"
+MAX_ITEMS_PER_FEED = "6"
+# Set secrets via `wrangler secret put`:
+# - SUPABASE_SERVICE_ROLE_KEY
+# - SYNC_SECRET
