@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -463,7 +464,9 @@ export function CampusMapView({
                   },
                 ]}>
                 {placesQuery.isLoading ? (
-                  <ActivityIndicator size="small" color={theme.primary} />
+                  <View style={styles.placesLoader}>
+                    <ActivityIndicator size="small" color={theme.primary} />
+                  </View>
                 ) : (placesQuery.data?.length ?? 0) === 0 ? (
                   <Text
                     style={[
@@ -476,23 +479,29 @@ export function CampusMapView({
                     No sub-places listed.
                   </Text>
                 ) : (
-                  placesQuery.data?.map((place) => (
-                    <View key={place.id} style={styles.placeRow}>
-                      <View
-                        style={[styles.dot, { backgroundColor: theme.primary }]}
-                      />
-                      <Text
-                        style={[
-                          styles.placeName,
-                          {
-                            color: theme.foreground,
-                            fontFamily: roofiTypography.fontFamily.body,
-                          },
-                        ]}>
-                        {place.name}
-                      </Text>
-                    </View>
-                  ))
+                  <ScrollView
+                    nestedScrollEnabled
+                    showsVerticalScrollIndicator
+                    style={styles.placesScroll}
+                    contentContainerStyle={styles.placesScrollContent}>
+                    {placesQuery.data?.map((place) => (
+                      <View key={place.id} style={styles.placeRow}>
+                        <View
+                          style={[styles.dot, { backgroundColor: theme.primary }]}
+                        />
+                        <Text
+                          style={[
+                            styles.placeName,
+                            {
+                              color: theme.foreground,
+                              fontFamily: roofiTypography.fontFamily.body,
+                            },
+                          ]}>
+                          {place.name}
+                        </Text>
+                      </View>
+                    ))}
+                  </ScrollView>
                 )}
               </View>
             ) : null}
@@ -596,19 +605,29 @@ const styles = StyleSheet.create({
   },
   actionText: { fontSize: 13 },
   placesBox: {
-    padding: roofiSpacing[3],
     borderRadius: roofiRadii.lg,
     borderWidth: 1,
+    maxHeight: 160,
+    overflow: 'hidden',
+  },
+  placesLoader: {
+    padding: roofiSpacing[3],
+    alignItems: 'center',
+  },
+  placesScroll: {
+    maxHeight: 158,
+  },
+  placesScrollContent: {
+    padding: roofiSpacing[3],
     gap: 6,
-    maxHeight: 120,
   },
   placeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  placeName: { fontSize: 13 },
-  placeEmpty: { fontSize: 12 },
+  dot: { width: 6, height: 6, borderRadius: 3, flexShrink: 0 },
+  placeName: { fontSize: 13, flex: 1 },
+  placeEmpty: { fontSize: 12, padding: roofiSpacing[3] },
   pressed: { opacity: 0.78 },
 });
