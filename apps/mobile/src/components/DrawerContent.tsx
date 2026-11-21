@@ -3,6 +3,7 @@ import { router, usePathname } from 'expo-router';
 import type { Drawer } from 'expo-router/drawer';
 import * as WebBrowser from 'expo-web-browser';
 import {
+  BookOpen,
   ExternalLink,
   GraduationCap,
   HeartHandshake,
@@ -48,6 +49,7 @@ type DrawerItemConfig = {
 
 const CAMPUS_HUB_ITEMS: DrawerItemConfig[] = [
   { label: 'Dashboard', href: '/(app)/(hub)', icon: Home },
+  { label: 'Resources', href: '/(app)/(resources)', icon: BookOpen },
   { label: 'Campus Map', href: '/(app)/(hub)/map', icon: MapPin },
 ];
 
@@ -90,10 +92,25 @@ export function DrawerContent(props: DrawerContentProps) {
   const isRouteActive = (href: string) => {
     const normalized = href.replace('/(app)', '').replace('/index', '');
     if (normalized === '/(hub)') {
-      return pathname === '/' || pathname === '/(hub)';
+      return (
+        pathname === '/' ||
+        pathname === '/(hub)' ||
+        pathname === '/notices' ||
+        pathname === '/trending'
+      );
+    }
+    if (normalized === '/(resources)') {
+      return (
+        pathname === '/(resources)' ||
+        pathname.startsWith('/(resources)/') ||
+        pathname === '/past-questions' ||
+        pathname === '/legal' ||
+        pathname === '/library'
+      );
     }
     const cleanTarget = normalized
       .replace('/(hub)', '')
+      .replace('/(resources)', '')
       .replace('/(scholarships)', '/scholarships')
       .replace('/(claims)', '/claims');
     return pathname === cleanTarget || pathname === normalized;
