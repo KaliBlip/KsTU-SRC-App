@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
 import { Share2, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -43,7 +44,7 @@ type Props = {
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CONTAINER_WIDTH = SCREEN_WIDTH;
-const CONTAINER_HEIGHT = SCREEN_HEIGHT * 0.82;
+const CONTAINER_HEIGHT = SCREEN_HEIGHT * 0.84;
 const MAX_SCALE = 3.5;
 
 function clamp(val: number, min: number, max: number) {
@@ -55,12 +56,14 @@ function ZoomableSlide({
   uri,
   isActive,
   onZoomChange,
+  onToggleChrome,
   onDismiss,
   dismissProgress,
 }: {
   uri: string;
   isActive: boolean;
   onZoomChange: (zoomed: boolean) => void;
+  onToggleChrome: () => void;
   onDismiss: () => void;
   dismissProgress: SharedValue<number>;
 }) {
@@ -139,7 +142,6 @@ function ZoomableSlide({
       }
     });
 
-  // 1-finger pan when zoomed in (moves freely across all edges)
   const zoomedPan = Gesture.Pan()
     .maxPointers(1)
     .onUpdate((e) => {
@@ -158,7 +160,6 @@ function ZoomableSlide({
       savedTranslateY.value = translateY.value;
     });
 
-  // 1-finger swipe down to dismiss when at 1x scale; horizontal swipes fail so FlatList pages
   const dismissPan = Gesture.Pan()
     .maxPointers(1)
     .activeOffsetY([16, 9999])
@@ -173,9 +174,13 @@ function ZoomableSlide({
       if (savedScale.value > 1.05) return;
       if (e.translationY > 110 || e.velocityY > 750) {
         dismissProgress.value = withTiming(1, { duration: 140 });
-        dismissY.value = withTiming(SCREEN_HEIGHT * 0.45, { duration: 140 }, () => {
-          runOnJS(onDismiss)();
-        });
+        dismissY.value = withTiming(
+          SCREEN_HEIGHT * 0.45,
+          { duration: 140 },
+          () => {
+            runOnJS(onDismiss)();
+          },
+        );
       } else {
         dismissY.value = withSpring(0, { damping: 18, stiffness: 220 });
         dismissProgress.value = withTiming(0, { duration: 160 });
@@ -212,8 +217,16 @@ function ZoomableSlide({
       }
     });
 
+  const singleTap = Gesture.Tap()
+    .numberOfTaps(1)
+    .requireExternalGestureToFail(doubleTap)
+    .onEnd(() => {
+      runOnJS(onToggleChrome)();
+    });
+
+  const taps = Gesture.Exclusive(doubleTap, singleTap);
   const panCombined = Gesture.Race(zoomedPan, dismissPan);
-  const composed = Gesture.Simultaneous(pinch, panCombined, doubleTap);
+  const composed = Gesture.Simultaneous(pinch, panCombined, taps);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
@@ -248,19 +261,31 @@ export function ImageGalleryModal({
   const listRef = useRef<FlatList<GalleryImageItem>>(null);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [isZoomed, setIsZoomed] = useState(false);
+  const [showChrome, setShowChrome] = useState(true);
   const dismissProgress = useSharedValue(0);
+  const chromeOpacity = useSharedValue(1);
 
   useEffect(() => {
     if (!visible) return;
     setIsZoomed(false);
+    setShowChrome(true);
     dismissProgress.value = 0;
+    chromeOpacity.value = 1;
     const clamped = Math.max(0, Math.min(initialIndex, images.length - 1));
     setActiveIndex(clamped);
     const timer = setTimeout(() => {
       listRef.current?.scrollToIndex({ index: clamped, animated: false });
     }, 0);
     return () => clearTimeout(timer);
-  }, [visible, initialIndex, images.length, dismissProgress]);
+  }, [visible, initialIndex, images.length, dismissProgress, chromeOpacity]);
+
+  const handleToggleChrome = () => {
+    setShowChrome((prev) => {
+      const next = !prev;
+      chromeOpacity.value = withTiming(next ? 1 : 0, { duration: 180 });
+      return next;
+    });
+  };
 
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: Array<{ index?: number | null }> }) => {
@@ -273,11 +298,17 @@ export function ImageGalleryModal({
   ).current;
 
   const backdropStyle = useAnimatedStyle(() => ({
-    backgroundColor: `rgba(0,0,0,${interpolate(
+    backgroundColor: `rgba(8, 8, 10, ${interpolate(
       dismissProgress.value,
       [0, 1],
-      [1, 0.25],
+      [0.98, 0.2],
     )})`,
+  }));
+
+  const chromeStyle = useAnimatedStyle(() => ({
+    opacity:
+      chromeOpacity.value *
+      interpolate(dismissProgress.value, [0, 0.35], [1, 0], 'clamp'),
   }));
 
   const currentItem = images[activeIndex];
@@ -305,51 +336,9 @@ export function ImageGalleryModal({
       animationType="fade"
       statusBarTranslucent
       onRequestClose={onClose}>
+      <StatusBar style="light" />
       <GestureHandlerRootView style={styles.root}>
         <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]} />
-
-        {/* Top Overlay Controls */}
-        <View
-          style={[
-            styles.topBar,
-            { paddingTop: Math.max(insets.top, roofiSpacing[4]) + 6 },
-          ]}>
-          <View style={styles.counterPill}>
-            <Text
-              style={[
-                styles.counterText,
-                { fontFamily: roofiTypography.fontFamily.body },
-              ]}>
-              {images.length > 0 ? `${activeIndex + 1} / ${images.length}` : ''}
-            </Text>
-          </View>
-
-          <View style={styles.topRight}>
-            <Pressable
-              onPress={() => void handleShare()}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel="Share image"
-              style={({ pressed }) => [
-                styles.iconBtn,
-                pressed && styles.pressed,
-              ]}>
-              <Share2 size={18} color="#FFFFFF" strokeWidth={2} />
-            </Pressable>
-
-            <Pressable
-              onPress={onClose}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel="Close full screen image"
-              style={({ pressed }) => [
-                styles.iconBtn,
-                pressed && styles.pressed,
-              ]}>
-              <X size={20} color="#FFFFFF" strokeWidth={2} />
-            </Pressable>
-          </View>
-        </View>
 
         {/* Horizontal Swipeable Gallery */}
         <FlatList
@@ -372,28 +361,95 @@ export function ImageGalleryModal({
               uri={item.uri}
               isActive={index === activeIndex}
               onZoomChange={setIsZoomed}
+              onToggleChrome={handleToggleChrome}
               onDismiss={onClose}
               dismissProgress={dismissProgress}
             />
           )}
         />
 
-        {/* Optional Bottom Caption */}
-        {currentCaption ? (
-          <View
-            style={[
-              styles.captionBar,
-              { paddingBottom: Math.max(insets.bottom, roofiSpacing[4]) + 8 },
+        {/* Minimal Frosted Top Overlay */}
+        <Animated.View
+          pointerEvents={showChrome ? 'box-none' : 'none'}
+          style={[
+            styles.topBar,
+            chromeStyle,
+            { paddingTop: Math.max(insets.top, 16) + 8 },
+          ]}>
+          <Pressable
+            onPress={onClose}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Close full screen image"
+            style={({ pressed }) => [
+              styles.glassBtn,
+              pressed && styles.pressed,
             ]}>
-            <Text
-              numberOfLines={2}
-              style={[
-                styles.captionText,
-                { fontFamily: roofiTypography.fontFamily.body },
-              ]}>
-              {currentCaption}
-            </Text>
-          </View>
+            <X size={20} color="#FFFFFF" strokeWidth={2.1} />
+          </Pressable>
+
+          {images.length > 1 ? (
+            <View style={styles.counterPill}>
+              <Text style={styles.counterText}>
+                {activeIndex + 1} / {images.length}
+              </Text>
+            </View>
+          ) : (
+            <View />
+          )}
+
+          <Pressable
+            onPress={() => void handleShare()}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Share image"
+            style={({ pressed }) => [
+              styles.glassBtn,
+              pressed && styles.pressed,
+            ]}>
+            <Share2 size={18} color="#FFFFFF" strokeWidth={2} />
+          </Pressable>
+        </Animated.View>
+
+        {/* Minimal Bottom Caption + Pagination Dots */}
+        {(currentCaption || images.length > 1) ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.bottomArea,
+              chromeStyle,
+              { paddingBottom: Math.max(insets.bottom, 16) + 12 },
+            ]}>
+            {currentCaption ? (
+              <View style={styles.captionPill}>
+                <Text numberOfLines={2} style={styles.captionText}>
+                  {currentCaption}
+                </Text>
+              </View>
+            ) : null}
+
+            {images.length > 1 && images.length <= 8 ? (
+              <View style={styles.dotsRow}>
+                {images.map((_, idx) => {
+                  const active = idx === activeIndex;
+                  return (
+                    <View
+                      key={idx}
+                      style={[
+                        styles.dot,
+                        {
+                          width: active ? 18 : 6,
+                          backgroundColor: active
+                            ? '#FFFFFF'
+                            : 'rgba(255,255,255,0.35)',
+                        },
+                      ]}
+                    />
+                  );
+                })}
+              </View>
+            ) : null}
+          </Animated.View>
         ) : null}
       </GestureHandlerRootView>
     </Modal>
@@ -415,28 +471,28 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: roofiSpacing[5],
   },
+  glassBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(24, 24, 27, 0.72)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   counterPill: {
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    paddingHorizontal: 12,
+    backgroundColor: 'rgba(24, 24, 27, 0.72)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    paddingHorizontal: 13,
     paddingVertical: 6,
     borderRadius: roofiRadii.pill,
   },
   counterText: {
     color: '#FFFFFF',
-    fontSize: 13,
-  },
-  topRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[2],
-  },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   slide: {
     width: SCREEN_WIDTH,
@@ -455,19 +511,40 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  captionBar: {
+  bottomArea: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
     paddingHorizontal: roofiSpacing[5],
-    paddingTop: roofiSpacing[3],
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    alignItems: 'center',
+    gap: 12,
+  },
+  captionPill: {
+    backgroundColor: 'rgba(24, 24, 27, 0.74)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 18,
+    maxWidth: '100%',
   },
   captionText: {
-    color: 'rgba(255,255,255,0.9)',
+    color: 'rgba(255, 255, 255, 0.92)',
     fontSize: 13,
+    lineHeight: 18,
     textAlign: 'center',
+    fontFamily: roofiTypography.fontFamily.body,
   },
-  pressed: { opacity: 0.72 },
+  dotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  dot: {
+    height: 6,
+    borderRadius: 999,
+  },
+  pressed: { opacity: 0.75 },
 });
