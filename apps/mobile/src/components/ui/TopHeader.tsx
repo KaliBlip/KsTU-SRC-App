@@ -4,7 +4,8 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { router, useNavigation } from 'expo-router';
 import { ChevronLeft, Menu } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
+import Animated, { type AnimatedProps } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
@@ -20,6 +21,8 @@ type TopHeaderProps = {
   rightSlot?: ReactNode;
   /** Float transparently over scrolling content so content refracts behind the glass. */
   floating?: boolean;
+  /** Optional Reanimated style for scroll-driven hide/show transitions. */
+  animatedStyle?: AnimatedProps<ViewProps>['style'];
 };
 
 export function TopHeader({
@@ -28,6 +31,7 @@ export function TopHeader({
   leftMode = 'menu',
   rightSlot,
   floating = false,
+  animatedStyle,
 }: TopHeaderProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -110,7 +114,7 @@ export function TopHeader({
   );
 
   return (
-    <View
+    <Animated.View
       pointerEvents="box-none"
       style={[
         styles.outer,
@@ -120,6 +124,7 @@ export function TopHeader({
               { paddingTop: Math.max(insets.top, roofiSpacing[2]) + 4 },
             ]
           : styles.inlineOuter,
+        animatedStyle,
       ]}>
       {useLiquidGlass ? (
         <GlassView
@@ -142,7 +147,7 @@ export function TopHeader({
           {innerContent}
         </BlurView>
       )}
-    </View>
+    </Animated.View>
   );
 }
 

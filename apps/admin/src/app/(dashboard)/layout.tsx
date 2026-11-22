@@ -23,6 +23,7 @@ const SIDEBAR_STORAGE_KEY = 'kstu_src_sidebar_collapsed_v1';
 
 function resolveModuleForPath(pathname: string): AdminModuleKey {
   if (pathname.startsWith('/announcements')) return 'announcements';
+  if (pathname.startsWith('/clips')) return 'announcements';
   if (pathname.startsWith('/resources')) return 'resources';
   if (pathname.startsWith('/scholarships')) return 'scholarships';
   if (pathname.startsWith('/claims')) return 'claims';

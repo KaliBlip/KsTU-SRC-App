@@ -1,0 +1,36 @@
+name = "kstu-src-tiktok-clips-sync"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Runs automatically every 4 hours (00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC)
+[triggers]
+crons = ["0 */4 * * *"]
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+# Native Cloudflare R2 binding for permanent zero-egress cover thumbnails
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "kstu-src-media"
+
+[vars]
+SUPABASE_URL = "https://yidgbcupynucwlgpgofg.supabase.co"
+MEDIA_BASE_URL = "https://media.src-kstu.com"
+ALLOWED_ORIGINS = "https://admin.src-kstu.com,https://kstu-src-admin.pages.dev,http://localhost:3000"
+# "1" = Auto-publish synced clips, "0" = Save as Draft for review
+PUBLISH_STATUS = "1"
+MAX_ITEMS_PER_ACCOUNT = "10"
+
+# Optional RSS/JSON feed bridge URLs (no university OAuth required if configured):
+# FEED_URL_SRC = ""
+# FEED_URL_KSTU = ""
+
+# Set secrets via `wrangler secret put`:
+# - SUPABASE_SERVICE_ROLE_KEY  (required)
+# - SYNC_SECRET                (required for POST /sync)
+# - TIKTOK_SRC_ACCESS_TOKEN    (optional — TikTok Display API OAuth token for @src.kstu)
+# - TIKTOK_KSTU_ACCESS_TOKEN   (optional — TikTok Display API OAuth token for @kstu_gh)
