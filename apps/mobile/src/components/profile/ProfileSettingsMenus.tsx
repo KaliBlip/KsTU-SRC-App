@@ -20,7 +20,6 @@ import {
 import React from 'react';
 import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { SHARE_BASE_URL } from '@/config/env';
 import {
   brandPalette,
@@ -30,6 +29,7 @@ import {
 } from '@/constants/theme';
 import { useLogout } from '@/hooks/use-auth';
 import { clearAnnouncementCache } from '@/lib/announcement-cache';
+import { clearCampusMapCache } from '@/lib/campus-map-cache';
 import { hapticSelection } from '@/lib/haptics';
 import { queryClient } from '@/lib/query-client';
 import { toast } from '@/lib/toast';
@@ -63,7 +63,6 @@ function MenuSectionHeader({ title }: { title: string }) {
 
 function MenuIconBadge({
   icon: Icon,
-  tone,
   destructive,
 }: {
   icon: IconComponent;
@@ -71,20 +70,11 @@ function MenuIconBadge({
   destructive?: boolean;
 }) {
   const theme = useTheme();
-  const bg = destructive
-    ? theme.errorSurface
-    : tone
-      ? theme[tone].surface
-      : theme.surfaceSubtle;
-  const fg = destructive
-    ? theme.error
-    : tone
-      ? theme[tone].ink
-      : theme.foreground;
+  const fg = destructive ? theme.error : theme.secondary;
 
   return (
-    <View style={[styles.iconBadge, { backgroundColor: bg }]}>
-      <Icon size={17} color={fg} strokeWidth={1.9} />
+    <View style={styles.iconBadge}>
+      <Icon size={19} color={fg} strokeWidth={1.85} />
     </View>
   );
 }
@@ -310,9 +300,10 @@ export function ProfileSettingsMenus() {
   const handleClearCache = async () => {
     queryClient.clear();
     clearAnnouncementCache();
+    clearCampusMapCache();
     await Image.clearMemoryCache();
     await Image.clearDiskCache();
-    toast.success('Cache Cleared', 'Feed and image caches have been refreshed.');
+    toast.success('Cache Cleared', 'Feed, map, and image caches have been refreshed.');
   };
 
   const themeLabel =
@@ -327,7 +318,7 @@ export function ProfileSettingsMenus() {
       {/* Notifications */}
       <View style={styles.group}>
         <MenuSectionHeader title="NOTIFICATIONS" />
-        <SurfaceCard style={styles.card}>
+        <View style={styles.list}>
           <MenuToggleRow
             icon={Bell}
             tone="personal"
@@ -353,13 +344,13 @@ export function ProfileSettingsMenus() {
             showDivider={false}
             onValueChange={(v) => setSetting('newsAlerts', v)}
           />
-        </SurfaceCard>
+        </View>
       </View>
 
       {/* Security */}
       <View style={styles.group}>
         <MenuSectionHeader title="SECURITY" />
-        <SurfaceCard style={styles.card}>
+        <View style={styles.list}>
           <MenuToggleRow
             icon={KeyRound}
             tone="sage"
@@ -385,13 +376,13 @@ export function ProfileSettingsMenus() {
             showDivider={false}
             onPress={() => void Linking.openSettings()}
           />
-        </SurfaceCard>
+        </View>
       </View>
 
       {/* Others */}
       <View style={styles.group}>
         <MenuSectionHeader title="OTHERS" />
-        <SurfaceCard style={styles.card}>
+        <View style={styles.list}>
           <MenuActionRow
             icon={theme.scheme === 'dark' ? Moon : Sun}
             tone="gold"
@@ -438,7 +429,7 @@ export function ProfileSettingsMenus() {
             disabled={logoutMutation.isPending}
             onPress={() => logoutMutation.mutate()}
           />
-        </SurfaceCard>
+        </View>
       </View>
     </View>
   );
@@ -454,22 +445,21 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 11,
     letterSpacing: 0.9,
-    paddingHorizontal: roofiSpacing[1],
+    paddingHorizontal: 2,
   },
-  card: {
+  list: {
     paddingVertical: 2,
-    paddingHorizontal: roofiSpacing[4],
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: roofiSpacing[3],
-    paddingVertical: 13,
+    paddingVertical: 14,
+    paddingHorizontal: 2,
   },
   iconBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: roofiRadii.lg,
+    width: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },

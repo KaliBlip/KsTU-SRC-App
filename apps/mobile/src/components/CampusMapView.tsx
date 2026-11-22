@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import {
   ChevronDown,
   ChevronUp,
+  LocateFixed,
   MapPin,
   Navigation,
   User as UserIcon,
@@ -21,7 +22,6 @@ import {
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import type { CampusLandmark } from '@/api/types';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import {
   BottomTabInset,
   brandPalette,
@@ -79,9 +79,15 @@ export function CampusMapView({
   onOpenDirections: (item: CampusLandmark) => void;
 }) {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const user = useAuthStore((s) => s.user);
   const userPhoto = userImageUrl(user?.user_img);
   const mapRef = useRef<MapView | null>(null);
+
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : FLOATING_SHADOW;
 
   const [showPlaces, setShowPlaces] = useState(false);
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
@@ -101,7 +107,10 @@ export function CampusMapView({
   );
 
   const selected = useMemo(
-    () => validPoints.find((p) => p.item.id === selectedId) ?? validPoints[0] ?? null,
+    () =>
+      validPoints.find((p) => p.item.id === selectedId) ??
+      validPoints[0] ??
+      null,
     [validPoints, selectedId],
   );
 
@@ -190,7 +199,7 @@ export function CampusMapView({
           setRouteSummary(`${formatDistance(route.distance)} · ${mins} min walk`);
           setIsFallbackLine(false);
           mapRef.current?.fitToCoordinates([userLocation, ...coords, dest], {
-            edgePadding: { top: 70, right: 45, bottom: 230, left: 45 },
+            edgePadding: { top: 150, right: 45, bottom: 250, left: 45 },
             animated: true,
           });
           return;
@@ -206,7 +215,7 @@ export function CampusMapView({
         setRouteSummary(`${formatDistance(dist)} · ~${mins} min`);
         setIsFallbackLine(true);
         mapRef.current?.fitToCoordinates([userLocation, dest], {
-          edgePadding: { top: 70, right: 45, bottom: 230, left: 45 },
+          edgePadding: { top: 150, right: 45, bottom: 250, left: 45 },
           animated: true,
         });
       }
@@ -224,12 +233,35 @@ export function CampusMapView({
     if (userLocation) coords.push(userLocation);
     const timer = setTimeout(() => {
       mapRef.current?.fitToCoordinates(coords, {
-        edgePadding: { top: 60, right: 40, bottom: 220, left: 40 },
+        edgePadding: { top: 145, right: 40, bottom: 240, left: 40 },
         animated: true,
       });
     }, 150);
     return () => clearTimeout(timer);
   }, [validPoints, selectedId, userLocation]);
+
+  const handleRecenter = () => {
+    if (userLocation) {
+      mapRef.current?.animateToRegion(
+        {
+          ...userLocation,
+          latitudeDelta: 0.008,
+          longitudeDelta: 0.008,
+        },
+        350,
+      );
+      return;
+    }
+    if (validPoints.length > 0) {
+      mapRef.current?.fitToCoordinates(
+        validPoints.map((p) => p.coord),
+        {
+          edgePadding: { top: 145, right: 40, bottom: 240, left: 40 },
+          animated: true,
+        },
+      );
+    }
+  };
 
   const initialRegion = validPoints[0]?.coord
     ? {
@@ -252,7 +284,8 @@ export function CampusMapView({
         ref={mapRef}
         style={styles.map}
         initialRegion={initialRegion}
-        showsUserLocation={false}>
+        showsUserLocation={false}
+        userInterfaceStyle={isDark ? 'dark' : 'light'}>
         {/* Route from user to selected landmark */}
         {routeCoords.length >= 2 ? (
           <Polyline
@@ -263,7 +296,7 @@ export function CampusMapView({
           />
         ) : null}
 
-        {/* User human avatar marker */}
+        {/* User avatar marker */}
         {userLocation ? (
           <Marker
             coordinate={userLocation}
@@ -321,13 +354,35 @@ export function CampusMapView({
         })}
       </MapView>
 
-      {selected ? (
-        <View
-          style={[
-            styles.floatingWrap,
-            { bottom: BottomTabInset + roofiSpacing[3] },
-          ]}>
-          <SurfaceCard style={styles.floatingCard}>
+      {/* Floating Bottom Area: Recenter Button + Landmark Card */}
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.floatingWrap,
+          { bottom: BottomTabInset + roofiSpacing[3] },
+        ]}>
+        <View style={styles.recenterRow} pointerEvents="box-none">
+          <Pressable
+            onPress={handleRecenter}
+            accessibilityRole="button"
+            accessibilityLabel="Recenter map"
+            style={({ pressed }) => [
+              styles.recenterBtn,
+              { backgroundColor: cardBg },
+              cardBorder,
+              pressed && styles.pressed,
+            ]}>
+            <LocateFixed size={19} color={theme.foreground} strokeWidth={2} />
+          </Pressable>
+        </View>
+
+        {selected ? (
+          <View
+            style={[
+              styles.floatingCard,
+              { backgroundColor: cardBg },
+              cardBorder,
+            ]}>
             <View style={styles.cardTop}>
               {selectedImg ? (
                 <Image
@@ -341,21 +396,20 @@ export function CampusMapView({
                     styles.thumbPlaceholder,
                     { backgroundColor: theme.personal.surface },
                   ]}>
-                  <MapPin size={20} color={theme.primary} strokeWidth={1.8} />
+                  <MapPin
+                    size={20}
+                    color={theme.personal.ink}
+                    strokeWidth={1.9}
+                  />
                 </View>
               )}
 
               <View style={styles.cardInfo}>
                 <View style={styles.tagRow}>
-                  <Text
-                    style={[
-                      styles.campusTag,
-                      {
-                        color: theme.primary,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
-                    ]}>
-                    {selected.item.campus.toUpperCase()}
+                  <Text style={[styles.campusTag, { color: theme.mutedText }]}>
+                    {selected.item.campus === 'adako'
+                      ? 'Adako Jachie'
+                      : 'Main Campus'}
                   </Text>
                   {routeSummary ? (
                     <View
@@ -366,10 +420,7 @@ export function CampusMapView({
                       <Text
                         style={[
                           styles.routeBadgeText,
-                          {
-                            color: theme.personal.ink,
-                            fontFamily: roofiTypography.fontFamily.bodyBold,
-                          },
+                          { color: theme.personal.ink },
                         ]}>
                         {routeSummary}
                       </Text>
@@ -378,13 +429,7 @@ export function CampusMapView({
                 </View>
                 <Text
                   numberOfLines={2}
-                  style={[
-                    styles.landmarkName,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.display,
-                    },
-                  ]}>
+                  style={[styles.landmarkName, { color: theme.foreground }]}>
                   {selected.item.name}
                 </Text>
               </View>
@@ -396,8 +441,11 @@ export function CampusMapView({
                     setShowPlaces(false);
                   }}
                   hitSlop={8}
-                  style={[styles.closeBtn, { backgroundColor: theme.surfaceSubtle }]}>
-                  <X size={16} color={theme.secondary} />
+                  style={[
+                    styles.closeBtn,
+                    { backgroundColor: theme.surfaceSubtle },
+                  ]}>
+                  <X size={15} color={theme.secondary} />
                 </Pressable>
               ) : null}
             </View>
@@ -407,26 +455,20 @@ export function CampusMapView({
                 onPress={() => setShowPlaces((prev) => !prev)}
                 style={({ pressed }) => [
                   styles.actionPill,
-                  {
-                    backgroundColor: theme.surfaceSubtle,
-                    borderColor: theme.border,
-                  },
+                  { backgroundColor: theme.surfaceSubtle },
                   pressed && styles.pressed,
                 ]}>
                 {showPlaces ? (
-                  <ChevronUp size={15} color={theme.foreground} strokeWidth={1.8} />
+                  <ChevronUp size={15} color={theme.foreground} strokeWidth={2} />
                 ) : (
-                  <ChevronDown size={15} color={theme.foreground} strokeWidth={1.8} />
+                  <ChevronDown
+                    size={15}
+                    color={theme.foreground}
+                    strokeWidth={2}
+                  />
                 )}
-                <Text
-                  style={[
-                    styles.actionText,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  Places Inside
+                <Text style={[styles.actionText, { color: theme.foreground }]}>
+                  Places inside
                 </Text>
               </Pressable>
 
@@ -434,20 +476,18 @@ export function CampusMapView({
                 onPress={() => onOpenDirections(selected.item)}
                 style={({ pressed }) => [
                   styles.actionPill,
-                  {
-                    backgroundColor: theme.primary,
-                    borderColor: theme.primary,
-                  },
+                  { backgroundColor: isDark ? '#FFFFFF' : '#141416' },
                   pressed && styles.pressed,
                 ]}>
-                <Navigation size={14} color="#FFFFFF" strokeWidth={2} />
+                <Navigation
+                  size={14}
+                  color={isDark ? '#111111' : '#FFFFFF'}
+                  strokeWidth={2}
+                />
                 <Text
                   style={[
                     styles.actionText,
-                    {
-                      color: '#FFFFFF',
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
+                    { color: isDark ? '#111111' : '#FFFFFF' },
                   ]}>
                   {Platform.OS === 'ios' ? 'Apple Maps' : 'Google Maps'}
                 </Text>
@@ -458,24 +498,14 @@ export function CampusMapView({
               <View
                 style={[
                   styles.placesBox,
-                  {
-                    backgroundColor: theme.surfaceSubtle,
-                    borderColor: theme.border,
-                  },
+                  { backgroundColor: theme.surfaceSubtle },
                 ]}>
                 {placesQuery.isLoading ? (
                   <View style={styles.placesLoader}>
                     <ActivityIndicator size="small" color={theme.primary} />
                   </View>
                 ) : (placesQuery.data?.length ?? 0) === 0 ? (
-                  <Text
-                    style={[
-                      styles.placeEmpty,
-                      {
-                        color: theme.secondary,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
+                  <Text style={[styles.placeEmpty, { color: theme.secondary }]}>
                     No sub-places listed.
                   </Text>
                 ) : (
@@ -492,10 +522,7 @@ export function CampusMapView({
                         <Text
                           style={[
                             styles.placeName,
-                            {
-                              color: theme.foreground,
-                              fontFamily: roofiTypography.fontFamily.body,
-                            },
+                            { color: theme.foreground },
                           ]}>
                           {place.name}
                         </Text>
@@ -505,12 +532,23 @@ export function CampusMapView({
                 )}
               </View>
             ) : null}
-          </SurfaceCard>
-        </View>
-      ) : null}
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
+
+const FLOATING_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+  },
+  android: { elevation: 5 },
+  default: {},
+});
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
@@ -545,25 +583,38 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: roofiSpacing[4],
     right: roofiSpacing[4],
+    gap: 10,
+  },
+  recenterRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  recenterBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   floatingCard: {
-    padding: roofiSpacing[4],
-    gap: roofiSpacing[3],
+    borderRadius: 24,
+    padding: 16,
+    gap: 14,
   },
   cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[3],
+    gap: 12,
   },
   thumb: {
     width: 52,
     height: 52,
-    borderRadius: roofiRadii.lg,
+    borderRadius: 14,
   },
   thumbPlaceholder: {
     width: 52,
     height: 52,
-    borderRadius: roofiRadii.lg,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -574,14 +625,24 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
   },
-  campusTag: { fontSize: 10, letterSpacing: 0.6 },
+  campusTag: {
+    fontSize: 11,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
   routeBadge: {
-    paddingHorizontal: 7,
+    paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: roofiRadii.pill,
   },
-  routeBadgeText: { fontSize: 10 },
-  landmarkName: { fontSize: 16, lineHeight: 20 },
+  routeBadgeText: {
+    fontSize: 10,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  landmarkName: {
+    fontSize: 16,
+    lineHeight: 20,
+    fontFamily: roofiTypography.fontFamily.display,
+  },
   closeBtn: {
     width: 28,
     height: 28,
@@ -591,7 +652,7 @@ const styles = StyleSheet.create({
   },
   actionsRow: {
     flexDirection: 'row',
-    gap: roofiSpacing[2],
+    gap: 8,
   },
   actionPill: {
     flex: 1,
@@ -599,27 +660,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
+    height: 42,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
   },
-  actionText: { fontSize: 13 },
+  actionText: {
+    fontSize: 13,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
   placesBox: {
-    borderRadius: roofiRadii.lg,
-    borderWidth: 1,
+    borderRadius: 14,
     maxHeight: 160,
     overflow: 'hidden',
   },
   placesLoader: {
-    padding: roofiSpacing[3],
+    padding: 12,
     alignItems: 'center',
   },
   placesScroll: {
     maxHeight: 158,
   },
   placesScrollContent: {
-    padding: roofiSpacing[3],
-    gap: 6,
+    padding: 12,
+    gap: 8,
   },
   placeRow: {
     flexDirection: 'row',
@@ -627,7 +689,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dot: { width: 6, height: 6, borderRadius: 3, flexShrink: 0 },
-  placeName: { fontSize: 13, flex: 1 },
-  placeEmpty: { fontSize: 12, padding: roofiSpacing[3] },
-  pressed: { opacity: 0.78 },
+  placeName: {
+    fontSize: 13,
+    flex: 1,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  placeEmpty: {
+    fontSize: 12,
+    padding: 12,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  pressed: { opacity: 0.8 },
 });

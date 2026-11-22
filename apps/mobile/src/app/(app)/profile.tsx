@@ -329,12 +329,8 @@ export default function ProfileScreen() {
                       borderBottomColor: theme.divider,
                     },
                   ]}>
-                  <View
-                    style={[
-                      styles.detailIcon,
-                      { backgroundColor: row.iconBg },
-                    ]}>
-                    <Icon size={17} color={row.iconColor} strokeWidth={1.9} />
+                  <View style={styles.detailIcon}>
+                    <Icon size={18} color={theme.secondary} strokeWidth={1.85} />
                   </View>
                   <View style={styles.detailCopy}>
                     <Text style={[styles.detailLabel, { color: theme.mutedText }]}>

@@ -1,8 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
-import { Eye, Heart, Share2 } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ChevronLeft, Eye, Heart, Share2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -10,7 +12,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
@@ -18,8 +20,6 @@ import {
   ImageGalleryModal,
   type GalleryImageItem,
 } from '@/components/ui/ImageGalleryModal';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import { SHARE_BASE_URL } from '@/config/env';
 import {
   roofiRadii,
@@ -34,9 +34,16 @@ import { useTheme } from '@/theme/useTheme';
 
 export default function AnnouncementDetailScreen() {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const numericId = Number(id);
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
 
   const detailQuery = useAnnouncementDetail(numericId);
   const likeMutation = useToggleLike(numericId);
@@ -96,35 +103,48 @@ export default function AnnouncementDetailScreen() {
     }
   };
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
-
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopHeader
-        floating
-        title="Announcement"
-        subtitle="Campus Social · Details"
-        leftMode="back"
-        rightSlot={
-          item ? (
-            <Pressable
-              onPress={() => void handleShare()}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Share announcement"
-              style={({ pressed }) => [
-                styles.headerShareBtn,
-                {
-                  backgroundColor: theme.surfaceSubtle,
-                  borderColor: theme.border,
-                },
-                pressed && styles.pressed,
-              ]}>
-              <Share2 size={18} color={theme.foreground} strokeWidth={1.8} />
-            </Pressable>
-          ) : undefined
-        }
-      />
+    <SafeAreaView style={[styles.safe, { backgroundColor: canvasBg }]} edges={['top']}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+
+      {/* Minimal Top Bar */}
+      <View style={styles.topBar}>
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          style={({ pressed }) => [
+            styles.topBtn,
+            { backgroundColor: cardBg },
+            cardBorder,
+            pressed && styles.pressed,
+          ]}>
+          <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.2} />
+        </Pressable>
+
+        <Text style={[styles.topTitle, { color: theme.foreground }]}>
+          Notice
+        </Text>
+
+        {item ? (
+          <Pressable
+            onPress={() => void handleShare()}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Share announcement"
+            style={({ pressed }) => [
+              styles.topBtn,
+              { backgroundColor: cardBg },
+              cardBorder,
+              pressed && styles.pressed,
+            ]}>
+            <Share2 size={18} color={theme.foreground} strokeWidth={2} />
+          </Pressable>
+        ) : (
+          <View style={styles.topBtnSpacer} />
+        )}
+      </View>
 
       {detailQuery.isLoading ? (
         <View style={styles.center}>
@@ -139,143 +159,118 @@ export default function AnnouncementDetailScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            {
-              paddingTop: topInset,
-              paddingBottom: Math.max(insets.bottom, roofiSpacing[6]) + 16,
-            },
+            { paddingBottom: Math.max(insets.bottom, 24) + 20 },
           ]}
           showsVerticalScrollIndicator={false}>
-          {/* Full-bleed Hero Poster */}
+          {/* Rounded Editorial Hero Poster */}
           {heroUrl ? (
             <Pressable
               onPress={() => openImageAt(heroUrl)}
               accessibilityRole="button"
               accessibilityLabel="View full screen image"
-              style={({ pressed }) => [pressed && styles.pressed]}>
+              style={({ pressed }) => [
+                styles.heroFrame,
+                { backgroundColor: cardBg },
+                cardBorder,
+                pressed && styles.pressed,
+              ]}>
               <AutoHeightImage
                 uri={heroUrl}
-                style={{ backgroundColor: theme.surfaceSubtle }}
+                style={[
+                  styles.heroImage,
+                  { backgroundColor: theme.surfaceSubtle },
+                ]}
               />
             </Pressable>
           ) : null}
 
-          {/* Engagement Bar + Title */}
-          <View style={styles.bodySection}>
-            <View
-              style={[
-                styles.actionBar,
-                { borderBottomColor: theme.divider },
-              ]}>
-              <View style={styles.actionItem}>
-                <Eye size={18} color={theme.secondary} strokeWidth={1.8} />
-                <Text
-                  style={[
-                    styles.actionText,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
+          {/* Editorial Title + Engagement Header */}
+          <View style={styles.headerBlock}>
+            <View style={styles.metaRow}>
+              <Text style={[styles.metaText, { color: theme.mutedText }]}>
+                {item.created_at_formatted}
+              </Text>
+              <Text style={[styles.metaDot, { color: theme.mutedText }]}>·</Text>
+              <View style={styles.viewsInline}>
+                <Eye size={14} color={theme.mutedText} strokeWidth={1.9} />
+                <Text style={[styles.metaText, { color: theme.mutedText }]}>
                   {item.views_count_formatted} views
                 </Text>
               </View>
-
-              <View style={styles.rightActions}>
-                <Pressable
-                  onPress={handleLike}
-                  disabled={likeMutation.isPending}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    isLiked ? 'Unlike announcement' : 'Like announcement'
-                  }
-                  style={({ pressed }) => [
-                    styles.likePill,
-                    {
-                      backgroundColor: isLiked
-                        ? theme.errorSurface
-                        : theme.surfaceSubtle,
-                      borderColor: isLiked ? theme.error : theme.border,
-                    },
-                    pressed && styles.pressed,
-                  ]}>
-                  <Heart
-                    size={16}
-                    color={isLiked ? theme.error : theme.foreground}
-                    fill={isLiked ? theme.error : 'transparent'}
-                    strokeWidth={1.8}
-                  />
-                  <Text
-                    style={[
-                      styles.actionText,
-                      {
-                        color: isLiked ? theme.error : theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {item.likes_count_formatted}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => void handleShare()}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Share announcement"
-                  style={({ pressed }) => [
-                    styles.sharePill,
-                    {
-                      backgroundColor: theme.surfaceSubtle,
-                      borderColor: theme.border,
-                    },
-                    pressed && styles.pressed,
-                  ]}>
-                  <Share2 size={16} color={theme.foreground} strokeWidth={1.8} />
-                </Pressable>
-              </View>
             </View>
 
-            <Text
-              style={[
-                styles.dateText,
-                {
-                  color: theme.mutedText,
-                  fontFamily: roofiTypography.fontFamily.body,
-                },
-              ]}>
-              {item.created_at_formatted}
-            </Text>
-
-            <Text
-              style={[
-                styles.title,
-                {
-                  color: theme.foreground,
-                  fontFamily: roofiTypography.fontFamily.displayMedium,
-                },
-              ]}>
+            <Text style={[styles.title, { color: theme.foreground }]}>
               {item.title}
             </Text>
+
+            <View style={styles.engagementRow}>
+              <Pressable
+                onPress={handleLike}
+                disabled={likeMutation.isPending}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isLiked ? 'Unlike announcement' : 'Like announcement'
+                }
+                style={({ pressed }) => [
+                  styles.actionPill,
+                  {
+                    backgroundColor: isLiked ? theme.errorSurface : cardBg,
+                  },
+                  !isLiked && cardBorder,
+                  pressed && styles.pressed,
+                ]}>
+                <Heart
+                  size={16}
+                  color={isLiked ? theme.error : theme.foreground}
+                  fill={isLiked ? theme.error : 'transparent'}
+                  strokeWidth={2}
+                />
+                <Text
+                  style={[
+                    styles.actionText,
+                    { color: isLiked ? theme.error : theme.foreground },
+                  ]}>
+                  {item.likes_count_formatted}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => void handleShare()}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Share announcement"
+                style={({ pressed }) => [
+                  styles.actionPill,
+                  { backgroundColor: cardBg },
+                  cardBorder,
+                  pressed && styles.pressed,
+                ]}>
+                <Share2 size={15} color={theme.foreground} strokeWidth={2} />
+                <Text style={[styles.actionText, { color: theme.foreground }]}>
+                  Share
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           {/* Key Details & Moments */}
           {moments.length > 0 ? (
             <View style={styles.momentsSection}>
-              <Text
-                style={[
-                  styles.sectionHeading,
-                  {
-                    color: theme.mutedText,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                KEY DETAILS & MOMENTS
+              <Text style={[styles.sectionHeading, { color: theme.mutedText }]}>
+                Key details
               </Text>
 
               {moments.map((moment, idx) => {
                 const mImg = momentImageUrl(moment.image);
                 return (
-                  <SurfaceCard key={moment.id} style={styles.momentCard}>
+                  <View
+                    key={moment.id}
+                    style={[
+                      styles.momentCard,
+                      { backgroundColor: cardBg },
+                      cardBorder,
+                    ]}>
                     {mImg ? (
                       <Pressable
                         onPress={() => openImageAt(mImg)}
@@ -302,10 +297,7 @@ export default function AnnouncementDetailScreen() {
                           <Text
                             style={[
                               styles.momentIndexText,
-                              {
-                                color: theme.personal.ink,
-                                fontFamily: roofiTypography.fontFamily.bodyBold,
-                              },
+                              { color: theme.personal.ink },
                             ]}>
                             {idx + 1}
                           </Text>
@@ -313,10 +305,7 @@ export default function AnnouncementDetailScreen() {
                         <Text
                           style={[
                             styles.momentTitle,
-                            {
-                              color: theme.foreground,
-                              fontFamily: roofiTypography.fontFamily.displayMedium,
-                            },
+                            { color: theme.foreground },
                           ]}>
                           {moment.image_sub_title}
                         </Text>
@@ -325,17 +314,11 @@ export default function AnnouncementDetailScreen() {
 
                     {moment.image_description ? (
                       <Text
-                        style={[
-                          styles.momentBody,
-                          {
-                            color: theme.secondary,
-                            fontFamily: roofiTypography.fontFamily.body,
-                          },
-                        ]}>
+                        style={[styles.momentBody, { color: theme.secondary }]}>
                         {moment.image_description}
                       </Text>
                     ) : null}
-                  </SurfaceCard>
+                  </View>
                 );
               })}
             </View>
@@ -349,19 +332,44 @@ export default function AnnouncementDetailScreen() {
         initialIndex={galleryIndex ?? 0}
         onClose={() => setGalleryIndex(null)}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: { elevation: 2 },
+  default: {},
+});
+
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  headerShareBtn: {
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: roofiSpacing[5],
+    paddingVertical: 10,
+  },
+  topBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  topBtnSpacer: {
+    width: 40,
+    height: 40,
+  },
+  topTitle: {
+    fontSize: 17,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   center: {
     flex: 1,
@@ -369,95 +377,104 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: roofiSpacing[6],
   },
-  errorText: { fontSize: 14, textAlign: 'center' },
   content: {
-    paddingBottom: roofiSpacing[8],
-    gap: roofiSpacing[4],
+    paddingHorizontal: roofiSpacing[5],
+    paddingTop: 6,
+    gap: roofiSpacing[5],
   },
-  dateText: {
+  heroFrame: {
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
+  heroImage: {
+    width: '100%',
+  },
+  headerBlock: {
+    gap: 12,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  metaText: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  metaDot: {
     fontSize: 12,
   },
-  bodySection: {
-    paddingHorizontal: roofiSpacing[5],
-    gap: roofiSpacing[3],
-  },
-  actionBar: {
+  viewsInline: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingBottom: roofiSpacing[3],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 5,
   },
-  actionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  rightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[2],
-  },
-  likePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
-  },
-  sharePill: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionText: { fontSize: 13 },
   title: {
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.5,
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  engagementRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 2,
+  },
+  actionPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 14,
+    height: 38,
+    borderRadius: roofiRadii.pill,
+  },
+  actionText: {
+    fontSize: 13,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   momentsSection: {
-    paddingHorizontal: roofiSpacing[5],
-    gap: roofiSpacing[3],
+    gap: 12,
   },
   sectionHeading: {
-    fontSize: 11,
-    letterSpacing: 0.9,
+    fontSize: 13,
+    paddingHorizontal: 2,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   momentCard: {
-    padding: roofiSpacing[4],
-    gap: roofiSpacing[3],
+    borderRadius: 22,
+    padding: 18,
+    gap: 12,
   },
   momentImage: {
-    borderRadius: roofiRadii.xl,
+    borderRadius: 16,
   },
   momentTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[2],
+    gap: 10,
   },
   momentIndex: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
   momentIndexText: {
     fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   momentTitle: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 22,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   momentBody: {
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 15,
+    lineHeight: 23,
+    fontFamily: roofiTypography.fontFamily.body,
   },
-  pressed: { opacity: 0.78 },
+  pressed: { opacity: 0.8 },
 });
