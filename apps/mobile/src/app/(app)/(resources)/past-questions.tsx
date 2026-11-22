@@ -7,7 +7,6 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -144,15 +143,13 @@ export default function PastQuestionsScreen() {
               ) : null}
             </View>
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsRow}>
+            {/* Filter Row 1: My Programme + Semester Segmented Control */}
+            <View style={styles.filterTopRow}>
               {user?.program_id ? (
                 <Pressable
                   onPress={toggleMyProgram}
                   style={[
-                    styles.chip,
+                    styles.programChip,
                     {
                       backgroundColor: myProgramOnly ? '#1E45FB' : cardBg,
                     },
@@ -173,6 +170,45 @@ export default function PastQuestionsScreen() {
                 </Pressable>
               ) : null}
 
+              <View
+                style={[
+                  styles.semSegmented,
+                  { backgroundColor: cardBg },
+                  cardBorder,
+                ]}>
+                {SEMESTERS.map((sem) => {
+                  const active = selectedSem === sem.value;
+                  return (
+                    <Pressable
+                      key={sem.label}
+                      onPress={() => setSelectedSem(sem.value)}
+                      style={[
+                        styles.semBtn,
+                        active && {
+                          backgroundColor: isDark ? '#FFFFFF' : '#141416',
+                        },
+                      ]}>
+                      <Text
+                        style={[
+                          styles.semLabel,
+                          {
+                            color: active
+                              ? isDark
+                                ? '#111111'
+                                : '#FFFFFF'
+                              : theme.secondary,
+                          },
+                        ]}>
+                        {sem.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Filter Row 2: All Levels visibly spanning full width */}
+            <View style={styles.levelsRow}>
               {LEVELS.map((lvl) => {
                 const active = selectedLevel === lvl;
                 return (
@@ -180,7 +216,7 @@ export default function PastQuestionsScreen() {
                     key={lvl}
                     onPress={() => setSelectedLevel(lvl)}
                     style={[
-                      styles.chip,
+                      styles.levelChip,
                       {
                         backgroundColor: active
                           ? isDark
@@ -201,46 +237,12 @@ export default function PastQuestionsScreen() {
                             : theme.secondary,
                         },
                       ]}>
-                      {lvl === 'All' ? 'All Levels' : `L${lvl}`}
+                      {lvl === 'All' ? 'All' : `L${lvl}`}
                     </Text>
                   </Pressable>
                 );
               })}
-
-              {SEMESTERS.map((sem) => {
-                const active = selectedSem === sem.value;
-                return (
-                  <Pressable
-                    key={sem.label}
-                    onPress={() => setSelectedSem(sem.value)}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: active
-                          ? isDark
-                            ? '#FFFFFF'
-                            : '#141416'
-                          : cardBg,
-                      },
-                      !active && cardBorder,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.chipLabel,
-                        {
-                          color: active
-                            ? isDark
-                              ? '#111111'
-                              : '#FFFFFF'
-                            : theme.secondary,
-                        },
-                      ]}>
-                      {sem.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+            </View>
           </View>
         }
         renderItem={({ item }) => (
@@ -325,18 +327,47 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.body,
     paddingVertical: 0,
   },
-  chipsRow: {
+  filterTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
-    paddingRight: roofiSpacing[4],
-    paddingVertical: 2,
   },
-  chip: {
+  programChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 12,
+    height: 38,
     borderRadius: roofiRadii.pill,
+  },
+  semSegmented: {
+    flex: 1,
+    flexDirection: 'row',
+    padding: 3,
+    height: 38,
+    borderRadius: roofiRadii.pill,
+    gap: 2,
+  },
+  semBtn: {
+    flex: 1,
+    borderRadius: roofiRadii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  semLabel: {
+    fontSize: 11,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  levelsRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  levelChip: {
+    flex: 1,
+    height: 36,
+    borderRadius: roofiRadii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipLabel: {
     fontSize: 12,
