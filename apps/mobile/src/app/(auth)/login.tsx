@@ -4,8 +4,6 @@ import { type Href, Redirect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import {
-  AlertCircle,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   ChevronsRight,
@@ -16,7 +14,7 @@ import {
   Lock,
   Mail,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -80,21 +78,6 @@ export default function LoginScreen() {
     setEmailPrefix(cleaned);
   };
 
-  const matchCheck = useMemo(() => {
-    const prefix = emailPrefix.trim().toLowerCase();
-    const digits = indexNo.replace(/\D/g, '');
-    if (!prefix || !digits) return { state: 'idle' as const };
-    const emailLast6 = prefix.match(/(\d{6})$/)?.[1] || '';
-    if (digits.length < 8) {
-      return { state: 'typing' as const };
-    }
-    const indexLast6 = digits.slice(-6);
-    if (emailLast6 && emailLast6 === indexLast6) {
-      return { state: 'match' as const };
-    }
-    return { state: 'mismatch' as const };
-  }, [emailPrefix, indexNo]);
-
   if (status === 'needsProfile') {
     return <Redirect href={'/(auth)/complete-profile' as Href} />;
   }
@@ -109,19 +92,15 @@ export default function LoginScreen() {
     if (!prefix) {
       toast.warning(
         'Missing Student Email',
-        'Enter your KsTU student email prefix (e.g. sd.dotitiku620003).',
+        'Enter your KsTU student email.',
       );
       return;
     }
     if (digits.length < 8) {
       toast.warning(
-        'Invalid Index Number',
-        'Enter your complete KsTU student index number.',
+        'Sign-In Error',
+        'Invalid student email or index number.',
       );
-      return;
-    }
-    if (matchCheck.state !== 'match') {
-      toast.warning('Sign-In Error', 'Invalid student email or index number.');
       return;
     }
 
@@ -288,7 +267,7 @@ export default function LoginScreen() {
                       onChangeText={handleEmailChange}
                       onFocus={() => setFocusedField('email')}
                       onBlur={() => setFocusedField(null)}
-                      placeholder="sd.dotitiku620003"
+                      placeholder="student.name123456"
                       placeholderTextColor={theme.mutedText}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -321,20 +300,11 @@ export default function LoginScreen() {
                       styles.inputWrap,
                       {
                         backgroundColor:
-                          matchCheck.state === 'mismatch'
-                            ? theme.errorSurface
-                            : focusedField === 'index' ||
-                                matchCheck.state === 'match'
-                              ? fieldFocusBg
-                              : fieldBg,
+                          focusedField === 'index' ? fieldFocusBg : fieldBg,
                         borderColor:
-                          matchCheck.state === 'mismatch'
-                            ? theme.error
-                            : matchCheck.state === 'match'
-                              ? theme.success
-                              : focusedField === 'index'
-                                ? theme.primary
-                                : fieldBorder,
+                          focusedField === 'index'
+                            ? theme.primary
+                            : fieldBorder,
                       },
                     ]}>
                     <Hash
@@ -363,36 +333,6 @@ export default function LoginScreen() {
                       onSubmitEditing={handleStudentLogin}
                     />
                   </View>
-
-                  {matchCheck.state === 'match' ? (
-                    <View style={styles.matchRow}>
-                      <CheckCircle2
-                        size={14}
-                        color={theme.success}
-                        strokeWidth={2.2}
-                      />
-                      <Text
-                        style={[
-                          styles.matchSuccessText,
-                          { color: theme.success },
-                        ]}>
-                        Verified for {emailPrefix.trim().toLowerCase()}
-                        {KSTU_DOMAIN}
-                      </Text>
-                    </View>
-                  ) : matchCheck.state === 'mismatch' ? (
-                    <View style={styles.matchRow}>
-                      <AlertCircle
-                        size={14}
-                        color={theme.error}
-                        strokeWidth={2.2}
-                      />
-                      <Text
-                        style={[styles.matchErrorText, { color: theme.error }]}>
-                        Invalid student email or index number.
-                      </Text>
-                    </View>
-                  ) : null}
                 </View>
 
                 {/* Primary CTA */}
