@@ -219,6 +219,7 @@ async function fetchTikTokOEmbed(videoUrl: string): Promise<TikTokOEmbed | null>
 
 function extFromContentType(contentType: string | null): { ext: string; mime: string } {
   const ct = (contentType || '').toLowerCase();
+  if (ct.includes('avif')) return { ext: 'avif', mime: 'image/avif' };
   if (ct.includes('png')) return { ext: 'png', mime: 'image/png' };
   if (ct.includes('webp')) return { ext: 'webp', mime: 'image/webp' };
   return { ext: 'jpg', mime: 'image/jpeg' };
@@ -231,6 +232,7 @@ async function mirrorThumbnailToR2(
 ): Promise<string | null> {
   try {
     const res = await fetch(sourceUrl, {
+      signal: AbortSignal.timeout(8000),
       headers: {
         'User-Agent': 'KsTU-SRC-ClipsSync/1.0 (+https://src-kstu.com)',
       },
@@ -271,6 +273,7 @@ async function resolveTikTokClip(
   rawUrl: string,
   explicitAccount?: AccountKey,
   publishedAt?: string,
+  overrides?: { title?: string; thumbnailUrl?: string },
 ): Promise<{ ok: true; clip: ResolvedClip } | { ok: false; error: string }> {
   if (!isAllowedTikTokUrl(rawUrl)) {
     return { ok: false, error: 'Please provide a valid tiktok.com video URL.' };
@@ -298,9 +301,12 @@ async function resolveTikTokClip(
     oembed?.author_name?.trim() || ACCOUNTS[accountKey].defaultName;
   const canonicalUrl = `https://www.tiktok.com/${authorHandle}/video/${videoId}`;
   const title =
-    oembed?.title?.trim() || `${authorName} campus clip`;
+    overrides?.title?.trim() ||
+    oembed?.title?.trim() ||
+    `${authorName} campus clip`;
 
-  let thumbnailUrl: string | null = oembed?.thumbnail_url ?? null;
+  let thumbnailUrl: string | null =
+    overrides?.thumbnailUrl?.trim() || oembed?.thumbnail_url || null;
   if (thumbnailUrl) {
     const mirrored = await mirrorThumbnailToR2(env, thumbnailUrl, videoId);
     if (mirrored) thumbnailUrl = mirrored;
@@ -738,6 +744,8 @@ const worker: ExportedHandler<Env> = {
       let payload: {
         url?: string;
         accountKey?: AccountKey;
+        title?: string;
+        thumbnailUrl?: string;
         save?: boolean;
         status?: number;
       };
@@ -755,6 +763,8 @@ const worker: ExportedHandler<Env> = {
         env,
         payload.url,
         payload.accountKey,
+        undefined,
+        { title: payload.title, thumbnailUrl: payload.thumbnailUrl },
       );
       if (!resolved.ok) {
         return jsonResponse({ error: resolved.error }, 422, cors);
