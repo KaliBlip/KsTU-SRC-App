@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { Share2, X } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Dimensions,
   FlatList,
@@ -67,15 +67,23 @@ function ZoomableSlide({
   onDismiss: () => void;
   dismissProgress: SharedValue<number>;
 }) {
+  const [zoomed, setZoomed] = useState(false);
+
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const savedTranslateX = useSharedValue(0);
   const savedTranslateY = useSharedValue(0);
-  const focalOffsetX = useSharedValue(0);
-  const focalOffsetY = useSharedValue(0);
   const dismissY = useSharedValue(0);
+
+  const updateZoomState = useCallback(
+    (nextZoomed: boolean) => {
+      setZoomed(nextZoomed);
+      onZoomChange(nextZoomed);
+    },
+    [onZoomChange],
+  );
 
   useEffect(() => {
     if (!isActive) {
@@ -86,6 +94,7 @@ function ZoomableSlide({
       savedTranslateX.value = 0;
       savedTranslateY.value = 0;
       dismissY.value = 0;
+      setZoomed(false);
     }
   }, [
     isActive,
@@ -108,44 +117,41 @@ function ZoomableSlide({
     };
   };
 
+  // Two-finger pinch zoom (works from both 1x and zoomed states)
   const pinch = Gesture.Pinch()
-    .onStart((e) => {
-      focalOffsetX.value = e.focalX - CONTAINER_WIDTH / 2;
-      focalOffsetY.value = e.focalY - CONTAINER_HEIGHT / 2;
-    })
     .onUpdate((e) => {
       const nextScale = clamp(savedScale.value * e.scale, 1, MAX_SCALE);
-      const scaleRatio = nextScale / savedScale.value;
-      const rawX =
-        savedTranslateX.value + focalOffsetX.value * (1 - scaleRatio);
-      const rawY =
-        savedTranslateY.value + focalOffsetY.value * (1 - scaleRatio);
-      const clamped = clampPan(rawX, rawY, nextScale);
       scale.value = nextScale;
+      const clamped = clampPan(
+        savedTranslateX.value,
+        savedTranslateY.value,
+        nextScale,
+      );
       translateX.value = clamped.x;
       translateY.value = clamped.y;
     })
     .onEnd(() => {
-      if (scale.value < 1.08) {
-        scale.value = withTiming(1);
+      if (scale.value <= 1.06) {
+        scale.value = withTiming(1, { duration: 180 });
         savedScale.value = 1;
-        translateX.value = withTiming(0);
-        translateY.value = withTiming(0);
+        translateX.value = withTiming(0, { duration: 180 });
+        translateY.value = withTiming(0, { duration: 180 });
         savedTranslateX.value = 0;
         savedTranslateY.value = 0;
-        runOnJS(onZoomChange)(false);
+        runOnJS(updateZoomState)(false);
       } else {
         savedScale.value = scale.value;
         savedTranslateX.value = translateX.value;
         savedTranslateY.value = translateY.value;
-        runOnJS(onZoomChange)(true);
+        runOnJS(updateZoomState)(true);
       }
     });
 
+  // 1-finger pan ONLY enabled while zoomed in — never steals horizontal swipes at 1x!
   const zoomedPan = Gesture.Pan()
+    .enabled(zoomed)
     .maxPointers(1)
     .onUpdate((e) => {
-      if (savedScale.value <= 1.05) return;
       const clamped = clampPan(
         savedTranslateX.value + e.translationX,
         savedTranslateY.value + e.translationY,
@@ -155,24 +161,23 @@ function ZoomableSlide({
       translateY.value = clamped.y;
     })
     .onEnd(() => {
-      if (savedScale.value <= 1.05) return;
       savedTranslateX.value = translateX.value;
       savedTranslateY.value = translateY.value;
     });
 
+  // 1-finger vertical swipe-down dismiss ONLY enabled at 1x scale; fails immediately on horizontal drag so FlatList pages cleanly
   const dismissPan = Gesture.Pan()
+    .enabled(!zoomed)
     .maxPointers(1)
-    .activeOffsetY([16, 9999])
-    .failOffsetX([-18, 18])
+    .activeOffsetY(18)
+    .failOffsetX([-12, 12])
     .onUpdate((e) => {
-      if (savedScale.value > 1.05) return;
       const dy = Math.max(0, e.translationY);
       dismissY.value = dy;
       dismissProgress.value = clamp(dy / 220, 0, 1);
     })
     .onEnd((e) => {
-      if (savedScale.value > 1.05) return;
-      if (e.translationY > 110 || e.velocityY > 750) {
+      if (e.translationY > 105 || e.velocityY > 700) {
         dismissProgress.value = withTiming(1, { duration: 140 });
         dismissY.value = withTiming(
           SCREEN_HEIGHT * 0.45,
@@ -189,17 +194,18 @@ function ZoomableSlide({
 
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
+    .maxDuration(260)
     .onEnd((e) => {
-      if (savedScale.value > 1.08) {
-        scale.value = withTiming(1);
+      if (savedScale.value > 1.06) {
+        scale.value = withTiming(1, { duration: 200 });
         savedScale.value = 1;
-        translateX.value = withTiming(0);
-        translateY.value = withTiming(0);
+        translateX.value = withTiming(0, { duration: 200 });
+        translateY.value = withTiming(0, { duration: 200 });
         savedTranslateX.value = 0;
         savedTranslateY.value = 0;
-        runOnJS(onZoomChange)(false);
+        runOnJS(updateZoomState)(false);
       } else {
-        const targetScale = 2.5;
+        const targetScale = 2.4;
         const tapOffsetX = e.x - CONTAINER_WIDTH / 2;
         const tapOffsetY = e.y - CONTAINER_HEIGHT / 2;
         const clamped = clampPan(
@@ -207,26 +213,26 @@ function ZoomableSlide({
           -tapOffsetY * (targetScale - 1),
           targetScale,
         );
-        scale.value = withTiming(targetScale);
+        scale.value = withTiming(targetScale, { duration: 200 });
         savedScale.value = targetScale;
-        translateX.value = withTiming(clamped.x);
-        translateY.value = withTiming(clamped.y);
+        translateX.value = withTiming(clamped.x, { duration: 200 });
+        translateY.value = withTiming(clamped.y, { duration: 200 });
         savedTranslateX.value = clamped.x;
         savedTranslateY.value = clamped.y;
-        runOnJS(onZoomChange)(true);
+        runOnJS(updateZoomState)(true);
       }
     });
 
   const singleTap = Gesture.Tap()
     .numberOfTaps(1)
+    .maxDuration(250)
     .requireExternalGestureToFail(doubleTap)
     .onEnd(() => {
       runOnJS(onToggleChrome)();
     });
 
   const taps = Gesture.Exclusive(doubleTap, singleTap);
-  const panCombined = Gesture.Race(zoomedPan, dismissPan);
-  const composed = Gesture.Simultaneous(pinch, panCombined, taps);
+  const composed = Gesture.Simultaneous(pinch, zoomedPan, dismissPan, taps);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
@@ -279,13 +285,13 @@ export function ImageGalleryModal({
     return () => clearTimeout(timer);
   }, [visible, initialIndex, images.length, dismissProgress, chromeOpacity]);
 
-  const handleToggleChrome = () => {
+  const handleToggleChrome = useCallback(() => {
     setShowChrome((prev) => {
       const next = !prev;
       chromeOpacity.value = withTiming(next ? 1 : 0, { duration: 180 });
       return next;
     });
-  };
+  }, [chromeOpacity]);
 
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: Array<{ index?: number | null }> }) => {
@@ -412,7 +418,7 @@ export function ImageGalleryModal({
         </Animated.View>
 
         {/* Minimal Bottom Caption + Pagination Dots */}
-        {(currentCaption || images.length > 1) ? (
+        {currentCaption || images.length > 1 ? (
           <Animated.View
             pointerEvents="none"
             style={[
