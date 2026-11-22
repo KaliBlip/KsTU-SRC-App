@@ -1,12 +1,14 @@
 import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
 import {
   ChevronDown,
   ChevronUp,
-  LayoutGrid,
+  LayoutList,
   Map as MapIcon,
   MapPin,
   Navigation,
   Search,
+  X,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
@@ -21,13 +23,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CampusType } from '@/api/campus-map';
 import type { CampusLandmark } from '@/api/types';
 import { CampusMapView } from '@/components/CampusMapView';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
   roofiRadii,
@@ -81,11 +81,17 @@ function LandmarkCard({
   onShowOnMap: () => void;
 }) {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
+
   const imgUrl = landmarkImageUrl(item.img);
   const placesQuery = useLandmarkPlaces(expanded ? item.id : null);
 
   return (
-    <SurfaceCard style={styles.card}>
+    <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
       <View style={styles.cardTop}>
         {imgUrl ? (
           <Image
@@ -100,30 +106,17 @@ function LandmarkCard({
               styles.thumbPlaceholder,
               { backgroundColor: theme.personal.surface },
             ]}>
-            <MapPin size={22} color={theme.primary} strokeWidth={1.8} />
+            <MapPin size={20} color={theme.personal.ink} strokeWidth={1.9} />
           </View>
         )}
 
         <View style={styles.cardInfo}>
-          <Text
-            style={[
-              styles.campusTag,
-              {
-                color: theme.primary,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
-              },
-            ]}>
-            {item.campus.toUpperCase()}
+          <Text style={[styles.campusTag, { color: theme.mutedText }]}>
+            {item.campus === 'adako' ? 'Adako Jachie' : 'Main Campus'}
           </Text>
           <Text
             numberOfLines={2}
-            style={[
-              styles.landmarkName,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.display,
-              },
-            ]}>
+            style={[styles.landmarkName, { color: theme.foreground }]}>
             {item.name}
           </Text>
         </View>
@@ -134,26 +127,16 @@ function LandmarkCard({
           onPress={onToggle}
           style={({ pressed }) => [
             styles.actionPill,
-            {
-              backgroundColor: theme.surfaceSubtle,
-              borderColor: theme.border,
-            },
+            { backgroundColor: theme.surfaceSubtle },
             pressed && styles.pressed,
           ]}>
           {expanded ? (
-            <ChevronUp size={15} color={theme.foreground} strokeWidth={1.8} />
+            <ChevronUp size={15} color={theme.foreground} strokeWidth={2} />
           ) : (
-            <ChevronDown size={15} color={theme.foreground} strokeWidth={1.8} />
+            <ChevronDown size={15} color={theme.foreground} strokeWidth={2} />
           )}
-          <Text
-            style={[
-              styles.actionPillText,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
-              },
-            ]}>
-            Places Inside
+          <Text style={[styles.actionPillText, { color: theme.foreground }]}>
+            Places inside
           </Text>
         </Pressable>
 
@@ -161,22 +144,20 @@ function LandmarkCard({
           onPress={onShowOnMap}
           style={({ pressed }) => [
             styles.actionPill,
-            {
-              backgroundColor: theme.primary,
-              borderColor: theme.primary,
-            },
+            { backgroundColor: isDark ? '#FFFFFF' : '#141416' },
             pressed && styles.pressed,
           ]}>
-          <Navigation size={14} color="#FFFFFF" strokeWidth={2} />
+          <Navigation
+            size={14}
+            color={isDark ? '#111111' : '#FFFFFF'}
+            strokeWidth={2}
+          />
           <Text
             style={[
               styles.actionPillText,
-              {
-                color: '#FFFFFF',
-                fontFamily: roofiTypography.fontFamily.bodyBold,
-              },
+              { color: isDark ? '#111111' : '#FFFFFF' },
             ]}>
-            Directions
+            View on map
           </Text>
         </Pressable>
       </View>
@@ -185,33 +166,16 @@ function LandmarkCard({
         <View
           style={[
             styles.placesBox,
-            {
-              backgroundColor: theme.surfaceSubtle,
-              borderColor: theme.border,
-            },
+            { backgroundColor: theme.surfaceSubtle },
           ]}>
           {placesQuery.isLoading ? (
             <ActivityIndicator size="small" color={theme.primary} />
           ) : placesQuery.isError ? (
-            <Text
-              style={[
-                styles.placeEmpty,
-                {
-                  color: theme.error,
-                  fontFamily: roofiTypography.fontFamily.body,
-                },
-              ]}>
+            <Text style={[styles.placeEmpty, { color: theme.error }]}>
               Could not load places.
             </Text>
           ) : (placesQuery.data?.length ?? 0) === 0 ? (
-            <Text
-              style={[
-                styles.placeEmpty,
-                {
-                  color: theme.secondary,
-                  fontFamily: roofiTypography.fontFamily.body,
-                },
-              ]}>
+            <Text style={[styles.placeEmpty, { color: theme.secondary }]}>
               No sub-places listed for this landmark.
             </Text>
           ) : (
@@ -220,14 +184,7 @@ function LandmarkCard({
                 <View
                   style={[styles.dot, { backgroundColor: theme.primary }]}
                 />
-                <Text
-                  style={[
-                    styles.placeName,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
+                <Text style={[styles.placeName, { color: theme.foreground }]}>
                   {place.name}
                 </Text>
               </View>
@@ -235,17 +192,28 @@ function LandmarkCard({
           )}
         </View>
       ) : null}
-    </SurfaceCard>
+    </View>
   );
 }
 
 export default function CampusMapScreen() {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
+  const insets = useSafeAreaInsets();
+
   const [campus, setCampus] = useState<CampusType>('main');
   const [viewMode, setViewMode] = useState<'map' | 'grid'>('map');
-  const [selectedLandmarkId, setSelectedLandmarkId] = useState<number | null>(null);
+  const [selectedLandmarkId, setSelectedLandmarkId] = useState<number | null>(
+    null,
+  );
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<number | null>(null);
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const surfaceBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const surfaceBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : FLOATING_SHADOW;
 
   const landmarksQuery = useCampusLandmarks(campus);
 
@@ -256,121 +224,115 @@ export default function CampusMapScreen() {
     return list.filter((l) => l.name.toLowerCase().includes(q));
   }, [landmarksQuery.data, search]);
 
-  return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={['top']}>
-      <TopHeader
-        title="Campus Map"
-        subtitle="Main & Adako Landmarks"
-        rightSlot={
-          <View
-            style={[
-              styles.viewToggle,
-              {
-                backgroundColor: theme.surfaceSubtle,
-                borderColor: theme.border,
-              },
-            ]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Map view"
-              onPress={() => setViewMode('map')}
-              style={[
-                styles.viewToggleBtn,
-                viewMode === 'map' && { backgroundColor: theme.primary },
-              ]}>
-              <MapIcon
-                size={16}
-                color={viewMode === 'map' ? '#FFFFFF' : theme.secondary}
-                strokeWidth={1.9}
-              />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Grid view"
-              onPress={() => setViewMode('grid')}
-              style={[
-                styles.viewToggleBtn,
-                viewMode === 'grid' && { backgroundColor: theme.primary },
-              ]}>
-              <LayoutGrid
-                size={16}
-                color={viewMode === 'grid' ? '#FFFFFF' : theme.secondary}
-                strokeWidth={1.9}
-              />
-            </Pressable>
-          </View>
-        }
-      />
-
-      {/* Campus switcher & search */}
-      <View style={styles.controls}>
-        <View
-          style={[
-            styles.segmentWrap,
-            {
-              backgroundColor: theme.surfaceSubtle,
-              borderColor: theme.border,
-            },
-          ]}>
-          {(['main', 'adako'] as const).map((key) => {
-            const active = campus === key;
-            return (
-              <Pressable
-                key={key}
-                onPress={() => {
-                  setCampus(key);
-                  setExpandedId(null);
-                  setSelectedLandmarkId(null);
-                }}
-                style={[
-                  styles.segmentBtn,
-                  active && { backgroundColor: theme.primary },
-                ]}>
-                <Text
-                  style={[
-                    styles.segmentText,
-                    {
-                      color: active ? '#FFFFFF' : theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  {key === 'main' ? 'Main Campus' : 'Adako Campus'}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
+  const topOverlay = (
+    <View style={styles.controlsStack}>
+      {/* Search + Map/List Toggle */}
+      <View style={styles.searchRow}>
         <View
           style={[
             styles.searchPill,
-            {
-              backgroundColor: theme.surfaceSubtle,
-              borderColor: theme.border,
-            },
+            { backgroundColor: surfaceBg },
+            surfaceBorder,
           ]}>
-          <Search size={17} color={theme.secondary} strokeWidth={1.8} />
+          <Search size={17} color={theme.mutedText} strokeWidth={1.9} />
           <TextInput
             value={search}
             onChangeText={setSearch}
             placeholder="Search buildings, halls, offices..."
             placeholderTextColor={theme.mutedText}
-            style={[
-              styles.searchInput,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.body,
-              },
-            ]}
-            clearButtonMode="while-editing"
+            style={[styles.searchInput, { color: theme.foreground }]}
+            returnKeyType="search"
           />
+          {search ? (
+            <Pressable onPress={() => setSearch('')} hitSlop={8}>
+              <X size={16} color={theme.mutedText} />
+            </Pressable>
+          ) : null}
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            viewMode === 'map' ? 'Switch to list view' : 'Switch to map view'
+          }
+          onPress={() =>
+            setViewMode((prev) => (prev === 'map' ? 'grid' : 'map'))
+          }
+          style={({ pressed }) => [
+            styles.modeBtn,
+            { backgroundColor: surfaceBg },
+            surfaceBorder,
+            pressed && styles.pressed,
+          ]}>
+          {viewMode === 'map' ? (
+            <LayoutList size={19} color={theme.foreground} strokeWidth={2} />
+          ) : (
+            <MapIcon size={19} color={theme.foreground} strokeWidth={2} />
+          )}
+        </Pressable>
       </View>
 
-      {viewMode === 'map' ? (
-        landmarksQuery.isLoading ? (
+      {/* Campus Switcher Pills */}
+      <View style={styles.campusRow}>
+        {(['main', 'adako'] as const).map((key) => {
+          const active = campus === key;
+          return (
+            <Pressable
+              key={key}
+              onPress={() => {
+                setCampus(key);
+                setExpandedId(null);
+                setSelectedLandmarkId(null);
+              }}
+              style={[
+                styles.campusPill,
+                {
+                  backgroundColor: active
+                    ? isDark
+                      ? '#FFFFFF'
+                      : '#141416'
+                    : surfaceBg,
+                },
+                !active && surfaceBorder,
+              ]}>
+              <Text
+                style={[
+                  styles.campusPillText,
+                  {
+                    color: active
+                      ? isDark
+                        ? '#111111'
+                        : '#FFFFFF'
+                      : theme.secondary,
+                  },
+                ]}>
+                {key === 'main' ? 'Main Campus' : 'Adako Jachie'}
+              </Text>
+            </Pressable>
+          );
+        })}
+
+        <View
+          style={[
+            styles.countPill,
+            { backgroundColor: surfaceBg },
+            surfaceBorder,
+          ]}>
+          <Text style={[styles.countText, { color: theme.mutedText }]}>
+            {filtered.length} places
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+
+  if (viewMode === 'map') {
+    return (
+      <View style={[styles.root, { backgroundColor: canvasBg }]}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+
+        {/* Full-bleed Map Canvas */}
+        {landmarksQuery.isLoading ? (
           <View style={styles.center}>
             <ActivityIndicator size="large" color={theme.primary} />
           </View>
@@ -381,131 +343,216 @@ export default function CampusMapScreen() {
             onSelectLandmark={setSelectedLandmarkId}
             onOpenDirections={openDirections}
           />
-        )
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(item) => String(item.id)}
-          renderItem={({ item }) => (
-            <LandmarkCard
-              item={item}
-              expanded={expandedId === item.id}
-              onToggle={() =>
-                setExpandedId((prev) => (prev === item.id ? null : item.id))
-              }
-              onShowOnMap={() => {
-                setSelectedLandmarkId(item.id);
-                setViewMode('map');
-              }}
-            />
-          )}
-          contentContainerStyle={[
-            styles.listContent,
-            { paddingBottom: BottomTabInset + 24 },
-          ]}
-          refreshControl={
-            <RefreshControl
-              refreshing={landmarksQuery.isRefetching}
-              onRefresh={() => void landmarksQuery.refetch()}
-              tintColor={theme.primary}
-            />
-          }
-          ListEmptyComponent={
-            landmarksQuery.isLoading ? (
-              <View style={styles.center}>
-                <ActivityIndicator size="large" color={theme.primary} />
-              </View>
-            ) : (
-              <View style={styles.center}>
-                <Text
-                  style={[
-                    styles.emptyText,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  No landmarks match your search.
-                </Text>
-              </View>
-            )
-          }
-        />
-      )}
-    </SafeAreaView>
+        )}
+
+        {/* Floating Top Search & Campus Switcher */}
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.floatingTop,
+            { top: Math.max(insets.top, 14) + 6 },
+          ]}>
+          {topOverlay}
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+
+      <FlatList
+        data={filtered}
+        keyExtractor={(item) => String(item.id)}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <View style={styles.listHeader}>
+            <View style={styles.headerText}>
+              <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+                KsTU Dual-Campus Wayfinding
+              </Text>
+              <Text style={[styles.title, { color: theme.foreground }]}>
+                Campus Map
+              </Text>
+            </View>
+            {topOverlay}
+          </View>
+        }
+        renderItem={({ item }) => (
+          <LandmarkCard
+            item={item}
+            expanded={expandedId === item.id}
+            onToggle={() =>
+              setExpandedId((prev) => (prev === item.id ? null : item.id))
+            }
+            onShowOnMap={() => {
+              setSelectedLandmarkId(item.id);
+              setViewMode('map');
+            }}
+          />
+        )}
+        contentContainerStyle={[
+          styles.listContent,
+          {
+            paddingTop: Math.max(insets.top, 16) + 12,
+            paddingBottom: BottomTabInset + insets.bottom + 28,
+          },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={landmarksQuery.isRefetching}
+            onRefresh={() => void landmarksQuery.refetch()}
+            tintColor={theme.primary}
+          />
+        }
+        ListEmptyComponent={
+          landmarksQuery.isLoading ? (
+            <View style={styles.center}>
+              <ActivityIndicator size="large" color={theme.primary} />
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: surfaceBg },
+                surfaceBorder,
+              ]}>
+              <Text style={[styles.emptyText, { color: theme.secondary }]}>
+                No landmarks match your search.
+              </Text>
+            </View>
+          )
+        }
+      />
+    </View>
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: { elevation: 2 },
+  default: {},
+});
+
+const FLOATING_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+  },
+  android: { elevation: 4 },
+  default: {},
+});
+
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  viewToggle: {
+  root: { flex: 1 },
+  floatingTop: {
+    position: 'absolute',
+    left: roofiSpacing[4],
+    right: roofiSpacing[4],
+    zIndex: 20,
+  },
+  controlsStack: {
+    gap: 10,
+  },
+  searchRow: {
     flexDirection: 'row',
-    padding: 3,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
-    gap: 2,
-  },
-  viewToggleBtn: {
-    width: 34,
-    height: 32,
-    borderRadius: roofiRadii.pill,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 10,
   },
-  controls: {
-    paddingHorizontal: roofiSpacing[5],
-    paddingBottom: roofiSpacing[3],
-    gap: roofiSpacing[3],
-  },
-  segmentWrap: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
-  },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: roofiRadii.pill,
-    alignItems: 'center',
-  },
-  segmentText: { fontSize: 13 },
   searchPill: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[2],
-    paddingHorizontal: roofiSpacing[4],
-    paddingVertical: 10,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    gap: 10,
+    paddingHorizontal: 14,
+    height: 46,
+    borderRadius: 16,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
-    padding: 0,
+    fontFamily: roofiTypography.fontFamily.body,
+    paddingVertical: 0,
+  },
+  modeBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  campusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  campusPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: roofiRadii.pill,
+  },
+  campusPillText: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  countPill: {
+    marginLeft: 'auto',
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: roofiRadii.pill,
+  },
+  countText: {
+    fontSize: 11,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  listHeader: {
+    gap: 14,
+    marginBottom: 4,
+  },
+  headerText: {
+    gap: 4,
+  },
+  eyebrow: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  title: {
+    fontSize: 30,
+    lineHeight: 35,
+    letterSpacing: -0.6,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   listContent: {
     paddingHorizontal: roofiSpacing[5],
-    gap: roofiSpacing[3],
+    gap: 12,
   },
   card: {
-    padding: roofiSpacing[4],
-    gap: roofiSpacing[3],
+    borderRadius: 22,
+    padding: 16,
+    gap: 14,
   },
   cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[3],
+    gap: 12,
   },
   thumb: {
-    width: 64,
-    height: 64,
-    borderRadius: roofiRadii.xl,
+    width: 58,
+    height: 58,
+    borderRadius: 16,
   },
   thumbPlaceholder: {
-    width: 64,
-    height: 64,
-    borderRadius: roofiRadii.xl,
+    width: 58,
+    height: 58,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -515,15 +562,16 @@ const styles = StyleSheet.create({
   },
   campusTag: {
     fontSize: 11,
-    letterSpacing: 0.6,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   landmarkName: {
-    fontSize: 17,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 21,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   actionsRow: {
     flexDirection: 'row',
-    gap: roofiSpacing[2],
+    gap: 8,
   },
   actionPill: {
     flex: 1,
@@ -531,30 +579,52 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
+    height: 42,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
   },
-  actionPillText: { fontSize: 13 },
+  actionPillText: {
+    fontSize: 13,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
   placesBox: {
-    padding: roofiSpacing[3],
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
-    gap: roofiSpacing[2],
+    padding: 12,
+    borderRadius: 14,
+    gap: 8,
   },
   placeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[2],
+    gap: 8,
   },
   dot: {
     width: 6,
     height: 6,
     borderRadius: 3,
   },
-  placeName: { fontSize: 13 },
-  placeEmpty: { fontSize: 13 },
-  center: { paddingVertical: 64, alignItems: 'center' },
-  emptyText: { fontSize: 14 },
-  pressed: { opacity: 0.78 },
+  placeName: {
+    fontSize: 13,
+    flex: 1,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  placeEmpty: {
+    fontSize: 13,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 64,
+  },
+  emptyCard: {
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 14,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  pressed: { opacity: 0.82 },
 });
