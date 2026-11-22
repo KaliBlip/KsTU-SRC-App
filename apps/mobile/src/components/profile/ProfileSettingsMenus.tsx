@@ -29,6 +29,7 @@ import {
 } from '@/constants/theme';
 import { useLogout } from '@/hooks/use-auth';
 import { clearAnnouncementCache } from '@/lib/announcement-cache';
+import { clearCampusMapCache } from '@/lib/campus-map-cache';
 import { hapticSelection } from '@/lib/haptics';
 import { queryClient } from '@/lib/query-client';
 import { toast } from '@/lib/toast';
@@ -299,9 +300,10 @@ export function ProfileSettingsMenus() {
   const handleClearCache = async () => {
     queryClient.clear();
     clearAnnouncementCache();
+    clearCampusMapCache();
     await Image.clearMemoryCache();
     await Image.clearDiskCache();
-    toast.success('Cache Cleared', 'Feed and image caches have been refreshed.');
+    toast.success('Cache Cleared', 'Feed, map, and image caches have been refreshed.');
   };
 
   const themeLabel =
