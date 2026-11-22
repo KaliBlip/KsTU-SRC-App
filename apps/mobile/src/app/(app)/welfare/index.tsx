@@ -35,9 +35,18 @@ import {
   useScholarshipApplications,
   useScholarshipTypes,
 } from '@/hooks/use-services';
+import { useTheme } from '@/theme/useTheme';
 
 export default function WelfareHomeScreen() {
+  const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
 
   const scholarshipTypes = useScholarshipTypes();
   const claimTypes = useClaimTypes();
@@ -86,17 +95,17 @@ export default function WelfareHomeScreen() {
   const badgeStyleFor = (raw?: string | null) => {
     const normalized = (raw ?? 'pending').toLowerCase();
     if (normalized.includes('approv')) {
-      return { bg: '#ECFDF5', text: '#047857', label: raw ?? 'Approved' };
+      return { bg: theme.successSurface, text: theme.success, label: raw ?? 'Approved' };
     }
     if (normalized.includes('reject') || normalized.includes('declin')) {
-      return { bg: '#FEF2F2', text: '#B91C1C', label: raw ?? 'Rejected' };
+      return { bg: theme.errorSurface, text: theme.error, label: raw ?? 'Rejected' };
     }
-    return { bg: '#FEF3C7', text: '#B45309', label: raw ?? 'Pending' };
+    return { bg: theme.gold.surface, text: theme.gold.ink, label: raw ?? 'Pending' };
   };
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="dark" />
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <ScrollView
         contentContainerStyle={[
@@ -111,18 +120,21 @@ export default function WelfareHomeScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#1E45FB"
+            tintColor={theme.primary}
           />
         }>
         {/* Editorial Page Header */}
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>KsTU SRC · Student Welfare</Text>
-          <Text style={styles.title}>Scholarship &amp; Claims</Text>
+          <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+            KsTU SRC · Student Welfare
+          </Text>
+          <Text style={[styles.title, { color: theme.foreground }]}>
+            Scholarship &amp; Claims
+          </Text>
         </View>
 
         {/* Primary Visual Action Bento Pair */}
         <View style={styles.heroGrid}>
-          {/* Scholarship Tile */}
           <Pressable
             onPress={() =>
               router.push({
@@ -155,7 +167,6 @@ export default function WelfareHomeScreen() {
             </View>
           </Pressable>
 
-          {/* Insurance Claim Tile */}
           <Pressable
             onPress={() =>
               router.push({
@@ -165,7 +176,8 @@ export default function WelfareHomeScreen() {
             }
             style={({ pressed }) => [
               styles.heroTile,
-              styles.heroTileDark,
+              { backgroundColor: isDark ? '#252730' : '#141416' },
+              isDark && { borderWidth: 1, borderColor: '#343746' },
               pressed && styles.pressed,
             ]}>
             <View style={styles.heroTileTop}>
@@ -192,25 +204,51 @@ export default function WelfareHomeScreen() {
         <View style={styles.metricsRow}>
           <Pressable
             onPress={() => router.push('/(app)/welfare/status' as never)}
-            style={({ pressed }) => [styles.metricCard, pressed && styles.pressed]}>
-            <View style={[styles.metricIcon, { backgroundColor: '#EEF2FF' }]}>
-              <ClipboardCheck size={17} color="#1E45FB" strokeWidth={2} />
+            style={({ pressed }) => [
+              styles.metricCard,
+              { backgroundColor: cardBg },
+              cardBorder,
+              pressed && styles.pressed,
+            ]}>
+            <View
+              style={[
+                styles.metricIcon,
+                { backgroundColor: theme.personal.surface },
+              ]}>
+              <ClipboardCheck size={17} color={theme.personal.ink} strokeWidth={2} />
             </View>
             <View style={styles.metricCopy}>
-              <Text style={styles.metricValue}>{totalSubmissions}</Text>
-              <Text style={styles.metricLabel}>Applications</Text>
+              <Text style={[styles.metricValue, { color: theme.foreground }]}>
+                {totalSubmissions}
+              </Text>
+              <Text style={[styles.metricLabel, { color: theme.mutedText }]}>
+                Applications
+              </Text>
             </View>
           </Pressable>
 
           <Pressable
             onPress={() => router.push('/(app)/welfare/forms' as never)}
-            style={({ pressed }) => [styles.metricCard, pressed && styles.pressed]}>
-            <View style={[styles.metricIcon, { backgroundColor: '#ECFDF5' }]}>
-              <FileText size={17} color="#059669" strokeWidth={2} />
+            style={({ pressed }) => [
+              styles.metricCard,
+              { backgroundColor: cardBg },
+              cardBorder,
+              pressed && styles.pressed,
+            ]}>
+            <View
+              style={[
+                styles.metricIcon,
+                { backgroundColor: theme.sage.surface },
+              ]}>
+              <FileText size={17} color={theme.sage.ink} strokeWidth={2} />
             </View>
             <View style={styles.metricCopy}>
-              <Text style={styles.metricValue}>{formsCount}</Text>
-              <Text style={styles.metricLabel}>PDF Forms</Text>
+              <Text style={[styles.metricValue, { color: theme.foreground }]}>
+                {formsCount}
+              </Text>
+              <Text style={[styles.metricLabel, { color: theme.mutedText }]}>
+                PDF Forms
+              </Text>
             </View>
           </Pressable>
         </View>
@@ -218,32 +256,42 @@ export default function WelfareHomeScreen() {
         {/* Recent Submissions */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Recent submissions</Text>
+            <Text style={[styles.sectionTitle, { color: theme.foreground }]}>
+              Recent submissions
+            </Text>
             <Pressable
               onPress={() => router.push('/(app)/welfare/status' as never)}
               hitSlop={8}
               style={({ pressed }) => [pressed && styles.pressed]}>
-              <Text style={styles.seeAllLink}>See all</Text>
+              <Text style={[styles.seeAllLink, { color: theme.primaryText }]}>
+                See all
+              </Text>
             </Pressable>
           </View>
 
           {scholarshipApps.isLoading || claimApps.isLoading ? (
-            <View style={styles.loadingCard}>
-              <ActivityIndicator color="#1E45FB" />
+            <View style={[styles.loadingCard, { backgroundColor: cardBg }, cardBorder]}>
+              <ActivityIndicator color={theme.primary} />
             </View>
           ) : recentSubmissions.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <View style={styles.emptyIconCircle}>
-                <Inbox size={20} color="#64748B" strokeWidth={1.8} />
+            <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+              <View
+                style={[
+                  styles.emptyIconCircle,
+                  { backgroundColor: theme.surfaceSubtle },
+                ]}>
+                <Inbox size={20} color={theme.mutedText} strokeWidth={1.8} />
               </View>
-              <Text style={styles.emptyTitle}>No submissions yet</Text>
-              <Text style={styles.emptyBody}>
+              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
+                No submissions yet
+              </Text>
+              <Text style={[styles.emptyBody, { color: theme.secondary }]}>
                 Your scholarship applications and insurance claims will appear
                 here with live review updates.
               </Text>
             </View>
           ) : (
-            <View style={styles.listCard}>
+            <View style={[styles.listCard, { backgroundColor: cardBg }, cardBorder]}>
               {recentSubmissions.map((item, idx) => {
                 const badge = badgeStyleFor(item.status);
                 const isLast = idx === recentSubmissions.length - 1;
@@ -253,12 +301,19 @@ export default function WelfareHomeScreen() {
                     onPress={() => router.push('/(app)/welfare/status' as never)}
                     style={({ pressed }) => [
                       styles.listRow,
-                      !isLast && styles.listRowDivider,
-                      pressed && styles.listRowPressed,
+                      !isLast && {
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                        borderBottomColor: theme.divider,
+                      },
+                      pressed && { backgroundColor: theme.surfaceSubtle },
                     ]}>
                     <View style={styles.listRowCopy}>
-                      <Text style={styles.listKind}>{item.kind}</Text>
-                      <Text numberOfLines={1} style={styles.listTitle}>
+                      <Text style={[styles.listKind, { color: theme.mutedText }]}>
+                        {item.kind}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.listTitle, { color: theme.foreground }]}>
                         {item.title}
                       </Text>
                     </View>
@@ -267,12 +322,11 @@ export default function WelfareHomeScreen() {
                         styles.statusPill,
                         { backgroundColor: badge.bg },
                       ]}>
-                      <Text
-                        style={[styles.statusText, { color: badge.text }]}>
+                      <Text style={[styles.statusText, { color: badge.text }]}>
                         {badge.label}
                       </Text>
                     </View>
-                    <ChevronRight size={16} color="#94A3B8" />
+                    <ChevronRight size={16} color={theme.mutedText} />
                   </Pressable>
                 );
               })}
@@ -298,10 +352,7 @@ const CARD_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-  },
+  root: { flex: 1 },
   content: {
     paddingHorizontal: roofiSpacing[5],
     gap: roofiSpacing[5],
@@ -312,14 +363,12 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     fontSize: 12,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   title: {
     fontSize: 30,
     lineHeight: 35,
     letterSpacing: -0.6,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   heroGrid: {
@@ -336,9 +385,6 @@ const styles = StyleSheet.create({
   },
   heroTileBlue: {
     backgroundColor: '#1E45FB',
-  },
-  heroTileDark: {
-    backgroundColor: '#141416',
   },
   heroTileTop: {
     flexDirection: 'row',
@@ -369,9 +415,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroTileBody: {
-    gap: 4,
-  },
+  heroTileBody: { gap: 4 },
   heroBadgeLight: {
     fontSize: 12,
     color: 'rgba(255,255,255,0.78)',
@@ -398,10 +442,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 15,
-    ...CARD_SHADOW,
   },
   metricIcon: {
     width: 40,
@@ -410,23 +452,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  metricCopy: {
-    flex: 1,
-  },
+  metricCopy: { flex: 1 },
   metricValue: {
     fontSize: 20,
     lineHeight: 24,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   metricLabel: {
     fontSize: 12,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.body,
   },
-  section: {
-    gap: 12,
-  },
+  section: { gap: 12 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -435,56 +471,45 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 17,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   seeAllLink: {
     fontSize: 13,
-    color: '#1E45FB',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   loadingCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     paddingVertical: 32,
     alignItems: 'center',
-    ...CARD_SHADOW,
   },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     paddingVertical: 28,
     paddingHorizontal: 24,
     alignItems: 'center',
     gap: 8,
-    ...CARD_SHADOW,
   },
   emptyIconCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,
   },
   emptyTitle: {
     fontSize: 15,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   emptyBody: {
     fontSize: 13,
     lineHeight: 19,
-    color: '#64748B',
     textAlign: 'center',
     fontFamily: roofiTypography.fontFamily.body,
   },
   listCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     overflow: 'hidden',
-    ...CARD_SHADOW,
   },
   listRow: {
     flexDirection: 'row',
@@ -493,25 +518,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  listRowDivider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E2E8F0',
-  },
-  listRowPressed: {
-    backgroundColor: '#F8F9FA',
-  },
-  listRowCopy: {
-    flex: 1,
-    gap: 2,
-  },
+  listRowCopy: { flex: 1, gap: 2 },
   listKind: {
     fontSize: 11,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   listTitle: {
     fontSize: 15,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   statusPill: {
@@ -523,7 +536,5 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  pressed: {
-    opacity: 0.85,
-  },
+  pressed: { opacity: 0.85 },
 });

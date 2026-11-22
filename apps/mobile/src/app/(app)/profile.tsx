@@ -30,11 +30,18 @@ import { useUpdateProfilePhoto } from '@/hooks/use-auth';
 import { formatIndexNumber, userImageUrl } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
+import { useTheme } from '@/theme/useTheme';
 
 export default function ProfileScreen() {
+  const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const navigation = useNavigation();
   const user = useAuthStore((s) => s.user);
   const photoMutation = useUpdateProfilePhoto();
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark ? { borderWidth: 1, borderColor: '#2A2C33' } : CARD_SHADOW;
 
   const photoUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
@@ -85,22 +92,22 @@ export default function ProfileScreen() {
       label: 'Faculty',
       value: user?.faculty_name || 'Not assigned',
       icon: Building2,
-      iconBg: '#EEF2FF',
-      iconColor: '#1E45FB',
+      iconBg: theme.personal.surface,
+      iconColor: theme.personal.ink,
     },
     {
       label: 'Department',
       value: user?.dept_name || 'Not assigned',
       icon: BookOpen,
-      iconBg: '#ECFDF5',
-      iconColor: '#059669',
+      iconBg: theme.sage.surface,
+      iconColor: theme.sage.ink,
     },
     {
       label: 'Index Number',
       value: indexFormatted || 'Not set',
       icon: Hash,
-      iconBg: '#F1F5F9',
-      iconColor: '#475569',
+      iconBg: theme.surfaceSubtle,
+      iconColor: theme.secondary,
       mono: true,
     },
     ...(user?.phone
@@ -109,16 +116,16 @@ export default function ProfileScreen() {
             label: 'Phone',
             value: user.phone,
             icon: Phone,
-            iconBg: '#FEF3C7',
-            iconColor: '#B45309',
+            iconBg: theme.gold.surface,
+            iconColor: theme.gold.ink,
           },
         ]
       : []),
   ];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={[styles.safe, { backgroundColor: canvasBg }]} edges={['top']}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {/* Calm Top Navigation Bar */}
       <View style={styles.topBar}>
@@ -127,19 +134,29 @@ export default function ProfileScreen() {
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          style={({ pressed }) => [styles.topBtn, pressed && styles.pressed]}>
-          <ChevronLeft size={20} color="#0F172A" strokeWidth={2.2} />
+          style={({ pressed }) => [
+            styles.topBtn,
+            { backgroundColor: cardBg },
+            cardBorder,
+            pressed && styles.pressed,
+          ]}>
+          <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.2} />
         </Pressable>
 
-        <Text style={styles.topTitle}>Profile</Text>
+        <Text style={[styles.topTitle, { color: theme.foreground }]}>Profile</Text>
 
         <Pressable
           onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel="Open menu"
-          style={({ pressed }) => [styles.topBtn, pressed && styles.pressed]}>
-          <Menu size={20} color="#0F172A" strokeWidth={2} />
+          style={({ pressed }) => [
+            styles.topBtn,
+            { backgroundColor: cardBg },
+            cardBorder,
+            pressed && styles.pressed,
+          ]}>
+          <Menu size={20} color={theme.foreground} strokeWidth={2} />
         </Pressable>
       </View>
 
@@ -147,7 +164,7 @@ export default function ProfileScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         {/* Identity Card */}
-        <View style={styles.identityCard}>
+        <View style={[styles.identityCard, { backgroundColor: cardBg }, cardBorder]}>
           <View style={styles.identityTop}>
             <Pressable
               onPress={() => void handlePickPhoto()}
@@ -159,7 +176,7 @@ export default function ProfileScreen() {
               {photoUrl ? (
                 <Image
                   source={{ uri: photoUrl }}
-                  style={styles.avatar}
+                  style={[styles.avatar, { backgroundColor: theme.personal.surface }]}
                   contentFit="cover"
                 />
               ) : (
@@ -168,7 +185,14 @@ export default function ProfileScreen() {
                 </View>
               )}
 
-              <View style={styles.cameraBadge}>
+              <View
+                style={[
+                  styles.cameraBadge,
+                  {
+                    backgroundColor: isDark ? '#3670FF' : '#141416',
+                    borderColor: cardBg,
+                  },
+                ]}>
                 {photoMutation.isPending ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
@@ -178,14 +202,16 @@ export default function ProfileScreen() {
             </Pressable>
 
             <View style={styles.identityInfo}>
-              <View style={styles.nameRow}>
-                <Text numberOfLines={1} style={styles.nameText}>
-                  {user?.name?.trim() || 'KsTU Student'}
-                </Text>
-              </View>
+              <Text
+                numberOfLines={1}
+                style={[styles.nameText, { color: theme.foreground }]}>
+                {user?.name?.trim() || 'KsTU Student'}
+              </Text>
 
               {user?.email ? (
-                <Text numberOfLines={1} style={styles.emailText}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.emailText, { color: theme.secondary }]}>
                   {user.email}
                 </Text>
               ) : null}
@@ -194,18 +220,24 @@ export default function ProfileScreen() {
                 <View
                   style={[
                     styles.statusPill,
-                    { backgroundColor: isActive ? '#ECFDF5' : '#FEF2F2' },
+                    {
+                      backgroundColor: isActive
+                        ? theme.successSurface
+                        : theme.errorSurface,
+                    },
                   ]}>
                   <View
                     style={[
                       styles.statusDot,
-                      { backgroundColor: isActive ? '#059669' : '#DC2626' },
+                      {
+                        backgroundColor: isActive ? theme.success : theme.error,
+                      },
                     ]}
                   />
                   <Text
                     style={[
                       styles.statusPillText,
-                      { color: isActive ? '#047857' : '#B91C1C' },
+                      { color: isActive ? theme.success : theme.error },
                     ]}>
                     {isActive ? 'Active student' : 'Inactive'}
                   </Text>
@@ -215,26 +247,34 @@ export default function ProfileScreen() {
           </View>
 
           {/* Compact 3-Column Metric Strip */}
-          <View style={styles.statsStrip}>
+          <View
+            style={[
+              styles.statsStrip,
+              { borderTopColor: theme.divider },
+            ]}>
             <View style={styles.statCell}>
-              <Text style={styles.statValue}>
+              <Text style={[styles.statValue, { color: theme.foreground }]}>
                 {user?.current_level ? `L${user.current_level}` : '—'}
               </Text>
-              <Text style={styles.statLabel}>Level</Text>
+              <Text style={[styles.statLabel, { color: theme.mutedText }]}>
+                Level
+              </Text>
             </View>
-            <View style={styles.statDivider} />
+            <View style={[styles.statDivider, { backgroundColor: theme.divider }]} />
             <View style={styles.statCell}>
-              <Text style={styles.statValue}>
+              <Text style={[styles.statValue, { color: theme.foreground }]}>
                 {user?.current_sem ? `Sem ${user.current_sem}` : '—'}
               </Text>
-              <Text style={styles.statLabel}>Semester</Text>
+              <Text style={[styles.statLabel, { color: theme.mutedText }]}>
+                Semester
+              </Text>
             </View>
-            <View style={styles.statDivider} />
+            <View style={[styles.statDivider, { backgroundColor: theme.divider }]} />
             <View style={styles.statCell}>
-              <Text style={styles.statValue}>
+              <Text style={[styles.statValue, { color: theme.foreground }]}>
                 {user?.yr_of_completion || 'KsTU'}
               </Text>
-              <Text style={styles.statLabel}>
+              <Text style={[styles.statLabel, { color: theme.mutedText }]}>
                 {user?.yr_of_completion ? 'Class of' : 'Campus'}
               </Text>
             </View>
@@ -242,7 +282,12 @@ export default function ProfileScreen() {
         </View>
 
         {/* Dark Editorial Programme Card */}
-        <View style={styles.programmeCard}>
+        <View
+          style={[
+            styles.programmeCard,
+            { backgroundColor: isDark ? '#252730' : '#141416' },
+            isDark && { borderWidth: 1, borderColor: '#343746' },
+          ]}>
           <View style={styles.programmeTop}>
             <View style={styles.programmeIconBox}>
               <GraduationCap size={20} color="#F8DF45" strokeWidth={2} />
@@ -267,8 +312,10 @@ export default function ProfileScreen() {
 
         {/* Grouped Academic Details */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Academic details</Text>
-          <View style={styles.detailsCard}>
+          <Text style={[styles.sectionTitle, { color: theme.foreground }]}>
+            Academic details
+          </Text>
+          <View style={[styles.detailsCard, { backgroundColor: cardBg }, cardBorder]}>
             {detailRows.map((row, idx) => {
               const Icon = row.icon;
               const isLast = idx === detailRows.length - 1;
@@ -277,7 +324,10 @@ export default function ProfileScreen() {
                   key={row.label}
                   style={[
                     styles.detailRow,
-                    !isLast && styles.detailRowDivider,
+                    !isLast && {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: theme.divider,
+                    },
                   ]}>
                   <View
                     style={[
@@ -287,10 +337,13 @@ export default function ProfileScreen() {
                     <Icon size={17} color={row.iconColor} strokeWidth={1.9} />
                   </View>
                   <View style={styles.detailCopy}>
-                    <Text style={styles.detailLabel}>{row.label}</Text>
+                    <Text style={[styles.detailLabel, { color: theme.mutedText }]}>
+                      {row.label}
+                    </Text>
                     <Text
                       style={[
                         styles.detailValue,
+                        { color: theme.foreground },
                         row.mono && styles.monoText,
                       ]}>
                       {row.value}
@@ -325,7 +378,6 @@ const CARD_SHADOW = Platform.select({
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
   },
   topBar: {
     flexDirection: 'row',
@@ -338,14 +390,11 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    ...CARD_SHADOW,
   },
   topTitle: {
     fontSize: 17,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   content: {
@@ -355,11 +404,9 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[5],
   },
   identityCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 20,
     gap: 18,
-    ...CARD_SHADOW,
   },
   identityTop: {
     flexDirection: 'row',
@@ -373,7 +420,6 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#EEF2FF',
   },
   avatarPlaceholder: {
     width: 72,
@@ -395,9 +441,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#141416',
     borderWidth: 2,
-    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -405,21 +449,14 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
   nameText: {
     fontSize: 22,
     lineHeight: 27,
     letterSpacing: -0.4,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   emailText: {
     fontSize: 13,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.body,
   },
   badgeRow: {
@@ -448,7 +485,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#E2E8F0',
   },
   statCell: {
     flex: 1,
@@ -458,20 +494,16 @@ const styles = StyleSheet.create({
   statDivider: {
     width: StyleSheet.hairlineWidth,
     height: 28,
-    backgroundColor: '#E2E8F0',
   },
   statValue: {
     fontSize: 16,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   statLabel: {
     fontSize: 11,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.body,
   },
   programmeCard: {
-    backgroundColor: '#141416',
     borderRadius: 24,
     padding: 20,
     gap: 14,
@@ -522,15 +554,12 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 17,
-    color: '#0F172A',
     paddingHorizontal: 2,
     fontFamily: roofiTypography.fontFamily.display,
   },
   detailsCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     overflow: 'hidden',
-    ...CARD_SHADOW,
   },
   detailRow: {
     flexDirection: 'row',
@@ -538,10 +567,6 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-  },
-  detailRowDivider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E2E8F0',
   },
   detailIcon: {
     width: 38,
@@ -556,12 +581,10 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 11,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   detailValue: {
     fontSize: 15,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.body,
   },
   monoText: {

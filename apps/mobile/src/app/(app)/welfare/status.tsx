@@ -24,6 +24,7 @@ import {
   useClaimApplications,
   useScholarshipApplications,
 } from '@/hooks/use-services';
+import { useTheme } from '@/theme/useTheme';
 
 type StatusFilter = 'all' | 'scholarship' | 'claim';
 
@@ -38,8 +39,16 @@ type UnifiedStatusItem = {
 };
 
 export default function WelfareStatusScreen() {
+  const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<StatusFilter>('all');
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
 
   const scholarshipApps = useScholarshipApplications();
   const claimApps = useClaimApplications();
@@ -82,17 +91,17 @@ export default function WelfareStatusScreen() {
   const badgeStyleFor = (raw?: string | null) => {
     const normalized = (raw ?? 'pending').toLowerCase();
     if (normalized.includes('approv')) {
-      return { bg: '#ECFDF5', text: '#047857', label: raw ?? 'Approved' };
+      return { bg: theme.successSurface, text: theme.success, label: raw ?? 'Approved' };
     }
     if (normalized.includes('reject') || normalized.includes('declin')) {
-      return { bg: '#FEF2F2', text: '#B91C1C', label: raw ?? 'Rejected' };
+      return { bg: theme.errorSurface, text: theme.error, label: raw ?? 'Rejected' };
     }
-    return { bg: '#FEF3C7', text: '#B45309', label: raw ?? 'Pending' };
+    return { bg: theme.gold.surface, text: theme.gold.ink, label: raw ?? 'Pending' };
   };
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="dark" />
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <FlatList
         data={items}
@@ -109,14 +118,18 @@ export default function WelfareStatusScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#1E45FB"
+            tintColor={theme.primary}
           />
         }
         ListHeaderComponent={
           <View style={styles.headerBlock}>
             <View style={styles.header}>
-              <Text style={styles.eyebrow}>Scholarships &amp; Claims · Tracking</Text>
-              <Text style={styles.title}>Application Status</Text>
+              <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+                Scholarships &amp; Claims · Tracking
+              </Text>
+              <Text style={[styles.title, { color: theme.foreground }]}>
+                Application Status
+              </Text>
             </View>
 
             <View style={styles.filterRow}>
@@ -134,12 +147,25 @@ export default function WelfareStatusScreen() {
                     onPress={() => setFilter(opt.key)}
                     style={[
                       styles.filterPill,
-                      active && styles.filterPillActive,
+                      {
+                        backgroundColor: active
+                          ? isDark
+                            ? '#FFFFFF'
+                            : '#141416'
+                          : cardBg,
+                      },
+                      !active && cardBorder,
                     ]}>
                     <Text
                       style={[
                         styles.filterText,
-                        active && styles.filterTextActive,
+                        {
+                          color: active
+                            ? isDark
+                              ? '#111111'
+                              : '#FFFFFF'
+                            : theme.secondary,
+                        },
                       ]}>
                       {opt.label}
                     </Text>
@@ -152,26 +178,19 @@ export default function WelfareStatusScreen() {
         renderItem={({ item }) => {
           const badge = badgeStyleFor(item.status);
           const isScholarship = item.kind === 'scholarship';
+          const tone = isScholarship ? theme.personal : theme.sage;
           return (
-            <View style={styles.card}>
+            <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
               <View style={styles.topRow}>
                 <View style={styles.titleCol}>
-                  <View
-                    style={[
-                      styles.kindPill,
-                      {
-                        backgroundColor: isScholarship ? '#EEF2FF' : '#ECFDF5',
-                      },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.kindText,
-                        { color: isScholarship ? '#1E45FB' : '#059669' },
-                      ]}>
+                  <View style={[styles.kindPill, { backgroundColor: tone.surface }]}>
+                    <Text style={[styles.kindText, { color: tone.ink }]}>
                       {isScholarship ? 'Scholarship' : 'Insurance claim'}
                     </Text>
                   </View>
-                  <Text style={styles.itemTitle}>{item.title}</Text>
+                  <Text style={[styles.itemTitle, { color: theme.foreground }]}>
+                    {item.title}
+                  </Text>
                 </View>
 
                 <View style={[styles.badge, { backgroundColor: badge.bg }]}>
@@ -182,19 +201,25 @@ export default function WelfareStatusScreen() {
               </View>
 
               {item.subtitle ? (
-                <Text style={styles.subtitle}>{item.subtitle}</Text>
+                <Text style={[styles.subtitle, { color: theme.secondary }]}>
+                  {item.subtitle}
+                </Text>
               ) : null}
 
               {item.rejectionReason ? (
-                <View style={styles.reasonBox}>
-                  <Text style={styles.reasonText}>
+                <View
+                  style={[
+                    styles.reasonBox,
+                    { backgroundColor: theme.errorSurface },
+                  ]}>
+                  <Text style={[styles.reasonText, { color: theme.error }]}>
                     Reason: {item.rejectionReason}
                   </Text>
                 </View>
               ) : null}
 
               {item.createdAt ? (
-                <Text style={styles.dateText}>
+                <Text style={[styles.dateText, { color: theme.mutedText }]}>
                   Submitted {new Date(item.createdAt).toLocaleDateString()}
                 </Text>
               ) : null}
@@ -204,15 +229,21 @@ export default function WelfareStatusScreen() {
         ListEmptyComponent={
           scholarshipApps.isLoading || claimApps.isLoading ? (
             <View style={styles.center}>
-              <ActivityIndicator size="large" color="#1E45FB" />
+              <ActivityIndicator size="large" color={theme.primary} />
             </View>
           ) : (
-            <View style={styles.emptyCard}>
-              <View style={styles.emptyIconCircle}>
-                <Inbox size={20} color="#64748B" strokeWidth={1.8} />
+            <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+              <View
+                style={[
+                  styles.emptyIconCircle,
+                  { backgroundColor: theme.surfaceSubtle },
+                ]}>
+                <Inbox size={20} color={theme.mutedText} strokeWidth={1.8} />
               </View>
-              <Text style={styles.emptyTitle}>No applications yet</Text>
-              <Text style={styles.emptyText}>
+              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
+                No applications yet
+              </Text>
+              <Text style={[styles.emptyText, { color: theme.secondary }]}>
                 You haven&apos;t submitted any applications in this category yet.
               </Text>
             </View>
@@ -237,10 +268,7 @@ const CARD_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-  },
+  root: { flex: 1 },
   listContent: {
     paddingHorizontal: roofiSpacing[5],
     gap: 14,
@@ -249,19 +277,15 @@ const styles = StyleSheet.create({
     gap: 16,
     marginBottom: 4,
   },
-  header: {
-    gap: 4,
-  },
+  header: { gap: 4 },
   eyebrow: {
     fontSize: 12,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   title: {
     fontSize: 30,
     lineHeight: 35,
     letterSpacing: -0.6,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   filterRow: {
@@ -272,26 +296,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: roofiRadii.pill,
-    backgroundColor: '#FFFFFF',
-    ...CARD_SHADOW,
-  },
-  filterPillActive: {
-    backgroundColor: '#141416',
   },
   filterText: {
     fontSize: 13,
-    color: '#475569',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  filterTextActive: {
-    color: '#FFFFFF',
-  },
   card: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     padding: 18,
     gap: 10,
-    ...CARD_SHADOW,
   },
   topRow: {
     flexDirection: 'row',
@@ -316,7 +329,6 @@ const styles = StyleSheet.create({
   itemTitle: {
     fontSize: 16,
     lineHeight: 22,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   badge: {
@@ -330,55 +342,43 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 13,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.body,
   },
   reasonBox: {
     padding: 12,
     borderRadius: 14,
-    backgroundColor: '#FEF2F2',
   },
   reasonText: {
     fontSize: 12,
     lineHeight: 18,
-    color: '#B91C1C',
     fontFamily: roofiTypography.fontFamily.body,
   },
   dateText: {
     fontSize: 12,
-    color: '#94A3B8',
     fontFamily: roofiTypography.fontFamily.body,
   },
-  center: {
-    paddingVertical: 64,
-    alignItems: 'center',
-  },
+  center: { paddingVertical: 64, alignItems: 'center' },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     paddingVertical: 28,
     paddingHorizontal: 24,
     alignItems: 'center',
     gap: 8,
-    ...CARD_SHADOW,
   },
   emptyIconCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
   emptyTitle: {
     fontSize: 15,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   emptyText: {
     fontSize: 13,
     lineHeight: 19,
-    color: '#64748B',
     textAlign: 'center',
     fontFamily: roofiTypography.fontFamily.body,
   },

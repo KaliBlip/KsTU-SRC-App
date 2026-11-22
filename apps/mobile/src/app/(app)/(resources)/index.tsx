@@ -36,10 +36,19 @@ import {
   useIncrementResourceDownload,
   useOfflineResources,
 } from '@/hooks/use-resources';
+import { useTheme } from '@/theme/useTheme';
 
 export default function ResourcesHomeScreen() {
+  const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
 
   const resourcesQuery = useCampusResources({
     search: search.trim() || undefined,
@@ -79,8 +88,8 @@ export default function ResourcesHomeScreen() {
   );
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="dark" />
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <ScrollView
         contentContainerStyle={[
@@ -95,29 +104,33 @@ export default function ResourcesHomeScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#1E45FB"
+            tintColor={theme.primary}
           />
         }>
         {/* Editorial Page Header */}
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>KsTU SRC · Study &amp; Legal Hub</Text>
-          <Text style={styles.title}>Campus Resources</Text>
+          <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+            KsTU SRC · Study &amp; Legal Hub
+          </Text>
+          <Text style={[styles.title, { color: theme.foreground }]}>
+            Campus Resources
+          </Text>
         </View>
 
-        {/* Clean Borderless Shadowed Search */}
-        <View style={styles.searchBox}>
-          <Search size={18} color="#94A3B8" strokeWidth={1.9} />
+        {/* Search */}
+        <View style={[styles.searchBox, { backgroundColor: cardBg }, cardBorder]}>
+          <Search size={18} color={theme.mutedText} strokeWidth={1.9} />
           <TextInput
             value={search}
             onChangeText={setSearch}
             placeholder="Search past questions, constitution, course code..."
-            placeholderTextColor="#94A3B8"
-            style={styles.searchInput}
+            placeholderTextColor={theme.mutedText}
+            style={[styles.searchInput, { color: theme.foreground }]}
             returnKeyType="search"
           />
           {search ? (
             <Pressable onPress={() => setSearch('')} hitSlop={8}>
-              <X size={16} color="#94A3B8" />
+              <X size={16} color={theme.mutedText} />
             </Pressable>
           ) : null}
         </View>
@@ -126,7 +139,6 @@ export default function ResourcesHomeScreen() {
         {!search.trim() ? (
           <View style={styles.bentoStack}>
             <View style={styles.heroGrid}>
-              {/* Past Questions Hero Tile */}
               <Pressable
                 onPress={() =>
                   router.push('/(app)/(resources)/past-questions' as never)
@@ -154,12 +166,12 @@ export default function ResourcesHomeScreen() {
                 </View>
               </Pressable>
 
-              {/* Legal Docs Hero Tile */}
               <Pressable
                 onPress={() => router.push('/(app)/(resources)/legal' as never)}
                 style={({ pressed }) => [
                   styles.heroTile,
-                  styles.heroTileDark,
+                  { backgroundColor: isDark ? '#252730' : '#141416' },
+                  isDark && { borderWidth: 1, borderColor: '#343746' },
                   pressed && styles.pressed,
                 ]}>
                 <View style={styles.heroTileTop}>
@@ -180,7 +192,6 @@ export default function ResourcesHomeScreen() {
               </Pressable>
             </View>
 
-            {/* Secondary Compact Metric Row */}
             <View style={styles.metricsRow}>
               <Pressable
                 onPress={() =>
@@ -188,15 +199,24 @@ export default function ResourcesHomeScreen() {
                 }
                 style={({ pressed }) => [
                   styles.metricCard,
+                  { backgroundColor: cardBg },
+                  cardBorder,
                   pressed && styles.pressed,
                 ]}>
                 <View
-                  style={[styles.metricIcon, { backgroundColor: '#ECFDF5' }]}>
-                  <CalendarClock size={17} color="#059669" strokeWidth={2} />
+                  style={[
+                    styles.metricIcon,
+                    { backgroundColor: theme.sage.surface },
+                  ]}>
+                  <CalendarClock size={17} color={theme.sage.ink} strokeWidth={2} />
                 </View>
                 <View style={styles.metricCopy}>
-                  <Text style={styles.metricValue}>{counts.timetables}</Text>
-                  <Text numberOfLines={1} style={styles.metricLabel}>
+                  <Text style={[styles.metricValue, { color: theme.foreground }]}>
+                    {counts.timetables}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.metricLabel, { color: theme.mutedText }]}>
                     Timetables
                   </Text>
                 </View>
@@ -208,15 +228,28 @@ export default function ResourcesHomeScreen() {
                 }
                 style={({ pressed }) => [
                   styles.metricCard,
+                  { backgroundColor: cardBg },
+                  cardBorder,
                   pressed && styles.pressed,
                 ]}>
                 <View
-                  style={[styles.metricIcon, { backgroundColor: '#EEF2FF' }]}>
-                  <FolderDown size={17} color="#1E45FB" strokeWidth={2} />
+                  style={[
+                    styles.metricIcon,
+                    { backgroundColor: theme.personal.surface },
+                  ]}>
+                  <FolderDown
+                    size={17}
+                    color={theme.personal.ink}
+                    strokeWidth={2}
+                  />
                 </View>
                 <View style={styles.metricCopy}>
-                  <Text style={styles.metricValue}>{counts.saved}</Text>
-                  <Text numberOfLines={1} style={styles.metricLabel}>
+                  <Text style={[styles.metricValue, { color: theme.foreground }]}>
+                    {counts.saved}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.metricLabel, { color: theme.mutedText }]}>
                     Saved Offline
                   </Text>
                 </View>
@@ -229,8 +262,10 @@ export default function ResourcesHomeScreen() {
         {!search.trim() && featured.length > 0 ? (
           <View style={styles.section}>
             <View style={styles.sectionTitleRow}>
-              <Sparkles size={16} color="#1E45FB" strokeWidth={2} />
-              <Text style={styles.sectionTitle}>Featured documents</Text>
+              <Sparkles size={16} color={theme.primary} strokeWidth={2} />
+              <Text style={[styles.sectionTitle, { color: theme.foreground }]}>
+                Featured documents
+              </Text>
             </View>
             <ScrollView
               horizontal
@@ -254,25 +289,29 @@ export default function ResourcesHomeScreen() {
 
         {/* Recently Added / Search Results */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
+          <Text style={[styles.sectionTitle, { color: theme.foreground }]}>
             {search.trim() ? `Results (${allItems.length})` : 'Recently added'}
           </Text>
 
           {resourcesQuery.isLoading ? (
-            <View style={styles.loadingCard}>
-              <ActivityIndicator color="#1E45FB" />
+            <View style={[styles.loadingCard, { backgroundColor: cardBg }, cardBorder]}>
+              <ActivityIndicator color={theme.primary} />
             </View>
           ) : allItems.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <View style={styles.emptyIconCircle}>
-                <BookOpen size={20} color="#64748B" strokeWidth={1.8} />
+            <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+              <View
+                style={[
+                  styles.emptyIconCircle,
+                  { backgroundColor: theme.surfaceSubtle },
+                ]}>
+                <BookOpen size={20} color={theme.mutedText} strokeWidth={1.8} />
               </View>
-              <Text style={styles.emptyTitle}>
+              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
                 {search.trim()
                   ? 'No matching documents'
                   : 'No resources uploaded yet'}
               </Text>
-              <Text style={styles.emptyBody}>
+              <Text style={[styles.emptyBody, { color: theme.secondary }]}>
                 {search.trim()
                   ? 'Try another course code, keyword, or category.'
                   : 'SRC executives will publish past questions, legal docs, and timetables here.'}
@@ -313,27 +352,20 @@ const CARD_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-  },
+  root: { flex: 1 },
   content: {
     paddingHorizontal: roofiSpacing[5],
     gap: roofiSpacing[5],
   },
-  header: {
-    gap: 4,
-  },
+  header: { gap: 4 },
   eyebrow: {
     fontSize: 12,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   title: {
     fontSize: 30,
     lineHeight: 35,
     letterSpacing: -0.6,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   searchBox: {
@@ -343,23 +375,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 48,
     borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    ...CARD_SHADOW,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.body,
     paddingVertical: 0,
   },
-  bentoStack: {
-    gap: 12,
-  },
-  heroGrid: {
-    flexDirection: 'row',
-    gap: 12,
-  },
+  bentoStack: { gap: 12 },
+  heroGrid: { flexDirection: 'row', gap: 12 },
   heroTile: {
     flex: 1,
     minHeight: 162,
@@ -368,12 +392,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     ...CARD_SHADOW,
   },
-  heroTileBlue: {
-    backgroundColor: '#1E45FB',
-  },
-  heroTileDark: {
-    backgroundColor: '#141416',
-  },
+  heroTileBlue: { backgroundColor: '#1E45FB' },
   heroTileTop: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -403,9 +422,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroTileBody: {
-    gap: 4,
-  },
+  heroTileBody: { gap: 4 },
   heroBadgeLight: {
     fontSize: 12,
     color: 'rgba(255,255,255,0.78)',
@@ -423,19 +440,14 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontFamily: roofiTypography.fontFamily.display,
   },
-  metricsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
+  metricsRow: { flexDirection: 'row', gap: 12 },
   metricCard: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 15,
-    ...CARD_SHADOW,
   },
   metricIcon: {
     width: 40,
@@ -444,23 +456,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  metricCopy: {
-    flex: 1,
-  },
+  metricCopy: { flex: 1 },
   metricValue: {
     fontSize: 20,
     lineHeight: 24,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   metricLabel: {
     fontSize: 12,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.body,
   },
-  section: {
-    gap: 12,
-  },
+  section: { gap: 12 },
   sectionTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -468,54 +474,42 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 17,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   featuredList: {
     gap: 12,
     paddingRight: roofiSpacing[4],
   },
-  listStack: {
-    gap: 12,
-  },
+  listStack: { gap: 12 },
   loadingCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     paddingVertical: 32,
     alignItems: 'center',
-    ...CARD_SHADOW,
   },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     paddingVertical: 28,
     paddingHorizontal: 24,
     alignItems: 'center',
     gap: 8,
-    ...CARD_SHADOW,
   },
   emptyIconCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,
   },
   emptyTitle: {
     fontSize: 15,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   emptyBody: {
     fontSize: 13,
     lineHeight: 19,
-    color: '#64748B',
     textAlign: 'center',
     fontFamily: roofiTypography.fontFamily.body,
   },
-  pressed: {
-    opacity: 0.85,
-  },
+  pressed: { opacity: 0.85 },
 });

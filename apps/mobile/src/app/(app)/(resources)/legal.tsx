@@ -26,10 +26,19 @@ import {
   useIncrementResourceDownload,
   useOfflineResources,
 } from '@/hooks/use-resources';
+import { useTheme } from '@/theme/useTheme';
 
 export default function LegalDocumentsScreen() {
+  const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
 
   const resourcesQuery = useCampusResources({
     category: 'legal',
@@ -49,8 +58,8 @@ export default function LegalDocumentsScreen() {
   );
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="dark" />
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <FlatList
         data={items}
@@ -67,31 +76,33 @@ export default function LegalDocumentsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#1E45FB"
+            tintColor={theme.primary}
           />
         }
         ListHeaderComponent={
           <View style={styles.headerBlock}>
             <View style={styles.header}>
-              <Text style={styles.eyebrow}>
+              <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
                 SRC Constitution, Handbooks &amp; Policies
               </Text>
-              <Text style={styles.title}>Legal Documents</Text>
+              <Text style={[styles.title, { color: theme.foreground }]}>
+                Legal Documents
+              </Text>
             </View>
 
-            <View style={styles.searchBox}>
-              <Search size={18} color="#94A3B8" strokeWidth={1.9} />
+            <View style={[styles.searchBox, { backgroundColor: cardBg }, cardBorder]}>
+              <Search size={18} color={theme.mutedText} strokeWidth={1.9} />
               <TextInput
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search constitution, student handbook, policy..."
-                placeholderTextColor="#94A3B8"
-                style={styles.searchInput}
+                placeholderTextColor={theme.mutedText}
+                style={[styles.searchInput, { color: theme.foreground }]}
                 returnKeyType="search"
               />
               {search ? (
                 <Pressable onPress={() => setSearch('')} hitSlop={8}>
-                  <X size={16} color="#94A3B8" />
+                  <X size={16} color={theme.mutedText} />
                 </Pressable>
               ) : null}
             </View>
@@ -111,15 +122,21 @@ export default function LegalDocumentsScreen() {
         ListEmptyComponent={
           resourcesQuery.isLoading ? (
             <View style={styles.centered}>
-              <ActivityIndicator color="#1E45FB" />
+              <ActivityIndicator color={theme.primary} />
             </View>
           ) : (
-            <View style={styles.emptyCard}>
-              <View style={styles.emptyIconCircle}>
-                <Scale size={20} color="#64748B" strokeWidth={1.8} />
+            <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+              <View
+                style={[
+                  styles.emptyIconCircle,
+                  { backgroundColor: theme.surfaceSubtle },
+                ]}>
+                <Scale size={20} color={theme.mutedText} strokeWidth={1.8} />
               </View>
-              <Text style={styles.emptyTitle}>No legal documents yet</Text>
-              <Text style={styles.emptyBody}>
+              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
+                No legal documents yet
+              </Text>
+              <Text style={[styles.emptyBody, { color: theme.secondary }]}>
                 Official SRC constitutions, judicial board rulings, and student
                 handbooks will appear here.
               </Text>
@@ -145,30 +162,18 @@ const CARD_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-  },
-  content: {
-    paddingHorizontal: roofiSpacing[5],
-  },
-  headerBlock: {
-    gap: 14,
-    marginBottom: 16,
-  },
-  header: {
-    gap: 4,
-  },
+  root: { flex: 1 },
+  content: { paddingHorizontal: roofiSpacing[5] },
+  headerBlock: { gap: 14, marginBottom: 16 },
+  header: { gap: 4 },
   eyebrow: {
     fontSize: 12,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   title: {
     fontSize: 30,
     lineHeight: 35,
     letterSpacing: -0.6,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   searchBox: {
@@ -178,50 +183,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 48,
     borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    ...CARD_SHADOW,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.body,
     paddingVertical: 0,
   },
-  separator: {
-    height: 12,
-  },
-  centered: {
-    paddingVertical: 48,
-    alignItems: 'center',
-  },
+  separator: { height: 12 },
+  centered: { paddingVertical: 48, alignItems: 'center' },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     paddingVertical: 28,
     paddingHorizontal: 24,
     alignItems: 'center',
     gap: 8,
-    ...CARD_SHADOW,
   },
   emptyIconCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,
   },
   emptyTitle: {
     fontSize: 15,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   emptyBody: {
     fontSize: 13,
     lineHeight: 19,
-    color: '#64748B',
     textAlign: 'center',
     fontFamily: roofiTypography.fontFamily.body,
   },

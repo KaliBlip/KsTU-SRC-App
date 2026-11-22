@@ -24,6 +24,7 @@ import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useClaimTypes, useScholarshipTypes } from '@/hooks/use-services';
 import { downloadAndSharePdf } from '@/lib/files';
 import { toast } from '@/lib/toast';
+import { useTheme } from '@/theme/useTheme';
 
 type FormsFilter = 'all' | 'scholarship' | 'claim';
 
@@ -33,9 +34,17 @@ type FormEntry = ApplicationType & {
 };
 
 export default function WelfareFormsScreen() {
+  const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<FormsFilter>('all');
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
 
   const scholarshipTypes = useScholarshipTypes();
   const claimTypes = useClaimTypes();
@@ -83,8 +92,8 @@ export default function WelfareFormsScreen() {
   };
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="dark" />
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <FlatList
         data={items}
@@ -101,14 +110,18 @@ export default function WelfareFormsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#1E45FB"
+            tintColor={theme.primary}
           />
         }
         ListHeaderComponent={
           <View style={styles.headerBlock}>
             <View style={styles.header}>
-              <Text style={styles.eyebrow}>Scholarships &amp; Claims · PDFs</Text>
-              <Text style={styles.title}>Application Forms</Text>
+              <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+                Scholarships &amp; Claims · PDFs
+              </Text>
+              <Text style={[styles.title, { color: theme.foreground }]}>
+                Application Forms
+              </Text>
             </View>
 
             <View style={styles.filterRow}>
@@ -126,12 +139,25 @@ export default function WelfareFormsScreen() {
                     onPress={() => setFilter(opt.key)}
                     style={[
                       styles.filterPill,
-                      active && styles.filterPillActive,
+                      {
+                        backgroundColor: active
+                          ? isDark
+                            ? '#FFFFFF'
+                            : '#141416'
+                          : cardBg,
+                      },
+                      !active && cardBorder,
                     ]}>
                     <Text
                       style={[
                         styles.filterText,
-                        active && styles.filterTextActive,
+                        {
+                          color: active
+                            ? isDark
+                              ? '#111111'
+                              : '#FFFFFF'
+                            : theme.secondary,
+                        },
                       ]}>
                       {opt.label}
                     </Text>
@@ -145,47 +171,46 @@ export default function WelfareFormsScreen() {
           const isBusy = downloadingKey === item.uniqueKey;
           const hasPdf = Boolean(item.pdf_file_url);
           const isScholarship = item.kind === 'scholarship';
+          const tone = isScholarship ? theme.personal : theme.sage;
+          const btnBg = hasPdf
+            ? isDark
+              ? '#FFFFFF'
+              : '#111111'
+            : theme.surfaceSubtle;
+          const btnFg = hasPdf
+            ? isDark
+              ? '#111111'
+              : '#FFFFFF'
+            : theme.mutedText;
+
           return (
-            <View style={styles.card}>
+            <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
               <View style={styles.cardTop}>
-                <View
-                  style={[
-                    styles.iconBox,
-                    {
-                      backgroundColor: isScholarship ? '#EEF2FF' : '#ECFDF5',
-                    },
-                  ]}>
-                  <FileText
-                    size={20}
-                    color={isScholarship ? '#1E45FB' : '#059669'}
-                    strokeWidth={1.9}
-                  />
+                <View style={[styles.iconBox, { backgroundColor: tone.surface }]}>
+                  <FileText size={20} color={tone.ink} strokeWidth={1.9} />
                 </View>
 
                 <View style={styles.info}>
                   <View style={styles.tagRow}>
                     <View
-                      style={[
-                        styles.kindPill,
-                        {
-                          backgroundColor: isScholarship ? '#EEF2FF' : '#ECFDF5',
-                        },
-                      ]}>
-                      <Text
-                        style={[
-                          styles.kindText,
-                          { color: isScholarship ? '#1E45FB' : '#059669' },
-                        ]}>
+                      style={[styles.kindPill, { backgroundColor: tone.surface }]}>
+                      <Text style={[styles.kindText, { color: tone.ink }]}>
                         {isScholarship ? 'Scholarship form' : 'Insurance form'}
                       </Text>
                     </View>
-                    <Text style={styles.pdfBadge}>PDF</Text>
+                    <Text style={[styles.pdfBadge, { color: theme.mutedText }]}>
+                      PDF
+                    </Text>
                   </View>
 
-                  <Text style={styles.name}>{item.name}</Text>
+                  <Text style={[styles.name, { color: theme.foreground }]}>
+                    {item.name}
+                  </Text>
 
                   {item.description ? (
-                    <Text style={styles.desc}>{item.description}</Text>
+                    <Text style={[styles.desc, { color: theme.secondary }]}>
+                      {item.description}
+                    </Text>
                   ) : null}
                 </View>
               </View>
@@ -195,23 +220,15 @@ export default function WelfareFormsScreen() {
                 onPress={() => void handleDownload(item)}
                 style={({ pressed }) => [
                   styles.downloadBtn,
-                  !hasPdf && styles.downloadBtnDisabled,
+                  { backgroundColor: btnBg },
                   (pressed || isBusy) && styles.pressed,
                 ]}>
                 {isBusy ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={btnFg} />
                 ) : (
                   <>
-                    <Download
-                      size={16}
-                      color={hasPdf ? '#FFFFFF' : '#94A3B8'}
-                      strokeWidth={2}
-                    />
-                    <Text
-                      style={[
-                        styles.downloadText,
-                        !hasPdf && styles.downloadTextDisabled,
-                      ]}>
+                    <Download size={16} color={btnFg} strokeWidth={2} />
+                    <Text style={[styles.downloadText, { color: btnFg }]}>
                       {hasPdf ? 'Download PDF Form' : 'No PDF Attached'}
                     </Text>
                   </>
@@ -223,15 +240,21 @@ export default function WelfareFormsScreen() {
         ListEmptyComponent={
           scholarshipTypes.isLoading || claimTypes.isLoading ? (
             <View style={styles.center}>
-              <ActivityIndicator size="large" color="#1E45FB" />
+              <ActivityIndicator size="large" color={theme.primary} />
             </View>
           ) : (
-            <View style={styles.emptyCard}>
-              <View style={styles.emptyIconCircle}>
-                <FolderOpen size={20} color="#64748B" strokeWidth={1.8} />
+            <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+              <View
+                style={[
+                  styles.emptyIconCircle,
+                  { backgroundColor: theme.surfaceSubtle },
+                ]}>
+                <FolderOpen size={20} color={theme.mutedText} strokeWidth={1.8} />
               </View>
-              <Text style={styles.emptyTitle}>No forms yet</Text>
-              <Text style={styles.emptyText}>
+              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
+                No forms yet
+              </Text>
+              <Text style={[styles.emptyText, { color: theme.secondary }]}>
                 Downloadable PDF forms for this category will appear here.
               </Text>
             </View>
@@ -256,10 +279,7 @@ const CARD_SHADOW = Platform.select({
 });
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-  },
+  root: { flex: 1 },
   listContent: {
     paddingHorizontal: roofiSpacing[5],
     gap: 14,
@@ -268,19 +288,15 @@ const styles = StyleSheet.create({
     gap: 16,
     marginBottom: 4,
   },
-  header: {
-    gap: 4,
-  },
+  header: { gap: 4 },
   eyebrow: {
     fontSize: 12,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   title: {
     fontSize: 30,
     lineHeight: 35,
     letterSpacing: -0.6,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   filterRow: {
@@ -291,26 +307,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: roofiRadii.pill,
-    backgroundColor: '#FFFFFF',
-    ...CARD_SHADOW,
-  },
-  filterPillActive: {
-    backgroundColor: '#141416',
   },
   filterText: {
     fontSize: 13,
-    color: '#475569',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  filterTextActive: {
-    color: '#FFFFFF',
-  },
   card: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     padding: 18,
     gap: 16,
-    ...CARD_SHADOW,
   },
   cardTop: {
     flexDirection: 'row',
@@ -324,10 +329,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  info: {
-    flex: 1,
-    gap: 5,
-  },
+  info: { flex: 1, gap: 5 },
   tagRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -345,75 +347,54 @@ const styles = StyleSheet.create({
   },
   pdfBadge: {
     fontSize: 11,
-    color: '#94A3B8',
     fontFamily: roofiTypography.fontFamily.mono,
   },
   name: {
     fontSize: 16,
     lineHeight: 22,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   desc: {
     fontSize: 13,
     lineHeight: 19,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.body,
   },
   downloadBtn: {
     height: 46,
     borderRadius: roofiRadii.pill,
-    backgroundColor: '#111111',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  downloadBtnDisabled: {
-    backgroundColor: '#F1F5F9',
-  },
   downloadText: {
     fontSize: 13,
-    color: '#FFFFFF',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  downloadTextDisabled: {
-    color: '#94A3B8',
-  },
-  center: {
-    paddingVertical: 64,
-    alignItems: 'center',
-  },
+  center: { paddingVertical: 64, alignItems: 'center' },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     paddingVertical: 28,
     paddingHorizontal: 24,
     alignItems: 'center',
     gap: 8,
-    ...CARD_SHADOW,
   },
   emptyIconCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
   emptyTitle: {
     fontSize: 15,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   emptyText: {
     fontSize: 13,
     lineHeight: 19,
-    color: '#64748B',
     textAlign: 'center',
     fontFamily: roofiTypography.fontFamily.body,
   },
-  pressed: {
-    opacity: 0.84,
-  },
+  pressed: { opacity: 0.84 },
 });
