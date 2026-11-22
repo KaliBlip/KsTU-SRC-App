@@ -37,6 +37,7 @@ import {
 import { formatIndexNumber } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
+import { useTheme } from '@/theme/useTheme';
 
 const SRC_LOGO = require('@/assets/images/src.jpeg');
 const LEVELS = ['100', '200', '300', '400'] as const;
@@ -49,13 +50,21 @@ interface PickerItem {
 type ActivePicker = 'faculty' | 'department' | 'program' | null;
 
 export default function CompleteProfileScreen() {
+  const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const user = useAuthStore((s) => s.user);
   const skipProgramForSession = useAuthStore((s) => s.skipProgramForSession);
   const hierarchyQuery = useAcademicHierarchy();
   const completeMutation = useCompleteProfile();
   const logoutMutation = useLogout();
 
-  // Detect if Name & Faculty are already saved and we're only prompting for missing Programme
+  const canvasBg = isDark ? '#111214' : '#FFFFFF';
+  const fieldBg = isDark ? '#1C1D21' : '#F8F9FA';
+  const fieldFilledBg = isDark ? '#22242A' : '#FFFFFF';
+  const fieldBorder = isDark ? '#2A2C33' : '#E2E8F0';
+  const primaryBtnBg = isDark ? '#FFFFFF' : '#111111';
+  const primaryBtnFg = isDark ? '#111111' : '#FFFFFF';
+
   const isReturningForProgram = Boolean(
     user?.name?.trim() && user?.faculty_id && !user?.program_id,
   );
@@ -73,7 +82,6 @@ export default function CompleteProfileScreen() {
   );
   const [level, setLevel] = useState<string>(user?.current_level || '100');
 
-  // Bottom-sheet picker modal state
   const [activePicker, setActivePicker] = useState<ActivePicker>(null);
   const [pickerSearch, setPickerSearch] = useState('');
 
@@ -224,8 +232,8 @@ export default function CompleteProfileScreen() {
   };
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="dark" />
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <KeyboardAvoidingView
           style={styles.flex}
@@ -240,12 +248,18 @@ export default function CompleteProfileScreen() {
                 <View style={styles.brandRow}>
                   <Image
                     source={SRC_LOGO}
-                    style={styles.logoImg}
+                    style={[styles.logoImg, { borderColor: fieldBorder }]}
                     contentFit="cover"
                   />
                   <View style={styles.brandTextWrap}>
-                    <Text style={styles.brandPrimary}>KsTU SRC</Text>
-                    <Text style={styles.brandAccent}>Connect</Text>
+                    <Text
+                      style={[styles.brandPrimary, { color: theme.foreground }]}>
+                      KsTU SRC
+                    </Text>
+                    <Text
+                      style={[styles.brandAccent, { color: theme.primaryText }]}>
+                      Connect
+                    </Text>
                   </View>
                 </View>
 
@@ -254,26 +268,34 @@ export default function CompleteProfileScreen() {
                   hitSlop={8}
                   style={({ pressed }) => [
                     styles.signOutPill,
+                    { backgroundColor: fieldBg, borderColor: fieldBorder },
                     pressed && styles.pressed,
                   ]}>
-                  <LogOut size={14} color="#64748B" strokeWidth={2} />
-                  <Text style={styles.signOutText}>Sign out</Text>
+                  <LogOut size={14} color={theme.secondary} strokeWidth={2} />
+                  <Text
+                    style={[styles.signOutText, { color: theme.secondary }]}>
+                    Sign out
+                  </Text>
                 </Pressable>
               </View>
 
               {/* Editorial Header */}
               <View style={styles.header}>
-                <Text style={styles.title}>
+                <Text style={[styles.title, { color: theme.foreground }]}>
                   {isReturningForProgram
                     ? 'Select your\nprogramme'
                     : 'Complete your\nprofile'}
                 </Text>
-                <Text style={styles.subtitle}>
+                <Text style={[styles.subtitle, { color: theme.secondary }]}>
                   {isReturningForProgram
                     ? 'Your name and faculty are saved. Choose your programme to personalize notices and past questions.'
                     : 'Signed in as '}
                   {!isReturningForProgram ? (
-                    <Text style={styles.subtitleStrong}>
+                    <Text
+                      style={[
+                        styles.subtitleStrong,
+                        { color: theme.foreground },
+                      ]}>
                       {user?.email || 'KsTU Student'}
                     </Text>
                   ) : null}
@@ -282,30 +304,37 @@ export default function CompleteProfileScreen() {
 
               {/* Form Fields */}
               <View style={styles.form}>
-                {/* Full Name (Compulsory on first login) */}
                 {!isReturningForProgram ? (
                   <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>
-                      Full Name <Text style={styles.requiredMark}>*</Text>
+                    <Text style={[styles.fieldLabel, { color: theme.secondary }]}>
+                      Full Name{' '}
+                      <Text style={{ color: theme.error }}>*</Text>
                     </Text>
                     <View
                       style={[
                         styles.inputWrap,
-                        nameFocused && styles.inputFocused,
+                        {
+                          backgroundColor: nameFocused
+                            ? fieldFilledBg
+                            : fieldBg,
+                          borderColor: nameFocused
+                            ? theme.primary
+                            : fieldBorder,
+                        },
                       ]}>
                       <User
                         size={18}
-                        color={nameFocused ? '#1E45FB' : '#94A3B8'}
+                        color={nameFocused ? theme.primary : theme.mutedText}
                         strokeWidth={1.8}
                       />
                       <TextInput
-                        style={styles.input}
+                        style={[styles.input, { color: theme.foreground }]}
                         value={fullName}
                         onChangeText={setFullName}
                         onFocus={() => setNameFocused(true)}
                         onBlur={() => setNameFocused(false)}
                         placeholder="e.g. Kwame Mensah"
-                        placeholderTextColor="#94A3B8"
+                        placeholderTextColor={theme.mutedText}
                         autoCapitalize="words"
                         returnKeyType="done"
                       />
@@ -313,82 +342,116 @@ export default function CompleteProfileScreen() {
                   </View>
                 ) : null}
 
-                {/* Faculty Selector (Compulsory on first login) */}
                 {!isReturningForProgram ? (
                   <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>
-                      Faculty <Text style={styles.requiredMark}>*</Text>
+                    <Text style={[styles.fieldLabel, { color: theme.secondary }]}>
+                      Faculty <Text style={{ color: theme.error }}>*</Text>
                     </Text>
                     <Pressable
                       onPress={() => openPicker('faculty')}
                       disabled={hierarchyQuery.isLoading}
                       style={({ pressed }) => [
                         styles.selectorRow,
-                        selectedFaculty && styles.selectorFilled,
+                        {
+                          backgroundColor: selectedFaculty
+                            ? fieldFilledBg
+                            : fieldBg,
+                          borderColor: fieldBorder,
+                        },
                         pressed && styles.pressed,
                       ]}>
                       <Building2
                         size={18}
-                        color={selectedFaculty ? '#1E45FB' : '#94A3B8'}
+                        color={
+                          selectedFaculty ? theme.primaryText : theme.mutedText
+                        }
                         strokeWidth={1.8}
                       />
                       <Text
                         numberOfLines={1}
                         style={[
                           styles.selectorText,
-                          !selectedFaculty && styles.selectorPlaceholder,
+                          {
+                            color: selectedFaculty
+                              ? theme.foreground
+                              : theme.mutedText,
+                          },
                         ]}>
                         {hierarchyQuery.isLoading
                           ? 'Loading faculties...'
                           : selectedFaculty?.name || 'Choose your faculty'}
                       </Text>
                       {hierarchyQuery.isLoading ? (
-                        <ActivityIndicator size="small" color="#1E45FB" />
+                        <ActivityIndicator size="small" color={theme.primary} />
                       ) : (
-                        <ChevronDown size={18} color="#94A3B8" />
+                        <ChevronDown size={18} color={theme.mutedText} />
                       )}
                     </Pressable>
                   </View>
                 ) : null}
 
-                {/* Department Selector */}
                 {selectedFacultyId && departments.length > 0 ? (
                   <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>Department</Text>
+                    <Text style={[styles.fieldLabel, { color: theme.secondary }]}>
+                      Department
+                    </Text>
                     <Pressable
                       onPress={() => openPicker('department')}
                       style={({ pressed }) => [
                         styles.selectorRow,
-                        selectedDept && styles.selectorFilled,
+                        {
+                          backgroundColor: selectedDept
+                            ? fieldFilledBg
+                            : fieldBg,
+                          borderColor: fieldBorder,
+                        },
                         pressed && styles.pressed,
                       ]}>
                       <BookOpen
                         size={18}
-                        color={selectedDept ? '#1E45FB' : '#94A3B8'}
+                        color={
+                          selectedDept ? theme.primaryText : theme.mutedText
+                        }
                         strokeWidth={1.8}
                       />
                       <Text
                         numberOfLines={1}
                         style={[
                           styles.selectorText,
-                          !selectedDept && styles.selectorPlaceholder,
+                          {
+                            color: selectedDept
+                              ? theme.foreground
+                              : theme.mutedText,
+                          },
                         ]}>
                         {selectedDept?.name || 'Choose your department'}
                       </Text>
-                      <ChevronDown size={18} color="#94A3B8" />
+                      <ChevronDown size={18} color={theme.mutedText} />
                     </Pressable>
                   </View>
                 ) : null}
 
-                {/* Programme Selector */}
                 {selectedFacultyId ? (
                   <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>Programme</Text>
+                    <Text style={[styles.fieldLabel, { color: theme.secondary }]}>
+                      Programme
+                    </Text>
                     {programs.length === 0 ? (
-                      <View style={styles.emptyNotice}>
-                        <Text style={styles.emptyHint}>
+                      <View
+                        style={[
+                          styles.emptyNotice,
+                          { backgroundColor: fieldBg },
+                        ]}>
+                        <Text
+                          style={[styles.emptyHint, { color: theme.secondary }]}>
                           No programmes listed for this selection yet. Tap{' '}
-                          <Text style={styles.subtitleStrong}>Skip for now</Text>{' '}
+                          <Text
+                            style={[
+                              styles.subtitleStrong,
+                              { color: theme.foreground },
+                            ]}>
+                            Skip for now
+                          </Text>{' '}
                           below and select it later once added.
                         </Text>
                       </View>
@@ -397,32 +460,46 @@ export default function CompleteProfileScreen() {
                         onPress={() => openPicker('program')}
                         style={({ pressed }) => [
                           styles.selectorRow,
-                          selectedProgram && styles.selectorFilled,
+                          {
+                            backgroundColor: selectedProgram
+                              ? fieldFilledBg
+                              : fieldBg,
+                            borderColor: fieldBorder,
+                          },
                           pressed && styles.pressed,
                         ]}>
                         <GraduationCap
                           size={18}
-                          color={selectedProgram ? '#1E45FB' : '#94A3B8'}
+                          color={
+                            selectedProgram
+                              ? theme.primaryText
+                              : theme.mutedText
+                          }
                           strokeWidth={1.8}
                         />
                         <Text
                           numberOfLines={1}
                           style={[
                             styles.selectorText,
-                            !selectedProgram && styles.selectorPlaceholder,
+                            {
+                              color: selectedProgram
+                                ? theme.foreground
+                                : theme.mutedText,
+                            },
                           ]}>
                           {selectedProgram?.name || 'Choose your programme'}
                         </Text>
-                        <ChevronDown size={18} color="#94A3B8" />
+                        <ChevronDown size={18} color={theme.mutedText} />
                       </Pressable>
                     )}
                   </View>
                 ) : null}
 
-                {/* Current Level Segmented Pills */}
                 {!isReturningForProgram ? (
                   <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>Current Level</Text>
+                    <Text style={[styles.fieldLabel, { color: theme.secondary }]}>
+                      Current Level
+                    </Text>
                     <View style={styles.levelRow}>
                       {LEVELS.map((lvl) => {
                         const active = level === lvl;
@@ -432,12 +509,23 @@ export default function CompleteProfileScreen() {
                             onPress={() => setLevel(lvl)}
                             style={[
                               styles.levelPill,
-                              active && styles.levelPillActive,
+                              {
+                                backgroundColor: active
+                                  ? theme.personal.surface
+                                  : fieldBg,
+                                borderColor: active
+                                  ? theme.primary
+                                  : fieldBorder,
+                              },
                             ]}>
                             <Text
                               style={[
                                 styles.levelText,
-                                active && styles.levelTextActive,
+                                {
+                                  color: active
+                                    ? theme.personal.ink
+                                    : theme.secondary,
+                                },
                               ]}>
                               L{lvl}
                             </Text>
@@ -457,18 +545,27 @@ export default function CompleteProfileScreen() {
                 onPress={() => handleSave(false)}
                 style={({ pressed }) => [
                   styles.primaryButton,
+                  { backgroundColor: primaryBtnBg },
                   (completeMutation.isPending || pressed) && styles.pressed,
                 ]}>
                 {completeMutation.isPending ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={primaryBtnFg} />
                 ) : (
                   <>
-                    <Text style={styles.primaryButtonText}>
+                    <Text
+                      style={[
+                        styles.primaryButtonText,
+                        { color: primaryBtnFg },
+                      ]}>
                       {isReturningForProgram
                         ? 'Save Programme'
                         : 'Save & Continue'}
                     </Text>
-                    <ChevronsRight size={20} color="#FFFFFF" strokeWidth={2.2} />
+                    <ChevronsRight
+                      size={20}
+                      color={primaryBtnFg}
+                      strokeWidth={2.2}
+                    />
                   </>
                 )}
               </Pressable>
@@ -479,9 +576,14 @@ export default function CompleteProfileScreen() {
                   onPress={() => handleSave(true)}
                   style={({ pressed }) => [
                     styles.skipButton,
+                    {
+                      backgroundColor: isDark ? '#1C1D21' : '#FFFFFF',
+                      borderColor: fieldBorder,
+                    },
                     pressed && styles.pressed,
                   ]}>
-                  <Text style={styles.skipButtonText}>
+                  <Text
+                    style={[styles.skipButtonText, { color: theme.secondary }]}>
                     Programme not in list? Skip for now
                   </Text>
                 </Pressable>
@@ -502,45 +604,66 @@ export default function CompleteProfileScreen() {
             style={styles.modalScrim}
             onPress={() => setActivePicker(null)}
           />
-          <View style={styles.sheet}>
-            <View style={styles.sheetHandle} />
+          <View
+            style={[
+              styles.sheet,
+              { backgroundColor: isDark ? '#1C1D21' : '#FFFFFF' },
+            ]}>
+            <View
+              style={[
+                styles.sheetHandle,
+                { backgroundColor: isDark ? '#3F424D' : '#CBD5E1' },
+              ]}
+            />
 
             <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>{pickerConfig?.title}</Text>
+              <Text style={[styles.sheetTitle, { color: theme.foreground }]}>
+                {pickerConfig?.title}
+              </Text>
               <Pressable
                 onPress={() => setActivePicker(null)}
                 hitSlop={10}
-                style={styles.sheetCloseBtn}>
-                <X size={18} color="#475569" />
+                style={[
+                  styles.sheetCloseBtn,
+                  { backgroundColor: theme.surfaceSubtle },
+                ]}>
+                <X size={18} color={theme.secondary} />
               </Pressable>
             </View>
 
-            {/* Search Input */}
-            <View style={styles.sheetSearchWrap}>
-              <Search size={17} color="#94A3B8" strokeWidth={1.8} />
+            <View
+              style={[
+                styles.sheetSearchWrap,
+                {
+                  backgroundColor: isDark ? '#111214' : '#F8F9FA',
+                  borderColor: fieldBorder,
+                },
+              ]}>
+              <Search size={17} color={theme.mutedText} strokeWidth={1.8} />
               <TextInput
-                style={styles.sheetSearchInput}
+                style={[styles.sheetSearchInput, { color: theme.foreground }]}
                 value={pickerSearch}
                 onChangeText={setPickerSearch}
                 placeholder={pickerConfig?.placeholder}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={theme.mutedText}
                 autoCorrect={false}
               />
               {pickerSearch ? (
                 <Pressable onPress={() => setPickerSearch('')} hitSlop={8}>
-                  <X size={16} color="#94A3B8" />
+                  <X size={16} color={theme.mutedText} />
                 </Pressable>
               ) : null}
             </View>
 
-            {/* Options List */}
             <FlatList
               data={filteredPickerItems}
               keyExtractor={(item) => String(item.id)}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.sheetList}
               ListEmptyComponent={
-                <Text style={styles.sheetEmpty}>No matching options found.</Text>
+                <Text style={[styles.sheetEmpty, { color: theme.mutedText }]}>
+                  No matching options found.
+                </Text>
               }
               renderItem={({ item }) => {
                 const active = pickerConfig?.selectedId === item.id;
@@ -549,18 +672,27 @@ export default function CompleteProfileScreen() {
                     onPress={() => pickerConfig?.onSelect(item.id)}
                     style={({ pressed }) => [
                       styles.sheetRow,
-                      active && styles.sheetRowActive,
+                      active && { backgroundColor: theme.personal.surface },
                       pressed && styles.pressed,
                     ]}>
                     <Text
                       style={[
                         styles.sheetRowText,
+                        {
+                          color: active
+                            ? theme.personal.ink
+                            : theme.foreground,
+                        },
                         active && styles.sheetRowTextActive,
                       ]}>
                       {item.name}
                     </Text>
                     {active ? (
-                      <Check size={18} color="#1E45FB" strokeWidth={2.4} />
+                      <Check
+                        size={18}
+                        color={theme.personal.ink}
+                        strokeWidth={2.4}
+                      />
                     ) : null}
                   </Pressable>
                 );
@@ -574,16 +706,9 @@ export default function CompleteProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  safeArea: {
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-  },
+  root: { flex: 1 },
+  safeArea: { flex: 1 },
+  flex: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: roofiSpacing[6],
@@ -592,9 +717,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: roofiSpacing[6],
   },
-  mainBlock: {
-    gap: roofiSpacing[6],
-  },
+  mainBlock: { gap: roofiSpacing[6] },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -610,7 +733,6 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
   },
   brandTextWrap: {
     flexDirection: 'row',
@@ -619,12 +741,10 @@ const styles = StyleSheet.create({
   },
   brandPrimary: {
     fontSize: 17,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   brandAccent: {
     fontSize: 17,
-    color: '#1E45FB',
     fontFamily: roofiTypography.fontFamily.display,
   },
   signOutPill: {
@@ -634,68 +754,45 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: roofiRadii.pill,
-    backgroundColor: '#F8F9FA',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
   },
   signOutText: {
-    color: '#475569',
     fontSize: 12,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  header: {
-    gap: 8,
-  },
+  header: { gap: 8 },
   title: {
     fontSize: 34,
     lineHeight: 40,
     letterSpacing: -0.7,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   subtitle: {
     fontSize: 15,
     lineHeight: 22,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.body,
   },
   subtitleStrong: {
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  form: {
-    gap: roofiSpacing[4],
-  },
-  fieldGroup: {
-    gap: 7,
-  },
+  form: { gap: roofiSpacing[4] },
+  fieldGroup: { gap: 7 },
   fieldLabel: {
     fontSize: 13,
-    color: '#334155',
     fontFamily: roofiTypography.fontFamily.bodyBold,
-  },
-  requiredMark: {
-    color: '#DC2626',
   },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8F9FA',
     borderRadius: 16,
     paddingHorizontal: 14,
     height: 54,
   },
-  inputFocused: {
-    borderColor: '#1E45FB',
-    backgroundColor: '#FFFFFF',
-  },
   input: {
     flex: 1,
     fontSize: 15,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.body,
     paddingVertical: 0,
   },
@@ -704,34 +801,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8F9FA',
     borderRadius: 16,
     paddingHorizontal: 14,
     height: 54,
   },
-  selectorFilled: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#CBD5E1',
-  },
   selectorText: {
     flex: 1,
     fontSize: 15,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.body,
-  },
-  selectorPlaceholder: {
-    color: '#94A3B8',
   },
   emptyNotice: {
     borderRadius: 14,
-    backgroundColor: '#F8F9FA',
     padding: 14,
   },
   emptyHint: {
     fontSize: 13,
     lineHeight: 19,
-    color: '#64748B',
     fontFamily: roofiTypography.fontFamily.body,
   },
   levelRow: {
@@ -743,38 +828,23 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8F9FA',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  levelPillActive: {
-    borderColor: '#1E45FB',
-    backgroundColor: '#EEF2FF',
-  },
   levelText: {
     fontSize: 14,
-    color: '#475569',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  levelTextActive: {
-    color: '#1E45FB',
-  },
-  footerActions: {
-    gap: 12,
-    paddingTop: 8,
-  },
+  footerActions: { gap: 12, paddingTop: 8 },
   primaryButton: {
     height: 56,
     borderRadius: roofiRadii.pill,
-    backgroundColor: '#111111',
     paddingHorizontal: 24,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 15,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
@@ -782,29 +852,21 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: roofiRadii.pill,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   skipButtonText: {
     fontSize: 14,
-    color: '#475569',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  pressed: {
-    opacity: 0.84,
-  },
+  pressed: { opacity: 0.84 },
   modalBackdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(15, 23, 42, 0.42)',
+    backgroundColor: 'rgba(0, 0, 0, 0.52)',
   },
-  modalScrim: {
-    flex: 1,
-  },
+  modalScrim: { flex: 1 },
   sheet: {
-    backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: '78%',
@@ -814,7 +876,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#CBD5E1',
     alignSelf: 'center',
     marginTop: 10,
     marginBottom: 8,
@@ -828,14 +889,12 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: 20,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.display,
   },
   sheetCloseBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -848,14 +907,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 46,
     borderRadius: 14,
-    backgroundColor: '#F8F9FA',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
   },
   sheetSearchInput: {
     flex: 1,
     fontSize: 14,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.body,
     paddingVertical: 0,
   },
@@ -873,24 +929,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 14,
   },
-  sheetRowActive: {
-    backgroundColor: '#EEF2FF',
-  },
   sheetRowText: {
     flex: 1,
     fontSize: 15,
-    color: '#0F172A',
     fontFamily: roofiTypography.fontFamily.body,
   },
   sheetRowTextActive: {
-    color: '#1E45FB',
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   sheetEmpty: {
     textAlign: 'center',
     paddingVertical: 28,
     fontSize: 14,
-    color: '#94A3B8',
     fontFamily: roofiTypography.fontFamily.body,
   },
 });
