@@ -3,8 +3,10 @@ import { router, usePathname } from 'expo-router';
 import type { Drawer } from 'expo-router/drawer';
 import * as WebBrowser from 'expo-web-browser';
 import {
+  ArrowUpRight,
   BookOpen,
-  ExternalLink,
+  ChevronRight,
+  Globe,
   HeartHandshake,
   Home,
   Info,
@@ -23,14 +25,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-type DrawerContentProps = Parameters<
-  NonNullable<React.ComponentProps<typeof Drawer>['drawerContent']>
->[0];
-
 import { SocialLinksGrid } from '@/components/SocialLinksGrid';
 import {
   brandPalette,
-  roofiRadii,
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
@@ -39,22 +36,26 @@ import { formatIndexNumber, userImageUrl } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
+type DrawerContentProps = Parameters<
+  NonNullable<React.ComponentProps<typeof Drawer>['drawerContent']>
+>[0];
+
 type DrawerItemConfig = {
   label: string;
   href: string;
-  icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
-  matchPrefix?: string;
+  icon: React.ComponentType<{
+    size?: number;
+    color?: string;
+    strokeWidth?: number;
+  }>;
 };
 
-const CAMPUS_HUB_ITEMS: DrawerItemConfig[] = [
-  { label: 'Dashboard', href: '/(app)/(hub)', icon: Home },
+const CAMPUS_ITEMS: DrawerItemConfig[] = [
+  { label: 'Home', href: '/(app)/(hub)', icon: Home },
   { label: 'Resources', href: '/(app)/(resources)', icon: BookOpen },
   { label: 'Campus Map', href: '/(app)/(hub)/map', icon: MapPin },
-];
-
-const CLAIMS_ITEMS: DrawerItemConfig[] = [
   {
-    label: 'Scholarship and Insurance',
+    label: 'Scholarship & Claims',
     href: '/(app)/welfare',
     icon: HeartHandshake,
   },
@@ -73,13 +74,21 @@ const EXTERNAL_LINKS = [
 
 export function DrawerContent(props: DrawerContentProps) {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
   const logoutMutation = useLogout();
 
+  const drawerBg = isDark ? '#141518' : '#FFFFFF';
+  const activeRowBg = isDark ? '#22242A' : '#F1F5F9';
+
   const photoUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
+  const metaParts = [
+    formatIndexNumber(user?.index_no) || user?.email,
+    user?.current_level ? `L${user.current_level}` : null,
+  ].filter(Boolean);
 
   const navigateTo = (href: string) => {
     props.navigation.dispatch(DrawerActions.closeDrawer());
@@ -121,15 +130,8 @@ export function DrawerContent(props: DrawerContentProps) {
 
   const renderGroup = (title: string, items: DrawerItemConfig[]) => (
     <View style={styles.section}>
-      <Text
-        style={[
-          styles.sectionTitle,
-          {
-            color: theme.mutedText,
-            fontFamily: roofiTypography.fontFamily.bodyBold,
-          },
-        ]}>
-        {title.toUpperCase()}
+      <Text style={[styles.sectionTitle, { color: theme.mutedText }]}>
+        {title}
       </Text>
       <View style={styles.sectionItems}>
         {items.map((item) => {
@@ -141,21 +143,20 @@ export function DrawerContent(props: DrawerContentProps) {
               onPress={() => navigateTo(item.href)}
               style={({ pressed }) => [
                 styles.navRow,
-                active && {
-                  backgroundColor: theme.personal.surface,
-                },
+                active && { backgroundColor: activeRowBg },
                 pressed && styles.pressed,
               ]}>
               <Icon
                 size={18}
-                color={active ? theme.primary : theme.secondary}
-                strokeWidth={active ? 2.1 : 1.7}
+                color={active ? theme.primaryText : theme.secondary}
+                strokeWidth={active ? 2.1 : 1.75}
               />
               <Text
+                numberOfLines={1}
                 style={[
                   styles.navLabel,
                   {
-                    color: active ? theme.primaryText : theme.foreground,
+                    color: active ? theme.foreground : theme.secondary,
                     fontFamily: active
                       ? roofiTypography.fontFamily.bodyBold
                       : roofiTypography.fontFamily.body,
@@ -175,124 +176,91 @@ export function DrawerContent(props: DrawerContentProps) {
       style={[
         styles.container,
         {
-          backgroundColor: theme.background,
-          paddingTop: insets.top + roofiSpacing[3],
-          paddingBottom: Math.max(insets.bottom, roofiSpacing[4]),
+          backgroundColor: drawerBg,
+          paddingTop: insets.top + 12,
+          paddingBottom: Math.max(insets.bottom, 16),
         },
       ]}>
-      {/* Student Profile Banner */}
-      <View
-        style={[
-          styles.profileCard,
-          {
-            backgroundColor:
-              theme.scheme === 'dark'
-                ? brandPalette.ultramarineBlue
-                : brandPalette.chineseBlack,
-          },
+      {/* Calm Tappable Profile Header */}
+      <Pressable
+        onPress={() => navigateTo('/(app)/profile')}
+        style={({ pressed }) => [
+          styles.profileHeader,
+          { borderBottomColor: theme.divider },
+          pressed && styles.pressed,
         ]}>
-        <View style={styles.profileRow}>
-          {photoUrl ? (
-            <Image source={{ uri: photoUrl }} style={styles.avatar} />
-          ) : (
-            <View
-              style={[
-                styles.avatarPlaceholder,
-                { backgroundColor: brandPalette.ultramarineBlue },
-              ]}>
-              <Text
-                style={[
-                  styles.avatarInitial,
-                  { fontFamily: roofiTypography.fontFamily.display },
-                ]}>
-                {initials}
-              </Text>
-            </View>
-          )}
-          <View style={styles.profileInfo}>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.studentName,
-                { fontFamily: roofiTypography.fontFamily.display },
-              ]}>
-              {user?.name?.trim() || 'KsTU Student'}
-            </Text>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.studentMeta,
-                { fontFamily: roofiTypography.fontFamily.mono },
-              ]}>
-              {formatIndexNumber(user?.index_no) || user?.email || ''}
-            </Text>
-            {user?.current_level ? (
-              <View style={styles.levelBadge}>
-                <Text
-                  style={[
-                    styles.levelText,
-                    { fontFamily: roofiTypography.fontFamily.bodyBold },
-                  ]}>
-                  LEVEL {user.current_level}
-                </Text>
-              </View>
-            ) : null}
+        {photoUrl ? (
+          <Image source={{ uri: photoUrl }} style={styles.avatar} />
+        ) : (
+          <View style={styles.avatarPlaceholder}>
+            <Text style={styles.avatarInitial}>{initials}</Text>
           </View>
-        </View>
-      </View>
+        )}
 
+        <View style={styles.profileInfo}>
+          <Text
+            numberOfLines={1}
+            style={[styles.studentName, { color: theme.foreground }]}>
+            {user?.name?.trim() || 'KsTU Student'}
+          </Text>
+          {metaParts.length > 0 ? (
+            <Text
+              numberOfLines={1}
+              style={[styles.studentMeta, { color: theme.mutedText }]}>
+              {metaParts.join(' · ')}
+            </Text>
+          ) : null}
+        </View>
+
+        <ChevronRight size={17} color={theme.mutedText} strokeWidth={1.9} />
+      </Pressable>
+
+      {/* Navigation Sections */}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        {renderGroup('Campus Social', CAMPUS_HUB_ITEMS)}
-        {renderGroup('Claims', CLAIMS_ITEMS)}
-        {renderGroup('Account & Info', ACCOUNT_ITEMS)}
+        {renderGroup('Campus', CAMPUS_ITEMS)}
+        {renderGroup('Account', ACCOUNT_ITEMS)}
 
         {/* External Portals */}
         <View style={styles.section}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              {
-                color: theme.mutedText,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
-              },
-            ]}>
-            KSTU PORTALS
+          <Text style={[styles.sectionTitle, { color: theme.mutedText }]}>
+            KsTU Portals
           </Text>
           <View style={styles.sectionItems}>
             {EXTERNAL_LINKS.map((link) => (
               <Pressable
                 key={link.url}
                 onPress={() => void openExternal(link.url)}
-                style={({ pressed }) => [styles.navRow, pressed && styles.pressed]}>
-                <ExternalLink
-                  size={18}
-                  color={theme.secondary}
-                  strokeWidth={1.7}
-                />
+                style={({ pressed }) => [
+                  styles.navRow,
+                  pressed && styles.pressed,
+                ]}>
+                <Globe size={18} color={theme.secondary} strokeWidth={1.75} />
                 <Text
-                  style={[
-                    styles.navLabel,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
+                  numberOfLines={1}
+                  style={[styles.navLabel, { color: theme.secondary }]}>
                   {link.label}
                 </Text>
+                <ArrowUpRight
+                  size={15}
+                  color={theme.mutedText}
+                  strokeWidth={1.8}
+                />
               </Pressable>
             ))}
           </View>
         </View>
 
         <SocialLinksGrid
-          onOpenLink={() => props.navigation.dispatch(DrawerActions.closeDrawer())}
+          onOpenLink={() =>
+            props.navigation.dispatch(DrawerActions.closeDrawer())
+          }
         />
       </ScrollView>
 
-      {/* Sign Out */}
+      {/* Quiet Unfilled Sign Out Row */}
       <View style={[styles.footer, { borderTopColor: theme.divider }]}>
         <Pressable
           onPress={() => {
@@ -300,20 +268,12 @@ export function DrawerContent(props: DrawerContentProps) {
             logoutMutation.mutate();
           }}
           style={({ pressed }) => [
-            styles.logoutBtn,
-            { backgroundColor: theme.errorSurface },
+            styles.logoutRow,
             pressed && styles.pressed,
           ]}>
           <LogOut size={18} color={theme.error} strokeWidth={1.9} />
-          <Text
-            style={[
-              styles.logoutText,
-              {
-                color: theme.error,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
-              },
-            ]}>
-            Sign Out
+          <Text style={[styles.logoutText, { color: theme.error }]}>
+            Sign out
           </Text>
         </Pressable>
       </View>
@@ -328,74 +288,61 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 28,
     overflow: 'hidden',
   },
-  profileCard: {
-    marginHorizontal: roofiSpacing[4],
-    marginBottom: roofiSpacing[3],
-    padding: roofiSpacing[4],
-    borderRadius: roofiRadii['2xl'],
-  },
-  profileRow: {
+  profileHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[3],
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
   },
   avatarPlaceholder: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: brandPalette.ultramarineBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarInitial: {
     color: '#FFFFFF',
-    fontSize: 20,
+    fontSize: 18,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   profileInfo: {
     flex: 1,
     gap: 2,
   },
   studentName: {
-    color: '#FFFFFF',
     fontSize: 16,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   studentMeta: {
-    color: '#B4B6BE',
     fontSize: 12,
-  },
-  levelBadge: {
-    alignSelf: 'flex-start',
-    marginTop: 4,
-    backgroundColor: brandPalette.golden,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: roofiRadii.pill,
-  },
-  levelText: {
-    color: brandPalette.chineseBlack,
-    fontSize: 10,
-    letterSpacing: 0.5,
+    fontFamily: roofiTypography.fontFamily.body,
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: roofiSpacing[4],
+    paddingHorizontal: 14,
+    paddingTop: 16,
     paddingBottom: roofiSpacing[4],
-    gap: roofiSpacing[4],
+    gap: 20,
   },
   section: {
-    gap: roofiSpacing[1],
+    gap: 4,
   },
   sectionTitle: {
-    fontSize: 11,
-    letterSpacing: 0.9,
-    paddingHorizontal: roofiSpacing[3],
+    fontSize: 12,
+    paddingHorizontal: 10,
     marginBottom: 2,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   sectionItems: {
     gap: 2,
@@ -403,29 +350,32 @@ const styles = StyleSheet.create({
   navRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[3],
-    paddingHorizontal: roofiSpacing[3],
-    paddingVertical: 10,
-    borderRadius: roofiRadii.xl,
+    gap: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 11,
+    borderRadius: 12,
   },
   navLabel: {
+    flex: 1,
     fontSize: 14,
+    fontFamily: roofiTypography.fontFamily.body,
   },
   footer: {
-    paddingHorizontal: roofiSpacing[4],
-    paddingTop: roofiSpacing[3],
-    borderTopWidth: 1,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  logoutBtn: {
+  logoutRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: roofiSpacing[2],
-    paddingVertical: 12,
-    borderRadius: roofiRadii.pill,
+    gap: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 11,
+    borderRadius: 12,
   },
   logoutText: {
     fontSize: 14,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   pressed: {
     opacity: 0.72,
