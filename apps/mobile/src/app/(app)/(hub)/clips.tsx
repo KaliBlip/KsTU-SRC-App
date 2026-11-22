@@ -1,26 +1,29 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { usePathname } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
-import { Clapperboard, ExternalLink, Eye, Pin, Play } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import {
+  Clapperboard,
+  ExternalLink,
+  Eye,
+  RefreshCw,
+  Share2,
+  UserPlus,
+} from 'lucide-react-native';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
+  FlatList,
   Pressable,
-  RefreshControl,
+  Share,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import Animated, {
-  Easing,
-  interpolate,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
 
 import {
   incrementClipViews,
@@ -29,19 +32,15 @@ import {
   type ClipAccountKey,
 } from '@/api/clips';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
   brandPalette,
   roofiRadii,
-  roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
 import { useCampusClips } from '@/hooks/use-clips';
-import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { formatCompactCount, formatRelativeDate } from '@/lib/format';
 import { hapticLight, hapticSelection } from '@/lib/haptics';
-import { useTheme } from '@/theme/useTheme';
 
 type FilterKey = 'all' | ClipAccountKey;
 
@@ -51,23 +50,297 @@ const FILTERS: Array<{ key: FilterKey; label: string }> = [
   { key: 'kstu', label: 'KsTU' },
 ];
 
-const HIDE_SCROLL_THRESHOLD = 18;
-const SHOW_SCROLL_THRESHOLD = 12;
+const INITIAL_HEIGHT = Dimensions.get('window').height;
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
-const GRID_PADDING = roofiSpacing[4];
-const GRID_GAP = 12;
-const CARD_WIDTH = (SCREEN_WIDTH - GRID_PADDING * 2 - GRID_GAP) / 2;
-const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.48);
+function buildTikTokEmbedHtml(videoId: string): string {
+  const safeId = encodeURIComponent(videoId);
+  const src =
+    `https://www.tiktok.com/player/v1/${safeId}` +
+    `?autoplay=1&loop=1&controls=1&rel=0&music_info=0&description=0&native_context_menu=0`;
+
+  return `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+      iframe {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe
+      src="${src}"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+      allowfullscreen
+    ></iframe>
+  </body>
+</html>`;
+}
+
+interface ReelSlideProps {
+  item: CampusClip;
+  height: number;
+  isActive: boolean;
+  bottomOffset: number;
+  onOpenExternal: (url: string) => void;
+  onShare: (item: CampusClip) => void;
+}
+
+const ReelSlide = memo(function ReelSlide({
+  item,
+  height,
+  isActive,
+  bottomOffset,
+  onOpenExternal,
+  onShare,
+}: ReelSlideProps) {
+  const [playerReady, setPlayerReady] = useState(false);
+  const [playerFailed, setPlayerFailed] = useState(false);
+  const isSrc = item.account_key === 'src';
+  const account = OFFICIAL_TIKTOK_ACCOUNTS[item.account_key];
+
+  useEffect(() => {
+    if (!isActive) {
+      setPlayerReady(false);
+      setPlayerFailed(false);
+    }
+  }, [isActive]);
+
+  return (
+    <View style={[styles.slide, { height }]}>
+      {/* Instant R2 cover thumbnail backdrop */}
+      {item.thumbnail_url ? (
+        <Image
+          source={{ uri: item.thumbnail_url }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={180}
+        />
+      ) : (
+        <LinearGradient
+          colors={
+            isSrc
+              ? [brandPalette.ultramarineBlue, '#090D16']
+              : ['#1E293B', '#090D16']
+          }
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+
+      {/* Official TikTok embed player mounted ONLY for the active visible reel */}
+      {isActive && !playerFailed ? (
+        <View style={StyleSheet.absoluteFill}>
+          <WebView
+            source={{
+              html: buildTikTokEmbedHtml(item.tiktok_video_id),
+              baseUrl: 'https://src-kstu.com',
+            }}
+            originWhitelist={['*']}
+            style={[
+              styles.webview,
+              { opacity: playerReady ? 1 : 0.01 },
+            ]}
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
+            allowsFullscreenVideo={false}
+            javaScriptEnabled
+            domStorageEnabled
+            sharedCookiesEnabled
+            thirdPartyCookiesEnabled
+            scrollEnabled={false}
+            bounces={false}
+            overScrollMode="never"
+            nestedScrollEnabled={false}
+            onLoadEnd={() => setPlayerReady(true)}
+            onError={() => setPlayerFailed(true)}
+            onHttpError={() => setPlayerFailed(true)}
+          />
+        </View>
+      ) : null}
+
+      {/* Subtle loading indicator while the active player initializes */}
+      {isActive && !playerReady && !playerFailed ? (
+        <View style={styles.loaderOverlay} pointerEvents="none">
+          <View style={styles.loaderPill}>
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          </View>
+        </View>
+      ) : null}
+
+      {/* Top & bottom scrims for crisp legibility */}
+      <LinearGradient
+        colors={['rgba(0,0,0,0.58)', 'transparent']}
+        style={styles.topScrim}
+        pointerEvents="none"
+      />
+      <LinearGradient
+        colors={['transparent', 'rgba(0,0,0,0.86)']}
+        style={styles.bottomScrim}
+        pointerEvents="none"
+      />
+
+      {/* Right-hand floating action rail */}
+      <View
+        style={[styles.rightRail, { bottom: bottomOffset + 12 }]}
+        pointerEvents="box-none">
+        <Pressable
+          onPress={() => onOpenExternal(account.profileUrl)}
+          accessibilityRole="button"
+          accessibilityLabel={`Follow ${item.author_handle} on TikTok`}
+          style={({ pressed }) => [styles.railBtn, pressed && styles.pressed]}>
+          <View
+            style={[
+              styles.railCircle,
+              {
+                backgroundColor: isSrc
+                  ? 'rgba(30, 69, 251, 0.85)'
+                  : 'rgba(20, 20, 22, 0.72)',
+              },
+            ]}>
+            <UserPlus size={19} color="#FFFFFF" strokeWidth={2} />
+          </View>
+          <Text
+            style={[
+              styles.railLabel,
+              { fontFamily: roofiTypography.fontFamily.bodyBold },
+            ]}>
+            Follow
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => onShare(item)}
+          accessibilityRole="button"
+          accessibilityLabel="Share clip"
+          style={({ pressed }) => [styles.railBtn, pressed && styles.pressed]}>
+          <View style={styles.railCircle}>
+            <Share2 size={19} color="#FFFFFF" strokeWidth={2} />
+          </View>
+          <Text
+            style={[
+              styles.railLabel,
+              { fontFamily: roofiTypography.fontFamily.bodyBold },
+            ]}>
+            Share
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => onOpenExternal(item.video_url)}
+          accessibilityRole="button"
+          accessibilityLabel="Open video in TikTok"
+          style={({ pressed }) => [styles.railBtn, pressed && styles.pressed]}>
+          <View style={styles.railCircle}>
+            <ExternalLink size={18} color="#FFFFFF" strokeWidth={2} />
+          </View>
+          <Text
+            style={[
+              styles.railLabel,
+              { fontFamily: roofiTypography.fontFamily.bodyBold },
+            ]}>
+            TikTok
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* Bottom-left caption & account info */}
+      <View
+        style={[styles.captionBlock, { bottom: bottomOffset }]}
+        pointerEvents="box-none">
+        <Pressable
+          onPress={() => onOpenExternal(account.profileUrl)}
+          style={({ pressed }) => [
+            styles.authorPill,
+            {
+              backgroundColor: isSrc
+                ? 'rgba(30, 69, 251, 0.85)'
+                : 'rgba(255, 255, 255, 0.18)',
+            },
+            pressed && styles.pressed,
+          ]}>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.authorHandle,
+              { fontFamily: roofiTypography.fontFamily.bodyBold },
+            ]}>
+            {item.author_handle}
+          </Text>
+        </Pressable>
+
+        <Text
+          numberOfLines={3}
+          style={[
+            styles.captionText,
+            { fontFamily: roofiTypography.fontFamily.body },
+          ]}>
+          {item.title}
+        </Text>
+
+        <View style={styles.metaRow}>
+          <Text
+            style={[
+              styles.metaText,
+              { fontFamily: roofiTypography.fontFamily.body },
+            ]}>
+            {formatRelativeDate(item.published_at)}
+          </Text>
+          {item.views > 0 ? (
+            <View style={styles.viewsWrap}>
+              <Eye size={12} color="rgba(255,255,255,0.8)" strokeWidth={2} />
+              <Text
+                style={[
+                  styles.metaText,
+                  { fontFamily: roofiTypography.fontFamily.body },
+                ]}>
+                {formatCompactCount(item.views)}
+              </Text>
+            </View>
+          ) : null}
+          {playerFailed ? (
+            <Pressable
+              onPress={() => onOpenExternal(item.video_url)}
+              style={styles.fallbackLink}>
+              <Text
+                style={[
+                  styles.fallbackLinkText,
+                  { fontFamily: roofiTypography.fontFamily.bodyBold },
+                ]}>
+                Watch on TikTok →
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+});
 
 export default function ClipsScreen() {
-  const theme = useTheme();
-  const isDark = theme.scheme === 'dark';
+  const pathname = usePathname();
+  const isFocused = pathname === '/clips' || pathname.endsWith('/clips');
   const insets = useSafeAreaInsets();
   const [accountFilter, setAccountFilter] = useState<FilterKey>('all');
+  const [viewportHeight, setViewportHeight] = useState(INITIAL_HEIGHT);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const listRef = useRef<FlatList<CampusClip>>(null);
+  const viewedIdsRef = useRef<Set<number>>(new Set());
 
   const query = useCampusClips('all');
-  const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
 
   const clips = useMemo(() => {
     const all = query.data ?? [];
@@ -75,556 +348,409 @@ export default function ClipsScreen() {
     return all.filter((c) => c.account_key === accountFilter);
   }, [query.data, accountFilter]);
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
-  const headerHideOffset = topInset + 16;
+  // Increment view counter once per session when a clip becomes active
+  useEffect(() => {
+    if (!isFocused) return;
+    const current = clips[activeIndex];
+    if (!current || viewedIdsRef.current.has(current.id)) return;
+    viewedIdsRef.current.add(current.id);
+    incrementClipViews(current.id);
+  }, [activeIndex, clips, isFocused]);
 
-  const lastScrollY = useSharedValue(0);
-  const accumulatedDy = useSharedValue(0);
-  const isHeaderHidden = useSharedValue(0);
-  const headerProgress = useSharedValue(1);
+  const handleFilterChange = (next: FilterKey) => {
+    if (next === accountFilter) return;
+    hapticSelection();
+    setAccountFilter(next);
+    setActiveIndex(0);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
-  const onScroll = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      const currentY = Math.max(0, event.contentOffset.y);
-      const dy = currentY - lastScrollY.value;
-      lastScrollY.value = currentY;
-
-      if (currentY <= 20) {
-        accumulatedDy.value = 0;
-        if (isHeaderHidden.value === 1) {
-          isHeaderHidden.value = 0;
-          headerProgress.value = withTiming(1, {
-            duration: 220,
-            easing: Easing.out(Easing.cubic),
-          });
-        }
-        return;
-      }
-
-      const maxScrollY = Math.max(
-        0,
-        event.contentSize.height - event.layoutMeasurement.height,
-      );
-      if (maxScrollY > 0 && currentY >= maxScrollY - 4) {
-        return;
-      }
-
-      if (
-        (dy > 0 && accumulatedDy.value < 0) ||
-        (dy < 0 && accumulatedDy.value > 0)
-      ) {
-        accumulatedDy.value = dy;
-      } else {
-        accumulatedDy.value += dy;
-      }
-
-      if (
-        accumulatedDy.value > HIDE_SCROLL_THRESHOLD &&
-        isHeaderHidden.value === 0
-      ) {
-        isHeaderHidden.value = 1;
-        accumulatedDy.value = 0;
-        headerProgress.value = withTiming(0, {
-          duration: 240,
-          easing: Easing.out(Easing.cubic),
-        });
-      } else if (
-        accumulatedDy.value < -SHOW_SCROLL_THRESHOLD &&
-        isHeaderHidden.value === 1
-      ) {
-        isHeaderHidden.value = 0;
-        accumulatedDy.value = 0;
-        headerProgress.value = withTiming(1, {
-          duration: 220,
-          easing: Easing.out(Easing.cubic),
-        });
-      }
-    },
-  });
-
-  const headerAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY: interpolate(
-          headerProgress.value,
-          [0, 1],
-          [-headerHideOffset, 0],
-        ),
-      },
-    ],
-    opacity: interpolate(headerProgress.value, [0, 0.35, 1], [0, 0.25, 1]),
-  }));
-
-  const canvasBg = isDark ? '#111214' : '#F8F9FA';
-  const surfaceBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const borderCol = isDark ? '#2A2C33' : '#E5E7EB';
-  const activeBg = isDark ? '#FFFFFF' : '#141416';
-  const activeFg = isDark ? '#111111' : '#FFFFFF';
-  const mutedFg = isDark ? '#9CA3AF' : '#6B7280';
-
-  const openTikTokUrl = async (url: string, clipId?: number) => {
+  const openExternal = useCallback(async (url: string) => {
     hapticLight();
-    if (clipId) {
-      incrementClipViews(clipId);
-    }
     await WebBrowser.openBrowserAsync(url, {
       presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
       controlsColor: brandPalette.ultramarineBlue,
     });
-  };
+  }, []);
 
-  const renderHeader = () => (
-    <View style={styles.controlsWrap}>
-      {/* Account filter pills */}
-      <View style={styles.filterRow}>
-        {FILTERS.map((f) => {
-          const active = accountFilter === f.key;
-          return (
-            <Pressable
-              key={f.key}
-              onPress={() => {
-                hapticSelection();
-                setAccountFilter(f.key);
-              }}
-              style={({ pressed }) => [
-                styles.filterPill,
-                {
-                  backgroundColor: active ? activeBg : surfaceBg,
-                  borderColor: active ? activeBg : borderCol,
-                },
-                pressed && styles.pressed,
-              ]}>
-              <Text
-                style={[
-                  styles.filterText,
-                  {
-                    color: active ? activeFg : theme.foreground,
-                    fontFamily: active
-                      ? roofiTypography.fontFamily.bodyBold
-                      : roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                {f.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+  const shareClip = useCallback(async (item: CampusClip) => {
+    hapticLight();
+    try {
+      await Share.share({
+        message: `${item.title}\n${item.video_url}`,
+        url: item.video_url,
+      });
+    } catch {
+      // User dismissed share sheet
+    }
+  }, []);
 
-      {/* Quick links to official TikTok profiles */}
-      <View style={styles.handlesRow}>
-        {(['src', 'kstu'] as const).map((key) => {
-          const acct = OFFICIAL_TIKTOK_ACCOUNTS[key];
-          return (
-            <Pressable
-              key={acct.key}
-              onPress={() => void openTikTokUrl(acct.profileUrl)}
-              style={({ pressed }) => [
-                styles.handleChip,
-                {
-                  backgroundColor: surfaceBg,
-                  borderColor: borderCol,
-                },
-                pressed && styles.pressed,
-              ]}>
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.handleText,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
-                  },
-                ]}>
-                {acct.handle}
-              </Text>
-              <ExternalLink size={12} color={mutedFg} strokeWidth={2} />
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
+  const viewabilityConfig = useRef({
+    itemVisiblePercentThreshold: 65,
+  }).current;
 
-  const renderClipCard = ({ item }: { item: CampusClip }) => {
-    const isSrc = item.account_key === 'src';
-    return (
-      <Pressable
-        onPress={() => void openTikTokUrl(item.video_url, item.id)}
-        accessibilityRole="button"
-        accessibilityLabel={`Watch ${item.title} by ${item.author_handle}`}
-        style={({ pressed }) => [
-          styles.clipCard,
-          {
-            width: CARD_WIDTH,
-            height: CARD_HEIGHT,
-            backgroundColor: isDark ? '#1C1D21' : '#141416',
-            borderColor: isDark ? '#2A2C33' : 'rgba(17,17,17,0.08)',
-          },
-          pressed && styles.pressed,
-        ]}>
-        {item.thumbnail_url ? (
-          <Image
-            source={{ uri: item.thumbnail_url }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            transition={220}
-          />
-        ) : (
-          <LinearGradient
-            colors={
-              isSrc
-                ? [brandPalette.ultramarineBlue, '#0F172A']
-                : ['#1F2937', '#090D16']
-            }
-            style={StyleSheet.absoluteFill}
-          />
-        )}
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: Array<{ index?: number | null }> }) => {
+      const first = viewableItems[0];
+      if (first && typeof first.index === 'number') {
+        setActiveIndex(first.index);
+      }
+    },
+  ).current;
 
-        {/* Top & bottom readability gradients */}
-        <LinearGradient
-          colors={['rgba(0,0,0,0.45)', 'transparent', 'rgba(0,0,0,0.88)']}
-          locations={[0, 0.36, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-
-        {/* Top badges */}
-        <View style={styles.cardTopRow}>
-          <View
-            style={[
-              styles.accountBadge,
-              {
-                backgroundColor: isSrc
-                  ? 'rgba(30, 69, 251, 0.88)'
-                  : 'rgba(20, 20, 22, 0.72)',
-              },
-            ]}>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.accountBadgeText,
-                { fontFamily: roofiTypography.fontFamily.bodyBold },
-              ]}>
-              {item.author_handle}
-            </Text>
-          </View>
-
-          {item.is_pinned ? (
-            <View style={styles.pinBadge}>
-              <Pin size={11} color="#111111" strokeWidth={2.2} />
-            </View>
-          ) : null}
-        </View>
-
-        {/* Center play pill */}
-        <View style={styles.playCenter} pointerEvents="none">
-          <View style={styles.playCircle}>
-            <Play
-              size={20}
-              color="#FFFFFF"
-              fill="#FFFFFF"
-              strokeWidth={1.8}
-              style={{ marginLeft: 2 }}
-            />
-          </View>
-        </View>
-
-        {/* Bottom title + meta */}
-        <View style={styles.cardBottom}>
-          <Text
-            numberOfLines={2}
-            style={[
-              styles.clipTitle,
-              { fontFamily: roofiTypography.fontFamily.bodyBold },
-            ]}>
-            {item.title}
-          </Text>
-          <View style={styles.metaRow}>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.metaText,
-                { fontFamily: roofiTypography.fontFamily.body },
-              ]}>
-              {formatRelativeDate(item.published_at)}
-            </Text>
-            {item.views > 0 ? (
-              <View style={styles.viewsWrap}>
-                <Eye size={11} color="rgba(255,255,255,0.78)" strokeWidth={2} />
-                <Text
-                  style={[
-                    styles.metaText,
-                    { fontFamily: roofiTypography.fontFamily.body },
-                  ]}>
-                  {formatCompactCount(item.views)}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
-      </Pressable>
-    );
-  };
+  const bottomOffset = Math.max(insets.bottom, 12) + BottomTabInset + 10;
 
   return (
-    <View style={[styles.safe, { backgroundColor: canvasBg }]}>
-      <TopHeader
-        floating
-        title="Clips"
-        subtitle="Official Campus TikTok"
-        animatedStyle={headerAnimatedStyle}
-      />
+    <View
+      style={styles.container}
+      onLayout={(e) => {
+        const h = Math.round(e.nativeEvent.layout.height);
+        if (h > 200 && h !== viewportHeight) {
+          setViewportHeight(h);
+        }
+      }}>
+      {isFocused ? <StatusBar style="light" /> : null}
 
-      <Animated.FlatList
-        data={clips}
-        numColumns={2}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={renderClipCard}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        ListHeaderComponent={renderHeader}
-        columnWrapperStyle={styles.columnWrapper}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingTop: topInset, paddingBottom: BottomTabInset + 28 },
-        ]}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={theme.primary}
-            progressViewOffset={topInset}
+      {/* Floating top filter bar (TikTok / Reels style) */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.topBar, { paddingTop: Math.max(insets.top, 12) + 6 }]}>
+        <View style={styles.filterGroup}>
+          {FILTERS.map((f) => {
+            const active = accountFilter === f.key;
+            return (
+              <Pressable
+                key={f.key}
+                onPress={() => handleFilterChange(f.key)}
+                style={({ pressed }) => [
+                  styles.filterTab,
+                  active && styles.filterTabActive,
+                  pressed && styles.pressed,
+                ]}>
+                <Text
+                  style={[
+                    styles.filterTabText,
+                    {
+                      color: active ? '#FFFFFF' : 'rgba(255,255,255,0.68)',
+                      fontFamily: active
+                        ? roofiTypography.fontFamily.bodyBold
+                        : roofiTypography.fontFamily.body,
+                    },
+                  ]}>
+                  {f.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Pressable
+          onPress={() => {
+            hapticLight();
+            void query.refetch();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Refresh clips"
+          style={({ pressed }) => [
+            styles.refreshBtn,
+            pressed && styles.pressed,
+          ]}>
+          <RefreshCw size={16} color="#FFFFFF" strokeWidth={2} />
+        </Pressable>
+      </View>
+
+      {query.isLoading && clips.length === 0 ? (
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color="#FFFFFF" />
+        </View>
+      ) : query.isError && clips.length === 0 ? (
+        <View style={styles.centerState}>
+          <ErrorRetryState
+            message={query.error.message}
+            onRetry={() => void query.refetch()}
           />
-        }
-        ListEmptyComponent={
-          query.isLoading ? (
-            <View style={styles.center}>
-              <ActivityIndicator size="large" color={theme.primary} />
-            </View>
-          ) : query.isError ? (
-            <ErrorRetryState
-              message={query.error.message}
-              onRetry={() => void query.refetch()}
+        </View>
+      ) : clips.length === 0 ? (
+        <View style={styles.centerState}>
+          <Clapperboard size={34} color="rgba(255,255,255,0.6)" strokeWidth={1.6} />
+          <Text
+            style={[
+              styles.emptyTitle,
+              { fontFamily: roofiTypography.fontFamily.display },
+            ]}>
+            No campus clips yet
+          </Text>
+          <Text
+            style={[
+              styles.emptySub,
+              { fontFamily: roofiTypography.fontFamily.body },
+            ]}>
+            Official TikTok reels from @src.kstu and @kstu_gh will stream here.
+          </Text>
+          <View style={styles.emptyRow}>
+            {(['src', 'kstu'] as const).map((key) => {
+              const acct = OFFICIAL_TIKTOK_ACCOUNTS[key];
+              return (
+                <Pressable
+                  key={acct.key}
+                  onPress={() => void openExternal(acct.profileUrl)}
+                  style={({ pressed }) => [
+                    styles.emptyBtn,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.emptyBtnText,
+                      { fontFamily: roofiTypography.fontFamily.bodyBold },
+                    ]}>
+                    Open {acct.handle}
+                  </Text>
+                  <ExternalLink size={13} color="#111111" strokeWidth={2} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : (
+        <FlatList
+          ref={listRef}
+          data={clips}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={({ item, index }) => (
+            <ReelSlide
+              item={item}
+              height={viewportHeight}
+              isActive={isFocused && index === activeIndex}
+              bottomOffset={bottomOffset}
+              onOpenExternal={(url) => void openExternal(url)}
+              onShare={(clip) => void shareClip(clip)}
             />
-          ) : (
-            <View
-              style={[
-                styles.emptyCard,
-                { backgroundColor: surfaceBg, borderColor: borderCol },
-              ]}>
-              <Clapperboard size={28} color={mutedFg} strokeWidth={1.6} />
-              <Text
-                style={[
-                  styles.emptyTitle,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.display,
-                  },
-                ]}>
-                Campus clips coming soon
-              </Text>
-              <Text
-                style={[
-                  styles.emptyBody,
-                  {
-                    color: mutedFg,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                Official short videos from KsTU SRC and Kumasi Technical
-                University will appear here. Meanwhile, you can watch directly
-                on TikTok.
-              </Text>
-              <View style={styles.emptyActions}>
-                {(['src', 'kstu'] as const).map((key) => {
-                  const acct = OFFICIAL_TIKTOK_ACCOUNTS[key];
-                  return (
-                    <Pressable
-                      key={acct.key}
-                      onPress={() => void openTikTokUrl(acct.profileUrl)}
-                      style={({ pressed }) => [
-                        styles.emptyBtn,
-                        { backgroundColor: activeBg },
-                        pressed && styles.pressed,
-                      ]}>
-                      <Text
-                        style={[
-                          styles.emptyBtnText,
-                          {
-                            color: activeFg,
-                            fontFamily: roofiTypography.fontFamily.bodyBold,
-                          },
-                        ]}>
-                        Open {acct.handle}
-                      </Text>
-                      <ExternalLink size={13} color={activeFg} strokeWidth={2} />
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          )
-        }
-      />
+          )}
+          pagingEnabled
+          snapToInterval={viewportHeight}
+          snapToAlignment="start"
+          decelerationRate="fast"
+          showsVerticalScrollIndicator={false}
+          viewabilityConfig={viewabilityConfig}
+          onViewableItemsChanged={onViewableItemsChanged}
+          getItemLayout={(_data, index) => ({
+            length: viewportHeight,
+            offset: viewportHeight * index,
+            index,
+          })}
+          windowSize={3}
+          maxToRenderPerBatch={2}
+          removeClippedSubviews
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  listContent: {
-    paddingHorizontal: GRID_PADDING,
-    gap: GRID_GAP,
+  container: {
+    flex: 1,
+    backgroundColor: '#000000',
   },
-  columnWrapper: {
-    gap: GRID_GAP,
-  },
-  controlsWrap: {
-    gap: 10,
-    marginBottom: 4,
-  },
-  filterRow: {
+  topBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 25,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
   },
-  filterPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+  filterGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.36)',
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    padding: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
   },
-  filterText: {
-    fontSize: 13,
-  },
-  handlesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  handleChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 11,
+  filterTab: {
+    paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
   },
-  handleText: {
-    fontSize: 12,
+  filterTabActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
-  clipCard: {
-    borderRadius: 20,
+  filterTabText: {
+    fontSize: 13,
+  },
+  refreshBtn: {
+    position: 'absolute',
+    right: 16,
+    bottom: 2,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(0, 0, 0, 0.36)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  slide: {
+    width: '100%',
+    backgroundColor: '#000000',
     overflow: 'hidden',
-    borderWidth: 1,
-    justifyContent: 'space-between',
-    padding: 10,
   },
-  cardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 6,
+  webview: {
+    flex: 1,
+    backgroundColor: 'transparent',
   },
-  accountBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
-    maxWidth: '80%',
-  },
-  accountBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-  },
-  pinBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: brandPalette.golden,
+  loaderOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  playCenter: {
+  loaderPill: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  playCircle: {
+  topScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 120,
+  },
+  bottomScrim: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 260,
+  },
+  rightRail: {
+    position: 'absolute',
+    right: 12,
+    zIndex: 15,
+    alignItems: 'center',
+    gap: 16,
+  },
+  railBtn: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  railCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(0, 0, 0, 0.44)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
+    backgroundColor: 'rgba(20, 20, 22, 0.62)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardBottom: {
-    gap: 4,
-  },
-  clipTitle: {
+  railLabel: {
     color: '#FFFFFF',
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 11,
+    textShadowColor: 'rgba(0,0,0,0.65)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  captionBlock: {
+    position: 'absolute',
+    left: 16,
+    right: 76,
+    zIndex: 15,
+    gap: 8,
+  },
+  authorPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: roofiRadii.pill,
+  },
+  authorHandle: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+  },
+  captionText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    lineHeight: 19,
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 6,
+    gap: 12,
+    flexWrap: 'wrap',
   },
   viewsWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: 4,
   },
   metaText: {
     color: 'rgba(255, 255, 255, 0.78)',
-    fontSize: 11,
+    fontSize: 12,
   },
-  center: {
-    paddingVertical: 64,
+  fallbackLink: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: roofiRadii.pill,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  fallbackLinkText: {
+    color: '#FFFFFF',
+    fontSize: 11.5,
+  },
+  centerState: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  emptyCard: {
-    marginTop: 12,
-    padding: 24,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: 'center',
+    paddingHorizontal: 28,
     gap: 10,
   },
   emptyTitle: {
-    fontSize: 18,
+    color: '#FFFFFF',
+    fontSize: 20,
     textAlign: 'center',
   },
-  emptyBody: {
+  emptySub: {
+    color: 'rgba(255, 255, 255, 0.7)',
     fontSize: 13.5,
-    lineHeight: 20,
     textAlign: 'center',
-    maxWidth: 300,
+    lineHeight: 20,
   },
-  emptyActions: {
+  emptyRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 6,
+    gap: 10,
+    marginTop: 8,
   },
   emptyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    backgroundColor: '#FFFFFF',
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: roofiRadii.pill,
   },
   emptyBtnText: {
+    color: '#111111',
     fontSize: 12.5,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.78,
   },
 });
