@@ -106,6 +106,7 @@ export function DrawerContent(props: DrawerContentProps) {
       return (
         pathname === '/' ||
         pathname === '/(hub)' ||
+        pathname === '/clips' ||
         pathname === '/notices' ||
         pathname === '/trending'
       );

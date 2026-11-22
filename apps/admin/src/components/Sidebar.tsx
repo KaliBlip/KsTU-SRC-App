@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Clapperboard,
   LayoutDashboard,
   Megaphone,
   GraduationCap,
@@ -63,6 +64,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           href: '/announcements',
           label: 'Announcements',
           Icon: Megaphone,
+          moduleKey: 'announcements',
+        },
+        {
+          href: '/clips',
+          label: 'Clips',
+          Icon: Clapperboard,
           moduleKey: 'announcements',
         },
       ],
