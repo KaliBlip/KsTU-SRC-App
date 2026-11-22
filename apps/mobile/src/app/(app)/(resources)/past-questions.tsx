@@ -1,8 +1,10 @@
-import { BookOpen, GraduationCap, Search } from 'lucide-react-native';
+import { StatusBar } from 'expo-status-bar';
+import { BookOpen, GraduationCap, Search, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,8 +16,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResourceCard } from '@/components/ResourceCard';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
   roofiRadii,
@@ -40,8 +40,15 @@ const SEMESTERS = [
 
 export default function PastQuestionsScreen() {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
 
   const [myProgramOnly, setMyProgramOnly] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState<string>('All');
@@ -73,12 +80,14 @@ export default function PastQuestionsScreen() {
     [offline.items],
   );
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
-
   const toggleMyProgram = () => {
     const next = !myProgramOnly;
     setMyProgramOnly(next);
-    if (next && user?.current_level && LEVELS.includes(user.current_level as (typeof LEVELS)[number])) {
+    if (
+      next &&
+      user?.current_level &&
+      LEVELS.includes(user.current_level as (typeof LEVELS)[number])
+    ) {
       setSelectedLevel(user.current_level);
     } else if (!next) {
       setSelectedLevel('All');
@@ -86,55 +95,55 @@ export default function PastQuestionsScreen() {
   };
 
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopHeader
-        floating
-        title="Past Questions"
-        subtitle="Examination Papers & Revision Bank"
-      />
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <FlatList
         data={items}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: topInset, paddingBottom: BottomTabInset + insets.bottom + 24 },
+          {
+            paddingTop: Math.max(insets.top, 16) + 12,
+            paddingBottom: BottomTabInset + insets.bottom + 28,
+          },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            progressViewOffset={topInset}
             tintColor={theme.primary}
           />
         }
         ListHeaderComponent={
           <View style={styles.headerBlock}>
-            {/* Search */}
-            <View
-              style={[
-                styles.searchBox,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}>
+            <View style={styles.header}>
+              <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+                Examination Revision Bank
+              </Text>
+              <Text style={[styles.title, { color: theme.foreground }]}>
+                Past Questions
+              </Text>
+            </View>
+
+            <View style={[styles.searchBox, { backgroundColor: cardBg }, cardBorder]}>
               <Search size={18} color={theme.mutedText} strokeWidth={1.9} />
               <TextInput
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search course code (e.g. CSM 251) or title..."
                 placeholderTextColor={theme.mutedText}
-                style={[
-                  styles.searchInput,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}
+                style={[styles.searchInput, { color: theme.foreground }]}
                 returnKeyType="search"
               />
+              {search ? (
+                <Pressable onPress={() => setSearch('')} hitSlop={8}>
+                  <X size={16} color={theme.mutedText} />
+                </Pressable>
+              ) : null}
             </View>
 
-            {/* Filter Chips */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -145,22 +154,19 @@ export default function PastQuestionsScreen() {
                   style={[
                     styles.chip,
                     {
-                      backgroundColor: myProgramOnly ? theme.primary : theme.surface,
-                      borderColor: myProgramOnly ? theme.primary : theme.border,
+                      backgroundColor: myProgramOnly ? '#1E45FB' : cardBg,
                     },
+                    !myProgramOnly && cardBorder,
                   ]}>
                   <GraduationCap
                     size={14}
-                    color={myProgramOnly ? '#FFFFFF' : theme.primary}
+                    color={myProgramOnly ? '#FFFFFF' : theme.primaryText}
                     strokeWidth={2}
                   />
                   <Text
                     style={[
                       styles.chipLabel,
-                      {
-                        color: myProgramOnly ? '#FFFFFF' : theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
+                      { color: myProgramOnly ? '#FFFFFF' : theme.secondary },
                     ]}>
                     My Programme
                   </Text>
@@ -176,18 +182,23 @@ export default function PastQuestionsScreen() {
                     style={[
                       styles.chip,
                       {
-                        backgroundColor: active ? theme.primary : theme.surface,
-                        borderColor: active ? theme.primary : theme.border,
+                        backgroundColor: active
+                          ? isDark
+                            ? '#FFFFFF'
+                            : '#141416'
+                          : cardBg,
                       },
+                      !active && cardBorder,
                     ]}>
                     <Text
                       style={[
                         styles.chipLabel,
                         {
-                          color: active ? '#FFFFFF' : theme.foreground,
-                          fontFamily: active
-                            ? roofiTypography.fontFamily.bodyBold
-                            : roofiTypography.fontFamily.body,
+                          color: active
+                            ? isDark
+                              ? '#111111'
+                              : '#FFFFFF'
+                            : theme.secondary,
                         },
                       ]}>
                       {lvl === 'All' ? 'All Levels' : `L${lvl}`}
@@ -205,18 +216,23 @@ export default function PastQuestionsScreen() {
                     style={[
                       styles.chip,
                       {
-                        backgroundColor: active ? theme.primary : theme.surface,
-                        borderColor: active ? theme.primary : theme.border,
+                        backgroundColor: active
+                          ? isDark
+                            ? '#FFFFFF'
+                            : '#141416'
+                          : cardBg,
                       },
+                      !active && cardBorder,
                     ]}>
                     <Text
                       style={[
                         styles.chipLabel,
                         {
-                          color: active ? '#FFFFFF' : theme.foreground,
-                          fontFamily: active
-                            ? roofiTypography.fontFamily.bodyBold
-                            : roofiTypography.fontFamily.body,
+                          color: active
+                            ? isDark
+                              ? '#111111'
+                              : '#FFFFFF'
+                            : theme.secondary,
                         },
                       ]}>
                       {sem.label}
@@ -244,30 +260,22 @@ export default function PastQuestionsScreen() {
               <ActivityIndicator color={theme.primary} />
             </View>
           ) : (
-            <SurfaceCard style={styles.emptyCard}>
-              <BookOpen size={28} color={theme.mutedText} strokeWidth={1.6} />
-              <Text
+            <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+              <View
                 style={[
-                  styles.emptyTitle,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.display,
-                  },
+                  styles.emptyIconCircle,
+                  { backgroundColor: theme.surfaceSubtle },
                 ]}>
+                <BookOpen size={20} color={theme.mutedText} strokeWidth={1.8} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
                 No past questions found
               </Text>
-              <Text
-                style={[
-                  styles.emptyBody,
-                  {
-                    color: theme.mutedText,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                Try clearing a level or semester filter, or check back as more exam papers are
-                uploaded.
+              <Text style={[styles.emptyBody, { color: theme.secondary }]}>
+                Try clearing a level or semester filter, or check back as more
+                exam papers are uploaded.
               </Text>
-            </SurfaceCard>
+            </View>
           )
         }
       />
@@ -275,65 +283,90 @@ export default function PastQuestionsScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 2,
+  },
+  default: {},
+});
+
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
+  root: { flex: 1 },
+  content: { paddingHorizontal: roofiSpacing[5] },
+  headerBlock: { gap: 14, marginBottom: 16 },
+  header: { gap: 4 },
+  eyebrow: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  content: {
-    paddingHorizontal: roofiSpacing[4],
-  },
-  headerBlock: {
-    gap: roofiSpacing[3],
-    marginBottom: roofiSpacing[4],
+  title: {
+    fontSize: 30,
+    lineHeight: 35,
+    letterSpacing: -0.6,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[2],
-    paddingHorizontal: roofiSpacing[3],
-    height: 46,
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
+    gap: 10,
+    paddingHorizontal: 14,
+    height: 48,
+    borderRadius: 16,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
+    fontFamily: roofiTypography.fontFamily.body,
+    paddingVertical: 0,
   },
   chipsRow: {
     gap: 8,
     paddingRight: roofiSpacing[4],
+    paddingVertical: 2,
   },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
   },
   chipLabel: {
     fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  separator: {
-    height: roofiSpacing[3],
-  },
-  centered: {
-    paddingVertical: roofiSpacing[8],
-    alignItems: 'center',
-  },
+  separator: { height: 12 },
+  centered: { paddingVertical: 48, alignItems: 'center' },
   emptyCard: {
-    padding: roofiSpacing[6],
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
     alignItems: 'center',
-    gap: roofiSpacing[2],
+    gap: 8,
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
   },
   emptyTitle: {
     fontSize: 15,
-    marginTop: 4,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   emptyBody: {
     fontSize: 13,
+    lineHeight: 19,
     textAlign: 'center',
-    lineHeight: 18,
+    fontFamily: roofiTypography.fontFamily.body,
   },
 });

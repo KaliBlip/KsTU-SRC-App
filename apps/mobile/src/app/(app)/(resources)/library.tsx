@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import {
   Download,
   ExternalLink,
@@ -5,12 +6,14 @@ import {
   FolderDown,
   Search,
   Trash2,
+  X,
 } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -23,8 +26,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatResourceSize } from '@/api/resources';
 import type { ApplicationType } from '@/api/types';
 import { ResourceCard } from '@/components/ResourceCard';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
   roofiRadii,
@@ -39,7 +40,10 @@ import {
 } from '@/hooks/use-resources';
 import { useClaimTypes, useScholarshipTypes } from '@/hooks/use-services';
 import { downloadAndSharePdf } from '@/lib/files';
-import { openOfflineEntry, type SavedOfflineResource } from '@/lib/resource-cache';
+import {
+  openOfflineEntry,
+  type SavedOfflineResource,
+} from '@/lib/resource-cache';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
@@ -52,10 +56,19 @@ type WelfareFormEntry = ApplicationType & {
 
 export default function ResourceLibraryScreen() {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const [segment, setSegment] = useState<LibrarySegment>('campus');
   const [search, setSearch] = useState('');
-  const [downloadingFormKey, setDownloadingFormKey] = useState<string | null>(null);
+  const [downloadingFormKey, setDownloadingFormKey] = useState<string | null>(
+    null,
+  );
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
 
   const resourcesQuery = useCampusResources({
     categories: ['timetables', 'other'],
@@ -82,11 +95,13 @@ export default function ResourceLibraryScreen() {
   );
 
   const welfareForms = useMemo<WelfareFormEntry[]>(() => {
-    const sch: WelfareFormEntry[] = (scholarshipTypes.data ?? []).map((item) => ({
-      ...item,
-      kind: 'scholarship',
-      uniqueKey: `sch-${item.id}`,
-    }));
+    const sch: WelfareFormEntry[] = (scholarshipTypes.data ?? []).map(
+      (item) => ({
+        ...item,
+        kind: 'scholarship',
+        uniqueKey: `sch-${item.id}`,
+      }),
+    );
     const clm: WelfareFormEntry[] = (claimTypes.data ?? []).map((item) => ({
       ...item,
       kind: 'claim',
@@ -113,8 +128,6 @@ export default function ResourceLibraryScreen() {
     );
   }, [offline.items, search]);
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
-
   const handleOpenSaved = async (entry: SavedOfflineResource) => {
     try {
       await openOfflineEntry(entry);
@@ -128,7 +141,10 @@ export default function ResourceLibraryScreen() {
 
   const handleDownloadForm = async (item: WelfareFormEntry) => {
     if (!item.pdf_file_url) {
-      toast.warning('No PDF Available', 'This programme does not have a form attached.');
+      toast.warning(
+        'No PDF Available',
+        'This programme does not have a form attached.',
+      );
       return;
     }
     try {
@@ -147,12 +163,14 @@ export default function ResourceLibraryScreen() {
 
   const renderHeader = () => (
     <View style={styles.headerBlock}>
-      {/* Segmented Switch */}
-      <View
-        style={[
-          styles.segmented,
-          { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
-        ]}>
+      <View style={styles.header}>
+        <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+          Timetables, Forms &amp; Saved Offline
+        </Text>
+        <Text style={[styles.title, { color: theme.foreground }]}>Library</Text>
+      </View>
+
+      <View style={[styles.segmented, { backgroundColor: cardBg }, cardBorder]}>
         {(
           [
             { key: 'campus', label: `Docs (${campusItems.length})` },
@@ -167,16 +185,19 @@ export default function ResourceLibraryScreen() {
               onPress={() => setSegment(tab.key)}
               style={[
                 styles.segmentBtn,
-                active && { backgroundColor: theme.primary },
+                active && {
+                  backgroundColor: isDark ? '#FFFFFF' : '#141416',
+                },
               ]}>
               <Text
                 style={[
                   styles.segmentLabel,
                   {
-                    color: active ? '#FFFFFF' : theme.foreground,
-                    fontFamily: active
-                      ? roofiTypography.fontFamily.bodyBold
-                      : roofiTypography.fontFamily.body,
+                    color: active
+                      ? isDark
+                        ? '#111111'
+                        : '#FFFFFF'
+                      : theme.secondary,
                   },
                 ]}>
                 {tab.label}
@@ -186,12 +207,7 @@ export default function ResourceLibraryScreen() {
         })}
       </View>
 
-      {/* Search */}
-      <View
-        style={[
-          styles.searchBox,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}>
+      <View style={[styles.searchBox, { backgroundColor: cardBg }, cardBorder]}>
         <Search size={18} color={theme.mutedText} strokeWidth={1.9} />
         <TextInput
           value={search}
@@ -204,41 +220,37 @@ export default function ResourceLibraryScreen() {
                 : 'Search your offline downloads...'
           }
           placeholderTextColor={theme.mutedText}
-          style={[
-            styles.searchInput,
-            {
-              color: theme.foreground,
-              fontFamily: roofiTypography.fontFamily.body,
-            },
-          ]}
+          style={[styles.searchInput, { color: theme.foreground }]}
           returnKeyType="search"
         />
+        {search ? (
+          <Pressable onPress={() => setSearch('')} hitSlop={8}>
+            <X size={16} color={theme.mutedText} />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
 
+  const listPadding = {
+    paddingTop: Math.max(insets.top, 16) + 12,
+    paddingBottom: BottomTabInset + insets.bottom + 28,
+  };
+
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopHeader
-        floating
-        title="Library"
-        subtitle="Timetables, Forms & Saved Offline"
-      />
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {segment === 'campus' ? (
         <FlatList
           data={campusItems}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={[
-            styles.content,
-            { paddingTop: topInset, paddingBottom: BottomTabInset + insets.bottom + 24 },
-          ]}
+          contentContainerStyle={[styles.content, listPadding]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              progressViewOffset={topInset}
               tintColor={theme.primary}
             />
           }
@@ -260,30 +272,22 @@ export default function ResourceLibraryScreen() {
                 <ActivityIndicator color={theme.primary} />
               </View>
             ) : (
-              <SurfaceCard style={styles.emptyCard}>
-                <FileText size={28} color={theme.mutedText} strokeWidth={1.6} />
-                <Text
+              <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+                <View
                   style={[
-                    styles.emptyTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.display,
-                    },
+                    styles.emptyIconCircle,
+                    { backgroundColor: theme.surfaceSubtle },
                   ]}>
+                  <FileText size={20} color={theme.mutedText} strokeWidth={1.8} />
+                </View>
+                <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
                   No timetables or guides yet
                 </Text>
-                <Text
-                  style={[
-                    styles.emptyBody,
-                    {
-                      color: theme.mutedText,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  Academic calendars, exam timetables, and general campus guides will appear
-                  here.
+                <Text style={[styles.emptyBody, { color: theme.secondary }]}>
+                  Academic calendars, exam timetables, and general campus guides
+                  will appear here.
                 </Text>
-              </SurfaceCard>
+              </View>
             )
           }
         />
@@ -291,16 +295,12 @@ export default function ResourceLibraryScreen() {
         <FlatList
           data={welfareForms}
           keyExtractor={(item) => item.uniqueKey}
-          contentContainerStyle={[
-            styles.content,
-            { paddingTop: topInset, paddingBottom: BottomTabInset + insets.bottom + 24 },
-          ]}
+          contentContainerStyle={[styles.content, listPadding]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              progressViewOffset={topInset}
               tintColor={theme.primary}
             />
           }
@@ -308,62 +308,41 @@ export default function ResourceLibraryScreen() {
           renderItem={({ item }) => {
             const isBusy = downloadingFormKey === item.uniqueKey;
             const hasPdf = Boolean(item.pdf_file_url);
+            const isScholarship = item.kind === 'scholarship';
+            const tone = isScholarship ? theme.personal : theme.sage;
+            const btnBg = hasPdf
+              ? isDark
+                ? '#FFFFFF'
+                : '#111111'
+              : theme.surfaceSubtle;
+            const btnFg = hasPdf
+              ? isDark
+                ? '#111111'
+                : '#FFFFFF'
+              : theme.mutedText;
+
             return (
-              <SurfaceCard style={styles.offlineCard}>
-                <View style={styles.offlineRow}>
-                  <View
-                    style={[
-                      styles.offlineIcon,
-                      {
-                        backgroundColor:
-                          item.kind === 'scholarship'
-                            ? theme.personal.surface
-                            : theme.company.surface,
-                      },
-                    ]}>
-                    <FileText
-                      size={18}
-                      color={
-                        item.kind === 'scholarship' ? theme.primary : theme.company.ink
-                      }
-                      strokeWidth={2}
-                    />
+              <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
+                <View style={styles.cardTop}>
+                  <View style={[styles.iconBox, { backgroundColor: tone.surface }]}>
+                    <FileText size={19} color={tone.ink} strokeWidth={1.9} />
                   </View>
-                  <View style={styles.offlineInfo}>
-                    <Text
-                      style={[
-                        styles.formTag,
-                        {
-                          color:
-                            item.kind === 'scholarship'
-                              ? theme.primary
-                              : theme.company.ink,
-                          fontFamily: roofiTypography.fontFamily.bodyBold,
-                        },
-                      ]}>
-                      {item.kind === 'scholarship' ? 'SCHOLARSHIP FORM' : 'INSURANCE FORM'}
-                    </Text>
+                  <View style={styles.cardInfo}>
+                    <View
+                      style={[styles.kindPill, { backgroundColor: tone.surface }]}>
+                      <Text style={[styles.kindText, { color: tone.ink }]}>
+                        {isScholarship ? 'Scholarship form' : 'Insurance form'}
+                      </Text>
+                    </View>
                     <Text
                       numberOfLines={2}
-                      style={[
-                        styles.offlineTitle,
-                        {
-                          color: theme.foreground,
-                          fontFamily: roofiTypography.fontFamily.display,
-                        },
-                      ]}>
+                      style={[styles.cardTitle, { color: theme.foreground }]}>
                       {item.name}
                     </Text>
                     {item.description ? (
                       <Text
                         numberOfLines={2}
-                        style={[
-                          styles.offlineMeta,
-                          {
-                            color: theme.secondary,
-                            fontFamily: roofiTypography.fontFamily.body,
-                          },
-                        ]}>
+                        style={[styles.cardMeta, { color: theme.secondary }]}>
                         {item.description}
                       </Text>
                     ) : null}
@@ -374,35 +353,22 @@ export default function ResourceLibraryScreen() {
                   disabled={!hasPdf || isBusy}
                   onPress={() => void handleDownloadForm(item)}
                   style={({ pressed }) => [
-                    styles.formDownloadBtn,
-                    {
-                      backgroundColor: hasPdf ? theme.primary : theme.surfaceSubtle,
-                    },
+                    styles.downloadBtn,
+                    { backgroundColor: btnBg },
                     (pressed || isBusy) && styles.pressed,
                   ]}>
                   {isBusy ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <ActivityIndicator size="small" color={btnFg} />
                   ) : (
                     <>
-                      <Download
-                        size={15}
-                        color={hasPdf ? '#FFFFFF' : theme.mutedText}
-                        strokeWidth={2}
-                      />
-                      <Text
-                        style={[
-                          styles.actionText,
-                          {
-                            color: hasPdf ? '#FFFFFF' : theme.mutedText,
-                            fontFamily: roofiTypography.fontFamily.bodyBold,
-                          },
-                        ]}>
+                      <Download size={15} color={btnFg} strokeWidth={2} />
+                      <Text style={[styles.downloadText, { color: btnFg }]}>
                         {hasPdf ? 'Download PDF Form' : 'No PDF Attached'}
                       </Text>
                     </>
                   )}
                 </Pressable>
-              </SurfaceCard>
+              </View>
             );
           }}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -412,30 +378,22 @@ export default function ResourceLibraryScreen() {
                 <ActivityIndicator color={theme.primary} />
               </View>
             ) : (
-              <SurfaceCard style={styles.emptyCard}>
-                <FileText size={28} color={theme.mutedText} strokeWidth={1.6} />
-                <Text
+              <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+                <View
                   style={[
-                    styles.emptyTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.display,
-                    },
+                    styles.emptyIconCircle,
+                    { backgroundColor: theme.surfaceSubtle },
                   ]}>
+                  <FileText size={20} color={theme.mutedText} strokeWidth={1.8} />
+                </View>
+                <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
                   No application forms yet
                 </Text>
-                <Text
-                  style={[
-                    styles.emptyBody,
-                    {
-                      color: theme.mutedText,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  Scholarship and SIC insurance claim PDF forms will appear here once
-                  published.
+                <Text style={[styles.emptyBody, { color: theme.secondary }]}>
+                  Scholarship and SIC insurance claim PDF forms will appear here
+                  once published.
                 </Text>
-              </SurfaceCard>
+              </View>
             )
           }
         />
@@ -443,50 +401,33 @@ export default function ResourceLibraryScreen() {
         <FlatList
           data={filteredOffline}
           keyExtractor={(item) => `offline-${item.id}`}
-          contentContainerStyle={[
-            styles.content,
-            { paddingTop: topInset, paddingBottom: BottomTabInset + insets.bottom + 24 },
-          ]}
+          contentContainerStyle={[styles.content, listPadding]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              progressViewOffset={topInset}
               tintColor={theme.primary}
             />
           }
           ListHeaderComponent={renderHeader}
           renderItem={({ item }) => (
-            <SurfaceCard style={styles.offlineCard}>
-              <View style={styles.offlineRow}>
+            <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
+              <View style={styles.cardTop}>
                 <View
                   style={[
-                    styles.offlineIcon,
+                    styles.iconBox,
                     { backgroundColor: theme.sage.surface },
                   ]}>
-                  <FolderDown size={18} color={theme.sage.ink} strokeWidth={2} />
+                  <FolderDown size={19} color={theme.sage.ink} strokeWidth={1.9} />
                 </View>
-                <View style={styles.offlineInfo}>
+                <View style={styles.cardInfo}>
                   <Text
                     numberOfLines={2}
-                    style={[
-                      styles.offlineTitle,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.display,
-                      },
-                    ]}>
+                    style={[styles.cardTitle, { color: theme.foreground }]}>
                     {item.title}
                   </Text>
-                  <Text
-                    style={[
-                      styles.offlineMeta,
-                      {
-                        color: theme.mutedText,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
+                  <Text style={[styles.cardMeta, { color: theme.secondary }]}>
                     {[
                       item.course_code,
                       item.level ? `L${item.level}` : null,
@@ -498,7 +439,11 @@ export default function ResourceLibraryScreen() {
                 </View>
               </View>
 
-              <View style={[styles.offlineActions, { borderTopColor: theme.divider }]}>
+              <View
+                style={[
+                  styles.offlineActions,
+                  { borderTopColor: theme.divider },
+                ]}>
                 <Pressable
                   onPress={() => void offline.removeResource(item.id)}
                   style={({ pressed }) => [
@@ -507,14 +452,7 @@ export default function ResourceLibraryScreen() {
                     pressed && styles.pressed,
                   ]}>
                   <Trash2 size={14} color={theme.error} strokeWidth={2} />
-                  <Text
-                    style={[
-                      styles.actionText,
-                      {
-                        color: theme.error,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
-                    ]}>
+                  <Text style={[styles.removeText, { color: theme.error }]}>
                     Remove
                   </Text>
                 </Pressable>
@@ -523,50 +461,43 @@ export default function ResourceLibraryScreen() {
                   onPress={() => void handleOpenSaved(item)}
                   style={({ pressed }) => [
                     styles.openBtn,
-                    { backgroundColor: theme.primary },
+                    { backgroundColor: isDark ? '#FFFFFF' : '#111111' },
                     pressed && styles.pressed,
                   ]}>
-                  <ExternalLink size={14} color="#FFFFFF" strokeWidth={2} />
+                  <ExternalLink
+                    size={14}
+                    color={isDark ? '#111111' : '#FFFFFF'}
+                    strokeWidth={2}
+                  />
                   <Text
                     style={[
-                      styles.actionText,
-                      {
-                        color: '#FFFFFF',
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
+                      styles.openText,
+                      { color: isDark ? '#111111' : '#FFFFFF' },
                     ]}>
                     Open Offline
                   </Text>
                 </Pressable>
               </View>
-            </SurfaceCard>
+            </View>
           )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           ListEmptyComponent={
-            <SurfaceCard style={styles.emptyCard}>
-              <FolderDown size={28} color={theme.mutedText} strokeWidth={1.6} />
-              <Text
+            <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+              <View
                 style={[
-                  styles.emptyTitle,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.display,
-                  },
+                  styles.emptyIconCircle,
+                  { backgroundColor: theme.surfaceSubtle },
                 ]}>
+                <FolderDown size={20} color={theme.mutedText} strokeWidth={1.8} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
                 No offline downloads yet
               </Text>
-              <Text
-                style={[
-                  styles.emptyBody,
-                  {
-                    color: theme.mutedText,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                Tap &ldquo;Save&rdquo; on any past question or legal document to keep a copy on
-                your phone for offline reading.
+              <Text style={[styles.emptyBody, { color: theme.secondary }]}>
+                Tap &ldquo;Save&rdquo; on any past question or legal document to
+                keep a copy on your phone for offline reading.
               </Text>
-            </SurfaceCard>
+            </View>
           }
         />
       )}
@@ -574,133 +505,174 @@ export default function ResourceLibraryScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 2,
+  },
+  default: {},
+});
+
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
+  root: { flex: 1 },
+  content: { paddingHorizontal: roofiSpacing[5] },
+  headerBlock: { gap: 14, marginBottom: 16 },
+  header: { gap: 4 },
+  eyebrow: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  content: {
-    paddingHorizontal: roofiSpacing[4],
-  },
-  headerBlock: {
-    gap: roofiSpacing[3],
-    marginBottom: roofiSpacing[4],
+  title: {
+    fontSize: 30,
+    lineHeight: 35,
+    letterSpacing: -0.6,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   segmented: {
     flexDirection: 'row',
     padding: 4,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
     gap: 4,
   },
   segmentBtn: {
     flex: 1,
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderRadius: roofiRadii.pill,
     alignItems: 'center',
   },
   segmentLabel: {
     fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[2],
-    paddingHorizontal: roofiSpacing[3],
-    height: 46,
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
+    gap: 10,
+    paddingHorizontal: 14,
+    height: 48,
+    borderRadius: 16,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
+    fontFamily: roofiTypography.fontFamily.body,
+    paddingVertical: 0,
   },
-  separator: {
-    height: roofiSpacing[3],
-  },
-  centered: {
-    paddingVertical: roofiSpacing[8],
-    alignItems: 'center',
-  },
+  separator: { height: 12 },
+  centered: { paddingVertical: 48, alignItems: 'center' },
   emptyCard: {
-    padding: roofiSpacing[6],
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
     alignItems: 'center',
-    gap: roofiSpacing[2],
+    gap: 8,
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
   },
   emptyTitle: {
     fontSize: 15,
-    marginTop: 4,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   emptyBody: {
     fontSize: 13,
+    lineHeight: 19,
     textAlign: 'center',
-    lineHeight: 18,
+    fontFamily: roofiTypography.fontFamily.body,
   },
-  offlineCard: {
-    padding: roofiSpacing[4],
-    gap: roofiSpacing[3],
+  card: {
+    borderRadius: 22,
+    padding: 18,
+    gap: 14,
   },
-  offlineRow: {
+  cardTop: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[3],
+    alignItems: 'flex-start',
+    gap: 14,
   },
-  offlineIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: roofiRadii.xl,
+  iconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  offlineInfo: {
+  cardInfo: {
     flex: 1,
-    gap: 3,
+    gap: 5,
+    alignItems: 'flex-start',
   },
-  formTag: {
-    fontSize: 10,
-    letterSpacing: 0.6,
+  kindPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: roofiRadii.pill,
   },
-  offlineTitle: {
-    fontSize: 15,
-    lineHeight: 20,
+  kindText: {
+    fontSize: 11,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  offlineMeta: {
-    fontSize: 12,
+  cardTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontFamily: roofiTypography.fontFamily.display,
   },
-  formDownloadBtn: {
+  cardMeta: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  downloadBtn: {
+    height: 46,
+    borderRadius: roofiRadii.pill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 11,
-    borderRadius: roofiRadii.pill,
+  },
+  downloadText: {
+    fontSize: 13,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   offlineActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     gap: 8,
-    paddingTop: roofiSpacing[2],
-    borderTopWidth: 1,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   removeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: roofiRadii.pill,
+  },
+  removeText: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   openBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
     borderRadius: roofiRadii.pill,
   },
-  actionText: {
+  openText: {
     fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
-  pressed: {
-    opacity: 0.78,
-  },
+  pressed: { opacity: 0.84 },
 });

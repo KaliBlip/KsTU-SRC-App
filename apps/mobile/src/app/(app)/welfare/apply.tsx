@@ -1,9 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ArrowRight, GraduationCap, HeartHandshake } from 'lucide-react-native';
+import { StatusBar } from 'expo-status-bar';
+import {
+  ChevronsRight,
+  GraduationCap,
+  HeartHandshake,
+  Inbox,
+} from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -15,8 +22,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ApplicationType } from '@/api/types';
 import { ClaimApplyModal } from '@/components/ClaimApplyModal';
 import { ScholarshipApplyModal } from '@/components/ScholarshipApplyModal';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
   roofiRadii,
@@ -31,15 +36,24 @@ type ApplySegment = 'scholarship' | 'claim';
 
 export default function WelfareApplyScreen() {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ tab?: string }>();
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
 
   const [segment, setSegment] = useState<ApplySegment>(
     params.tab === 'claim' ? 'claim' : 'scholarship',
   );
   const [selectedScholarship, setSelectedScholarship] =
     useState<ApplicationType | null>(null);
-  const [selectedClaim, setSelectedClaim] = useState<ApplicationType | null>(null);
+  const [selectedClaim, setSelectedClaim] = useState<ApplicationType | null>(
+    null,
+  );
 
   useEffect(() => {
     if (params.tab === 'claim') setSegment('claim');
@@ -50,111 +64,104 @@ export default function WelfareApplyScreen() {
   const claimQuery = useClaimTypes();
 
   const activeQuery = segment === 'scholarship' ? scholarshipQuery : claimQuery;
-  const { refreshing, onRefresh } = useManualRefresh(() => activeQuery.refetch());
+  const { refreshing, onRefresh } = useManualRefresh(() =>
+    activeQuery.refetch(),
+  );
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
+  const isScholarship = segment === 'scholarship';
+  const tone = isScholarship ? theme.personal : theme.sage;
 
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopHeader
-        floating
-        title="Apply"
-        subtitle="Scholarships & Insurance Claims"
-      />
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <FlatList
         data={activeQuery.data ?? []}
         keyExtractor={(item) => `${segment}-${item.id}`}
         contentContainerStyle={[
           styles.listContent,
-          { paddingTop: topInset, paddingBottom: BottomTabInset + insets.bottom + 24 },
+          {
+            paddingTop: Math.max(insets.top, 16) + 12,
+            paddingBottom: BottomTabInset + insets.bottom + 28,
+          },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            progressViewOffset={topInset}
             tintColor={theme.primary}
           />
         }
         ListHeaderComponent={
-          <View
-            style={[
-              styles.segmented,
-              { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
-            ]}>
-            {(
-              [
-                { key: 'scholarship', label: 'Scholarships' },
-                { key: 'claim', label: 'Insurance Claims' },
-              ] as const
-            ).map((opt) => {
-              const active = segment === opt.key;
-              return (
-                <Pressable
-                  key={opt.key}
-                  onPress={() => setSegment(opt.key)}
-                  style={[
-                    styles.segmentBtn,
-                    active && { backgroundColor: theme.primary },
-                  ]}>
-                  <Text
+          <View style={styles.headerBlock}>
+            <View style={styles.header}>
+              <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+                Scholarships &amp; Claims
+              </Text>
+              <Text style={[styles.title, { color: theme.foreground }]}>
+                Start an Application
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.segmented,
+                { backgroundColor: cardBg },
+                cardBorder,
+              ]}>
+              {(
+                [
+                  { key: 'scholarship', label: 'Scholarships' },
+                  { key: 'claim', label: 'Insurance Claims' },
+                ] as const
+              ).map((opt) => {
+                const active = segment === opt.key;
+                return (
+                  <Pressable
+                    key={opt.key}
+                    onPress={() => setSegment(opt.key)}
                     style={[
-                      styles.segmentLabel,
-                      {
-                        color: active ? '#FFFFFF' : theme.foreground,
-                        fontFamily: active
-                          ? roofiTypography.fontFamily.bodyBold
-                          : roofiTypography.fontFamily.body,
+                      styles.segmentBtn,
+                      active && {
+                        backgroundColor: isDark ? '#FFFFFF' : '#141416',
                       },
                     ]}>
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Text
+                      style={[
+                        styles.segmentLabel,
+                        {
+                          color: active
+                            ? isDark
+                              ? '#111111'
+                              : '#FFFFFF'
+                            : theme.secondary,
+                        },
+                      ]}>
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         }
         renderItem={({ item }) => (
-          <SurfaceCard style={styles.card}>
+          <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
             <View style={styles.cardHeader}>
-              <View
-                style={[
-                  styles.iconBox,
-                  {
-                    backgroundColor:
-                      segment === 'scholarship'
-                        ? theme.personal.surface
-                        : theme.company.surface,
-                  },
-                ]}>
-                {segment === 'scholarship' ? (
-                  <GraduationCap size={20} color={theme.primary} strokeWidth={1.9} />
+              <View style={[styles.iconBox, { backgroundColor: tone.surface }]}>
+                {isScholarship ? (
+                  <GraduationCap size={20} color={tone.ink} strokeWidth={1.9} />
                 ) : (
-                  <HeartHandshake size={20} color={theme.company.ink} strokeWidth={1.9} />
+                  <HeartHandshake size={20} color={tone.ink} strokeWidth={1.9} />
                 )}
               </View>
               <View style={styles.cardInfo}>
-                <Text
-                  style={[
-                    styles.cardTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.display,
-                    },
-                  ]}>
+                <Text style={[styles.cardTitle, { color: theme.foreground }]}>
                   {item.name}
                 </Text>
                 {item.description ? (
-                  <Text
-                    style={[
-                      styles.cardDesc,
-                      {
-                        color: theme.secondary,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
+                  <Text style={[styles.cardDesc, { color: theme.secondary }]}>
                     {item.description}
                   </Text>
                 ) : null}
@@ -163,25 +170,38 @@ export default function WelfareApplyScreen() {
 
             <Pressable
               onPress={() =>
-                segment === 'scholarship'
+                isScholarship
                   ? setSelectedScholarship(item)
                   : setSelectedClaim(item)
               }
               style={({ pressed }) => [
                 styles.applyBtn,
-                { backgroundColor: theme.primary },
+                {
+                  backgroundColor: isScholarship
+                    ? '#1E45FB'
+                    : isDark
+                      ? '#FFFFFF'
+                      : '#141416',
+                },
                 pressed && styles.pressed,
               ]}>
               <Text
                 style={[
                   styles.applyText,
-                  { fontFamily: roofiTypography.fontFamily.bodyBold },
+                  {
+                    color:
+                      !isScholarship && isDark ? '#111111' : '#FFFFFF',
+                  },
                 ]}>
-                {segment === 'scholarship' ? 'Apply Now' : 'File Claim'}
+                {isScholarship ? 'Apply Now' : 'File Claim'}
               </Text>
-              <ArrowRight size={16} color="#FFFFFF" strokeWidth={2} />
+              <ChevronsRight
+                size={18}
+                color={!isScholarship && isDark ? '#111111' : '#FFFFFF'}
+                strokeWidth={2.2}
+              />
             </Pressable>
-          </SurfaceCard>
+          </View>
         )}
         ListEmptyComponent={
           activeQuery.isLoading ? (
@@ -189,16 +209,19 @@ export default function WelfareApplyScreen() {
               <ActivityIndicator size="large" color={theme.primary} />
             </View>
           ) : (
-            <View style={styles.center}>
-              <Text
+            <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+              <View
                 style={[
-                  styles.emptyText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
+                  styles.emptyIconCircle,
+                  { backgroundColor: theme.surfaceSubtle },
                 ]}>
-                {segment === 'scholarship'
+                <Inbox size={20} color={theme.mutedText} strokeWidth={1.8} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
+                Nothing open right now
+              </Text>
+              <Text style={[styles.emptyText, { color: theme.secondary }]}>
+                {isScholarship
                   ? 'No active scholarship programmes at the moment.'
                   : 'No active insurance claim programmes at the moment.'}
               </Text>
@@ -224,53 +247,120 @@ export default function WelfareApplyScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 2,
+  },
+  default: {},
+});
+
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
+  root: { flex: 1 },
   listContent: {
-    paddingHorizontal: roofiSpacing[4],
-    gap: roofiSpacing[3],
+    paddingHorizontal: roofiSpacing[5],
+    gap: 14,
+  },
+  headerBlock: {
+    gap: 16,
+    marginBottom: 4,
+  },
+  header: { gap: 4 },
+  eyebrow: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  title: {
+    fontSize: 30,
+    lineHeight: 35,
+    letterSpacing: -0.6,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   segmented: {
     flexDirection: 'row',
     padding: 4,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
     gap: 4,
-    marginBottom: roofiSpacing[1],
   },
   segmentBtn: {
     flex: 1,
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderRadius: roofiRadii.pill,
     alignItems: 'center',
   },
-  segmentLabel: { fontSize: 13 },
-  card: { gap: roofiSpacing[4], padding: roofiSpacing[4] },
+  segmentLabel: {
+    fontSize: 13,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  card: {
+    borderRadius: 22,
+    padding: 18,
+    gap: 16,
+  },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: roofiSpacing[3],
+    gap: 14,
   },
   iconBox: {
     width: 44,
     height: 44,
-    borderRadius: roofiRadii.xl,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardInfo: { flex: 1, gap: 4 },
-  cardTitle: { fontSize: 17, lineHeight: 22 },
-  cardDesc: { fontSize: 13, lineHeight: 19 },
+  cardTitle: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  cardDesc: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
   applyBtn: {
+    height: 48,
+    borderRadius: roofiRadii.pill,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 13,
-    borderRadius: roofiRadii.pill,
+    justifyContent: 'space-between',
   },
-  applyText: { color: '#FFFFFF', fontSize: 14 },
+  applyText: {
+    fontSize: 14,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
   center: { paddingVertical: 64, alignItems: 'center' },
-  emptyText: { fontSize: 14, textAlign: 'center' },
-  pressed: { opacity: 0.78 },
+  emptyCard: {
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  emptyText: {
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  pressed: { opacity: 0.84 },
 });

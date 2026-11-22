@@ -1,8 +1,10 @@
-import { Download, FileText } from 'lucide-react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Download, FileText, FolderOpen } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -12,8 +14,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ApplicationType } from '@/api/types';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
   roofiRadii,
@@ -35,9 +35,16 @@ type FormEntry = ApplicationType & {
 
 export default function WelfareFormsScreen() {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<FormsFilter>('all');
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBorder = isDark
+    ? { borderWidth: 1, borderColor: '#2A2C33' }
+    : CARD_SHADOW;
 
   const scholarshipTypes = useScholarshipTypes();
   const claimTypes = useClaimTypes();
@@ -64,7 +71,10 @@ export default function WelfareFormsScreen() {
 
   const handleDownload = async (item: FormEntry) => {
     if (!item.pdf_file_url) {
-      toast.warning('No PDF Available', 'This programme does not have a form attached.');
+      toast.warning(
+        'No PDF Available',
+        'This programme does not have a form attached.',
+      );
       return;
     }
     try {
@@ -81,127 +91,124 @@ export default function WelfareFormsScreen() {
     }
   };
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
-
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopHeader
-        floating
-        title="Application Forms"
-        subtitle="Scholarships & Claims · PDF Downloads"
-      />
+    <View style={[styles.root, { backgroundColor: canvasBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <FlatList
         data={items}
         keyExtractor={(item) => item.uniqueKey}
         contentContainerStyle={[
           styles.listContent,
-          { paddingTop: topInset, paddingBottom: BottomTabInset + insets.bottom + 24 },
+          {
+            paddingTop: Math.max(insets.top, 16) + 12,
+            paddingBottom: BottomTabInset + insets.bottom + 28,
+          },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            progressViewOffset={topInset}
             tintColor={theme.primary}
           />
         }
         ListHeaderComponent={
-          <View style={styles.filterRow}>
-            {(
-              [
-                { key: 'all', label: 'All Forms' },
-                { key: 'scholarship', label: 'Scholarships' },
-                { key: 'claim', label: 'Insurance Claims' },
-              ] as const
-            ).map((opt) => {
-              const active = filter === opt.key;
-              return (
-                <Pressable
-                  key={opt.key}
-                  onPress={() => setFilter(opt.key)}
-                  style={[
-                    styles.filterPill,
-                    {
-                      backgroundColor: active ? theme.primary : theme.surface,
-                      borderColor: active ? theme.primary : theme.border,
-                    },
-                  ]}>
-                  <Text
+          <View style={styles.headerBlock}>
+            <View style={styles.header}>
+              <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+                Scholarships &amp; Claims · PDFs
+              </Text>
+              <Text style={[styles.title, { color: theme.foreground }]}>
+                Application Forms
+              </Text>
+            </View>
+
+            <View style={styles.filterRow}>
+              {(
+                [
+                  { key: 'all', label: 'All Forms' },
+                  { key: 'scholarship', label: 'Scholarships' },
+                  { key: 'claim', label: 'Insurance' },
+                ] as const
+              ).map((opt) => {
+                const active = filter === opt.key;
+                return (
+                  <Pressable
+                    key={opt.key}
+                    onPress={() => setFilter(opt.key)}
                     style={[
-                      styles.filterText,
+                      styles.filterPill,
                       {
-                        color: active ? '#FFFFFF' : theme.foreground,
-                        fontFamily: active
-                          ? roofiTypography.fontFamily.bodyBold
-                          : roofiTypography.fontFamily.body,
+                        backgroundColor: active
+                          ? isDark
+                            ? '#FFFFFF'
+                            : '#141416'
+                          : cardBg,
                       },
+                      !active && cardBorder,
                     ]}>
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Text
+                      style={[
+                        styles.filterText,
+                        {
+                          color: active
+                            ? isDark
+                              ? '#111111'
+                              : '#FFFFFF'
+                            : theme.secondary,
+                        },
+                      ]}>
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         }
         renderItem={({ item }) => {
           const isBusy = downloadingKey === item.uniqueKey;
           const hasPdf = Boolean(item.pdf_file_url);
+          const isScholarship = item.kind === 'scholarship';
+          const tone = isScholarship ? theme.personal : theme.sage;
+          const btnBg = hasPdf
+            ? isDark
+              ? '#FFFFFF'
+              : '#111111'
+            : theme.surfaceSubtle;
+          const btnFg = hasPdf
+            ? isDark
+              ? '#111111'
+              : '#FFFFFF'
+            : theme.mutedText;
+
           return (
-            <SurfaceCard style={styles.card}>
-              <View style={styles.row}>
-                <View
-                  style={[
-                    styles.iconBox,
-                    {
-                      backgroundColor:
-                        item.kind === 'scholarship'
-                          ? theme.personal.surface
-                          : theme.company.surface,
-                    },
-                  ]}>
-                  <FileText
-                    size={20}
-                    color={
-                      item.kind === 'scholarship' ? theme.primary : theme.company.ink
-                    }
-                    strokeWidth={1.8}
-                  />
+            <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
+              <View style={styles.cardTop}>
+                <View style={[styles.iconBox, { backgroundColor: tone.surface }]}>
+                  <FileText size={20} color={tone.ink} strokeWidth={1.9} />
                 </View>
+
                 <View style={styles.info}>
-                  <Text
-                    style={[
-                      styles.kindTag,
-                      {
-                        color:
-                          item.kind === 'scholarship'
-                            ? theme.primary
-                            : theme.company.ink,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
-                      },
-                    ]}>
-                    {item.kind === 'scholarship' ? 'SCHOLARSHIP FORM' : 'INSURANCE FORM'}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.name,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.display,
-                      },
-                    ]}>
+                  <View style={styles.tagRow}>
+                    <View
+                      style={[styles.kindPill, { backgroundColor: tone.surface }]}>
+                      <Text style={[styles.kindText, { color: tone.ink }]}>
+                        {isScholarship ? 'Scholarship form' : 'Insurance form'}
+                      </Text>
+                    </View>
+                    <Text style={[styles.pdfBadge, { color: theme.mutedText }]}>
+                      PDF
+                    </Text>
+                  </View>
+
+                  <Text style={[styles.name, { color: theme.foreground }]}>
                     {item.name}
                   </Text>
+
                   {item.description ? (
-                    <Text
-                      style={[
-                        styles.desc,
-                        {
-                          color: theme.secondary,
-                          fontFamily: roofiTypography.fontFamily.body,
-                        },
-                      ]}>
+                    <Text style={[styles.desc, { color: theme.secondary }]}>
                       {item.description}
                     </Text>
                   ) : null}
@@ -213,34 +220,21 @@ export default function WelfareFormsScreen() {
                 onPress={() => void handleDownload(item)}
                 style={({ pressed }) => [
                   styles.downloadBtn,
-                  {
-                    backgroundColor: hasPdf ? theme.primary : theme.surfaceSubtle,
-                  },
+                  { backgroundColor: btnBg },
                   (pressed || isBusy) && styles.pressed,
                 ]}>
                 {isBusy ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={btnFg} />
                 ) : (
                   <>
-                    <Download
-                      size={16}
-                      color={hasPdf ? '#FFFFFF' : theme.mutedText}
-                      strokeWidth={2}
-                    />
-                    <Text
-                      style={[
-                        styles.downloadText,
-                        {
-                          color: hasPdf ? '#FFFFFF' : theme.mutedText,
-                          fontFamily: roofiTypography.fontFamily.bodyBold,
-                        },
-                      ]}>
+                    <Download size={16} color={btnFg} strokeWidth={2} />
+                    <Text style={[styles.downloadText, { color: btnFg }]}>
                       {hasPdf ? 'Download PDF Form' : 'No PDF Attached'}
                     </Text>
                   </>
                 )}
               </Pressable>
-            </SurfaceCard>
+            </View>
           );
         }}
         ListEmptyComponent={
@@ -249,18 +243,21 @@ export default function WelfareFormsScreen() {
               <ActivityIndicator size="large" color={theme.primary} />
             </View>
           ) : (
-            <SurfaceCard style={styles.emptyCard}>
-              <Text
+            <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
+              <View
                 style={[
-                  styles.emptyText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
+                  styles.emptyIconCircle,
+                  { backgroundColor: theme.surfaceSubtle },
                 ]}>
-                No downloadable forms available yet.
+                <FolderOpen size={20} color={theme.mutedText} strokeWidth={1.8} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
+                No forms yet
               </Text>
-            </SurfaceCard>
+              <Text style={[styles.emptyText, { color: theme.secondary }]}>
+                Downloadable PDF forms for this category will appear here.
+              </Text>
+            </View>
           )
         }
       />
@@ -268,48 +265,136 @@ export default function WelfareFormsScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 2,
+  },
+  default: {},
+});
+
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
+  root: { flex: 1 },
   listContent: {
-    paddingHorizontal: roofiSpacing[4],
-    gap: roofiSpacing[3],
+    paddingHorizontal: roofiSpacing[5],
+    gap: 14,
+  },
+  headerBlock: {
+    gap: 16,
+    marginBottom: 4,
+  },
+  header: { gap: 4 },
+  eyebrow: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  title: {
+    fontSize: 30,
+    lineHeight: 35,
+    letterSpacing: -0.6,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   filterRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: roofiSpacing[1],
   },
   filterPill: {
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
   },
-  filterText: { fontSize: 12 },
-  card: { padding: roofiSpacing[4], gap: roofiSpacing[4] },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: roofiSpacing[3] },
+  filterText: {
+    fontSize: 13,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  card: {
+    borderRadius: 22,
+    padding: 18,
+    gap: 16,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 14,
+  },
   iconBox: {
     width: 44,
     height: 44,
-    borderRadius: roofiRadii.xl,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  info: { flex: 1, gap: 3 },
-  kindTag: { fontSize: 10, letterSpacing: 0.6 },
-  name: { fontSize: 16, lineHeight: 21 },
-  desc: { fontSize: 13, lineHeight: 18 },
+  info: { flex: 1, gap: 5 },
+  tagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  kindPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: roofiRadii.pill,
+  },
+  kindText: {
+    fontSize: 11,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  pdfBadge: {
+    fontSize: 11,
+    fontFamily: roofiTypography.fontFamily.mono,
+  },
+  name: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  desc: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
   downloadBtn: {
+    height: 46,
+    borderRadius: roofiRadii.pill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 12,
-    borderRadius: roofiRadii.pill,
   },
-  downloadText: { fontSize: 13 },
+  downloadText: {
+    fontSize: 13,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
   center: { paddingVertical: 64, alignItems: 'center' },
-  emptyCard: { padding: roofiSpacing[6], alignItems: 'center' },
-  emptyText: { fontSize: 14, textAlign: 'center' },
-  pressed: { opacity: 0.78 },
+  emptyCard: {
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  emptyText: {
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  pressed: { opacity: 0.84 },
 });
