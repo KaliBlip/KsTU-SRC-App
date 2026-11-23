@@ -18,8 +18,6 @@ const PUBLIC_CACHEABLE_TABLES = new Set([
   '/rest/v1/programs',
   '/rest/v1/campuses',
   '/rest/v1/categories',
-  '/rest/v1/campus_landmarks',
-  '/rest/v1/landmark_places',
 ]);
 
 export default {
@@ -62,15 +60,28 @@ export default {
     }
 
     const isGetOrHead = request.method === 'GET' || request.method === 'HEAD';
+    const isCacheableLookup =
+      isGetOrHead && PUBLIC_CACHEABLE_TABLES.has(incomingUrl.pathname);
+
+    if (isCacheableLookup) {
+      // Strip user-specific credentials before evaluating or populating edge cache.
+      // Normalize Authorization to the public anon apikey when present so PostgREST
+      // treats all public lookup requests identically.
+      headers.delete('Cookie');
+      const apiKey = headers.get('apikey');
+      if (apiKey) {
+        headers.set('Authorization', `Bearer ${apiKey}`);
+      } else {
+        headers.delete('Authorization');
+      }
+    }
+
     const proxiedRequest = new Request(targetUrl.toString(), {
       method: request.method,
       headers,
       body: isGetOrHead ? undefined : request.body,
       redirect: 'manual',
     });
-
-    const isCacheableLookup =
-      isGetOrHead && PUBLIC_CACHEABLE_TABLES.has(incomingUrl.pathname);
 
     const fetchOptions: RequestInit & { cf?: Record<string, unknown> } = isCacheableLookup
       ? { cf: { cacheTtl: 300, cacheEverything: false } }

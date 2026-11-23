@@ -331,7 +331,25 @@ export async function completeAcademicProfile(
     updated_at: new Date().toISOString(),
   };
 
-  if (input.index_no?.trim()) updatePayload.index_no = input.index_no.trim();
+  if (input.index_no?.trim()) {
+    const cleanedIndex = input.index_no.trim();
+    const indexDigits = cleanedIndex.replace(/\D/g, '');
+    const userEmail = (authUser.email || '').trim().toLowerCase();
+    const kstuMatch = userEmail.match(
+      /^([a-z0-9._-]+)@([a-z0-9-]+\.)?kstu\.edu\.gh$/i,
+    );
+    const emailTrailingDigits = kstuMatch?.[1]?.match(/(\d{6})$/)?.[1];
+
+    if (
+      emailTrailingDigits &&
+      (indexDigits.length < 8 || indexDigits.slice(-6) !== emailTrailingDigits)
+    ) {
+      throw new Error(
+        'Your index number must match your verified @kstu.edu.gh student email.',
+      );
+    }
+    updatePayload.index_no = cleanedIndex;
+  }
   if (input.gender) updatePayload.gender = input.gender;
   if (input.phone?.trim()) updatePayload.phone = input.phone.trim();
   if (input.current_level) updatePayload.current_level = input.current_level;
