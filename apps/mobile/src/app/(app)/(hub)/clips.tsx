@@ -56,7 +56,7 @@ function buildTikTokEmbedHtml(videoId: string): string {
   const safeId = encodeURIComponent(videoId);
   const src =
     `https://www.tiktok.com/player/v1/${safeId}` +
-    `?autoplay=1&loop=1&controls=1&rel=0&music_info=0&description=0&native_context_menu=0`;
+    `?autoplay=1&loop=1&controls=1&muted=0&rel=0&music_info=0&description=0&native_context_menu=0`;
 
   return `<!doctype html>
 <html>
@@ -83,10 +83,24 @@ function buildTikTokEmbedHtml(videoId: string): string {
   </head>
   <body>
     <iframe
+      id="tt-player"
       src="${src}"
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
       allowfullscreen
     ></iframe>
+    <script>
+      // Unmute the TikTok player after the iframe loads.
+      // The player v1 API accepts postMessage commands.
+      var frame = document.getElementById('tt-player');
+      frame.addEventListener('load', function() {
+        setTimeout(function() {
+          frame.contentWindow.postMessage(
+            JSON.stringify({"x-tiktok-player": true, "type": "unMute", "value": ""}),
+            "*"
+          );
+        }, 800);
+      });
+    </script>
   </body>
 </html>`;
 }
