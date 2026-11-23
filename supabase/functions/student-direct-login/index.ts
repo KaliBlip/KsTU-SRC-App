@@ -17,7 +17,7 @@
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
-import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { getCorsHeaders, jsonResponse } from '../_shared/cors.ts';
 
 interface DirectLoginBody {
   email?: string;
@@ -70,11 +70,11 @@ function checkRateLimit(key: string): boolean {
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: getCorsHeaders(req) });
   }
 
   if (req.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed' }, 405);
+    return jsonResponse({ error: 'Method not allowed' }, 405, {}, req);
   }
 
   const clientIp =
@@ -86,24 +86,30 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(
       { error: 'Too many sign-in attempts. Please wait a minute before trying again.' },
       429,
+      {},
+      req,
     );
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
   const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const pepper =
-    Deno.env.get('STUDENT_AUTH_PEPPER') || supabaseServiceKey || '';
+  const pepper = Deno.env.get('STUDENT_AUTH_PEPPER')?.trim();
 
   if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey || !pepper) {
-    return jsonResponse({ error: 'Authentication service not configured' }, 500);
+    return jsonResponse(
+      { error: 'Authentication service not configured' },
+      500,
+      {},
+      req,
+    );
   }
 
   let body: DirectLoginBody;
   try {
     body = (await req.json()) as DirectLoginBody;
   } catch {
-    return jsonResponse({ error: 'Invalid JSON request body' }, 400);
+    return jsonResponse({ error: 'Invalid JSON request body' }, 400, {}, req);
   }
 
   const rawEmail = (body.email || '').trim().toLowerCase();
@@ -115,6 +121,17 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(
       { error: 'Please enter a valid @kstu.edu.gh student email address.' },
       400,
+      {},
+      req,
+    );
+  }
+
+  if (!checkRateLimit(`email:${email}`)) {
+    return jsonResponse(
+      { error: 'Too many sign-in attempts. Please wait a minute before trying again.' },
+      429,
+      {},
+      req,
     );
   }
 
@@ -126,6 +143,8 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(
       { error: 'Please enter your complete KsTU student index number.' },
       400,
+      {},
+      req,
     );
   }
 
@@ -135,7 +154,9 @@ Deno.serve(async (req: Request) => {
       {
         error: 'Invalid student email or index number.',
       },
-      400,
+      401,
+      {},
+      req,
     );
   }
 
@@ -162,6 +183,20 @@ Deno.serve(async (req: Request) => {
             'This email belongs to a staff account. Please sign in via the Admin Portal.',
         },
         403,
+        {},
+        req,
+      );
+    }
+
+    if (existingProfile.status !== 1) {
+      return jsonResponse(
+        {
+          error:
+            'Your student account is currently inactive. Please contact the SRC Office.',
+        },
+        403,
+        {},
+        req,
       );
     }
 
@@ -171,10 +206,11 @@ Deno.serve(async (req: Request) => {
     ) {
       return jsonResponse(
         {
-          error:
-            'The index number entered does not match the record on file for this student email.',
+          error: 'Invalid student email or index number.',
         },
-        403,
+        401,
+        {},
+        req,
       );
     }
 
@@ -194,17 +230,18 @@ Deno.serve(async (req: Request) => {
     // Check if another student already claimed this index number
     const { data: dupIndex } = await adminClient
       .from('profiles')
-      .select('id, email')
+      .select('id')
       .eq('index_no', indexDigits)
       .maybeSingle();
 
     if (dupIndex) {
       return jsonResponse(
         {
-          error:
-            'This index number is already linked to another student email. Please use your registered @kstu.edu.gh email.',
+          error: 'Invalid student email or index number.',
         },
-        409,
+        401,
+        {},
+        req,
       );
     }
 
@@ -226,8 +263,10 @@ Deno.serve(async (req: Request) => {
 
     if (createErr || !created.user) {
       return jsonResponse(
-        { error: createErr?.message || 'Could not create student account.' },
+        { error: 'Could not verify student credentials.' },
         400,
+        {},
+        req,
       );
     }
 
@@ -256,13 +295,20 @@ Deno.serve(async (req: Request) => {
 
   if (signInErr || !sessionData.session) {
     return jsonResponse(
-      { error: signInErr?.message || 'Could not start student session.' },
+      { error: 'Could not start student session.' },
       500,
+      {},
+      req,
     );
   }
 
-  return jsonResponse({
-    access_token: sessionData.session.access_token,
-    refresh_token: sessionData.session.refresh_token,
-  });
+  return jsonResponse(
+    {
+      access_token: sessionData.session.access_token,
+      refresh_token: sessionData.session.refresh_token,
+    },
+    200,
+    {},
+    req,
+  );
 });
