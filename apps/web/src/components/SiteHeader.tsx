@@ -60,7 +60,7 @@ export const SiteHeader: React.FC = () => {
           </ul>
 
           <a
-            href="https://admin.src-kstu.com"
+            href="https://kstu-src-admin.pages.dev"
             target="_blank"
             rel="noopener noreferrer"
             className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 ml-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-900 text-sm font-semibold transition-colors"
@@ -114,7 +114,7 @@ export const SiteHeader: React.FC = () => {
           </ul>
           <div className="pt-2 border-t border-slate-100">
             <a
-              href="https://admin.src-kstu.com"
+              href="https://kstu-src-admin.pages.dev"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full inline-flex items-center justify-center gap-2 h-10 px-3 rounded-lg bg-slate-100 text-slate-900 text-sm font-semibold"

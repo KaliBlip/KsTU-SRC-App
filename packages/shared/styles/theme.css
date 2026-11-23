@@ -1,0 +1,203 @@
+/* ==========================================================================
+   KsTU SRC — official web theme (admin portal + public site)
+   Single source of truth. Import right after `@import "tailwindcss";` in each
+   web app's globals.css. Light mode only. Font files are served from each
+   app's /public/fonts.
+   ========================================================================== */
+
+/* Dark styles stay inert: `dark:` only fires under a `.dark` class, never from
+   the OS colour scheme. Keep this until a deliberate dark-mode redesign. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Typography: OliveDisplay (display) + SuncoastGrot (body) ---------- */
+@font-face {
+  font-family: "OliveDisplay-Bold";
+  src: url("/fonts/OliveDisplay-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OliveDisplay-Medium";
+  src: url("/fonts/OliveDisplay-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SuncoastGrot-Medium";
+  src: url("/fonts/SuncoastGrot-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SuncoastGrot-Bold";
+  src: url("/fonts/SuncoastGrot-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SuncoastGrot-Black";
+  src: url("/fonts/SuncoastGrot-Black.ttf") format("truetype");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* One family per typeface; each weight maps one cut lighter (the lightest file is Medium). */
+@font-face {
+  font-family: "SuncoastGrot";
+  src: url("/fonts/SuncoastGrot-Medium.ttf") format("truetype");
+  font-weight: 100 799;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SuncoastGrot";
+  src: url("/fonts/SuncoastGrot-Bold.ttf") format("truetype");
+  font-weight: 800 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OliveDisplay";
+  src: url("/fonts/OliveDisplay-Medium.ttf") format("truetype");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+/* ---------- Tokens ---------- */
+:root {
+  --font-sans: "SuncoastGrot", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "OliveDisplay", system-ui, -apple-system, sans-serif;
+  --font-display-medium: "OliveDisplay-Medium", system-ui, -apple-system, sans-serif;
+  --font-body: "SuncoastGrot", system-ui, -apple-system, sans-serif;
+  --font-body-bold: "SuncoastGrot", system-ui, -apple-system, sans-serif;
+  --font-body-heavy: "SuncoastGrot-Black", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  --brand-blue: #1E45FB;
+  --brand-blue-hover: #1538D4;
+  --brand-blue-subtle: #EEF2FF;
+  --brand-lime: #CDF22B;
+  --brand-neon: #00E96E;
+  --brand-yellow: #FFE600;
+  --brand-indigo: #362486;
+  --surface-canvas: #F8F9FA;
+  --surface-sidebar: #FAFBFB;
+  --surface-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 8px rgba(15, 23, 42, 0.04);
+}
+
+/* Tailwind utilities for the same tokens: bg-brand, text-brand, bg-brand-subtle,
+   bg-mint, bg-alert, bg-lime, bg-canvas, bg-sidebar, shadow-card. */
+@theme inline {
+  --color-brand: var(--brand-blue);
+  --color-brand-hover: var(--brand-blue-hover);
+  --color-brand-subtle: var(--brand-blue-subtle);
+  --color-mint: var(--brand-neon);
+  --color-alert: var(--brand-yellow);
+  --color-lime: var(--brand-lime);
+  --color-indigo-brand: var(--brand-indigo);
+  --color-canvas: var(--surface-canvas);
+  --color-sidebar: var(--surface-sidebar);
+  --shadow-card: var(--surface-card-shadow);
+}
+
+/* ---------- Base ---------- */
+body {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Class only, not h1–h3: these rules end up unlayered and would beat utility classes. */
+.font-display {
+  font-family: "OliveDisplay", var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.font-display-medium {
+  font-family: var(--font-display-medium);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-body-bold,
+strong,
+b {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.font-body-heavy {
+  font-family: var(--font-body-heavy);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Dialogs ---------- */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+/* Card size-container queries */
+.data-card {
+  container-type: inline-size;
+}
+
+/* ---------- YouTube-style scrollbar: thumb only shows while hovered ---------- */
+::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 56px;
+  border: 4px solid transparent;
+  border-radius: 8px;
+  background-clip: content-box;
+  background-color: transparent;
+}
+
+:hover::-webkit-scrollbar-thumb {
+  background-color: #909090;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #717171;
+}
+
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  *:hover {
+    scrollbar-color: #909090 transparent;
+  }
+}
