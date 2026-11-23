@@ -107,7 +107,9 @@ Deno.serve(async (req: Request) => {
       .single();
 
     const effectiveRole = profile?.role || user.app_metadata?.role;
-    if (effectiveRole === 'exec' || effectiveRole === 'admin') {
+    const isActiveStaff =
+      profile?.status === 1 && (effectiveRole === 'exec' || effectiveRole === 'admin');
+    if (isActiveStaff) {
       authorized = true;
     }
   }
