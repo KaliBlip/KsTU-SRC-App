@@ -1,15 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import {
-  Smartphone,
-  ArrowRight,
-  Bell,
-  BookOpen,
-  MapPin,
-  HeartHandshake,
-  CheckCircle2,
-  ChevronsRight,
-} from 'lucide-react';
+import { ArrowRight, Bell, MapPin, ChevronsRight } from 'lucide-react';
 import { IphoneFrame, AndroidFrame } from '@/components/DeviceMockup';
 
 /**
@@ -193,16 +184,12 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Minimal Centered Header */}
           <div className="max-w-2xl mx-auto text-center space-y-5">
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#EEF2FF] text-xs font-medium text-[#1E45FB]">
-              KsTU SRC · iOS &amp; Android
-            </span>
-
             <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-display tracking-tight text-slate-900 leading-[1.08]">
               Your KsTU campus life,{' '}
               <span className="text-[#1E45FB]">in one app.</span>
             </h1>
 
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-lg mx-auto">
+            <p className="text-base sm:text-lg text-slate-500 leading-relaxed max-w-lg mx-auto">
               SRC notices, past questions, dual-campus maps, and student welfare—for Main &amp; Adako Jachie.
             </p>
 
@@ -211,7 +198,6 @@ export default function LandingPage() {
                 href="#download-stores"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium transition-colors"
               >
-                <Smartphone className="h-4 w-4" aria-hidden="true" />
                 <span>Download the app</span>
               </a>
               <Link
@@ -219,7 +205,6 @@ export default function LandingPage() {
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors"
               >
                 <span>Helpdesk</span>
-                <ArrowRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -261,14 +246,10 @@ export default function LandingPage() {
             className={`${CARD_SURFACE} pt-7 px-6 sm:pt-8 sm:px-8 overflow-hidden flex flex-col justify-between gap-8`}
           >
             <div className="space-y-2 max-w-sm">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E45FB]">
-                <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Campus social &amp; notices</span>
-              </div>
               <h2 className="text-2xl font-display text-slate-900 tracking-tight">
                 Official SRC broadcasts, even offline.
               </h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-base text-slate-500 leading-relaxed">
                 Faculty &amp; department updates with Key Moments summaries.
               </p>
             </div>
@@ -305,14 +286,10 @@ export default function LandingPage() {
             className={`${CARD_SURFACE} pt-7 px-6 sm:pt-8 sm:px-8 overflow-hidden flex flex-col justify-between gap-8`}
           >
             <div className="space-y-2 max-w-sm">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700">
-                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Campus resources</span>
-              </div>
               <h2 className="text-2xl font-display text-slate-900 tracking-tight">
                 Past questions &amp; student documents.
               </h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-base text-slate-500 leading-relaxed">
                 Departmental papers, the SRC Constitution, and official forms.
               </p>
             </div>
@@ -359,14 +336,10 @@ export default function LandingPage() {
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-5 pb-8 sm:pb-12 space-y-3">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Dual-campus wayfinding</span>
-              </div>
               <h2 className="text-2xl sm:text-3xl font-display text-slate-900 tracking-tight">
                 43 landmarks across Main &amp; Adako Jachie.
               </h2>
-              <p className="text-sm text-slate-500 leading-relaxed">
+              <p className="text-base text-slate-500 leading-relaxed">
                 Explore rooms inside buildings and launch one-tap Apple or Google Maps directions.
               </p>
               <div className="flex flex-wrap gap-2 pt-2">
@@ -434,14 +407,10 @@ export default function LandingPage() {
             className={`${CARD_SURFACE} pt-7 px-6 sm:pt-8 sm:px-8 overflow-hidden flex flex-col justify-between gap-8`}
           >
             <div className="space-y-2 max-w-sm">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700">
-                <HeartHandshake className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Scholarship &amp; claims</span>
-              </div>
               <h2 className="text-2xl font-display text-slate-900 tracking-tight">
                 Apply &amp; track welfare in-app.
               </h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-base text-slate-500 leading-relaxed">
                 SRC scholarships, medical refunds, and workshop accident cover.
               </p>
             </div>
@@ -479,14 +448,10 @@ export default function LandingPage() {
             className={`${CARD_SURFACE} pt-7 px-6 sm:pt-8 sm:px-8 overflow-hidden flex flex-col justify-between gap-8`}
           >
             <div className="space-y-2 max-w-sm">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E45FB]">
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Verified @kstu.edu.gh access</span>
-              </div>
               <h2 className="text-2xl font-display text-slate-900 tracking-tight">
                 Sign in in seconds.
               </h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-base text-slate-500 leading-relaxed">
                 Use your student email and index number—no extra password needed.
               </p>
             </div>
@@ -527,7 +492,7 @@ export default function LandingPage() {
             <h2 className="text-2xl sm:text-3xl font-display text-slate-900 tracking-tight">
               Get KsTU SRC Connect
             </h2>
-            <p className="text-sm text-slate-500">
+            <p className="text-base text-slate-500 leading-relaxed">
               Free for all Kumasi Technical University students on iOS and Android.
             </p>
           </div>
@@ -539,7 +504,6 @@ export default function LandingPage() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium transition-colors"
             >
-              <Smartphone className="h-4 w-4" aria-hidden="true" />
               <span>Apple App Store</span>
             </a>
 
@@ -549,7 +513,6 @@ export default function LandingPage() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-medium transition-colors"
             >
-              <Smartphone className="h-4 w-4 text-[#1E45FB]" aria-hidden="true" />
               <span>Google Play Store</span>
             </a>
           </div>

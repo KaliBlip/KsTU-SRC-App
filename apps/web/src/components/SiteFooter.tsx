@@ -30,7 +30,7 @@ export const SiteFooter: React.FC = () => {
             Support
           </Link>
           <a
-            href="https://admin.src-kstu.com"
+            href="https://kstu-src-admin.pages.dev"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-slate-900 transition-colors"
