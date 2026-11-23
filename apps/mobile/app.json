@@ -78,7 +78,8 @@
           "disableLocation": true
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/withAndroidBuildOptimizations"
     ],
     "experiments": {
       "typedRoutes": true,
