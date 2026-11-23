@@ -65,6 +65,14 @@ function resolveMediaThumb(baseUrl: string, rawKey?: string | null): string | nu
     : `${base}/announcement_imgs/${clean}`;
 }
 
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const aBuf = enc.encode(a);
+  const bBuf = enc.encode(b);
+  if (aBuf.byteLength !== bBuf.byteLength) return false;
+  return crypto.subtle.timingSafeEqual(aBuf, bBuf);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -91,7 +99,11 @@ Deno.serve(async (req: Request) => {
   const incomingWebhookSecret = req.headers.get('x-webhook-secret');
   const isWebhookAuthorized =
     Boolean(configuredWebhookSecret) &&
-    incomingWebhookSecret === configuredWebhookSecret;
+    Boolean(incomingWebhookSecret) &&
+    timingSafeEqualStr(incomingWebhookSecret!, configuredWebhookSecret!);
+
+  let callerProfile: { role: string; status: number; faculty_id: number | null; dept_id: number | null } | null = null;
+  let callerRole: string | null = null;
 
   if (!isWebhookAuthorized) {
     const authHeader = req.headers.get('Authorization');
@@ -114,18 +126,22 @@ Deno.serve(async (req: Request) => {
 
     const { data: profile } = await userClient
       .from('profiles')
-      .select('role, faculty_id, dept_id')
+      .select('role, status, faculty_id, dept_id')
       .eq('id', user.id)
       .single();
 
     const effectiveRole = profile?.role || user.app_metadata?.role;
+    const isActive = profile?.status === 1;
     const allowedRoles = new Set(['exec', 'admin', 'faculty_exec', 'dept_exec']);
-    if (!effectiveRole || !allowedRoles.has(effectiveRole)) {
+    if (!isActive || !effectiveRole || !allowedRoles.has(effectiveRole)) {
       return jsonResponse(
-        { error: 'Executive or Admin role required to broadcast push notifications' },
+        { error: 'Active Executive or Admin role required to broadcast push notifications' },
         403,
       );
     }
+
+    callerProfile = profile;
+    callerRole = effectiveRole;
   }
 
   let payload: DirectPushPayload;
@@ -161,6 +177,39 @@ Deno.serve(async (req: Request) => {
       },
       200,
     );
+  }
+
+  // Validate audience scope for scoped executives
+  if (!isWebhookAuthorized) {
+    if (callerRole === 'faculty_exec') {
+      if (
+        announcementRow.target_audience === 'all' ||
+        (announcementRow.target_faculty_id !== null &&
+          announcementRow.target_faculty_id !== callerProfile?.faculty_id)
+      ) {
+        return jsonResponse(
+          {
+            error:
+              'Forbidden: Faculty executives may only broadcast announcements targeted to their assigned faculty',
+          },
+          403,
+        );
+      }
+    } else if (callerRole === 'dept_exec') {
+      if (
+        announcementRow.target_audience !== 'department' ||
+        (announcementRow.target_dept_id !== null &&
+          announcementRow.target_dept_id !== callerProfile?.dept_id)
+      ) {
+        return jsonResponse(
+          {
+            error:
+              'Forbidden: Department executives may only broadcast announcements targeted to their assigned department',
+          },
+          403,
+        );
+      }
+    }
   }
 
   // Idempotency guard: prevent duplicate broadcast unless force_resend is explicitly requested

@@ -148,21 +148,22 @@ Deno.serve(async (req: Request) => {
 
     const appMetaRole = user.app_metadata?.role;
     const effectiveRole = profile?.role || appMetaRole;
-    const isCentralStaff = effectiveRole === 'exec' || effectiveRole === 'admin';
+    const isActive = profile?.status === 1;
+    const isCentralStaff = isActive && (effectiveRole === 'exec' || effectiveRole === 'admin');
     const isScopedExec =
-      effectiveRole === 'faculty_exec' || effectiveRole === 'dept_exec';
+      isActive && (effectiveRole === 'faculty_exec' || effectiveRole === 'dept_exec');
     const scopedFolders = new Set(['announcement_imgs', 'moment_imgs', 'resources']);
 
-    if (profileError && !isCentralStaff && !isScopedExec) {
+    if ((profileError || !isActive) && !isCentralStaff && !isScopedExec) {
       return jsonResponse(
-        { error: 'Unable to verify executive privileges' },
+        { error: 'Unable to verify active executive privileges' },
         403,
       );
     }
 
     if (!isCentralStaff && !(isScopedExec && scopedFolders.has(folder))) {
       return jsonResponse(
-        { error: 'Executive or Admin role required for this media folder' },
+        { error: 'Active Executive or Admin role required for this media folder' },
         403,
       );
     }

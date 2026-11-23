@@ -440,17 +440,13 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: revokeErr.message }, 500);
     }
 
-    await adminClient.auth.admin.updateUserById(targetUserId, {
+    const { error: authRevokeErr } = await adminClient.auth.admin.updateUserById(targetUserId, {
       app_metadata: { role: 'student', revoked_exec: true, previous_role: priorRole },
     });
 
-    if (revokeErr) {
-      return jsonResponse({ error: revokeErr.message }, 500);
+    if (authRevokeErr) {
+      return jsonResponse({ error: authRevokeErr.message }, 500);
     }
-
-    await adminClient.auth.admin.updateUserById(targetUserId, {
-      app_metadata: { role: 'student', revoked_exec: true },
-    });
 
     return jsonResponse({
       success: true,
