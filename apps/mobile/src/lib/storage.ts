@@ -96,12 +96,14 @@ export async function setPasskeyCredentials(
   identifier: string,
   password: string,
 ): Promise<void> {
-  const payload = JSON.stringify({ identifier, password });
   if (!secureAvailable) {
-    storage.set(PASSKEY_CREDS_KEY, payload);
+    // Never persist credentials in unencrypted fallback storage
     return;
   }
-  await SecureStore.setItemAsync(PASSKEY_CREDS_KEY, payload);
+  const payload = JSON.stringify({ identifier, password });
+  await SecureStore.setItemAsync(PASSKEY_CREDS_KEY, payload, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
 }
 
 export async function clearPasskeyCredentials(): Promise<void> {

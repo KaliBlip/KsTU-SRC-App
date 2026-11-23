@@ -22,17 +22,28 @@ export default function AuthCallbackPage() {
           typeof window !== 'undefined' ? window.location.search : '',
         );
         const type = searchParams.get('type');
+        const code = searchParams.get('code');
 
-        const {
-          data: { session },
-          error,
-        } = await supabase.auth.getSession();
-
-        if (error) {
-          if (!mounted) return;
-          setStatus('error');
-          setErrorMessage(error.message);
-          return;
+        let session = null;
+        if (code) {
+          const { data: exchangeData, error: exchangeError } =
+            await supabase.auth.exchangeCodeForSession(code);
+          if (exchangeError) {
+            if (!mounted) return;
+            setStatus('error');
+            setErrorMessage(exchangeError.message);
+            return;
+          }
+          session = exchangeData.session;
+        } else {
+          const { data, error } = await supabase.auth.getSession();
+          if (error) {
+            if (!mounted) return;
+            setStatus('error');
+            setErrorMessage(error.message);
+            return;
+          }
+          session = data.session;
         }
 
         if (hash.includes('error=')) {
