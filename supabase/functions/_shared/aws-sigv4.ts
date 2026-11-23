@@ -26,7 +26,7 @@ async function hmacSha256(
   const rawKey = key instanceof Uint8Array ? key : new Uint8Array(key);
   const cryptoKey = await crypto.subtle.importKey(
     'raw',
-    rawKey,
+    rawKey as BufferSource,
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign'],
