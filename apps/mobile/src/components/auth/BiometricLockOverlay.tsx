@@ -33,8 +33,7 @@ export function BiometricLockOverlay({ onUnlocked }: Props) {
       const isEnrolled = await LocalAuthentication.isEnrolledAsync();
 
       if (!hasHardware || !isEnrolled) {
-        // Device no longer has biometrics enrolled; allow entry instead of locking user out.
-        onUnlocked();
+        setErrorMsg('Biometrics are not configured or enrolled on this device. Sign in again to continue.');
         return;
       }
 

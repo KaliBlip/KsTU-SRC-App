@@ -142,7 +142,8 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {process.env.NODE_ENV === 'development' ? (
+        {process.env.NODE_ENV === 'development' &&
+        process.env.NEXT_PUBLIC_ENABLE_DEMO_AUTH === 'true' ? (
           <button
             type="button"
             onClick={handleDemoPreview}

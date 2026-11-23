@@ -20,7 +20,9 @@ interface AuthContextType extends AuthState {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const DEMO_STORAGE_KEY = 'kstu_src_admin_demo_exec';
-const IS_DEV = process.env.NODE_ENV === 'development';
+const IS_DEV =
+  process.env.NODE_ENV === 'development' &&
+  process.env.NEXT_PUBLIC_ENABLE_DEMO_AUTH === 'true';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);

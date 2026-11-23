@@ -106,17 +106,40 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
       }
 
-      if (storedToken && cachedUser) {
-        set({
-          status: resolveStatusForUser(cachedUser),
-          token: storedToken,
-          user: cachedUser,
-        });
-        identifyPushUser(cachedUser.id);
-      } else {
-        set({ status: 'signedOut', token: null, user: null });
+      // If there is no active Supabase session, try to refresh once before giving up
+      const { data: refreshData } = await supabase.auth.refreshSession();
+      if (refreshData.session?.access_token) {
+        await setToken(refreshData.session.access_token);
+        try {
+          const freshUser = await authApi.fetchMe();
+          setJSON(StorageKeys.user, freshUser);
+          set({
+            status: resolveStatusForUser(freshUser),
+            token: refreshData.session.access_token,
+            user: freshUser,
+          });
+          identifyPushUser(freshUser.id);
+          return;
+        } catch {
+          if (cachedUser) {
+            set({
+              status: resolveStatusForUser(cachedUser),
+              token: refreshData.session.access_token,
+              user: cachedUser,
+            });
+            identifyPushUser(cachedUser.id);
+            return;
+          }
+        }
       }
+
+      // No active or refreshable session: purge stale stored credentials
+      await clearToken();
+      storage.remove(StorageKeys.user);
+      set({ status: 'signedOut', token: null, user: null });
     } catch {
+      await clearToken();
+      storage.remove(StorageKeys.user);
       set({ status: 'signedOut', token: null, user: null });
     }
   },
