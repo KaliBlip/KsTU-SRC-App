@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
-import { FileText, ShieldAlert, CheckCircle2, Scale, Mail } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Terms of Use — KsTU SRC Connect (src-kstu.com/terms)',
@@ -61,10 +60,6 @@ export default function TermsOfUsePage() {
       {/* Header Card */}
       <div className={`${CARD_SURFACE} p-6 sm:p-10 space-y-5`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF2FF] text-[#1E45FB] text-xs font-medium">
-            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Terms of use &amp; student welfare rules</span>
-          </span>
           <span className="text-xs text-slate-500">Last updated: November 20, 2026</span>
         </div>
 
@@ -72,14 +67,13 @@ export default function TermsOfUsePage() {
           Terms of Use &amp; Digital Services Policy
         </h1>
 
-        <p className="text-sm text-slate-600 leading-relaxed">
+        <p className="text-base text-slate-500 leading-relaxed">
           Governing student and executive usage of the <strong className="font-medium text-slate-900">KsTU SRC Connect</strong> mobile application, campus resources, campus map, scholarship portal, and student insurance claims system.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
           <div className="rounded-xl bg-[#F8F9FA] p-4 space-y-1.5">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
               <span>@kstu.edu.gh students</span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
@@ -89,7 +83,6 @@ export default function TermsOfUsePage() {
 
           <div className="rounded-xl bg-[#F8F9FA] p-4 space-y-1.5">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
-              <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
               <span>Authentic documents</span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
@@ -99,7 +92,6 @@ export default function TermsOfUsePage() {
 
           <div className="rounded-xl bg-[#F8F9FA] p-4 space-y-1.5">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
-              <Scale className="h-4 w-4 text-[#1E45FB]" aria-hidden="true" />
               <span>SRC Constitution</span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
@@ -116,7 +108,7 @@ export default function TermsOfUsePage() {
             <h2 className="text-lg sm:text-xl font-display text-slate-900">{section.title}</h2>
             <div className="space-y-3">
               {section.body.map((paragraph, idx) => (
-                <p key={idx} className="text-sm text-slate-600 leading-relaxed">
+                <p key={idx} className="text-base text-slate-500 leading-relaxed">
                   {paragraph}
                 </p>
               ))}
@@ -131,7 +123,7 @@ export default function TermsOfUsePage() {
           <h2 className="text-lg font-display text-slate-900">
             Questions regarding these terms or welfare eligibility?
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-base text-slate-500">
             Contact the SRC Secretariat Helpdesk at{' '}
             <strong className="font-medium text-slate-900">support@src-kstu.com</strong> or review our{' '}
             <Link href="/privacy" className="text-[#1E45FB] hover:underline font-medium">
@@ -144,7 +136,6 @@ export default function TermsOfUsePage() {
           href="mailto:support@src-kstu.com?subject=Terms%20of%20Use%20Inquiry%20-%20KsTU%20SRC"
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium transition-colors shrink-0"
         >
-          <Mail className="h-4 w-4" aria-hidden="true" />
           <span>Contact support</span>
         </a>
       </div>

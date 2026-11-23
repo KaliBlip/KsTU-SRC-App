@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, Lock, Eye, Trash2, Mail, MapPin } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy — KsTU SRC Connect (src-kstu.com/privacy)',
@@ -65,10 +64,6 @@ export default function PrivacyPolicyPage() {
       {/* Header Card */}
       <div className={`${CARD_SURFACE} p-6 sm:p-10 space-y-5`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF2FF] text-[#1E45FB] text-xs font-medium">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Official privacy policy · Ghana Act 843 compliant</span>
-          </span>
           <span className="text-xs text-slate-500">Effective date: November 20, 2026</span>
         </div>
 
@@ -76,7 +71,7 @@ export default function PrivacyPolicyPage() {
           Privacy Policy &amp; Student Data Protection
         </h1>
 
-        <p className="text-sm text-slate-600 leading-relaxed">
+        <p className="text-base text-slate-500 leading-relaxed">
           Applies to the <strong className="font-medium text-slate-900">KsTU SRC Connect</strong> mobile application (
           <code className="text-xs text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">com.kstu.src</code> on Apple App Store &amp; Google Play),{' '}
           <span className="font-medium text-slate-900">src-kstu.com</span>, and{' '}
@@ -87,7 +82,6 @@ export default function PrivacyPolicyPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
           <div className="rounded-xl bg-[#F8F9FA] p-4 space-y-1.5">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
-              <Lock className="h-4 w-4 text-[#1E45FB]" aria-hidden="true" />
               <span>Zero ad tracking</span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
@@ -97,7 +91,6 @@ export default function PrivacyPolicyPage() {
 
           <div className="rounded-xl bg-[#F8F9FA] p-4 space-y-1.5">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
-              <Eye className="h-4 w-4 text-emerald-600" aria-hidden="true" />
               <span>Private document vault</span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
@@ -107,7 +100,6 @@ export default function PrivacyPolicyPage() {
 
           <div className="rounded-xl bg-[#F8F9FA] p-4 space-y-1.5">
             <div className="flex items-center gap-2 text-sm font-medium text-slate-900">
-              <Trash2 className="h-4 w-4 text-rose-500" aria-hidden="true" />
               <span>Full erasure rights</span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
@@ -124,7 +116,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="text-lg sm:text-xl font-display text-slate-900">{section.title}</h2>
             <div className="space-y-3">
               {section.body.map((paragraph, idx) => (
-                <p key={idx} className="text-sm text-slate-600 leading-relaxed">
+                <p key={idx} className="text-base text-slate-500 leading-relaxed">
                   {paragraph}
                 </p>
               ))}
@@ -140,13 +132,12 @@ export default function PrivacyPolicyPage() {
           <h2 className="text-lg font-display text-slate-900">
             Need to export or delete your KsTU SRC data?
           </h2>
-          <p className="text-sm text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-base text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>
               Email: <strong className="font-medium text-slate-900">support@src-kstu.com</strong>
             </span>
             <span className="text-slate-300">·</span>
             <span className="inline-flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
               SRC Complex Building, Main Campus, Kumasi
             </span>
           </p>
@@ -157,7 +148,6 @@ export default function PrivacyPolicyPage() {
             href="mailto:support@src-kstu.com?subject=Privacy%20%26%20Data%20Request%20-%20KsTU%20SRC"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium transition-colors"
           >
-            <Mail className="h-4 w-4" aria-hidden="true" />
             <span>Email privacy team</span>
           </a>
           <Link

@@ -2,18 +2,6 @@
 
 import React, { useState, useRef } from 'react';
 import Link from 'next/link';
-import {
-  Mail,
-  MapPin,
-  Clock,
-  HelpCircle,
-  Send,
-  Copy,
-  Check,
-  ShieldCheck,
-  KeyRound,
-  FileQuestion,
-} from 'lucide-react';
 
 interface FaqItem {
   id: string;
@@ -129,20 +117,14 @@ export default function SupportHelpdeskPage() {
       {/* Header Card */}
       <div className={`${CARD_SURFACE} p-6 sm:p-10 space-y-6`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF2FF] text-[#1E45FB] text-xs font-medium">
-            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Official student &amp; app review helpdesk</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium">
-            <span>Mon–Fri · 08:00–17:00 GMT</span>
-          </span>
+          <span className="text-xs text-slate-500">Mon–Fri · 08:00–17:00 GMT</span>
         </div>
 
-        <div className="max-w-3xl space-y-2">
+<div className="max-w-3xl space-y-2">
           <h1 className="text-2xl sm:text-4xl font-display text-slate-900 tracking-tight">
             KsTU SRC Support &amp; Helpdesk
           </h1>
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className="text-base text-slate-500 leading-relaxed">
             Need help signing in with your <span className="font-medium text-slate-900">@kstu.edu.gh</span> email, uploading scholarship or claim documents, or managing your privacy rights? Reach the SRC Secretariat directly at{' '}
             <a href="mailto:support@src-kstu.com" className="font-medium text-[#1E45FB] hover:underline">
               support@src-kstu.com
@@ -154,9 +136,6 @@ export default function SupportHelpdeskPage() {
         {/* 3 Direct Contact Channels */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
           <div className="rounded-xl bg-[#F8F9FA] p-5 space-y-2">
-            <div className="h-9 w-9 rounded-xl bg-[#EEF2FF] text-[#1E45FB] flex items-center justify-center">
-              <Mail className="h-4 w-4" aria-hidden="true" />
-            </div>
             <h2 className="text-base font-display text-slate-900">Email helpdesk</h2>
             <p className="text-xs text-slate-500 leading-relaxed">
               Primary support channel for students, executives, and app store verification:
@@ -170,9 +149,6 @@ export default function SupportHelpdeskPage() {
           </div>
 
           <div className="rounded-xl bg-[#F8F9FA] p-5 space-y-2">
-            <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-              <MapPin className="h-4 w-4" aria-hidden="true" />
-            </div>
             <h2 className="text-base font-display text-slate-900">SRC Secretariat desk</h2>
             <p className="text-xs text-slate-500 leading-relaxed">
               Top Floor, SRC Complex Building (Room SRC-201), Main Campus (Adum / Amakom), Kumasi.
@@ -181,17 +157,11 @@ export default function SupportHelpdeskPage() {
           </div>
 
           <div className="rounded-xl bg-[#F8F9FA] p-5 space-y-2">
-            <div className="h-9 w-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
-            </div>
             <h2 className="text-base font-display text-slate-900">KsTU ICT Directorate</h2>
             <p className="text-xs text-slate-500 leading-relaxed">
               For student <span className="font-medium text-slate-700">@kstu.edu.gh</span> email activation or institutional account recovery:
             </p>
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-              <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-              <span>ICT Directorate, MP Block (Mon–Fri)</span>
-            </span>
+            <span className="text-xs text-slate-600">ICT Directorate, MP Block (Mon–Fri)</span>
           </div>
         </div>
       </div>
@@ -204,11 +174,10 @@ export default function SupportHelpdeskPage() {
           className={`lg:col-span-5 ${CARD_SURFACE} p-6 sm:p-7 space-y-5`}
         >
           <div className="space-y-1">
-            <p className="text-xs font-medium text-[#1E45FB]">Direct support</p>
             <h2 id="ticket-composer-heading" className="text-xl font-display text-slate-900">
               Submit a support inquiry
             </h2>
-            <p className="text-sm text-slate-600">
+            <p className="text-base text-slate-500">
               Fill in your details below to open a pre-formatted email to{' '}
               <span className="font-medium text-slate-900">support@src-kstu.com</span>.
             </p>
@@ -326,7 +295,6 @@ export default function SupportHelpdeskPage() {
                 href={mailtoHref}
                 className="flex-1 inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium transition-colors"
               >
-                <Send className="h-4 w-4" aria-hidden="true" />
                 <span>Send inquiry</span>
               </a>
 
@@ -335,17 +303,7 @@ export default function SupportHelpdeskPage() {
                 onClick={handleCopyTicket}
                 className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors cursor-pointer"
               >
-                {copied ? (
-                  <>
-                    <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                    <span>Copy</span>
-                  </>
-                )}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
           </div>
@@ -359,7 +317,6 @@ export default function SupportHelpdeskPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div className="space-y-1">
-              <p className="text-xs font-medium text-[#1E45FB]">Knowledge base</p>
               <h2 id="faq-heading" className="text-xl font-display text-slate-900">
                 Frequently asked questions
               </h2>
@@ -371,7 +328,6 @@ export default function SupportHelpdeskPage() {
               aria-expanded={allExpanded}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
             >
-              <FileQuestion className="h-3.5 w-3.5 text-[#1E45FB]" aria-hidden="true" />
               <span>{allExpanded ? 'Collapse all' : 'Expand all'}</span>
             </button>
           </div>
@@ -387,7 +343,7 @@ export default function SupportHelpdeskPage() {
                 <summary className="px-4 py-3.5 text-sm font-medium text-slate-900 select-none rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E45FB]">
                   {faq.question}
                 </summary>
-                <div className="px-4 pb-4 pt-1 text-sm text-slate-600 leading-relaxed border-t border-slate-100">
+                <div className="px-4 pb-4 pt-1 text-base text-slate-500 leading-relaxed border-t border-slate-100">
                   {faq.answer}
                 </div>
               </details>
@@ -396,7 +352,6 @@ export default function SupportHelpdeskPage() {
 
           <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
             <div className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
               <span>Need legal documentation?</span>
             </div>
             <div className="flex items-center gap-4 font-medium">
