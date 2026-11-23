@@ -77,7 +77,8 @@
           "mode": "production",
           "disableLocation": true
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
