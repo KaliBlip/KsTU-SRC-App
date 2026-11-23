@@ -50,6 +50,24 @@ async function deriveDeterministicPassword(
   return `KsTU!${hex.slice(0, 32)}`;
 }
 
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const MAX_ATTEMPTS_PER_WINDOW = 6;
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(key: string): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(key);
+  if (!entry || now > entry.resetAt) {
+    rateLimitMap.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= MAX_ATTEMPTS_PER_WINDOW) {
+    return false;
+  }
+  entry.count += 1;
+  return true;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -57,6 +75,18 @@ Deno.serve(async (req: Request) => {
 
   if (req.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405);
+  }
+
+  const clientIp =
+    req.headers.get('cf-connecting-ip') ||
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'anonymous';
+
+  if (!checkRateLimit(`ip:${clientIp}`)) {
+    return jsonResponse(
+      { error: 'Too many sign-in attempts. Please wait a minute before trying again.' },
+      429,
+    );
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');

@@ -12,11 +12,41 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://yidgbcupynucwlgpgofg.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZGdiY3VweW51Y3dsZ3Bnb2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNTg1MjcsImV4cCI6MjExMDczNDUyN30.eYYmNan-SuwqmsCDIiw5e2xR6AElfdP1YgEh6nU-ztE",
+        "EXPO_PUBLIC_MEDIA_BASE_URL": "https://pub-65427695b0e5424880c56569c6cf0692.r2.dev",
+        "EXPO_PUBLIC_SHARE_BASE_URL": "https://kstu-src-share-router.kstu-src-worker-api-proxy.workers.dev",
+        "EXPO_PUBLIC_RESOURCES_BASE_URL": "https://pub-beb19c364f1b40aa883a00bf36d5ccbc.r2.dev"
+      }
+    },
+    "preview-simulator": {
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://yidgbcupynucwlgpgofg.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZGdiY3VweW51Y3dsZ3Bnb2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNTg1MjcsImV4cCI6MjExMDczNDUyN30.eYYmNan-SuwqmsCDIiw5e2xR6AElfdP1YgEh6nU-ztE",
+        "EXPO_PUBLIC_MEDIA_BASE_URL": "https://pub-65427695b0e5424880c56569c6cf0692.r2.dev",
+        "EXPO_PUBLIC_SHARE_BASE_URL": "https://kstu-src-share-router.kstu-src-worker-api-proxy.workers.dev",
+        "EXPO_PUBLIC_RESOURCES_BASE_URL": "https://pub-beb19c364f1b40aa883a00bf36d5ccbc.r2.dev"
       }
     },
     "production": {
       "distribution": "store",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://yidgbcupynucwlgpgofg.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZGdiY3VweW51Y3dsZ3Bnb2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNTg1MjcsImV4cCI6MjExMDczNDUyN30.eYYmNan-SuwqmsCDIiw5e2xR6AElfdP1YgEh6nU-ztE",
+        "EXPO_PUBLIC_MEDIA_BASE_URL": "https://pub-65427695b0e5424880c56569c6cf0692.r2.dev",
+        "EXPO_PUBLIC_SHARE_BASE_URL": "https://kstu-src-share-router.kstu-src-worker-api-proxy.workers.dev",
+        "EXPO_PUBLIC_RESOURCES_BASE_URL": "https://pub-beb19c364f1b40aa883a00bf36d5ccbc.r2.dev"
+      }
     }
   }
 }
