@@ -32,12 +32,12 @@ const SIZE_MAP: Record<MascotSize, number> = {
 };
 
 const MASCOT_ASSETS: Record<MascotState, ImageSource | number> = {
-  idle: require('../../assets/images/mascot/mascot-idle.png'),
-  empty: require('../../assets/images/mascot/mascot-empty.png'),
-  loading: require('../../assets/images/mascot/mascot-empty.png'),
-  success: require('../../assets/images/mascot/mascot-idle.png'),
-  error: require('../../assets/images/mascot/mascot-error.png'),
-  guide: require('../../assets/images/mascot/mascot-idle.png'),
+  idle: require('../../../assets/images/mascot/mascot-idle.png'),
+  empty: require('../../../assets/images/mascot/mascot-empty.png'),
+  loading: require('../../../assets/images/mascot/mascot-empty.png'),
+  success: require('../../../assets/images/mascot/mascot-idle.png'),
+  error: require('../../../assets/images/mascot/mascot-error.png'),
+  guide: require('../../../assets/images/mascot/mascot-idle.png'),
 };
 
 export interface SrcMascotProps {
