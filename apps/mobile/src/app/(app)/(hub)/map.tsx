@@ -28,6 +28,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CampusType } from '@/api/campus-map';
 import type { CampusLandmark } from '@/api/types';
 import { CampusMapView } from '@/components/CampusMapView';
+import { EmptyState } from '@/components/ui/EmptyState';
 import {
   BottomTabInset,
   roofiRadii,
@@ -418,9 +419,12 @@ export default function CampusMapScreen() {
                 { backgroundColor: surfaceBg },
                 surfaceBorder,
               ]}>
-              <Text style={[styles.emptyText, { color: theme.secondary }]}>
-                No landmarks match your search.
-              </Text>
+              <EmptyState
+                compact
+                mascotSize="sm"
+                title="No landmarks found"
+                description="No campus locations match your search. Try a different building or faculty name."
+              />
             </View>
           )
         }

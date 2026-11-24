@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResourceCard } from '@/components/ResourceCard';
+import { EmptyState } from '@/components/ui/EmptyState';
 import {
   BottomTabInset,
   roofiRadii,
@@ -263,20 +264,12 @@ export default function PastQuestionsScreen() {
             </View>
           ) : (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
-              <View
-                style={[
-                  styles.emptyIconCircle,
-                  { backgroundColor: theme.surfaceSubtle },
-                ]}>
-                <BookOpen size={20} color={theme.mutedText} strokeWidth={1.8} />
-              </View>
-              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
-                No past questions found
-              </Text>
-              <Text style={[styles.emptyBody, { color: theme.secondary }]}>
-                Try clearing a level or semester filter, or check back as more
-                exam papers are uploaded.
-              </Text>
+              <EmptyState
+                compact
+                mascotSize="sm"
+                title="No past questions found"
+                description="Try clearing a level or semester filter, or check back as more exam papers are uploaded."
+              />
             </View>
           )
         }

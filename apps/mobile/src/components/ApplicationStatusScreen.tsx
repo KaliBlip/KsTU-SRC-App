@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
@@ -174,18 +175,11 @@ export function ApplicationStatusScreen({
               onRetry={() => void query.refetch()}
             />
           ) : (
-            <View style={styles.center}>
-              <Text
-                style={[
-                  styles.emptyText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                {emptyMessage}
-              </Text>
-            </View>
+            <EmptyState
+              title="No applications yet"
+              description={emptyMessage}
+              mascotState="empty"
+            />
           )
         }
       />

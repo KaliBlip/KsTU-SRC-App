@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Announcement, Paginator } from '@/api/types';
 import { AnnouncementCard } from '@/components/AnnouncementCard';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import { BottomTabInset, roofiSpacing, roofiTypography } from '@/constants/theme';
@@ -183,18 +184,11 @@ export function AnnouncementListScreen({
               onRetry={() => void query.refetch()}
             />
           ) : (
-            <View style={styles.center}>
-              <Text
-                style={[
-                  styles.emptyText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                No announcements found.
-              </Text>
-            </View>
+            <EmptyState
+              title="No announcements yet"
+              description="New SRC notices and campus updates will show up here as soon as they are published."
+              mascotState="empty"
+            />
           )
         }
         ListFooterComponent={

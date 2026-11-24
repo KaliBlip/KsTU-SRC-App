@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ApplicationType } from '@/api/types';
 import { ClaimApplyModal } from '@/components/ClaimApplyModal';
 import { ScholarshipApplyModal } from '@/components/ScholarshipApplyModal';
+import { EmptyState } from '@/components/ui/EmptyState';
 import {
   BottomTabInset,
   roofiRadii,
@@ -210,21 +211,16 @@ export default function WelfareApplyScreen() {
             </View>
           ) : (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
-              <View
-                style={[
-                  styles.emptyIconCircle,
-                  { backgroundColor: theme.surfaceSubtle },
-                ]}>
-                <Inbox size={20} color={theme.mutedText} strokeWidth={1.8} />
-              </View>
-              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
-                Nothing open right now
-              </Text>
-              <Text style={[styles.emptyText, { color: theme.secondary }]}>
-                {isScholarship
-                  ? 'No active scholarship programmes at the moment.'
-                  : 'No active insurance claim programmes at the moment.'}
-              </Text>
+              <EmptyState
+                compact
+                mascotSize="sm"
+                title="Nothing open right now"
+                description={
+                  isScholarship
+                    ? 'No active scholarship programmes at the moment.'
+                    : 'No active insurance claim programmes at the moment.'
+                }
+              />
             </View>
           )
         }

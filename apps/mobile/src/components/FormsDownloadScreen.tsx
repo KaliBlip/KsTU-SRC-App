@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ApplicationType } from '@/api/types';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
@@ -165,18 +166,11 @@ export function FormsDownloadScreen({ title, subtitle, query }: Props) {
               onRetry={() => void query.refetch()}
             />
           ) : (
-            <View style={styles.center}>
-              <Text
-                style={[
-                  styles.emptyText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                No downloadable forms available right now.
-              </Text>
-            </View>
+            <EmptyState
+              title="No downloadable forms yet"
+              description="Official SRC scholarship and insurance PDF forms will appear here once published."
+              mascotState="empty"
+            />
           )
         }
       />
