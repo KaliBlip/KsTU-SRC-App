@@ -20,6 +20,7 @@ import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useSubmitClaim } from '@/hooks/use-services';
 import {
   buildMultipartSubmission,
+  downloadAndSharePdf,
   formatDocumentTypeLabel,
   type PickedDocument,
 } from '@/lib/files';
@@ -120,6 +121,12 @@ export function ClaimApplyModal({
       onSuccess: (res) => {
         toast.success('Submitted', res.message || 'Claim submitted successfully.');
         onClose();
+        if (res.generatedPdfUrl) {
+          void downloadAndSharePdf(
+            res.generatedPdfUrl,
+            res.generatedPdfFileName || `${claimType.name}_filled_form`,
+          );
+        }
       },
       onError: (err) => {
         toast.error('Submission Failed', err.message);

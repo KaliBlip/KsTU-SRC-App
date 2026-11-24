@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { Inbox } from 'lucide-react-native';
+import { Download, Inbox } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { generateFilledApplicationPdf } from '@/api/services';
 import {
   BottomTabInset,
   roofiRadii,
@@ -24,11 +25,14 @@ import {
   useClaimApplications,
   useScholarshipApplications,
 } from '@/hooks/use-services';
+import { downloadAndSharePdf } from '@/lib/files';
+import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
 type StatusFilter = 'all' | 'scholarship' | 'claim';
 
 type UnifiedStatusItem = {
+  id: number;
   key: string;
   kind: 'scholarship' | 'claim';
   title: string;
@@ -43,6 +47,7 @@ export default function WelfareStatusScreen() {
   const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<StatusFilter>('all');
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
@@ -57,8 +62,28 @@ export default function WelfareStatusScreen() {
     Promise.all([scholarshipApps.refetch(), claimApps.refetch()]),
   );
 
+  const handleDownloadFilledPdf = async (item: UnifiedStatusItem) => {
+    try {
+      setDownloadingKey(item.key);
+      const res = await generateFilledApplicationPdf(item.kind, item.id);
+      await downloadAndSharePdf(res.signedUrl, res.fileName);
+      toast.success(
+        'Filled PDF Ready',
+        'Print or sign this completed form for submission to the Dean of Students.',
+      );
+    } catch (err) {
+      toast.error(
+        'PDF Download Failed',
+        err instanceof Error ? err.message : 'Could not download filled PDF.',
+      );
+    } finally {
+      setDownloadingKey(null);
+    }
+  };
+
   const items = useMemo<UnifiedStatusItem[]>(() => {
     const sch: UnifiedStatusItem[] = (scholarshipApps.data ?? []).map((a) => ({
+      id: a.id,
       key: `sch-${a.id}`,
       kind: 'scholarship',
       title: a.scholarship_name ?? 'Scholarship Application',
@@ -71,6 +96,7 @@ export default function WelfareStatusScreen() {
     }));
 
     const clm: UnifiedStatusItem[] = (claimApps.data ?? []).map((c) => ({
+      id: c.id,
       key: `clm-${c.id}`,
       kind: 'claim',
       title: c.claim_name ?? 'Insurance Claim',
@@ -223,6 +249,36 @@ export default function WelfareStatusScreen() {
                   Submitted {new Date(item.createdAt).toLocaleDateString()}
                 </Text>
               ) : null}
+
+              <Pressable
+                disabled={downloadingKey === item.key}
+                onPress={() => void handleDownloadFilledPdf(item)}
+                style={({ pressed }) => [
+                  styles.downloadBtn,
+                  {
+                    backgroundColor: isDark ? '#252830' : '#F1F5F9',
+                  },
+                  (pressed || downloadingKey === item.key) && { opacity: 0.75 },
+                ]}>
+                {downloadingKey === item.key ? (
+                  <ActivityIndicator size="small" color={theme.foreground} />
+                ) : (
+                  <>
+                    <Download
+                      size={15}
+                      color={theme.foreground}
+                      strokeWidth={2}
+                    />
+                    <Text
+                      style={[
+                        styles.downloadBtnText,
+                        { color: theme.foreground },
+                      ]}>
+                      Download Filled Form (PDF)
+                    </Text>
+                  </>
+                )}
+              </Pressable>
             </View>
           );
         }}
@@ -356,6 +412,20 @@ const styles = StyleSheet.create({
   dateText: {
     fontSize: 12,
     fontFamily: roofiTypography.fontFamily.body,
+  },
+  downloadBtn: {
+    marginTop: 4,
+    height: 40,
+    borderRadius: roofiRadii.pill,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  downloadBtnText: {
+    fontSize: 12.5,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   center: { paddingVertical: 64, alignItems: 'center' },
   emptyCard: {

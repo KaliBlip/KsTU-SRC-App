@@ -445,6 +445,7 @@ export interface CampusLandmark {
 // =========================================================
 
 export const DOCUMENT_TYPE_CATALOG = [
+  { code: 'GENERATED_APPLICATION_PDF', label: 'Official Filled Application Form (PDF)' },
   { code: 'COMPLETED_FORM', label: 'Completed & Signed Application Form' },
   { code: 'EXAM_RESULTS', label: 'Official Semester Exam Results / Transcript' },
   { code: 'STUDENT_ID', label: 'KsTU Student ID Card' },
@@ -459,11 +460,91 @@ export const DOCUMENT_TYPE_CATALOG = [
 
 export type DocumentTypeCode = (typeof DOCUMENT_TYPE_CATALOG)[number]['code'];
 
+/**
+ * Single mapped field placement on a scheme's PDF template.
+ * Coordinates (`xPercent`, `yPercent`, `maxWidthPercent`) are stored as
+ * percentages (0–100) from the top-left of the target `page` (0-indexed)
+ * so they remain resolution-independent across screen preview and PDF points.
+ * Also compatible with AcroForm field names (`acroFieldName`) and `pdfme` schemas.
+ */
+export interface PdfMappedFieldPlacement {
+  fieldKey: string;
+  label: string;
+  page: number;
+  xPercent: number;
+  yPercent: number;
+  fontSize: number;
+  maxWidthPercent: number;
+  acroFieldName?: string | null;
+}
+
+export interface PdfTemplateSchema {
+  version: 1;
+  pageCount?: number;
+  pageDimensions?: Array<{ width: number; height: number }>;
+  appendOfficialEndorsementPage?: boolean;
+  placements: PdfMappedFieldPlacement[];
+}
+
+export const SCHOLARSHIP_MAPPABLE_FIELDS: Array<{
+  key: string;
+  label: string;
+  sample: string;
+}> = [
+  { key: 'reference_number', label: 'Application Reference No.', sample: 'SRC-SCH-2026-0042' },
+  { key: 'scheme_name', label: 'Scholarship Scheme Name', sample: 'KsTU SRC Needy Scholarship' },
+  { key: 'student_full_name', label: 'Student Full Name', sample: 'Kwame Mensah Boateng' },
+  { key: 'student_number', label: 'Student Index Number', sample: '052141360042' },
+  { key: 'contact_number', label: 'Contact Phone Number', sample: '024 123 4567' },
+  { key: 'student_department', label: 'Department', sample: 'Computer Science' },
+  { key: 'student_programme', label: 'Academic Programme', sample: 'BTech Computer Technology' },
+  { key: 'parent_guardian_name', label: 'Parent / Guardian Name', sample: 'Grace Mensah' },
+  { key: 'occupation', label: 'Parent / Guardian Occupation', sample: 'Petty Trader' },
+  { key: 'is_parent_alive_text', label: 'Is Parent Alive (Yes/No)', sample: 'Yes' },
+  { key: 'number_of_siblings', label: 'Number of Siblings', sample: '4' },
+  { key: 'benefited_previously_text', label: 'Benefited Previously (Yes/No)', sample: 'No' },
+  { key: 'needy_reason', label: 'Reason for Financial Assistance', sample: 'Single-parent household unable to cover full sessional academic fees.' },
+  { key: 'submitted_date', label: 'Submission Date', sample: '2026-11-24' },
+  { key: 'application_status_upper', label: 'Review Status', sample: 'PENDING' },
+  { key: 'approved_by_name', label: 'Reviewed / Approved By', sample: 'SRC Welfare Chairperson' },
+];
+
+export const CLAIM_MAPPABLE_FIELDS: Array<{
+  key: string;
+  label: string;
+  sample: string;
+}> = [
+  { key: 'reference_number', label: 'Claim Reference No.', sample: 'SRC-CLM-2026-0042' },
+  { key: 'scheme_name', label: 'Insurance Policy Name', sample: 'SIC Life Student Welfare Claim' },
+  { key: 'student_full_name', label: 'Student Full Name', sample: 'Kwame Mensah Boateng' },
+  { key: 'student_number', label: 'Student Index Number', sample: '052141360042' },
+  { key: 'level', label: 'Academic Level', sample: '300' },
+  { key: 'contact_number', label: 'Contact Phone Number', sample: '024 123 4567' },
+  { key: 'date_of_birth', label: 'Student Date of Birth', sample: '2003-05-14' },
+  { key: 'student_department', label: 'Department', sample: 'Computer Science' },
+  { key: 'student_programme', label: 'Academic Programme', sample: 'BTech Computer Technology' },
+  { key: 'name_of_deceased', label: 'Name of Deceased', sample: 'Kofi Mensah' },
+  { key: 'relation_to_deceased', label: 'Relation to Deceased', sample: 'Father' },
+  { key: 'date_of_death', label: 'Date of Death', sample: '2026-10-12' },
+  { key: 'place_of_death', label: 'Place of Death', sample: 'Komfo Anokye Teaching Hospital, Kumasi' },
+  { key: 'hospital_name', label: 'Hospital Name', sample: 'Komfo Anokye Teaching Hospital' },
+  { key: 'doctor_name', label: 'Attending Doctor Name', sample: 'Dr. A. Osei' },
+  { key: 'mortuary_name', label: 'Mortuary Name', sample: 'KATH Mortuary' },
+  { key: 'religious_body_name', label: 'Religious Body Name', sample: 'Methodist Church Ghana' },
+  { key: 'has_body_been_buried_text', label: 'Has Body Been Buried (Yes/No)', sample: 'Yes' },
+  { key: 'burial_location', label: 'Burial Location', sample: 'Tafo Cemetery, Kumasi' },
+  { key: 'burial_date', label: 'Burial Date', sample: '2026-11-02' },
+  { key: 'submitted_date', label: 'Submission Date', sample: '2026-11-24' },
+  { key: 'application_status_upper', label: 'Review Status', sample: 'PENDING' },
+  { key: 'approved_by_name', label: 'Reviewed / Approved By', sample: 'SRC Welfare Chairperson' },
+];
+
 export interface ApplicationType {
   id: number;
   name: string;
   description: string | null;
   pdf_file: string | null;
+  pdf_template_schema?: PdfTemplateSchema | null;
   required_document_types: string[];
   optional_document_types: string[];
   status: number;
@@ -522,6 +603,7 @@ export interface ScholarshipApplication extends ReviewFields {
   student_programme: string;
   department_name?: string | null;
   program_name?: string | null;
+  generated_pdf_path?: string | null;
   status?: number;
   documents?: ApplicationDocument[];
   created_at: string;
@@ -553,6 +635,7 @@ export interface ClaimApplication extends ReviewFields {
   student_programme: string;
   department_name?: string | null;
   program_name?: string | null;
+  generated_pdf_path?: string | null;
   status?: number;
   documents?: ApplicationDocument[];
   created_at: string;

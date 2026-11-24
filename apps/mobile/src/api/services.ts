@@ -100,6 +100,43 @@ export async function getPrivateDocumentSignedUrl(
   return legacy.signedUrl;
 }
 
+/**
+ * Generates (or re-stamps) the official filled application PDF for a submitted
+ * Scholarship or Insurance Claim and returns a 300-second expiring R2 download URL.
+ */
+export async function generateFilledApplicationPdf(
+  kind: 'scholarship' | 'claim',
+  applicationId: number,
+): Promise<{
+  signedUrl: string;
+  fileName: string;
+  storagePath: string;
+}> {
+  const { data, error } = await supabase.functions.invoke<{
+    success?: boolean;
+    signedUrl?: string;
+    fileName?: string;
+    storagePath?: string;
+    error?: string;
+  }>('generate-application-pdf', {
+    body: { kind, applicationId },
+  });
+
+  if (error || !data?.signedUrl) {
+    throw new Error(
+      data?.error ||
+        error?.message ||
+        'Could not generate filled application PDF.',
+    );
+  }
+
+  return {
+    signedUrl: data.signedUrl,
+    fileName: data.fileName || `kstu_src_${kind}_${applicationId}.pdf`,
+    storagePath: data.storagePath || '',
+  };
+}
+
 export async function fetchScholarshipTypes(): Promise<ApplicationType[]> {
   const { data, error } = await supabase
     .from('scholarship_types')
@@ -227,7 +264,22 @@ export async function submitScholarshipApplication(
     }
   }
 
-  return { message: 'Scholarship application submitted successfully.' };
+  let generatedPdfUrl: string | null = null;
+  let generatedPdfFileName: string | null = null;
+  try {
+    const pdfRes = await generateFilledApplicationPdf('scholarship', appId);
+    generatedPdfUrl = pdfRes.signedUrl;
+    generatedPdfFileName = pdfRes.fileName;
+  } catch {
+    // Non-blocking: student can also generate/download from the Application Status tab
+  }
+
+  return {
+    message: 'Scholarship application submitted. Your filled PDF form is ready to download.',
+    applicationId: appId,
+    generatedPdfUrl,
+    generatedPdfFileName,
+  };
 }
 
 export async function fetchClaimTypes(): Promise<ApplicationType[]> {
@@ -359,5 +411,20 @@ export async function submitClaimApplication(
     }
   }
 
-  return { message: 'Insurance claim submitted successfully.' };
+  let generatedPdfUrl: string | null = null;
+  let generatedPdfFileName: string | null = null;
+  try {
+    const pdfRes = await generateFilledApplicationPdf('claim', claimId);
+    generatedPdfUrl = pdfRes.signedUrl;
+    generatedPdfFileName = pdfRes.fileName;
+  } catch {
+    // Non-blocking: student can also generate/download from the Application Status tab
+  }
+
+  return {
+    message: 'Insurance claim submitted. Your filled PDF form is ready to download.',
+    applicationId: claimId,
+    generatedPdfUrl,
+    generatedPdfFileName,
+  };
 }

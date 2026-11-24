@@ -11,6 +11,10 @@ declare module 'https://esm.sh/@supabase/supabase-js@2.48.1' {
   export * from '@supabase/supabase-js';
 }
 
+declare module 'https://esm.sh/pdf-lib@1.17.1' {
+  export * from 'pdf-lib';
+}
+
 interface SubtleCrypto {
   timingSafeEqual(a: BufferSource, b: BufferSource): boolean;
 }
