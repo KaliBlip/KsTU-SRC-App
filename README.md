@@ -173,6 +173,8 @@ Required Edge Function secrets (`npx supabase secrets set --remote=<project-ref>
 - **Supabase + Microsoft Entra Auth & Hosting:** [`docs/10-supabase-microsoft-auth-and-hosting.md`](./docs/10-supabase-microsoft-auth-and-hosting.md)
 - **Clean-Room IP & Contract Analysis Report:** [`docs/legal/ip_and_contract_analysis_report.md`](./docs/legal/ip_and_contract_analysis_report.md)
 - **Executive Briefing Note (SRC President & University Legal Counsel):** [`docs/legal/briefing_note_src_president_and_legal_counsel.md`](./docs/legal/briefing_note_src_president_and_legal_counsel.md)
+- **Clean-Room Commissioning, 100% SRC IP Assignment & Custodianship Agreement:** [`docs/legal/src_clean_room_commissioning_and_ip_assignment_agreement.md`](./docs/legal/src_clean_room_commissioning_and_ip_assignment_agreement.md)
+- **Formal Notice of Legacy Decommissioning & Act 843 Data Handover (to NextBrain):** [`docs/legal/notice_of_legacy_decommissioning_and_data_handover_nextbrain.md`](./docs/legal/notice_of_legacy_decommissioning_and_data_handover_nextbrain.md)
 
 ---
 
