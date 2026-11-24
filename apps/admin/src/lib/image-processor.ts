@@ -33,7 +33,15 @@ export function resolveAdminMediaUrl(
     '',
   );
   const clean = rawKey.replace(/^\/+/, '');
-  return clean.startsWith(`${folder}/`) ? `${base}/${clean}` : `${base}/${folder}/${clean}`;
+  if (
+    clean.startsWith(`${folder}/`) ||
+    clean.startsWith('forms/') ||
+    clean.startsWith('scholarship_pdfs/') ||
+    clean.startsWith('claim_pdfs/')
+  ) {
+    return `${base}/${clean}`;
+  }
+  return `${base}/${folder}/${clean}`;
 }
 
 /**
