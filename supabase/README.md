@@ -1,90 +1,71 @@
-# Supabase Backend
+# Supabase Backend (`supabase/`)
 
-PostgreSQL schema, Row-Level Security policies, triggers, RPCs and (still to
-come) Deno Edge Functions for the KsTU SRC platform.
+PostgreSQL 17 schema, Row-Level Security (RLS) policies, security triggers, RPCs, and Deno Edge Functions for the **KsTU SRC Connect** platform.
 
-Design docs: [database schema & RLS](../docs/target-architecture/01-database-schema-rls-and-triggers.md),
-[auth](../docs/target-architecture/02-microsoft-entra-auth-guide.md),
-[edge functions & workers](../docs/target-architecture/03-backend-edge-functions-and-workers.md).
+- **Staging Project Ref:** `biuobzgfrnwnttbnaglp`
+- **Production Project Ref:** `yidgbcupynucwlgpgofg`
+
+Design docs:
+- [Database Schema, RLS & Triggers](../docs/target-architecture/01-database-schema-rls-and-triggers.md)
+- [Authentication & Microsoft Entra SSO](../docs/target-architecture/02-microsoft-entra-auth-guide.md)
+- [Edge Functions & Cloudflare Workers](../docs/target-architecture/03-backend-edge-functions-and-workers.md)
+
+---
 
 ## Layout
 
+```text
+supabase/
+├── functions/
+│   ├── _shared/                  # Origin-scoped getCorsHeaders(req) & AWS SigV4 R2 presigner
+│   ├── manage-exec-role/         # Executive appointment, handover, revocation & restoration
+│   ├── r2-presign-download/      # Presigned GET URLs for private claim & scholarship attachments
+│   ├── r2-presign-upload/        # Presigned PUT URLs for public media, resources & private docs
+│   ├── send-announcement-push/   # Audience-scoped OneSignal push notification dispatcher
+│   ├── student-direct-login/     # Rate-limited, HMAC-peppered @kstu.edu.gh student direct sign-in
+│   ├── deno.d.ts                 # Ambient TypeScript declarations for Deno & esm.sh imports
+│   └── tsconfig.json             # TypeScript config for local IDE & tsc verification
+├── migrations/                   # Declarative SQL migrations applied in timestamp order
+├── scripts/                      # Seed generation scripts (gen_seed.py)
+└── seed.sql                      # Reference lookup seed data
 ```
-migrations/   applied in timestamp order; filenames match the migration ledger
-seed.sql      development lookup data, generated from docs/api-fixtures/
-scripts/      gen_seed.py — regenerates seed.sql from the fixtures
-```
 
-## Status
+---
 
-**Done — Milestone 0:** 18 tables, 56 RLS policies, 2 private storage buckets,
-6 RPCs, and the provider-aware `auth.users` → `public.profiles` sync trigger.
-Both database linters are clean apart from findings that are intentional (see
-below) or that only an empty database reports.
+## Migrations Ledger
 
-**Done — Track A PR 1:** All three Deno Edge Functions in `supabase/functions/` (`send-announcement-push`, `r2-presign-upload`, `manage-exec-role`) and both Cloudflare Workers in `workers/` (`api-proxy`, `share-router`).
+| Migration File | Summary |
+| :--- | :--- |
+| `20261120075015_initial_schema.sql` | Core tables, indexes, and base lookup rows (`categories`, `campuses`) |
+| `20261120075056_rls_and_security.sql` | Base RLS policies, `is_staff()` / `is_admin()`, profile guard trigger, private storage buckets |
+| `20261120075126_rpcs_and_audit.sql` | Feed/detail/view/share/review RPCs and append-only `audit_logs` triggers |
+| `20261120075138_auth_hooks_and_sync.sql` | `handle_auth_user_sync()` trigger syncing `auth.users` to `public.profiles` |
+| `20261120075812_harden_function_surface.sql` | Pins `search_path`, locks internal trigger functions, moves `citext` to `extensions` |
+| `20261120080009_revoke_anon_from_rpcs.sql` | Revokes `anon` execute privileges from all RPCs except `get_announcement_share_preview` |
+| `20261120080603_optimize_rls_and_fk_indexes.sql` | Wraps `auth.uid()` / `is_staff()` in `(SELECT ...)` InitPlans and adds FK covering indexes |
+| `20261120160000_grant_table_and_sequence_privileges.sql` | Explicit PostgreSQL 17 table/sequence grants for `anon`, `authenticated`, and `service_role` |
+| `20261121090000_protect_profile_status.sql` | Protects `profiles.status` against self-elevation |
+| `20261121111500_campus_resources.sql` | `campus_resources` table, RLS policies, and download/view count RPCs |
+| `20261121121500_rbac_scoped_executives.sql` | 4-tier RBAC (`admin`, `exec`, `faculty_exec`, `dept_exec`), scoped target columns, handover metadata |
+| `20261121141500_student_direct_auth_sync.sql` | Provider-aware `handle_auth_user_sync()` supporting Student Direct Login & Microsoft Entra |
+| `20261122093000_campus_clips.sql` | `campus_clips` table for official `@src.kstu` & `@kstu_gh` TikTok reels |
+| `20261122095000_campus_clips_service_role_grant.sql` | Grants `service_role` privileges on `campus_clips` for automated worker sync |
+| `20261123180000_auth_and_rbac_hardening.sql` | Enforces `status = 1` in `is_admin()`, `current_user_role()`, `current_user_faculty_id()`, `current_user_dept_id()`; locks `faculty_id`/`dept_id`/`index_no` after onboarding |
+| `20261123190000_prevent_index_squatting_and_anon_lookups.sql` | Prevents pre-onboarding index number squatting by validating against `@kstu.edu.gh` email digits; enables `anon, authenticated` read on static lookup tables |
 
-## Migrations
+---
 
-| Migration | Contents |
-|---|---|
-| `initial_schema` | All 18 tables, indexes, and the fixed `categories` / `campuses` rows |
-| `rls_and_security` | `is_staff()` / `is_admin()`, RLS on every table, the profile guard trigger, `updated_at` touch triggers, private buckets |
-| `rpcs_and_audit` | Feed/detail/view/share/review RPCs and the audit-log triggers |
-| `auth_hooks_and_sync` | `handle_auth_user_sync()` — enforces `@kstu.edu.gh` for Azure, reads role from `app_metadata` for email |
-| `harden_function_surface` | Linter follow-up: `search_path`, closes internal functions to PostgREST, moves `citext` out of `public` |
-| `revoke_anon_from_rpcs` | Removes the default `anon` EXECUTE grant from every RPC except the share preview |
-| `optimize_rls_and_fk_indexes` | Wraps `auth.uid()` / `is_staff()` as `(SELECT …)` so they run once per query instead of per row; splits `FOR ALL` staff policies into write-only ones; adds 10 FK covering indexes |
-
-Filenames use the standard `<timestamp>_<name>.sql` form and match the versions
-recorded in the database one-to-one, so the ledger and this directory agree.
-The design docs refer to these same migrations as `0001`–`0004`.
-
-## Two things to know before changing this
-
-**`get_announcements_feed` and `get_announcement_detail` must stay
-`SECURITY DEFINER`.** `announcement_likes` is restricted to the caller's own
-rows, so an invoker-rights version of either aggregate reports `likes_count`
-as 0 or 1 for every student instead of the real total. Both functions pin the
-query to `status = 1` and return aggregates only, so no draft or liker
-identity escapes. (The design doc specifies `SECURITY INVOKER` for the feed;
-that is the one place the implementation deliberately differs.)
-
-**New functions are granted to `anon` automatically.** Supabase's default
-privileges grant `EXECUTE` on every new function to `anon`, `authenticated`
-and `service_role`. `REVOKE ... FROM PUBLIC` does not undo that. Any RPC added
-from here needs an explicit `REVOKE ALL ... FROM anon` unless it is genuinely
-meant to be callable with no session. As it stands `anon` can reach exactly
-one function, `get_announcement_share_preview`.
-
-**Write `auth.uid()` as `(SELECT auth.uid())` in policies.** Bare, it is
-re-evaluated for every candidate row; wrapped, the planner hoists it into a
-single InitPlan. Same for `is_staff()` and `is_admin()`. Every existing policy
-follows this; new ones should too.
-
-## Working with it
-
-The development stack is a **self-hosted Supabase on `http://localhost:8000`**
-(Docker), not `supabase start` — which would be `:54321`. There is no
-`config.toml` in this directory and the Supabase CLI is not wired up, so
-migrations are applied through the Supabase MCP server or `psql` directly, and
-`supabase db reset` / `db push` do not apply here.
-
-Point the mobile client at `http://localhost:8000` for local development, and
-at `https://api.src-kstu.com` (the `api-proxy` Worker) in production.
-
-Regenerate the seed file after editing anything in `docs/api-fixtures/`:
+## Edge Functions Typechecking & Deployment
 
 ```bash
-python3 supabase/scripts/gen_seed.py
+# Typecheck all 5 Edge Functions locally
+npx tsc -p supabase/functions/tsconfig.json --noEmit
+
+# Deploy all 5 Edge Functions to Staging or Production
+npx supabase functions deploy --remote=<project-ref> \
+  student-direct-login \
+  manage-exec-role \
+  r2-presign-upload \
+  r2-presign-download \
+  send-announcement-push
 ```
-
-Seed coverage: 43 campus landmarks, 3 landmark places, 1 scholarship type,
-1 claim type. The faculty/department/programme tree holds only the three rows
-the login fixture proves exist — the full `kstu.edu.gh` hierarchy still needs
-scraping, and complete-profile onboarding can only offer what is in those
-tables.
-
-`seed.sql` has not been replayed against an empty database end to end; its
-statements were applied individually to build the current state. Each one is
-`ON CONFLICT DO NOTHING`, so re-running it is safe.
