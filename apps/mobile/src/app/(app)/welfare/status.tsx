@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { generateFilledApplicationPdf } from '@/api/services';
+import { EmptyState } from '@/components/ui/EmptyState';
 import {
   BottomTabInset,
   roofiRadii,
@@ -289,19 +290,12 @@ export default function WelfareStatusScreen() {
             </View>
           ) : (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
-              <View
-                style={[
-                  styles.emptyIconCircle,
-                  { backgroundColor: theme.surfaceSubtle },
-                ]}>
-                <Inbox size={20} color={theme.mutedText} strokeWidth={1.8} />
-              </View>
-              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
-                No applications yet
-              </Text>
-              <Text style={[styles.emptyText, { color: theme.secondary }]}>
-                You haven&apos;t submitted any applications in this category yet.
-              </Text>
+              <EmptyState
+                compact
+                mascotSize="sm"
+                title="No applications yet"
+                description="You haven't submitted any applications in this category yet."
+              />
             </View>
           )
         }

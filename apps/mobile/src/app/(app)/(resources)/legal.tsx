@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResourceCard } from '@/components/ResourceCard';
+import { EmptyState } from '@/components/ui/EmptyState';
 import {
   BottomTabInset,
   roofiSpacing,
@@ -126,20 +127,12 @@ export default function LegalDocumentsScreen() {
             </View>
           ) : (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
-              <View
-                style={[
-                  styles.emptyIconCircle,
-                  { backgroundColor: theme.surfaceSubtle },
-                ]}>
-                <Scale size={20} color={theme.mutedText} strokeWidth={1.8} />
-              </View>
-              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
-                No legal documents yet
-              </Text>
-              <Text style={[styles.emptyBody, { color: theme.secondary }]}>
-                Official SRC constitutions, judicial board rulings, and student
-                handbooks will appear here.
-              </Text>
+              <EmptyState
+                compact
+                mascotSize="sm"
+                title="No legal documents yet"
+                description="Official SRC constitutions, judicial board rulings, and student handbooks will appear here."
+              />
             </View>
           )
         }

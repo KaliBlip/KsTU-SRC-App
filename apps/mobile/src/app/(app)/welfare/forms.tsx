@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ApplicationType } from '@/api/types';
+import { EmptyState } from '@/components/ui/EmptyState';
 import {
   BottomTabInset,
   roofiRadii,
@@ -244,19 +245,12 @@ export default function WelfareFormsScreen() {
             </View>
           ) : (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
-              <View
-                style={[
-                  styles.emptyIconCircle,
-                  { backgroundColor: theme.surfaceSubtle },
-                ]}>
-                <FolderOpen size={20} color={theme.mutedText} strokeWidth={1.8} />
-              </View>
-              <Text style={[styles.emptyTitle, { color: theme.foreground }]}>
-                No forms yet
-              </Text>
-              <Text style={[styles.emptyText, { color: theme.secondary }]}>
-                Downloadable PDF forms for this category will appear here.
-              </Text>
+              <EmptyState
+                compact
+                mascotSize="sm"
+                title="No forms yet"
+                description="Downloadable PDF forms for this category will appear here."
+              />
             </View>
           )
         }
