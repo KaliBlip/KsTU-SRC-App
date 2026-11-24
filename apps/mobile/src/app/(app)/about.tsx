@@ -21,6 +21,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SocialLinksGrid } from '@/components/SocialLinksGrid';
+import { SrcMascot } from '@/components/ui/SrcMascot';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
@@ -195,6 +196,37 @@ export default function AboutScreen() {
             welfare scholarships, insurance claims, study resources, and campus
             navigation in one quiet, reliable place.
           </Text>
+
+          <View
+            style={[
+              styles.companionBox,
+              { backgroundColor: subtleBg, borderColor: theme.border },
+            ]}>
+            <SrcMascot state="guide" size={68} hideHalo />
+            <View style={styles.companionCopy}>
+              <Text
+                style={[
+                  styles.companionTitle,
+                  {
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                  },
+                ]}>
+                Meet Your SRC Assistant
+              </Text>
+              <Text
+                style={[
+                  styles.companionSub,
+                  {
+                    color: theme.secondary,
+                    fontFamily: roofiTypography.fontFamily.body,
+                  },
+                ]}>
+                Tap to wave hello — here to guide you through welfare forms,
+                notices, and campus resources.
+              </Text>
+            </View>
+          </View>
         </View>
 
         {/* What You Can Do */}
@@ -623,6 +655,26 @@ const styles = StyleSheet.create({
   mission: {
     fontSize: 14,
     lineHeight: 22,
+  },
+  companionBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[3],
+    paddingHorizontal: roofiSpacing[3],
+    paddingVertical: roofiSpacing[2],
+    borderRadius: roofiRadii.xl,
+    borderWidth: 1,
+  },
+  companionCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  companionTitle: {
+    fontSize: 13,
+  },
+  companionSub: {
+    fontSize: 12,
+    lineHeight: 17,
   },
   sectionBlock: {
     gap: roofiSpacing[2],

@@ -1,5 +1,5 @@
 import { Image, type ImageSource } from 'expo-image';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -13,6 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { RiveMascotCanvas } from '@/components/ui/RiveMascotCanvas';
 import { useTheme } from '@/theme/useTheme';
 
 export type MascotState =
@@ -40,30 +41,55 @@ const MASCOT_ASSETS: Record<MascotState, ImageSource | number> = {
   guide: require('../../../assets/images/mascot/mascot-idle.png'),
 };
 
+/**
+ * Hybrid mode routing:
+ * - `idle`, `guide`, `loading`, `success` use the interactive Rive character
+ *   (`apps/mobile/assets/rive/assistant-mascot.riv` -> `State Machine 1` with
+ *   eye/mouth pointer tracking, tap-to-wave, and `showHand`/`handShake` inputs),
+ *   with automatic offline fallback to the static PNG + Reanimated pose.
+ * - `empty` & `error` use the dedicated magnifying-glass and unplugged-cord
+ *   pose illustrations until those timelines are added to the `.riv` file.
+ */
+function usesRiveForState(state: MascotState): boolean {
+  return (
+    state === 'idle' ||
+    state === 'guide' ||
+    state === 'loading' ||
+    state === 'success'
+  );
+}
+
 export interface SrcMascotProps {
-  /** Semantic state driving both the character pose and Reanimated motion profile. */
+  /** Semantic state driving both the character pose/state-machine and motion profile. */
   state?: MascotState;
   /** Preset size or explicit pixel width/height. */
   size?: MascotSize | number;
   /** Disable continuous motion (e.g. for reduced-motion or static thumbnails). */
   animated?: boolean;
+  /** Hide the soft circular backdrop halo (useful on colored onboarding slides). */
+  hideHalo?: boolean;
 }
 
-/**
- * KsTU Tech Companion ("K-Bot" / SRC Owl-Bot) mascot renderer.
- *
- * Phase 1 uses transparent pose illustrations animated natively on the UI thread
- * with `react-native-reanimated`. Because every screen interacts only through
- * `<SrcMascot state="..." />`, Phase 2 can swap the internal renderer to a
- * single Rive State Machine (`.riv`) or Lottie asset with zero screen changes.
- */
 export function SrcMascot({
   state = 'idle',
   size = 'md',
   animated = true,
+  hideHalo = false,
 }: SrcMascotProps) {
   const theme = useTheme();
   const px = typeof size === 'number' ? size : SIZE_MAP[size];
+
+  const shouldMountRive = usesRiveForState(state);
+  const [riveReady, setRiveReady] = useState(false);
+  const [riveFailed, setRiveFailed] = useState(false);
+
+  useEffect(() => {
+    if (!shouldMountRive) {
+      setRiveReady(false);
+    }
+  }, [shouldMountRive]);
+
+  const showLiveRive = shouldMountRive && riveReady && !riveFailed;
 
   const translateY = useSharedValue(0);
   const rotateDeg = useSharedValue(0);
@@ -87,33 +113,38 @@ export function SrcMascot({
     if (!animated) return;
 
     if (state === 'idle' || state === 'guide') {
-      // Gentle breathing float + subtle friendly wave tilt
+      // When live Rive is active, Rive handles internal face/tail/hand motion;
+      // keep a subtle float so the character feels alive without interfering with touch tracking.
       translateY.value = withRepeat(
         withSequence(
-          withTiming(-6, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
+          withTiming(showLiveRive ? -3 : -6, {
+            duration: 1500,
+            easing: Easing.inOut(Easing.sin),
+          }),
+          withTiming(0, { duration: 1500, easing: Easing.inOut(Easing.sin) }),
         ),
         -1,
         false,
       );
-      rotateDeg.value = withRepeat(
-        withSequence(
-          withTiming(2.2, { duration: 1800, easing: Easing.inOut(Easing.sin) }),
-          withTiming(-2.2, { duration: 1800, easing: Easing.inOut(Easing.sin) }),
-        ),
-        -1,
-        false,
-      );
+      if (!showLiveRive) {
+        rotateDeg.value = withRepeat(
+          withSequence(
+            withTiming(2.2, { duration: 1800, easing: Easing.inOut(Easing.sin) }),
+            withTiming(-2.2, { duration: 1800, easing: Easing.inOut(Easing.sin) }),
+          ),
+          -1,
+          false,
+        );
+      }
       shadowScale.value = withRepeat(
         withSequence(
-          withTiming(0.86, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
-          withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.sin) }),
+          withTiming(0.88, { duration: 1500, easing: Easing.inOut(Easing.sin) }),
+          withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.sin) }),
         ),
         -1,
         false,
       );
     } else if (state === 'empty') {
-      // Curious searching tilt left-to-right with soft hover
       translateY.value = withRepeat(
         withSequence(
           withTiming(-5, { duration: 1500, easing: Easing.inOut(Easing.sin) }),
@@ -146,10 +177,9 @@ export function SrcMascot({
         false,
       );
     } else if (state === 'loading') {
-      // Rhythmic energetic bob + subtle pulse
       translateY.value = withRepeat(
         withSequence(
-          withTiming(-9, { duration: 550, easing: Easing.out(Easing.quad) }),
+          withTiming(-8, { duration: 550, easing: Easing.out(Easing.quad) }),
           withTiming(0, { duration: 550, easing: Easing.in(Easing.quad) }),
         ),
         -1,
@@ -157,8 +187,8 @@ export function SrcMascot({
       );
       scale.value = withRepeat(
         withSequence(
-          withTiming(1.04, { duration: 550, easing: Easing.inOut(Easing.quad) }),
-          withTiming(0.97, { duration: 550, easing: Easing.inOut(Easing.quad) }),
+          withTiming(1.03, { duration: 550, easing: Easing.inOut(Easing.quad) }),
+          withTiming(0.98, { duration: 550, easing: Easing.inOut(Easing.quad) }),
         ),
         -1,
         false,
@@ -172,16 +202,15 @@ export function SrcMascot({
         false,
       );
     } else if (state === 'success') {
-      // Celebratory spring hop + joyful glow
       scale.value = withSequence(
-        withSpring(1.12, { damping: 8, stiffness: 220 }),
+        withSpring(1.1, { damping: 8, stiffness: 220 }),
         withSpring(1, { damping: 12, stiffness: 180 }),
       );
       translateY.value = withRepeat(
         withSequence(
-          withTiming(-11, { duration: 500, easing: Easing.out(Easing.quad) }),
+          withTiming(-9, { duration: 500, easing: Easing.out(Easing.quad) }),
           withTiming(0, { duration: 500, easing: Easing.in(Easing.bounce) }),
-          withDelay(900, withTiming(0, { duration: 100 })),
+          withDelay(1100, withTiming(0, { duration: 100 })),
         ),
         -1,
         false,
@@ -195,7 +224,6 @@ export function SrcMascot({
         false,
       );
     } else if (state === 'error') {
-      // Reassuring little head-wobble / shrug
       rotateDeg.value = withRepeat(
         withSequence(
           withTiming(-5, { duration: 280, easing: Easing.inOut(Easing.sin) }),
@@ -224,7 +252,16 @@ export function SrcMascot({
       cancelAnimation(shadowScale);
       cancelAnimation(sparkleOpacity);
     };
-  }, [animated, rotateDeg, scale, shadowScale, sparkleOpacity, state, translateY]);
+  }, [
+    animated,
+    rotateDeg,
+    scale,
+    shadowScale,
+    showLiveRive,
+    sparkleOpacity,
+    state,
+    translateY,
+  ]);
 
   const characterStyle = useAnimatedStyle(() => ({
     transform: [
@@ -236,7 +273,7 @@ export function SrcMascot({
 
   const shadowStyle = useAnimatedStyle(() => ({
     transform: [{ scaleX: shadowScale.value }],
-    opacity: 0.16 * shadowScale.value,
+    opacity: 0.14 * shadowScale.value,
   }));
 
   const sparkleStyle = useAnimatedStyle(() => ({
@@ -251,18 +288,25 @@ export function SrcMascot({
         : theme.personal.surface;
 
   return (
-    <View style={[styles.container, { width: px, height: px + 14 }]}>
-      <View
-        style={[
-          styles.halo,
-          {
-            width: px * 0.84,
-            height: px * 0.84,
-            borderRadius: (px * 0.84) / 2,
-            backgroundColor: haloColor,
-          },
-        ]}
-      />
+    <View
+      style={[
+        styles.container,
+        { width: px, height: hideHalo ? px : px + 12 },
+      ]}>
+      {!hideHalo ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.halo,
+            {
+              width: px * 0.84,
+              height: px * 0.84,
+              borderRadius: (px * 0.84) / 2,
+              backgroundColor: haloColor,
+            },
+          ]}
+        />
+      ) : null}
 
       {state === 'success' ? (
         <Animated.View
@@ -280,28 +324,56 @@ export function SrcMascot({
         />
       ) : null}
 
-      <Animated.View style={[styles.characterWrap, characterStyle]}>
-        <Image
-          source={MASCOT_ASSETS[state]}
-          style={{ width: px, height: px }}
-          contentFit="contain"
-          transition={180}
-          accessibilityRole="image"
-          accessibilityLabel={`KsTU SRC mascot ${state}`}
-        />
+      <Animated.View
+        style={[styles.characterWrap, { width: px, height: px }, characterStyle]}>
+        {/* Fallback / pre-hydration pose (stays visible for empty/error or when offline) */}
+        {!showLiveRive ? (
+          <Image
+            source={MASCOT_ASSETS[state]}
+            style={{ width: px, height: px }}
+            contentFit="contain"
+            transition={150}
+            accessibilityRole="image"
+            accessibilityLabel={`KsTU SRC mascot ${state}`}
+          />
+        ) : null}
+
+        {/* Interactive Rive mascot for idle, guide, loading, and success */}
+        {shouldMountRive && !riveFailed ? (
+          <View
+            style={[
+              styles.riveLayer,
+              {
+                width: px,
+                height: px,
+                opacity: riveReady ? 1 : 0,
+              },
+            ]}>
+            <RiveMascotCanvas
+              state={state}
+              size={px}
+              animated={animated}
+              onReady={() => setRiveReady(true)}
+              onError={() => setRiveFailed(true)}
+            />
+          </View>
+        ) : null}
       </Animated.View>
 
-      <Animated.View
-        style={[
-          styles.groundShadow,
-          {
-            width: px * 0.56,
-            height: Math.max(8, px * 0.08),
-            backgroundColor: theme.foreground,
-          },
-          shadowStyle,
-        ]}
-      />
+      {!hideHalo ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.groundShadow,
+            {
+              width: px * 0.54,
+              height: Math.max(6, px * 0.07),
+              backgroundColor: theme.foreground,
+            },
+            shadowStyle,
+          ]}
+        />
+      ) : null}
     </View>
   );
 }
@@ -325,8 +397,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  riveLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
   groundShadow: {
-    marginTop: -6,
+    marginTop: -4,
     borderRadius: 999,
   },
 });
