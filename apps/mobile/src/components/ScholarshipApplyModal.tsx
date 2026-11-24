@@ -20,6 +20,7 @@ import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useSubmitScholarship } from '@/hooks/use-services';
 import {
   buildMultipartSubmission,
+  downloadAndSharePdf,
   formatDocumentTypeLabel,
   type PickedDocument,
 } from '@/lib/files';
@@ -105,6 +106,12 @@ export function ScholarshipApplyModal({
       onSuccess: (res) => {
         toast.success('Submitted', res.message || 'Scholarship application sent.');
         onClose();
+        if (res.generatedPdfUrl) {
+          void downloadAndSharePdf(
+            res.generatedPdfUrl,
+            res.generatedPdfFileName || `${programme.name}_filled_form`,
+          );
+        }
       },
       onError: (err) => {
         toast.error('Submission Failed', err.message);

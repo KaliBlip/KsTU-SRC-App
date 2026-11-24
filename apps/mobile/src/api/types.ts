@@ -47,6 +47,9 @@ export type AuthEnvelope = {
 
 export type MessageResponse = {
   message: string;
+  applicationId?: number;
+  generatedPdfUrl?: string | null;
+  generatedPdfFileName?: string | null;
 };
 
 /** Standard paginated response shape used by TanStack Query infinite lists & offline cache. */
@@ -150,6 +153,7 @@ export type ApplicationType = {
   description: string | null;
   pdf_file: string | null;
   pdf_file_url: string | null;
+  pdf_template_schema?: unknown;
   status: number;
   required_document_types: string[];
   optional_document_types: string[];
@@ -195,6 +199,7 @@ export type ScholarshipApplication = {
   student_programme?: string | null;
   department_name: string | null;
   program_name: string | null;
+  generated_pdf_path?: string | null;
   documents?: ApplicationDocument[];
   created_at: string;
   updated_at: string;
@@ -229,6 +234,7 @@ export type ClaimApplication = {
   student_programme?: string | null;
   department_name: string | null;
   program_name: string | null;
+  generated_pdf_path?: string | null;
   documents?: ApplicationDocument[];
   created_at: string;
   updated_at: string;

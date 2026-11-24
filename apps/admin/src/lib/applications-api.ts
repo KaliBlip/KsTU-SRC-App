@@ -5,6 +5,7 @@ import type {
   ClaimType,
   ClaimApplication,
   ApplicationStatus,
+  PdfTemplateSchema,
 } from '@kstu-src/shared';
 
 export interface ApplicationsFilter {
@@ -39,6 +40,7 @@ export interface SaveApplicationTypeInput {
   name: string;
   description: string;
   pdf_file?: string | null;
+  pdf_template_schema?: PdfTemplateSchema | null;
   required_document_types: string[];
   optional_document_types: string[];
   status: number;
@@ -159,6 +161,11 @@ export async function reviewScholarshipApplication(
     if (error) {
       return { success: false, error: error.message };
     }
+
+    // Re-stamp the official application PDF in R2 with the updated review status & reviewer name
+    void supabase.functions.invoke('generate-application-pdf', {
+      body: { kind: 'scholarship', applicationId: id },
+    });
 
     return { success: true };
   } catch (err: unknown) {
@@ -304,11 +311,65 @@ export async function reviewClaimApplication(
       return { success: false, error: error.message };
     }
 
+    // Re-stamp the official claim PDF in R2 with the updated review status & reviewer name
+    void supabase.functions.invoke('generate-application-pdf', {
+      body: { kind: 'claim', applicationId: id },
+    });
+
     return { success: true };
   } catch (err: unknown) {
     return {
       success: false,
       error: err instanceof Error ? err.message : 'Failed to record claim review decision',
+    };
+  }
+}
+
+// =========================================================
+// 4B. OFFICIAL FILLED APPLICATION PDF GENERATOR & DOWNLOADER
+// =========================================================
+export async function generateAndGetFilledApplicationPdf(
+  kind: 'scholarship' | 'claim',
+  applicationId: number,
+): Promise<{
+  signedUrl: string | null;
+  fileName?: string;
+  storagePath?: string;
+  error?: string;
+}> {
+  try {
+    const { data, error } = await supabase.functions.invoke<{
+      success?: boolean;
+      signedUrl?: string;
+      fileName?: string;
+      storagePath?: string;
+      error?: string;
+    }>('generate-application-pdf', {
+      body: { kind, applicationId },
+    });
+
+    if (error || !data?.signedUrl) {
+      return {
+        signedUrl: null,
+        error:
+          data?.error ||
+          error?.message ||
+          'Could not generate filled application PDF.',
+      };
+    }
+
+    return {
+      signedUrl: data.signedUrl,
+      fileName: data.fileName,
+      storagePath: data.storagePath,
+    };
+  } catch (err: unknown) {
+    return {
+      signedUrl: null,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Could not generate filled application PDF.',
     };
   }
 }

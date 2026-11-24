@@ -14,6 +14,7 @@ import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
 import { useAuth } from '@/context/AuthContext';
 import {
   exportScholarshipsToCsv,
+  generateAndGetFilledApplicationPdf,
   getPrivateDocumentSignedUrl,
   getScholarshipApplications,
   getScholarshipTypes,
@@ -21,6 +22,7 @@ import {
   saveScholarshipType,
   toggleScholarshipTypeStatus,
 } from '@/lib/applications-api';
+import { PdfTemplateMapperModal } from '@/components/pdf/PdfTemplateMapperModal';
 import { uploadPdfTemplate } from '@/lib/image-processor';
 import { currentAcademicYear } from '@/lib/governance-api';
 import { docCount, docLabel, statusLabel } from '@/lib/labels';
@@ -28,13 +30,16 @@ import {
   DOCUMENT_TYPE_CATALOG,
   type ApplicationDocument,
   type ApplicationStatus,
+  type PdfTemplateSchema,
   type ScholarshipApplication,
   type ScholarshipType,
 } from '@kstu-src/shared';
 import {
   Loader2,
   Plus,
+  Printer,
   Search,
+  SlidersHorizontal,
   Upload,
   X,
 } from 'lucide-react';
@@ -72,6 +77,10 @@ export default function ScholarshipsConsolePage() {
   const [typeName, setTypeName] = useState('');
   const [typeDescription, setTypeDescription] = useState('');
   const [typePdfFile, setTypePdfFile] = useState('');
+  const [typePdfSchema, setTypePdfSchema] = useState<PdfTemplateSchema | null>(null);
+  const [mapperOpen, setMapperOpen] = useState(false);
+  const [mapperDirectType, setMapperDirectType] = useState<ScholarshipType | null>(null);
+  const [generatingPdfId, setGeneratingPdfId] = useState<number | null>(null);
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [requiredDocs, setRequiredDocs] = useState<string[]>(['COMPLETED_FORM', 'EXAM_RESULTS']);
   const [optionalDocs, setOptionalDocs] = useState<string[]>(['STUDENT_ID']);
@@ -185,12 +194,25 @@ export default function ScholarshipsConsolePage() {
     }
   };
 
+  const handlePrintFilledPdf = async (appId: number) => {
+    setGeneratingPdfId(appId);
+    const res = await generateAndGetFilledApplicationPdf('scholarship', appId);
+    setGeneratingPdfId(null);
+    if (res.signedUrl) {
+      window.open(res.signedUrl, '_blank', 'noopener,noreferrer');
+      showToast('success', `Generated filled application PDF (${res.fileName || 'PDF'}).`);
+    } else {
+      showToast('error', res.error || 'Could not generate filled PDF.');
+    }
+  };
+
   const openTypeModal = (existing?: ScholarshipType) => {
     if (existing) {
       setEditingType(existing);
       setTypeName(existing.name);
       setTypeDescription(existing.description || '');
       setTypePdfFile(existing.pdf_file || '');
+      setTypePdfSchema(existing.pdf_template_schema || null);
       setRequiredDocs(existing.required_document_types || []);
       setOptionalDocs(existing.optional_document_types || []);
       setTypeActive(existing.status === 1);
@@ -199,6 +221,7 @@ export default function ScholarshipsConsolePage() {
       setTypeName('');
       setTypeDescription('');
       setTypePdfFile('');
+      setTypePdfSchema(null);
       setRequiredDocs(['COMPLETED_FORM', 'EXAM_RESULTS']);
       setOptionalDocs(['STUDENT_ID', 'OTHER']);
       setTypeActive(true);
@@ -241,6 +264,7 @@ export default function ScholarshipsConsolePage() {
         name: typeName.trim(),
         description: typeDescription.trim(),
         pdf_file: typePdfFile.trim() || null,
+        pdf_template_schema: typePdfSchema,
         required_document_types: requiredDocs,
         optional_document_types: optionalDocs,
         status: typeActive ? 1 : 0,
@@ -492,14 +516,30 @@ export default function ScholarshipsConsolePage() {
                           <p className="mt-1 text-slate-500">by {app.approved_by_name}</p>
                         ) : null}
                       </td>
-                      <td className="py-4 px-6 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openReviewModal(app)}
-                          className="font-semibold text-[#1E45FB] hover:underline cursor-pointer"
-                        >
-                          Review
-                        </button>
+                      <td className="py-4 px-6 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-3">
+                          <button
+                            type="button"
+                            disabled={generatingPdfId === app.id}
+                            onClick={() => void handlePrintFilledPdf(app.id)}
+                            className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 cursor-pointer disabled:opacity-50"
+                            title="Generate and print official filled PDF form for Dean of Students"
+                          >
+                            {generatingPdfId === app.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Printer className="h-3.5 w-3.5" />
+                            )}
+                            <span>{generatingPdfId === app.id ? 'PDF…' : 'Print PDF'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openReviewModal(app)}
+                            className="font-semibold text-[#1E45FB] hover:underline cursor-pointer"
+                          >
+                            Review
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -540,12 +580,31 @@ export default function ScholarshipsConsolePage() {
                   </div>
                 ) : null}
                 <div>
-                  <dt className="text-slate-500">Application form</dt>
-                  <dd className="text-slate-800 mt-0.5">{item.pdf_file ? 'PDF attached' : 'No form'}</dd>
+                  <dt className="text-slate-500">Application form &amp; PDF field mapping</dt>
+                  <dd className="text-slate-800 mt-0.5">
+                    {item.pdf_file ? 'Custom PDF template attached' : 'Official KsTU SRC Dossier auto-generated'}
+                    {' · '}
+                    <span className="font-semibold text-[#1E45FB]">
+                      {item.pdf_template_schema?.placements?.length
+                        ? `${item.pdf_template_schema.placements.length} fields mapped`
+                        : 'Auto-layout'}
+                    </span>
+                  </dd>
                 </div>
               </dl>
 
-              <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
+              <div className="mt-auto pt-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+                <PillButton
+                  type="button"
+                  variant="subtle"
+                  onClick={() => {
+                    setMapperDirectType(item);
+                    setMapperOpen(true);
+                  }}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>Map PDF Fields</span>
+                </PillButton>
                 <PillButton type="button" variant="subtle" onClick={() => void handleToggleTypeStatus(item)}>
                   {item.status === 1 ? 'Close scheme' : 'Open scheme'}
                 </PillButton>
@@ -574,6 +633,23 @@ export default function ScholarshipsConsolePage() {
                 <p className="text-sm text-slate-500 mt-1">{selectedApp.scholarship_name}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                <PillButton
+                  type="button"
+                  variant="subtle"
+                  disabled={generatingPdfId === selectedApp.id}
+                  onClick={() => void handlePrintFilledPdf(selectedApp.id)}
+                >
+                  {generatingPdfId === selectedApp.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Printer className="h-4 w-4" />
+                  )}
+                  <span>
+                    {generatingPdfId === selectedApp.id
+                      ? 'Generating PDF…'
+                      : 'Print / Download Filled PDF'}
+                  </span>
+                </PillButton>
                 <StatusBadge status={statusLabel(selectedApp.application_status)} />
                 <button
                   type="button"
@@ -790,6 +866,19 @@ export default function ScholarshipsConsolePage() {
                   }}
                   className="hidden"
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMapperDirectType(null);
+                    setMapperOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 h-9 rounded-lg bg-[#EEF2FF] hover:bg-[#E0E7FF] px-3 text-sm font-semibold text-[#1E45FB] transition-colors cursor-pointer"
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                  <span>
+                    Map PDF Fields ({typePdfSchema?.placements?.length ?? 0})
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -850,6 +939,54 @@ export default function ScholarshipsConsolePage() {
           </div>
         </form>
       </dialog>
+
+      <PdfTemplateMapperModal
+        open={mapperOpen}
+        kind="scholarship"
+        schemeName={mapperDirectType ? mapperDirectType.name : typeName}
+        pdfFileKey={mapperDirectType ? mapperDirectType.pdf_file : typePdfFile || null}
+        initialSchema={
+          mapperDirectType
+            ? mapperDirectType.pdf_template_schema
+            : typePdfSchema
+        }
+        onClose={() => {
+          setMapperOpen(false);
+          setMapperDirectType(null);
+        }}
+        onSave={async (schema) => {
+          if (mapperDirectType) {
+            const res = await saveScholarshipType(
+              {
+                name: mapperDirectType.name,
+                description: mapperDirectType.description || '',
+                pdf_file: mapperDirectType.pdf_file,
+                pdf_template_schema: schema,
+                required_document_types: mapperDirectType.required_document_types,
+                optional_document_types: mapperDirectType.optional_document_types,
+                status: mapperDirectType.status,
+              },
+              mapperDirectType.id,
+            );
+            if (res.success) {
+              const updatedTypes = await getScholarshipTypes();
+              setTypes(updatedTypes);
+              showToast(
+                'success',
+                `Saved ${schema.placements.length} PDF field placements for ${mapperDirectType.name}.`,
+              );
+            } else {
+              showToast('error', res.error || 'Could not save PDF field mapping.');
+            }
+          } else {
+            setTypePdfSchema(schema);
+            showToast(
+              'success',
+              `Mapped ${schema.placements.length} fields. Click "Save scheme" to persist.`,
+            );
+          }
+        }}
+      />
     </div>
   );
 }
