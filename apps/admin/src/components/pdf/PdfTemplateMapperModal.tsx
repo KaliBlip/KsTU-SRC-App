@@ -8,7 +8,7 @@ import {
   type PdfMappedFieldPlacement,
   type PdfTemplateSchema,
 } from '@kstu-src/shared';
-import { resolveAdminMediaUrl } from '@/lib/image-processor';
+import { resolveAdminMediaUrl, uploadPdfTemplate } from '@/lib/image-processor';
 import { PillButton } from '@/components/ui/FormControls';
 import {
   Check,
@@ -19,6 +19,7 @@ import {
   Move,
   Plus,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 
@@ -29,7 +30,98 @@ interface PdfTemplateMapperModalProps {
   pdfFileKey: string | null;
   initialSchema?: PdfTemplateSchema | null;
   onClose: () => void;
-  onSave: (schema: PdfTemplateSchema) => void;
+  onSave: (schema: PdfTemplateSchema, newPdfFileKey?: string | null) => void;
+}
+
+/**
+ * Generates an in-memory official KsTU SRC blank form template PDF so the visual
+ * mapper always displays a clean, realistic PDF backdrop even if no custom PDF
+ * was uploaded yet or if a legacy key was missing in R2.
+ */
+async function buildDefaultBlankTemplateBytes(
+  kind: 'scholarship' | 'claim',
+  schemeName: string,
+): Promise<Uint8Array> {
+  const pdfDoc = await PDFDocument.create();
+  const page = pdfDoc.addPage([595.28, 841.89]); // A4
+  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+  const navy = rgb(0, 0.129, 0.278);
+  const gold = rgb(0.831, 0.686, 0.216);
+  const slate700 = rgb(0.25, 0.3, 0.38);
+  const slate300 = rgb(0.8, 0.84, 0.89);
+
+  // Header Banner
+  page.drawRectangle({ x: 0, y: 841.89 - 74, width: 595.28, height: 74, color: navy });
+  page.drawRectangle({ x: 0, y: 841.89 - 77, width: 595.28, height: 3, color: gold });
+
+  page.drawText('KUMASI TECHNICAL UNIVERSITY — STUDENTS\' REPRESENTATIVE COUNCIL (KsTU-SRC)', {
+    x: 40,
+    y: 841.89 - 26,
+    size: 10.5,
+    font: fontBold,
+    color: gold,
+  });
+
+  page.drawText(
+    (schemeName || (kind === 'scholarship' ? 'SRC NEEDY SCHOLARSHIP FORM' : 'SIC LIFE INSURANCE CLAIM FORM')).toUpperCase(),
+    {
+      x: 40,
+      y: 841.89 - 45,
+      size: 12,
+      font: fontBold,
+      color: rgb(1, 1, 1),
+    },
+  );
+
+  page.drawText('OFFICIAL APPLICATION TEMPLATE · OFFICE OF THE DEAN OF STUDENTS SUBMISSION COPY', {
+    x: 40,
+    y: 841.89 - 61,
+    size: 8.5,
+    font: fontRegular,
+    color: rgb(0.88, 0.92, 0.98),
+  });
+
+  // Draw guide lines for two-column form layout matching Auto-Place All Fields
+  const fields =
+    kind === 'scholarship' ? SCHOLARSHIP_MAPPABLE_FIELDS : CLAIM_MAPPABLE_FIELDS;
+
+  fields.forEach((field, index) => {
+    const col = index % 2;
+    const row = Math.floor(index / 2);
+    const xPercent = col === 0 ? 18 : 56;
+    const yPercent = Math.min(88, 20 + row * 6.5);
+    const x = (xPercent / 100) * 595.28;
+    const topY = (yPercent / 100) * 841.89;
+    const y = 841.89 - topY;
+
+    page.drawText(field.label.toUpperCase(), {
+      x,
+      y: y + 3,
+      size: 7,
+      font: fontBold,
+      color: slate700,
+    });
+
+    page.drawLine({
+      start: { x, y: y - 14 },
+      end: { x: x + 190, y: y - 14 },
+      thickness: 0.6,
+      color: slate300,
+    });
+  });
+
+  // Footer signature guide
+  page.drawText('STUDENT SIGNATURE: _______________________     SRC WELFARE / DEAN STAMP: _______________________', {
+    x: 40,
+    y: 42,
+    size: 8.5,
+    font: fontBold,
+    color: slate700,
+  });
+
+  return pdfDoc.save();
 }
 
 export function PdfTemplateMapperModal({
@@ -44,7 +136,10 @@ export function PdfTemplateMapperModal({
   const mappableFields =
     kind === 'scholarship' ? SCHOLARSHIP_MAPPABLE_FIELDS : CLAIM_MAPPABLE_FIELDS;
   const folder = kind === 'scholarship' ? 'scholarship_pdfs' : 'claim_pdfs';
-  const pdfUrl = resolveAdminMediaUrl(folder, pdfFileKey);
+
+  const [activePdfKey, setActivePdfKey] = useState<string | null>(pdfFileKey);
+  const [uploadingNewPdf, setUploadingNewPdf] = useState<boolean>(false);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
 
   const [pageCount, setPageCount] = useState<number>(initialSchema?.pageCount || 1);
   const [pageDimensions, setPageDimensions] = useState<
@@ -64,33 +159,56 @@ export function PdfTemplateMapperModal({
   const [inspectingPdf, setInspectingPdf] = useState<boolean>(false);
   const [previewingPdf, setPreviewingPdf] = useState<boolean>(false);
   const [pdfBytesCache, setPdfBytesCache] = useState<Uint8Array | null>(null);
+  const [backdropBlobUrl, setBackdropBlobUrl] = useState<string | null>(null);
+  const [usingGeneratedTemplate, setUsingGeneratedTemplate] =
+    useState<boolean>(false);
   const [draggingFieldKey, setDraggingFieldKey] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
+    setActivePdfKey(pdfFileKey);
     setPlacements(initialSchema?.placements || []);
     setAppendEndorsementPage(
       initialSchema?.appendOfficialEndorsementPage !== false,
     );
     setCurrentPage(0);
-  }, [open, initialSchema]);
+    setUploadNotice(null);
+  }, [open, pdfFileKey, initialSchema]);
 
   useEffect(() => {
-    if (!open || !pdfUrl) {
-      setPdfBytesCache(null);
-      setAcroFields([]);
-      return;
-    }
+    if (!open) return;
 
     let active = true;
-    async function inspectUploadedTemplate() {
+    let objectUrlToRevoke: string | null = null;
+
+    async function loadOrFallbackTemplate() {
       setInspectingPdf(true);
+      const resolvedUrl = resolveAdminMediaUrl(folder, activePdfKey);
+      let bytes: Uint8Array | null = null;
+      let isFallback = false;
+
+      if (resolvedUrl) {
+        try {
+          const res = await fetch(resolvedUrl);
+          if (res.ok) {
+            const candidate = new Uint8Array(await res.arrayBuffer());
+            // Verify valid PDF header
+            await PDFDocument.load(candidate, { ignoreEncryption: true });
+            bytes = candidate;
+          }
+        } catch {
+          bytes = null;
+        }
+      }
+
+      if (!bytes) {
+        bytes = await buildDefaultBlankTemplateBytes(kind, schemeName);
+        isFallback = true;
+      }
+
       try {
-        const res = await fetch(pdfUrl!);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const bytes = new Uint8Array(await res.arrayBuffer());
         const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
         const pages = doc.getPages();
         const dims = pages.map((p) => p.getSize());
@@ -104,29 +222,34 @@ export function PdfTemplateMapperModal({
           detectedAcro = [];
         }
 
+        const blob = new Blob([bytes.buffer as ArrayBuffer], {
+          type: 'application/pdf',
+        });
+        objectUrlToRevoke = URL.createObjectURL(blob);
+
         if (active) {
           setPdfBytesCache(bytes);
+          setBackdropBlobUrl(objectUrlToRevoke);
+          setUsingGeneratedTemplate(isFallback);
           setPageCount(Math.max(1, pages.length));
           setPageDimensions(
             dims.length > 0 ? dims : [{ width: 595.28, height: 841.89 }],
           );
           setAcroFields(detectedAcro);
         }
-      } catch {
-        if (active) {
-          setPageCount(1);
-          setPageDimensions([{ width: 595.28, height: 841.89 }]);
-        }
       } finally {
         if (active) setInspectingPdf(false);
       }
     }
 
-    void inspectUploadedTemplate();
+    void loadOrFallbackTemplate();
     return () => {
       active = false;
+      if (objectUrlToRevoke) {
+        URL.revokeObjectURL(objectUrlToRevoke);
+      }
     };
-  }, [open, pdfUrl]);
+  }, [open, folder, activePdfKey, kind, schemeName]);
 
   if (!open) return null;
 
@@ -143,7 +266,6 @@ export function PdfTemplateMapperModal({
       return;
     }
 
-    // Stagger default vertical position for newly added fields on the current page
     const fieldsOnPage = placements.filter((p) => p.page === currentPage);
     const defaultY = Math.min(88, 18 + fieldsOnPage.length * 5.5);
 
@@ -151,10 +273,10 @@ export function PdfTemplateMapperModal({
       fieldKey: fieldMeta.key,
       label: fieldMeta.label,
       page: currentPage,
-      xPercent: 28,
+      xPercent: 18,
       yPercent: Number(defaultY.toFixed(1)),
       fontSize: 10,
-      maxWidthPercent: fieldMeta.key === 'needy_reason' ? 62 : 42,
+      maxWidthPercent: fieldMeta.key === 'needy_reason' ? 62 : 36,
       acroFieldName: null,
     };
 
@@ -231,6 +353,24 @@ export function PdfTemplateMapperModal({
     updateCoordsFromPointer(e.clientX, e.clientY, selectedFieldKey);
   };
 
+  const handleDirectPdfUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingNewPdf(true);
+    setUploadNotice(null);
+    const res = await uploadPdfTemplate(folder, file);
+    setUploadingNewPdf(false);
+    e.target.value = '';
+    if (res.error) {
+      setUploadNotice(`Upload error: ${res.error}`);
+    } else {
+      setActivePdfKey(res.objectKey);
+      setUploadNotice(`Uploaded ${file.name} to R2.`);
+    }
+  };
+
   const handlePreviewSamplePdf = async () => {
     setPreviewingPdf(true);
     try {
@@ -240,8 +380,11 @@ export function PdfTemplateMapperModal({
           ignoreEncryption: true,
         });
       } else {
-        pdfDoc = await PDFDocument.create();
-        pdfDoc.addPage([595.28, 841.89]);
+        const fallbackBytes = await buildDefaultBlankTemplateBytes(
+          kind,
+          schemeName,
+        );
+        pdfDoc = await PDFDocument.load(fallbackBytes);
       }
 
       const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -251,13 +394,16 @@ export function PdfTemplateMapperModal({
       }
       sampleMap.scheme_name = schemeName || sampleMap.scheme_name;
 
-      // Fill AcroForms if mapped
       try {
         const form = pdfDoc.getForm();
         for (const p of placements) {
           if (p.acroFieldName) {
-            const field = form.getFields().find((f) => f.getName() === p.acroFieldName);
-            const maybeText = field as unknown as { setText?: (v: string) => void };
+            const field = form
+              .getFields()
+              .find((f) => f.getName() === p.acroFieldName);
+            const maybeText = field as unknown as {
+              setText?: (v: string) => void;
+            };
             if (typeof maybeText?.setText === 'function') {
               maybeText.setText(sampleMap[p.fieldKey] || '');
             }
@@ -304,13 +450,16 @@ export function PdfTemplateMapperModal({
   };
 
   const handleSave = () => {
-    onSave({
-      version: 1,
-      pageCount,
-      pageDimensions,
-      appendOfficialEndorsementPage: appendEndorsementPage,
-      placements,
-    });
+    onSave(
+      {
+        version: 1,
+        pageCount,
+        pageDimensions,
+        appendOfficialEndorsementPage: appendEndorsementPage,
+        placements,
+      },
+      activePdfKey,
+    );
     onClose();
   };
 
@@ -339,10 +488,36 @@ export function PdfTemplateMapperModal({
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               Click a student database field on the left, then click or drag it onto the exact line/section of the PDF template.
+              {uploadNotice ? (
+                <span className="ml-2 font-semibold text-[#1E45FB]">
+                  {uploadNotice}
+                </span>
+              ) : null}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              htmlFor="mapper-direct-pdf-upload"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-800 cursor-pointer transition-colors"
+            >
+              {uploadingNewPdf ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1E45FB]" />
+              ) : (
+                <Upload className="h-3.5 w-3.5 text-[#1E45FB]" />
+              )}
+              <span>
+                {uploadingNewPdf ? 'Uploading PDF…' : 'Upload Custom PDF'}
+              </span>
+            </label>
+            <input
+              id="mapper-direct-pdf-upload"
+              type="file"
+              accept="application/pdf,.pdf"
+              disabled={uploadingNewPdf}
+              onChange={(e) => void handleDirectPdfUpload(e)}
+              className="hidden"
+            />
             <PillButton
               type="button"
               variant="subtle"
@@ -575,15 +750,15 @@ export function PdfTemplateMapperModal({
                 {inspectingPdf ? (
                   <span className="inline-flex items-center gap-1 text-slate-500 ml-2">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Inspecting PDF…
+                    Loading PDF Template…
                   </span>
                 ) : null}
               </div>
 
               <span className="text-slate-500">
-                {pdfUrl
-                  ? 'Click anywhere on the page or drag badges to position fields'
-                  : 'No custom PDF uploaded — using official KsTU SRC Dossier layout'}
+                {usingGeneratedTemplate
+                  ? 'Official KsTU SRC Standard Template active · Upload a custom PDF anytime'
+                  : 'Custom R2 PDF template loaded · Click or drag badges to position fields'}
               </span>
             </div>
 
@@ -608,32 +783,14 @@ export function PdfTemplateMapperModal({
                 style={{ aspectRatio }}
                 className="relative w-full max-w-[640px] bg-white shadow-xl border border-slate-300 select-none overflow-hidden cursor-crosshair"
               >
-                {/* Background PDF Preview */}
-                {pdfUrl ? (
+                {/* Validated In-Memory Blob PDF Backdrop (never 404s!) */}
+                {backdropBlobUrl ? (
                   <iframe
-                    src={`${pdfUrl}#page=${currentPage + 1}&toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
+                    src={`${backdropBlobUrl}#page=${currentPage + 1}&toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
                     title="PDF Template Backdrop"
                     className="absolute inset-0 w-full h-full pointer-events-none border-0"
                   />
-                ) : (
-                  <div className="absolute inset-0 p-8 flex flex-col justify-between pointer-events-none bg-gradient-to-b from-slate-50 to-white">
-                    <div className="border-b-2 border-[#002147] pb-3">
-                      <p className="text-[11px] font-bold text-[#002147] tracking-wider">
-                        KUMASI TECHNICAL UNIVERSITY — STUDENTS&apos; REPRESENTATIVE COUNCIL
-                      </p>
-                      <p className="text-sm font-bold text-slate-900 mt-0.5">
-                        {schemeName || 'OFFICIAL APPLICATION FORM TEMPLATE'}
-                      </p>
-                    </div>
-                    <p className="text-xs text-slate-400 text-center">
-                      Upload a custom PDF on the scheme to preview it here, or place fields on this standard A4 canvas.
-                    </p>
-                    <div className="border-t border-slate-200 pt-2 text-[10px] text-slate-400 flex justify-between">
-                      <span>KsTU SRC Connect · Page {currentPage + 1}</span>
-                      <span>Dean of Students Submission Copy</span>
-                    </div>
-                  </div>
-                )}
+                ) : null}
 
                 {/* Subtle Alignment Grid */}
                 <div

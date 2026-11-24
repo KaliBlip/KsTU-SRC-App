@@ -984,13 +984,13 @@ export default function ClaimsConsolePage() {
           setMapperOpen(false);
           setMapperDirectType(null);
         }}
-        onSave={async (schema) => {
+        onSave={async (schema, newPdfKey) => {
           if (mapperDirectType) {
             const res = await saveClaimType(
               {
                 name: mapperDirectType.name,
                 description: mapperDirectType.description || '',
-                pdf_file: mapperDirectType.pdf_file,
+                pdf_file: newPdfKey !== undefined ? newPdfKey : mapperDirectType.pdf_file,
                 pdf_template_schema: schema,
                 required_document_types: mapperDirectType.required_document_types,
                 optional_document_types: mapperDirectType.optional_document_types,
@@ -1009,6 +1009,7 @@ export default function ClaimsConsolePage() {
               showToast('error', res.error || 'Could not save PDF field mapping.');
             }
           } else {
+            if (newPdfKey) setTypePdfFile(newPdfKey);
             setTypePdfSchema(schema);
             showToast(
               'success',
