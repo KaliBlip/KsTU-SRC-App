@@ -1,5 +1,5 @@
-import { X } from 'lucide-react-native';
-import { useState } from 'react';
+import { RotateCcw, X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -25,9 +25,27 @@ import {
   type PickedDocument,
 } from '@/lib/files';
 import { formatIndexNumber } from '@/lib/format';
+import { getJSON, setJSON, storage } from '@/lib/storage';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
+
+interface ScholarshipDraft {
+  userId?: string | number;
+  fullName: string;
+  studentNumber: string;
+  contactNumber: string;
+  department: string;
+  programmeName: string;
+  guardianName: string;
+  occupation: string;
+  siblings: string;
+  needyReason: string;
+  isParentAlive: boolean;
+  benefitedBefore: boolean;
+  docs: Record<string, PickedDocument>;
+  updatedAt: string;
+}
 
 export function ScholarshipApplyModal({
   programme,
@@ -41,20 +59,120 @@ export function ScholarshipApplyModal({
   const user = useAuthStore((s) => s.user);
   const submitMutation = useSubmitScholarship();
 
-  const [fullName, setFullName] = useState(user?.name?.trim() ?? '');
-  const [studentNumber, setStudentNumber] = useState(
-    formatIndexNumber(user?.index_no),
+  const draftKey = `draft_scholarship_${programme.id}`;
+  const initialDraft = (() => {
+    const saved = getJSON<ScholarshipDraft>(draftKey);
+    if (!saved) return null;
+    if (saved.userId && user?.id && saved.userId !== user.id) return null;
+    return saved;
+  })();
+
+  const [hasRestoredDraft, setHasRestoredDraft] = useState(
+    Boolean(
+      initialDraft &&
+        (initialDraft.guardianName?.trim() ||
+          initialDraft.occupation?.trim() ||
+          initialDraft.siblings?.trim() ||
+          initialDraft.needyReason?.trim() ||
+          Object.keys(initialDraft.docs ?? {}).length > 0),
+    ),
   );
-  const [contactNumber, setContactNumber] = useState(user?.phone ?? '');
-  const [department, setDepartment] = useState(user?.dept_name ?? '');
-  const [programmeName, setProgrammeName] = useState(user?.program_name ?? '');
-  const [guardianName, setGuardianName] = useState('');
-  const [occupation, setOccupation] = useState('');
-  const [siblings, setSiblings] = useState('');
-  const [needyReason, setNeedyReason] = useState('');
-  const [isParentAlive, setIsParentAlive] = useState(true);
-  const [benefitedBefore, setBenefitedBefore] = useState(false);
-  const [docs, setDocs] = useState<Record<string, PickedDocument>>({});
+
+  const [fullName, setFullName] = useState(
+    initialDraft?.fullName?.trim() || user?.name?.trim() || '',
+  );
+  const [studentNumber, setStudentNumber] = useState(
+    initialDraft?.studentNumber?.trim() || formatIndexNumber(user?.index_no),
+  );
+  const [contactNumber, setContactNumber] = useState(
+    initialDraft?.contactNumber?.trim() || user?.phone || '',
+  );
+  const [department, setDepartment] = useState(
+    initialDraft?.department?.trim() || user?.dept_name || '',
+  );
+  const [programmeName, setProgrammeName] = useState(
+    initialDraft?.programmeName?.trim() || user?.program_name || '',
+  );
+  const [guardianName, setGuardianName] = useState(
+    initialDraft?.guardianName ?? '',
+  );
+  const [occupation, setOccupation] = useState(initialDraft?.occupation ?? '');
+  const [siblings, setSiblings] = useState(initialDraft?.siblings ?? '');
+  const [needyReason, setNeedyReason] = useState(
+    initialDraft?.needyReason ?? '',
+  );
+  const [isParentAlive, setIsParentAlive] = useState(
+    initialDraft?.isParentAlive ?? true,
+  );
+  const [benefitedBefore, setBenefitedBefore] = useState(
+    initialDraft?.benefitedBefore ?? false,
+  );
+  const [docs, setDocs] = useState<Record<string, PickedDocument>>(
+    initialDraft?.docs ?? {},
+  );
+
+  // Auto-save form state to MMKV whenever any field or attachment changes
+  useEffect(() => {
+    const hasCustomProgress = Boolean(
+      guardianName.trim() ||
+        occupation.trim() ||
+        siblings.trim() ||
+        needyReason.trim() ||
+        Object.keys(docs).length > 0,
+    );
+    if (!hasCustomProgress) return;
+
+    const draft: ScholarshipDraft = {
+      userId: user?.id,
+      fullName,
+      studentNumber,
+      contactNumber,
+      department,
+      programmeName,
+      guardianName,
+      occupation,
+      siblings,
+      needyReason,
+      isParentAlive,
+      benefitedBefore,
+      docs,
+      updatedAt: new Date().toISOString(),
+    };
+    setJSON(draftKey, draft);
+  }, [
+    draftKey,
+    user?.id,
+    fullName,
+    studentNumber,
+    contactNumber,
+    department,
+    programmeName,
+    guardianName,
+    occupation,
+    siblings,
+    needyReason,
+    isParentAlive,
+    benefitedBefore,
+    docs,
+  ]);
+
+  const handleClearDraft = () => {
+    storage.remove(draftKey);
+    setHasRestoredDraft(false);
+    setFullName(user?.name?.trim() ?? '');
+    setStudentNumber(formatIndexNumber(user?.index_no));
+    setContactNumber(user?.phone ?? '');
+    setDepartment(user?.dept_name ?? '');
+    setProgrammeName(user?.program_name ?? '');
+    setGuardianName('');
+    setOccupation('');
+    setSiblings('');
+    setNeedyReason('');
+    setIsParentAlive(true);
+    setBenefitedBefore(false);
+    setDocs({});
+    toast.info('Draft Cleared', 'Form fields reset to your profile defaults.');
+  };
 
   const handleSubmit = () => {
     if (
@@ -104,6 +222,7 @@ export function ScholarshipApplyModal({
 
     submitMutation.mutate(formData, {
       onSuccess: (res) => {
+        storage.remove(draftKey);
         toast.success('Submitted', res.message || 'Scholarship application sent.');
         onClose();
         if (res.generatedPdfUrl) {
@@ -166,6 +285,43 @@ export function ScholarshipApplyModal({
           <ScrollView
             contentContainerStyle={styles.formContent}
             keyboardShouldPersistTaps="handled">
+            {hasRestoredDraft ? (
+              <View
+                style={[
+                  styles.draftBanner,
+                  {
+                    backgroundColor: theme.surfaceSubtle,
+                    borderColor: theme.border,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.draftBannerText,
+                    {
+                      color: theme.secondary,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}>
+                  Saved draft restored automatically.
+                </Text>
+                <Pressable
+                  onPress={handleClearDraft}
+                  style={styles.clearDraftBtn}>
+                  <RotateCcw size={13} color={theme.primary} />
+                  <Text
+                    style={[
+                      styles.clearDraftText,
+                      {
+                        color: theme.primary,
+                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                      },
+                    ]}>
+                    Clear draft
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+
             <FormField
               label="Full Name"
               required
@@ -307,6 +463,29 @@ const styles = StyleSheet.create({
     padding: roofiSpacing[5],
     gap: roofiSpacing[4],
     paddingBottom: 48,
+  },
+  draftBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: roofiSpacing[3],
+    paddingVertical: roofiSpacing[2],
+    borderRadius: roofiRadii.lg,
+    borderWidth: 1,
+  },
+  draftBannerText: {
+    fontSize: 12,
+    flex: 1,
+  },
+  clearDraftBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  clearDraftText: {
+    fontSize: 12,
   },
   submitBtn: {
     paddingVertical: 15,

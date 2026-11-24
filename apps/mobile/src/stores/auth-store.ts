@@ -5,6 +5,7 @@ import { setUnauthorizedHandler } from '@/api/client';
 import type { User } from '@/api/types';
 import { queryClient } from '@/lib/query-client';
 import {
+  clearFormDrafts,
   clearToken,
   getJSON,
   getToken,
@@ -187,6 +188,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (remote) await authApi.logoutRemote();
     await clearToken();
     storage.remove(StorageKeys.user);
+    clearFormDrafts();
     resetPushUser();
     queryClient.clear();
     set({

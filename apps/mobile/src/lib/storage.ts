@@ -5,6 +5,7 @@ type SimpleStorage = {
   getString: (key: string) => string | undefined;
   set: (key: string, value: string) => void;
   remove: (key: string) => void;
+  getAllKeys?: () => string[];
 };
 
 function createSafeStorage(): SimpleStorage {
@@ -28,6 +29,7 @@ function createSafeStorage(): SimpleStorage {
       remove: (key) => {
         mem.delete(key);
       },
+      getAllKeys: () => Array.from(mem.keys()),
     };
   }
 }
@@ -126,4 +128,17 @@ export function getJSON<T>(key: string): T | null {
 
 export function setJSON(key: string, value: unknown): void {
   storage.set(key, JSON.stringify(value));
+}
+
+export function clearFormDrafts(): void {
+  try {
+    const keys = storage.getAllKeys?.() ?? [];
+    for (const key of keys) {
+      if (key.startsWith('draft_scholarship_') || key.startsWith('draft_claim_')) {
+        storage.remove(key);
+      }
+    }
+  } catch {
+    // Ignore cleanup errors
+  }
 }
