@@ -38,7 +38,43 @@ interface PdfMappedFieldPlacement {
   yPercent: number;
   fontSize: number;
   maxWidthPercent: number;
+  fieldType?: 'text' | 'checkbox';
+  checkSymbol?: 'tick' | 'x';
   acroFieldName?: string | null;
+}
+
+function drawCheckboxMark(
+  page: PDFPage,
+  x: number,
+  y: number,
+  size: number,
+  symbol: 'tick' | 'x' | undefined,
+  fontBold: PDFFont,
+): void {
+  const color = rgb(0.04, 0.08, 0.18);
+  if (symbol === 'x') {
+    page.drawText('X', {
+      x: x + size * 0.1,
+      y: y + size * 0.05,
+      size: size * 0.95,
+      font: fontBold,
+      color,
+    });
+    return;
+  }
+  const thickness = Math.max(1.5, size * 0.15);
+  page.drawLine({
+    start: { x: x + size * 0.14, y: y + size * 0.46 },
+    end: { x: x + size * 0.42, y: y + size * 0.14 },
+    thickness,
+    color,
+  });
+  page.drawLine({
+    start: { x: x + size * 0.39, y: y + size * 0.14 },
+    end: { x: x + size * 0.88, y: y + size * 0.84 },
+    thickness,
+    color,
+  });
 }
 
 interface PdfTemplateSchema {
@@ -587,6 +623,9 @@ Deno.serve(async (req: Request) => {
       : '';
     rejectionReason = String(appRow.rejection_reason || '');
 
+    const parentAlive = Boolean(appRow.is_parent_alive);
+    const benefitedPrev = Boolean(appRow.benefited_previously);
+
     fieldValues = {
       reference_number: referenceNumber,
       scheme_name: schemeName,
@@ -597,9 +636,13 @@ Deno.serve(async (req: Request) => {
       student_programme: String(appRow.student_programme || ''),
       parent_guardian_name: String(appRow.parent_guardian_name || ''),
       occupation: String(appRow.occupation || ''),
-      is_parent_alive_text: appRow.is_parent_alive ? 'Yes' : 'No',
+      is_parent_alive_text: parentAlive ? 'Alive' : 'Deceased',
+      is_parent_alive_yes_check: parentAlive ? 'true' : '',
+      is_parent_alive_no_check: !parentAlive ? 'true' : '',
       number_of_siblings: String(appRow.number_of_siblings ?? 0),
-      benefited_previously_text: appRow.benefited_previously ? 'Yes' : 'No',
+      benefited_previously_text: benefitedPrev ? 'Yes' : 'No',
+      benefited_previously_yes_check: benefitedPrev ? 'true' : '',
+      benefited_previously_no_check: !benefitedPrev ? 'true' : '',
       needy_reason: String(appRow.needy_reason || ''),
       submitted_date: submittedDate,
       application_status_upper: statusStr.toUpperCase(),
@@ -679,9 +722,30 @@ Deno.serve(async (req: Request) => {
       : '';
     rejectionReason = String(claimRow.rejection_reason || '');
 
+    const docs = (claimRow.claim_documents ?? []) as Array<{
+      document_type: string;
+      original_filename: string;
+    }>;
+    attachedDocs = docs.map((d) => ({
+      type: d.document_type,
+      filename: d.original_filename,
+    }));
+
+    const docTypesSet = new Set(docs.map((d) => d.document_type));
+    const hasBuried = Boolean(claimRow.has_body_been_buried);
+    const hasMortuary = Boolean(String(claimRow.mortuary_name || '').trim());
+    const hasHospital =
+      Boolean(String(claimRow.hospital_name || '').trim()) ||
+      /hospital|clinic|medical|kath|centre|center/i.test(
+        String(claimRow.place_of_death || ''),
+      );
+    const isHomeDeath =
+      !hasHospital && /home|house|residence/i.test(String(claimRow.place_of_death || ''));
+
     fieldValues = {
       reference_number: referenceNumber,
       scheme_name: schemeName,
+      institution_name: 'Kumasi Technical University SRC',
       student_full_name: String(claimRow.student_full_name || ''),
       student_number: String(claimRow.student_number || ''),
       level: String(claimRow.level || ''),
@@ -693,13 +757,22 @@ Deno.serve(async (req: Request) => {
       relation_to_deceased: String(claimRow.relation_to_deceased || ''),
       date_of_death: String(claimRow.date_of_death || ''),
       place_of_death: String(claimRow.place_of_death || ''),
+      place_of_death_home_check: isHomeDeath ? 'true' : '',
+      place_of_death_hospital_check: hasHospital ? 'true' : '',
       hospital_name: String(claimRow.hospital_name || ''),
       doctor_name: String(claimRow.doctor_name || ''),
       mortuary_name: String(claimRow.mortuary_name || ''),
+      mortuary_deposited_yes_check: hasMortuary ? 'true' : '',
+      mortuary_deposited_no_check: !hasMortuary ? 'true' : '',
       religious_body_name: String(claimRow.religious_body_name || ''),
-      has_body_been_buried_text: claimRow.has_body_been_buried ? 'Yes' : 'No',
+      has_body_been_buried_text: hasBuried ? 'Yes' : 'No',
+      has_body_been_buried_yes_check: hasBuried ? 'true' : '',
+      has_body_been_buried_no_check: !hasBuried ? 'true' : '',
       burial_location: String(claimRow.burial_location || ''),
       burial_date: String(claimRow.burial_date || ''),
+      doc_medical_report_check: docTypesSet.has('MEDICAL_REPORT') ? 'true' : '',
+      doc_death_certificate_check: docTypesSet.has('DEATH_CERTIFICATE') ? 'true' : '',
+      doc_police_report_check: docTypesSet.has('POLICE_REPORT') ? 'true' : '',
       submitted_date: submittedDate,
       application_status_upper: statusStr.toUpperCase(),
       approved_by_name: approvedBy || 'Pending Review',
@@ -740,15 +813,6 @@ Deno.serve(async (req: Request) => {
         ],
       },
     ];
-
-    const docs = (claimRow.claim_documents ?? []) as Array<{
-      document_type: string;
-      original_filename: string;
-    }>;
-    attachedDocs = docs.map((d) => ({
-      type: d.document_type,
-      filename: d.original_filename,
-    }));
   }
 
   // Build PDF Document
@@ -812,21 +876,44 @@ Deno.serve(async (req: Request) => {
       // Ignore AcroForm errors on flat PDFs
     }
 
-    // 2. Overlay coordinate-mapped fields from `pdf_template_schema`
+    // 2. Overlay coordinate-mapped fields & checkboxes from `pdf_template_schema`
     const pages = pdfDoc.getPages();
     const placements = schemeTemplate?.placements ?? [];
     for (const p of placements) {
       const targetPage = pages[p.page] ?? pages[0];
       if (!targetPage) continue;
-      const val = sanitizePdfText(fieldValues[p.fieldKey] ?? '');
-      if (!val) continue;
+      const rawVal = fieldValues[p.fieldKey] ?? '';
+      const isCheckbox =
+        p.fieldType === 'checkbox' || p.fieldKey.endsWith('_check');
 
       const { width: pageW, height: pageH } = targetPage.getSize();
-      const fontSize = Math.min(Math.max(Number(p.fontSize) || 10, 6), 24);
-      const x = Math.max(0, Math.min(pageW - 20, (Number(p.xPercent) / 100) * pageW));
-      // Convert top-left percentage into bottom-left PDF point coordinate
+      const fontSize = Math.min(Math.max(Number(p.fontSize) || 10, 6), 28);
+      const x = Math.max(0, Math.min(pageW - 12, (Number(p.xPercent) / 100) * pageW));
       const topY = (Number(p.yPercent) / 100) * pageH;
       let y = pageH - topY - fontSize;
+
+      if (isCheckbox) {
+        const isChecked =
+          rawVal === 'true' ||
+          rawVal === '1' ||
+          rawVal.toLowerCase() === 'yes' ||
+          rawVal.toLowerCase() === 'checked';
+        if (isChecked) {
+          drawCheckboxMark(
+            targetPage,
+            x,
+            Math.max(8, y),
+            fontSize,
+            p.checkSymbol,
+            fontBold,
+          );
+        }
+        continue;
+      }
+
+      const val = sanitizePdfText(rawVal);
+      if (!val) continue;
+
       const maxW = Math.max(
         40,
         ((Number(p.maxWidthPercent) || 40) / 100) * pageW,

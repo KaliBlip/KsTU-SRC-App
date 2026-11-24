@@ -475,6 +475,8 @@ export interface PdfMappedFieldPlacement {
   yPercent: number;
   fontSize: number;
   maxWidthPercent: number;
+  fieldType?: 'text' | 'checkbox';
+  checkSymbol?: 'tick' | 'x';
   acroFieldName?: string | null;
 }
 
@@ -486,57 +488,70 @@ export interface PdfTemplateSchema {
   placements: PdfMappedFieldPlacement[];
 }
 
-export const SCHOLARSHIP_MAPPABLE_FIELDS: Array<{
+export interface MappableFieldDefinition {
   key: string;
   label: string;
   sample: string;
-}> = [
-  { key: 'reference_number', label: 'Application Reference No.', sample: 'SRC-SCH-2026-0042' },
-  { key: 'scheme_name', label: 'Scholarship Scheme Name', sample: 'KsTU SRC Needy Scholarship' },
-  { key: 'student_full_name', label: 'Student Full Name', sample: 'Kwame Mensah Boateng' },
-  { key: 'student_number', label: 'Student Index Number', sample: '052141360042' },
-  { key: 'contact_number', label: 'Contact Phone Number', sample: '024 123 4567' },
-  { key: 'student_department', label: 'Department', sample: 'Computer Science' },
-  { key: 'student_programme', label: 'Academic Programme', sample: 'BTech Computer Technology' },
-  { key: 'parent_guardian_name', label: 'Parent / Guardian Name', sample: 'Grace Mensah' },
-  { key: 'occupation', label: 'Parent / Guardian Occupation', sample: 'Petty Trader' },
-  { key: 'is_parent_alive_text', label: 'Is Parent Alive (Yes/No)', sample: 'Yes' },
-  { key: 'number_of_siblings', label: 'Number of Siblings', sample: '4' },
-  { key: 'benefited_previously_text', label: 'Benefited Previously (Yes/No)', sample: 'No' },
-  { key: 'needy_reason', label: 'Reason for Financial Assistance', sample: 'Single-parent household unable to cover full sessional academic fees.' },
-  { key: 'submitted_date', label: 'Submission Date', sample: '2026-11-24' },
-  { key: 'application_status_upper', label: 'Review Status', sample: 'PENDING' },
-  { key: 'approved_by_name', label: 'Reviewed / Approved By', sample: 'SRC Welfare Chairperson' },
+  fieldType?: 'text' | 'checkbox';
+}
+
+export const SCHOLARSHIP_MAPPABLE_FIELDS: MappableFieldDefinition[] = [
+  { key: 'student_full_name', label: 'Student Full Name', sample: 'Kwame Mensah Boateng', fieldType: 'text' },
+  { key: 'student_department', label: 'Department', sample: 'Computer Science', fieldType: 'text' },
+  { key: 'student_programme', label: 'Academic Programme', sample: 'BTech Computer Technology', fieldType: 'text' },
+  { key: 'student_number', label: 'Student Index Number', sample: '052141360042', fieldType: 'text' },
+  { key: 'contact_number', label: 'Contact Phone Number', sample: '024 123 4567', fieldType: 'text' },
+  { key: 'parent_guardian_name', label: 'Parent / Guardian Name', sample: 'Grace Mensah', fieldType: 'text' },
+  { key: 'is_parent_alive_text', label: 'Parent Alive / Deceased (Text)', sample: 'Alive', fieldType: 'text' },
+  { key: 'is_parent_alive_yes_check', label: 'Parent Alive — YES Checkbox [✓]', sample: 'true', fieldType: 'checkbox' },
+  { key: 'is_parent_alive_no_check', label: 'Parent Alive — NO Checkbox [✓]', sample: 'false', fieldType: 'checkbox' },
+  { key: 'occupation', label: 'Parent / Guardian Occupation', sample: 'Petty Trader', fieldType: 'text' },
+  { key: 'number_of_siblings', label: 'Number of Siblings', sample: '4', fieldType: 'text' },
+  { key: 'needy_reason', label: 'Reason for Financial Assistance', sample: 'Single-parent household unable to cover full sessional academic fees.', fieldType: 'text' },
+  { key: 'benefited_previously_yes_check', label: 'Benefited Previously — YES Checkbox [✓]', sample: 'false', fieldType: 'checkbox' },
+  { key: 'benefited_previously_no_check', label: 'Benefited Previously — NO Checkbox [✓]', sample: 'true', fieldType: 'checkbox' },
+  { key: 'benefited_previously_text', label: 'Benefited Previously (Yes/No Text)', sample: 'No', fieldType: 'text' },
+  { key: 'submitted_date', label: 'Submission Date', sample: '2026-11-24', fieldType: 'text' },
+  { key: 'reference_number', label: 'Application Reference No.', sample: 'SRC-SCH-2026-0042', fieldType: 'text' },
+  { key: 'scheme_name', label: 'Scholarship Scheme Name', sample: 'KsTU SRC Needy Scholarship', fieldType: 'text' },
+  { key: 'application_status_upper', label: 'Review Status', sample: 'PENDING', fieldType: 'text' },
+  { key: 'approved_by_name', label: 'Reviewed / Approved By', sample: 'SRC Welfare Chairperson', fieldType: 'text' },
 ];
 
-export const CLAIM_MAPPABLE_FIELDS: Array<{
-  key: string;
-  label: string;
-  sample: string;
-}> = [
-  { key: 'reference_number', label: 'Claim Reference No.', sample: 'SRC-CLM-2026-0042' },
-  { key: 'scheme_name', label: 'Insurance Policy Name', sample: 'SIC Life Student Welfare Claim' },
-  { key: 'student_full_name', label: 'Student Full Name', sample: 'Kwame Mensah Boateng' },
-  { key: 'student_number', label: 'Student Index Number', sample: '052141360042' },
-  { key: 'level', label: 'Academic Level', sample: '300' },
-  { key: 'contact_number', label: 'Contact Phone Number', sample: '024 123 4567' },
-  { key: 'date_of_birth', label: 'Student Date of Birth', sample: '2003-05-14' },
-  { key: 'student_department', label: 'Department', sample: 'Computer Science' },
-  { key: 'student_programme', label: 'Academic Programme', sample: 'BTech Computer Technology' },
-  { key: 'name_of_deceased', label: 'Name of Deceased', sample: 'Kofi Mensah' },
-  { key: 'relation_to_deceased', label: 'Relation to Deceased', sample: 'Father' },
-  { key: 'date_of_death', label: 'Date of Death', sample: '2026-10-12' },
-  { key: 'place_of_death', label: 'Place of Death', sample: 'Komfo Anokye Teaching Hospital, Kumasi' },
-  { key: 'hospital_name', label: 'Hospital Name', sample: 'Komfo Anokye Teaching Hospital' },
-  { key: 'doctor_name', label: 'Attending Doctor Name', sample: 'Dr. A. Osei' },
-  { key: 'mortuary_name', label: 'Mortuary Name', sample: 'KATH Mortuary' },
-  { key: 'religious_body_name', label: 'Religious Body Name', sample: 'Methodist Church Ghana' },
-  { key: 'has_body_been_buried_text', label: 'Has Body Been Buried (Yes/No)', sample: 'Yes' },
-  { key: 'burial_location', label: 'Burial Location', sample: 'Tafo Cemetery, Kumasi' },
-  { key: 'burial_date', label: 'Burial Date', sample: '2026-11-02' },
-  { key: 'submitted_date', label: 'Submission Date', sample: '2026-11-24' },
-  { key: 'application_status_upper', label: 'Review Status', sample: 'PENDING' },
-  { key: 'approved_by_name', label: 'Reviewed / Approved By', sample: 'SRC Welfare Chairperson' },
+export const CLAIM_MAPPABLE_FIELDS: MappableFieldDefinition[] = [
+  { key: 'institution_name', label: '1. Name of Group / Institution', sample: 'Kumasi Technical University SRC', fieldType: 'text' },
+  { key: 'name_of_deceased', label: '2. Name of Deceased', sample: 'Kofi Mensah', fieldType: 'text' },
+  { key: 'date_of_birth', label: '2. Date of Birth', sample: '2003-05-14', fieldType: 'text' },
+  { key: 'student_number', label: '2. Student Index / Staff ID', sample: '052141360042', fieldType: 'text' },
+  { key: 'student_department', label: '2. Department / Branch', sample: 'Computer Science', fieldType: 'text' },
+  { key: 'relation_to_deceased', label: 'Relation to Deceased', sample: 'Father', fieldType: 'text' },
+  { key: 'date_of_death', label: '3. Date of Death', sample: '2026-10-12', fieldType: 'text' },
+  { key: 'place_of_death_home_check', label: '3. Place of Death: Home — Checkbox [✓]', sample: 'false', fieldType: 'checkbox' },
+  { key: 'place_of_death_hospital_check', label: '3. Place of Death: Hospital — Checkbox [✓]', sample: 'true', fieldType: 'checkbox' },
+  { key: 'place_of_death', label: '3. Place of Death (Text / Others)', sample: 'KATH, Kumasi', fieldType: 'text' },
+  { key: 'hospital_name', label: '3. Hospital Name', sample: 'Komfo Anokye Teaching Hospital', fieldType: 'text' },
+  { key: 'doctor_name', label: '3. Name of Doctor', sample: 'Dr. A. Osei', fieldType: 'text' },
+  { key: 'mortuary_deposited_yes_check', label: '4. Body Deposited at Mortuary: YES — Checkbox [✓]', sample: 'true', fieldType: 'checkbox' },
+  { key: 'mortuary_deposited_no_check', label: '4. Body Deposited at Mortuary: NO — Checkbox [✓]', sample: 'false', fieldType: 'checkbox' },
+  { key: 'mortuary_name', label: '4. Name of Mortuary', sample: 'KATH Mortuary', fieldType: 'text' },
+  { key: 'has_body_been_buried_yes_check', label: '4. Has Deceased Been Buried: YES — Checkbox [✓]', sample: 'true', fieldType: 'checkbox' },
+  { key: 'has_body_been_buried_no_check', label: '4. Has Deceased Been Buried: NO — Checkbox [✓]', sample: 'false', fieldType: 'checkbox' },
+  { key: 'has_body_been_buried_text', label: '4. Has Body Been Buried (Yes/No Text)', sample: 'Yes', fieldType: 'text' },
+  { key: 'burial_date', label: '4. Date of Burial', sample: '2026-11-02', fieldType: 'text' },
+  { key: 'burial_location', label: '4. Name of Cemetery / Burial Location', sample: 'Tafo Cemetery, Kumasi', fieldType: 'text' },
+  { key: 'religious_body_name', label: '4. Religious Body That Conducted Burial', sample: 'Methodist Church Ghana', fieldType: 'text' },
+  { key: 'doc_medical_report_check', label: '5(i) Doc Checklist: Medical Certificate — Checkbox [✓]', sample: 'true', fieldType: 'checkbox' },
+  { key: 'doc_death_certificate_check', label: '5(ii) Doc Checklist: Death Certificate — Checkbox [✓]', sample: 'true', fieldType: 'checkbox' },
+  { key: 'doc_police_report_check', label: '5(iii) Doc Checklist: Police Report — Checkbox [✓]', sample: 'false', fieldType: 'checkbox' },
+  { key: 'student_full_name', label: '6. Claim Lodged By (Student Full Name)', sample: 'Kwame Mensah Boateng', fieldType: 'text' },
+  { key: 'submitted_date', label: '6. Date Lodged', sample: '2026-11-24', fieldType: 'text' },
+  { key: 'contact_number', label: '6. Mobile Number', sample: '024 123 4567', fieldType: 'text' },
+  { key: 'level', label: 'Academic Level', sample: '300', fieldType: 'text' },
+  { key: 'student_programme', label: 'Academic Programme', sample: 'BTech Computer Technology', fieldType: 'text' },
+  { key: 'reference_number', label: 'Claim Reference No.', sample: 'SRC-CLM-2026-0042', fieldType: 'text' },
+  { key: 'scheme_name', label: 'Insurance Policy Name', sample: 'SIC Life Student Welfare Claim', fieldType: 'text' },
+  { key: 'application_status_upper', label: 'Review Status', sample: 'PENDING', fieldType: 'text' },
+  { key: 'approved_by_name', label: 'Reviewed / Approved By', sample: 'SRC Welfare Chairperson', fieldType: 'text' },
 ];
 
 export interface ApplicationType {
