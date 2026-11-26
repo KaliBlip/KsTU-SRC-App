@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SrcMascot } from '@/components/ui/SrcMascot';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { storage, StorageKeys } from '@/lib/storage';
 import { useAuthStore } from '@/stores/auth-store';
@@ -168,16 +169,24 @@ export default function OnboardingScreen() {
         showsHorizontalScrollIndicator={false}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <View
             style={[
               styles.slide,
               { width: SCREEN_WIDTH, backgroundColor: item.bg },
             ]}>
             <SafeAreaView style={styles.slideSafe} edges={['top']}>
-              {/* Subtle top-right Skip */}
+              {/* Interactive Mascot Badge + Subtle top-right Skip */}
               <View style={styles.topRow}>
-                <View />
+                <View style={styles.mascotPill}>
+                  <SrcMascot
+                    state={item.key === 'campus' ? 'success' : 'guide'}
+                    size={42}
+                    animated={index === activeIndex}
+                    hideHalo
+                  />
+                  <Text style={styles.mascotPillText}>SRC Guide</Text>
+                </View>
                 <Pressable
                   onPress={finishOnboarding}
                   hitSlop={12}
@@ -273,8 +282,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: roofiSpacing[2],
-    paddingBottom: roofiSpacing[3],
+    paddingTop: roofiSpacing[1],
+    paddingBottom: roofiSpacing[2],
+  },
+  mascotPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingRight: 12,
+    paddingLeft: 4,
+    paddingVertical: 2,
+    borderRadius: roofiRadii.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.42)',
+  },
+  mascotPillText: {
+    color: '#111111',
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   skipBtn: {
     paddingHorizontal: 12,

@@ -1,66 +1,53 @@
-# KsTU Tech Companion — Animated Mascot Specification (Phase 1 & Phase 2 Rive Handoff)
+# KsTU Tech Companion — Hybrid Rive & Reanimated Mascot Specification
 
-This document defines the character identity, brand palette, component API, and state-machine contract for the **KsTU Tech Companion** (stylized owl-robot hybrid mascot) used across **KsTU SRC Connect**.
-
----
-
-## 1. Character Identity & Brand Palette
-
-- **Concept:** Friendly, compact stylized owl-robot hybrid ("KsTU Tech Companion").
-- **Visual Style:** Clean flat modern vector (Duolingo / Headspace quality), smooth `#171717` dark-navy outlines, minimal cel-shading, rounded geometric proportions, expressive glowing digital visor eyes.
-- **Brand Colors (from `apps/mobile/src/constants/theme.ts`):**
-  - **Primary Navy Body:** `#1B2848`
-  - **Ultramarine Blue Accents:** `#3670FF`
-  - **Golden Yellow Trim / Ear Tufts / Beak / Chest Emblem:** `#F9D601`
-  - **Outline / Chinese Black:** `#171717`
-  - **Visor Screen Fill:** `#111827` with cyan (`#38BDF8`) & gold (`#F9D601`) glowing eyes.
-- **Reference Art Assets (Phase 1):**
-  - `apps/mobile/assets/images/mascot/mascot-idle.png` — Greeting / waving pose
-  - `apps/mobile/assets/images/mascot/mascot-empty.png` — Curious searching pose with magnifying glass
-  - `apps/mobile/assets/images/mascot/mascot-error.png` — Apologetic shrug holding unplugged power cord
+This document describes the hybrid mascot architecture used across **KsTU SRC Connect** (`apps/mobile`).
 
 ---
 
-## 2. Reusable Component API (Zero-Refactor Upgrade Path)
+## 1. Hybrid Rendering Architecture (`SrcMascot.tsx`)
 
-All mobile screens consume the mascot exclusively through:
+All screens render the mascot exclusively via `<SrcMascot state="..." size="..." />`:
 
 ```tsx
 import { SrcMascot } from '@/components/ui/SrcMascot';
 import { EmptyState } from '@/components/ui/EmptyState';
 
-<SrcMascot state="empty" size="md" />
+<SrcMascot state="guide" size="md" />
 ```
 
-- **Phase 1 (Live Now):** `SrcMascot` renders transparent 512×512 PNG poses animated natively on the UI thread with `react-native-reanimated` (floating, curious searching tilt, celebratory hop, error wobble, and synchronized ground shadow).
-- **Phase 2 (Rive / Lottie Drop-in):** Replace only the internal `<Animated.View>` inside `apps/mobile/src/components/ui/SrcMascot.tsx` with `<Rive resourceName="kstu_mascot" stateMachineName="MascotSM" />` (via `rive-react-native`). No calling screens need to change.
+### State Routing Matrix
+
+| `state` Prop | Active Renderer | Motion & Interactivity |
+| :--- | :--- | :--- |
+| `idle` | **Rive (`assistant-mascot.riv`)** | `State Machine 1` (`showHand = false`), natural face/tail motion, finger/cursor eye-tracking (`mouth and eyes follow`), tap-to-wave (`hello`) |
+| `guide` | **Rive (`assistant-mascot.riv`)** | `State Machine 1` (`showHand = true` + `handShake` wave on mount), interactive tap-to-wave & eye-tracking (used in Onboarding & About) |
+| `loading` | **Rive (`assistant-mascot.riv`)** | `State Machine 1` (`showHand = true` + periodic wave pulse) paired with Reanimated rhythmic float |
+| `success` | **Rive (`assistant-mascot.riv`)** | `State Machine 1` (`showHand = true` + `handShake` wave) paired with Reanimated celebratory spring hop & golden dashed sparkle ring |
+| `empty` | **Pose Illustration (`mascot-empty.png`)** | Magnifying-glass pose with UI-thread Reanimated curious left-right searching tilt |
+| `error` | **Pose Illustration (`mascot-error.png`)** | Unplugged-cord pose with UI-thread Reanimated reassuring shrug wobble |
+
+> **Automatic Offline Fallback:** If the device is offline before the Rive WebGL2 runtime is cached, `<SrcMascot />` automatically keeps the bundled `mascot-idle.png` + Reanimated float visible with zero error or blank box.
 
 ---
 
-## 3. Phase 2 Rive State Machine Contract (For Motion Designer / Rive Rigging)
+## 2. Source Rive File Details (`apps/mobile/assets/rive/assistant-mascot.riv`)
 
-When commissioning or rigging `kstu_mascot.riv`:
+- **Rive Version:** `7.0` (`4,105 bytes`, uses **Vector Feathering** — requires `@rive-app/webgl2` rather than Canvas2D)
+- **Artboard:** `Artboard` (`284 × 271`, transparent background)
+- **State Machine:** `State Machine 1`
+- **Timelines:** `face move`, `tail move`, `show hand`, `hide hand`, `handshake:`
+- **Inputs & Listeners:**
+  - `showHand` (`Boolean` input)
+  - `handShake` (`Trigger` input)
+  - `hello` (`Listener` — click/tap)
+  - `mouth and eyes follow` (`Listener` — pointer move)
+- **Inlined Memory Buffer:** `apps/mobile/src/components/ui/assistant-mascot-riv.ts` (`ASSISTANT_MASCOT_RIV_BASE64`) so the `.riv` binary loads instantaneously from JS memory without calling native `ExpoAsset` filesystem APIs.
 
-- **Artboard Name:** `KsTU_Mascot`
-- **Canvas Size:** `512 × 512` (transparent background, centered with 48px safe padding)
-- **State Machine Name:** `MascotSM`
-- **Inputs:**
+---
 
-| Input Name | Type | Values / Mapping | Expected Animation |
-| :--- | :--- | :--- | :--- |
-| `mode` | Number | `0` = `idle`<br>`1` = `empty`<br>`2` = `loading`<br>`3` = `success`<br>`4` = `error`<br>`5` = `guide` | Smooth 250ms blend between poses |
-| `blink` | Trigger | Auto-fired every 3–5s (or driven by Rive timeline) | Natural visor eye blink |
-| `tap` | Trigger | Fired when student taps the mascot | Friendly ear-tuft wiggle + happy chirp bounce |
+## 3. Adding `empty` & `error` Directly Into `assistant-mascot.riv` Later
 
-### Required Timeline Loops & One-Shots
-1. **`idle` (Loop, 2.8s):** Gentle hover/breathing, blinking glowing eyes, periodic friendly wing wave.
-2. **`empty` (Loop, 3.2s):** Holds golden magnifying glass up to visor eye, tilts head left-to-right curiously.
-3. **`loading` (Loop, 1.2s):** Rhythmic bobbing while chest gear emblem rotates smoothly.
-4. **`success` (One-shot → Idle, 1.8s):** Joyful jump with both wing-arms raised, sparkling visor eyes, minimal gold/blue confetti burst.
-5. **`error` (Loop, 2.6s):** Head-tilt shrug holding unplugged blue cable, tiny golden spark above head.
-6. **`guide` (Loop, 2.8s):** Holding a small clipboard/scroll, subtle encouraging nod.
-
-### Performance & File-Size Targets
-- Single `.riv` file target size: **< 150 KB** (vector paths only, no embedded bitmaps).
-- Frame rate: **60 FPS** on mid-range Android devices.
-- Export format: Rive Runtime v7+ compatible with `rive-react-native` and `@rive-app/react-canvas`.
+When you open `apps/mobile/assets/rive/assistant-mascot.riv` in the Rive Editor (`rive.app`):
+1. Add two new timelines (`empty_search` with a magnifying glass, and `error_offline` with an unplugged cable) onto `Artboard`.
+2. Wire a Number input `mode` (or Boolean inputs `isEmpty` / `isError`) into `State Machine 1`.
+3. Re-export `apps/mobile/assets/rive/assistant-mascot.riv`, regenerate `ASSISTANT_MASCOT_RIV_BASE64` in `apps/mobile/src/components/ui/assistant-mascot-riv.ts`, and enable `'empty'` and `'error'` in `usesRiveForState()` inside `apps/mobile/src/components/ui/SrcMascot.tsx`.
