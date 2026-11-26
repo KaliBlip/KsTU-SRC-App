@@ -3,7 +3,6 @@ import {
   Pressable,
   type GestureResponderEvent,
   type PressableProps,
-  type PressableStateCallbackType,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -79,13 +78,22 @@ export function PressableScale({
     opacity: opacity.value,
   }));
 
-  const resolvedStyle = useCallback(
-    (state: PressableStateCallbackType): StyleProp<ViewStyle> => [
-      typeof style === 'function' ? style(state) : style,
-      animStyle as StyleProp<ViewStyle>,
-    ],
-    [style, animStyle],
-  );
+  if (typeof style === 'function') {
+    return (
+      <Pressable
+        {...rest}
+        disabled={disabled}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={style}>
+        {(state) => (
+          <Animated.View style={animStyle}>
+            {typeof children === 'function' ? children(state) : children}
+          </Animated.View>
+        )}
+      </Pressable>
+    );
+  }
 
   return (
     <AnimatedPressable
@@ -93,7 +101,7 @@ export function PressableScale({
       disabled={disabled}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
-      style={resolvedStyle}>
+      style={[style, animStyle as StyleProp<ViewStyle>]}>
       {children}
     </AnimatedPressable>
   );
