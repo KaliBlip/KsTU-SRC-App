@@ -13,6 +13,7 @@ import {
   LogOut,
   MapPin,
   User as UserIcon,
+  Users,
 } from 'lucide-react-native';
 import React from 'react';
 import {
@@ -63,6 +64,7 @@ const CAMPUS_ITEMS: DrawerItemConfig[] = [
 
 const ACCOUNT_ITEMS: DrawerItemConfig[] = [
   { label: 'My Profile', href: '/(app)/profile', icon: UserIcon },
+  { label: 'SRC Executives', href: '/(app)/executives', icon: Users },
   { label: 'About KsTU SRC', href: '/(app)/about', icon: Info },
 ];
 
