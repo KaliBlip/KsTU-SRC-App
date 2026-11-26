@@ -63,7 +63,7 @@ export const SiteHeader: React.FC = () => {
             href="https://kstu-src-admin.pages.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 ml-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-900 text-sm font-semibold transition-colors"
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 ml-2 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-900 text-sm font-semibold active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
           >
             <span>Executive portal</span>
             <ExternalLink className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
@@ -75,56 +75,71 @@ export const SiteHeader: React.FC = () => {
             aria-expanded={mobileOpen}
             aria-controls="mobile-primary-menu"
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            className="md:hidden inline-flex items-center justify-center h-9 w-9 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+            className="md:hidden relative inline-flex items-center justify-center h-9 w-9 rounded-lg text-slate-600 hover:bg-slate-100 active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,transform] duration-[160ms] ease-[var(--ease-out)] cursor-pointer"
           >
-            {mobileOpen ? (
-              <X className="h-5 w-5" aria-hidden="true" />
-            ) : (
+            <span
+              aria-hidden={mobileOpen}
+              className={`absolute inset-0 inline-flex items-center justify-center transition-[opacity,transform] duration-[160ms] ease-[var(--ease-out)] ${
+                mobileOpen ? 'opacity-0 rotate-90 scale-90' : 'opacity-100 rotate-0 scale-100'
+              }`}
+            >
               <Menu className="h-5 w-5" aria-hidden="true" />
-            )}
+            </span>
+            <span
+              aria-hidden={!mobileOpen}
+              className={`absolute inset-0 inline-flex items-center justify-center transition-[opacity,transform] duration-[160ms] ease-[var(--ease-out)] ${
+                mobileOpen ? 'opacity-100 rotate-0 scale-100' : 'opacity-0 -rotate-90 scale-90'
+              }`}
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </span>
           </button>
         </nav>
       </div>
 
-      {mobileOpen ? (
-        <div
-          id="mobile-primary-menu"
-          className="md:hidden border-t border-slate-200/70 bg-white px-4 py-3 space-y-1 shadow-lg"
-        >
-          <ul className="space-y-1">
-            {PRIMARY_LINKS.map((item) => {
-              const active = isCurrentPath(item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center h-10 px-3 rounded-lg text-sm font-semibold ${
-                      active
-                        ? 'bg-[#EEF2FF] text-[#1E45FB]'
-                        : 'text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="pt-2 border-t border-slate-100">
-            <a
-              href="https://kstu-src-admin.pages.dev"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 h-10 px-3 rounded-lg bg-slate-100 text-slate-900 text-sm font-semibold"
-            >
-              <span>Executive portal</span>
-              <ExternalLink className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-            </a>
-          </div>
+      <div
+        id="mobile-primary-menu"
+        data-open={mobileOpen}
+        inert={!mobileOpen || undefined}
+        className={`md:hidden absolute left-0 right-0 top-full border-t border-slate-200/70 bg-white px-4 py-3 space-y-1 shadow-lg origin-top transition-[opacity,transform,visibility] duration-200 ease-[var(--ease-out)] ${
+          mobileOpen
+            ? 'opacity-100 translate-y-0 visible'
+            : 'opacity-0 -translate-y-2 pointer-events-none invisible'
+        }`}
+      >
+        <ul className="space-y-1">
+          {PRIMARY_LINKS.map((item) => {
+            const active = isCurrentPath(item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center h-10 px-3 rounded-lg text-sm font-semibold transition-colors duration-150 ${
+                    active
+                      ? 'bg-[#EEF2FF] text-[#1E45FB]'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="pt-2 border-t border-slate-100">
+          <a
+            href="https://kstu-src-admin.pages.dev"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full inline-flex items-center justify-center gap-2 h-10 px-3 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-900 text-sm font-semibold active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
+          >
+            <span>Executive portal</span>
+            <ExternalLink className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+          </a>
         </div>
-      ) : null}
+      </div>
     </header>
   );
 };

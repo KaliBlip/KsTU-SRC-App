@@ -2,17 +2,16 @@ import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
-  Easing,
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
-  withDelay,
-  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 
 import {
   brandPalette,
+  roofiMotion,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
@@ -26,28 +25,34 @@ type Props = {
 };
 
 export function AnimatedSplashOverlay({ ready, onFinish }: Props) {
+  const reduceMotion = useReducedMotion();
   const containerOpacity = useSharedValue(1);
-  const logoScale = useSharedValue(0.88);
+  const logoScale = useSharedValue(reduceMotion ? 1 : 0.96);
   const logoOpacity = useSharedValue(0);
 
   useEffect(() => {
     logoOpacity.value = withTiming(1, {
-      duration: 420,
-      easing: Easing.out(Easing.cubic),
+      duration: 200,
+      easing: roofiMotion.easeOut,
     });
-    logoScale.value = withSequence(
-      withTiming(1.03, { duration: 480, easing: Easing.out(Easing.cubic) }),
-      withTiming(1, { duration: 240, easing: Easing.inOut(Easing.ease) }),
-    );
-  }, [logoOpacity, logoScale]);
+    if (reduceMotion) {
+      logoScale.value = 1;
+    } else {
+      logoScale.value = withTiming(1, {
+        duration: 240,
+        easing: roofiMotion.easeOut,
+      });
+    }
+  }, [logoOpacity, logoScale, reduceMotion]);
 
   useEffect(() => {
     if (!ready) return;
-    containerOpacity.value = withDelay(
-      650,
-      withTiming(0, { duration: 360, easing: Easing.out(Easing.quad) }, (done) => {
+    containerOpacity.value = withTiming(
+      0,
+      { duration: 220, easing: roofiMotion.easeOut },
+      (done) => {
         if (done) runOnJS(onFinish)();
-      }),
+      },
     );
   }, [ready, containerOpacity, onFinish]);
 

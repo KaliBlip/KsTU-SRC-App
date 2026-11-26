@@ -6,7 +6,7 @@ import {
   HeartHandshake,
   Inbox,
 } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -16,7 +16,14 @@ import {
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ApplicationType } from '@/api/types';
@@ -25,6 +32,7 @@ import { ScholarshipApplyModal } from '@/components/ScholarshipApplyModal';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
   BottomTabInset,
+  roofiMotion,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
@@ -38,6 +46,15 @@ type ApplySegment = 'scholarship' | 'claim';
 export default function WelfareApplyScreen() {
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
+  const reduceMotion = useReducedMotion();
+  const segmentLayoutsRef = useRef<
+    Record<string, { x: number; width: number; height: number }>
+  >({});
+  const segmentInitRef = useRef(false);
+  const segX = useSharedValue(4);
+  const segWidth = useSharedValue(0);
+  const segHeight = useSharedValue(38);
+  const segOpacity = useSharedValue(0);
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ tab?: string }>();
 
@@ -108,9 +125,27 @@ export default function WelfareApplyScreen() {
             <View
               style={[
                 styles.segmented,
-                { backgroundColor: cardBg },
+                { backgroundColor: cardBg, position: 'relative' },
                 cardBorder,
               ]}>
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  {
+                    position: 'absolute',
+                    left: 0,
+                    top: 4,
+                    borderRadius: roofiRadii.pill,
+                    backgroundColor: isDark ? '#FFFFFF' : '#141416',
+                  },
+                  useAnimatedStyle(() => ({
+                    opacity: segOpacity.value,
+                    width: segWidth.value,
+                    height: segHeight.value,
+                    transform: [{ translateX: segX.value }],
+                  })),
+                ]}
+              />
               {(
                 [
                   { key: 'scholarship', label: 'Scholarships' },
@@ -118,16 +153,43 @@ export default function WelfareApplyScreen() {
                 ] as const
               ).map((opt) => {
                 const active = segment === opt.key;
+                const handleSegLayout = (e: LayoutChangeEvent) => {
+                  const { x, width, height } = e.nativeEvent.layout;
+                  segmentLayoutsRef.current[opt.key] = { x, width, height };
+                  if (active) {
+                    if (!segmentInitRef.current || reduceMotion) {
+                      segX.value = x;
+                      segWidth.value = width;
+                      segHeight.value = height;
+                      segmentInitRef.current = true;
+                    } else {
+                      segX.value = withSpring(x, roofiMotion.spring);
+                      segWidth.value = withSpring(width, roofiMotion.spring);
+                      segHeight.value = height;
+                    }
+                    segOpacity.value = 1;
+                  }
+                };
                 return (
                   <Pressable
                     key={opt.key}
-                    onPress={() => setSegment(opt.key)}
-                    style={[
-                      styles.segmentBtn,
-                      active && {
-                        backgroundColor: isDark ? '#FFFFFF' : '#141416',
-                      },
-                    ]}>
+                    onLayout={handleSegLayout}
+                    onPress={() => {
+                      setSegment(opt.key);
+                      const frame = segmentLayoutsRef.current[opt.key];
+                      if (frame) {
+                        if (reduceMotion) {
+                          segX.value = frame.x;
+                          segWidth.value = frame.width;
+                        } else {
+                          segX.value = withSpring(frame.x, roofiMotion.spring);
+                          segWidth.value = withSpring(frame.width, roofiMotion.spring);
+                        }
+                        segHeight.value = frame.height;
+                        segOpacity.value = 1;
+                      }
+                    }}
+                    style={styles.segmentBtn}>
                     <Text
                       style={[
                         styles.segmentLabel,

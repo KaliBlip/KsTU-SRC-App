@@ -194,7 +194,7 @@ export default function ClipsConsolePage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#1E45FB] text-white text-sm font-medium hover:bg-[#1636D0] disabled:opacity-60 transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-[#1E45FB] text-white text-sm font-medium hover:bg-[#1636D0] disabled:opacity-60 active:scale-[0.97] disabled:active:scale-100 motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)] cursor-pointer shrink-0"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

@@ -196,13 +196,13 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
                 href="#download-stores"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
               >
                 <span>Download the app</span>
               </a>
               <Link
                 href="/support"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
               >
                 <span>Helpdesk</span>
               </Link>
@@ -219,17 +219,17 @@ export default function LandingPage() {
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 max-w-4xl mx-auto items-center">
               {/* Column 1: Raised Yellow Notices Screen */}
-              <div className="md:-translate-y-4 transition-transform duration-500 hover:-translate-y-6">
+              <div className="md:-translate-y-4">
                 <OnboardingScreenCard variant="notices" />
               </div>
 
               {/* Column 2: Centered Lavender Resources Screen */}
-              <div className="md:translate-y-6 transition-transform duration-500 hover:translate-y-4">
+              <div className="md:translate-y-6">
                 <OnboardingScreenCard variant="resources" />
               </div>
 
               {/* Column 3: Warm Coral Campus Map Screen */}
-              <div className="md:-translate-y-1 transition-transform duration-500 hover:-translate-y-3">
+              <div className="md:-translate-y-1">
                 <OnboardingScreenCard variant="campus" />
               </div>
             </div>
@@ -502,7 +502,7 @@ export default function LandingPage() {
               href="https://apps.apple.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium transition-colors"
+              className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
             >
               <span>Apple App Store</span>
             </a>
@@ -511,7 +511,7 @@ export default function LandingPage() {
               href="https://play.google.com/store"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-medium transition-colors"
+              className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
             >
               <span>Google Play Store</span>
             </a>

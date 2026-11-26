@@ -12,9 +12,10 @@ import {
   User,
   X,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Dimensions,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -26,9 +27,29 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView,
+} from 'react-native-gesture-handler';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import {
+  roofiMotion,
+  roofiRadii,
+  roofiSpacing,
+  roofiTypography,
+} from '@/constants/theme';
 import {
   useAcademicHierarchy,
   useCompleteProfile,
@@ -41,6 +62,9 @@ import { useTheme } from '@/theme/useTheme';
 
 const SRC_LOGO = require('@/assets/images/src.jpeg');
 const LEVELS = ['100', '200', '300', '400'] as const;
+const SCREEN_HEIGHT = Dimensions.get('window').height;
+const EASE_OUT = roofiMotion.easeOut;
+const SPRING_CONFIG = roofiMotion.spring;
 
 interface PickerItem {
   id: number;
@@ -83,7 +107,49 @@ export default function CompleteProfileScreen() {
   const [level, setLevel] = useState<string>(user?.current_level || '100');
 
   const [activePicker, setActivePicker] = useState<ActivePicker>(null);
+  const [modalVisible, setModalVisible] = useState(false);
   const [pickerSearch, setPickerSearch] = useState('');
+
+  // ── Sheet animation state ──
+  const reduceMotion = useReducedMotion();
+  const sheetHeight = useSharedValue(SCREEN_HEIGHT * 0.72);
+  const backdropOpacity = useSharedValue(0);
+  const sheetOpacity = useSharedValue(1);
+  const sheetTranslateY = useSharedValue(SCREEN_HEIGHT);
+  const isClosingRef = useRef(false);
+
+  const finalizeClose = useCallback(() => {
+    setModalVisible(false);
+    setActivePicker(null);
+    setPickerSearch('');
+    isClosingRef.current = false;
+  }, []);
+
+  const requestClose = useCallback(() => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
+    backdropOpacity.value = withTiming(0, {
+      duration: 180,
+      easing: EASE_OUT,
+    });
+    if (reduceMotion) {
+      sheetOpacity.value = withTiming(
+        0,
+        { duration: 180, easing: EASE_OUT },
+        (done) => {
+          if (done) runOnJS(finalizeClose)();
+        },
+      );
+    } else {
+      sheetTranslateY.value = withTiming(
+        sheetHeight.value,
+        { duration: 220, easing: EASE_OUT },
+        (done) => {
+          if (done) runOnJS(finalizeClose)();
+        },
+      );
+    }
+  }, [backdropOpacity, sheetOpacity, sheetTranslateY, sheetHeight, finalizeClose, reduceMotion]);
 
   const faculties = useMemo(
     () => hierarchyQuery.data?.faculties ?? [],
@@ -128,8 +194,7 @@ export default function CompleteProfileScreen() {
           setSelectedFacultyId(id);
           setSelectedDeptId(null);
           setSelectedProgramId(null);
-          setActivePicker(null);
-          setPickerSearch('');
+          requestClose();
         },
       };
     }
@@ -142,8 +207,7 @@ export default function CompleteProfileScreen() {
         onSelect: (id: number) => {
           setSelectedDeptId(id);
           setSelectedProgramId(null);
-          setActivePicker(null);
-          setPickerSearch('');
+          requestClose();
         },
       };
     }
@@ -155,8 +219,7 @@ export default function CompleteProfileScreen() {
         selectedId: selectedProgramId,
         onSelect: (id: number) => {
           setSelectedProgramId(id);
-          setActivePicker(null);
-          setPickerSearch('');
+          requestClose();
         },
       };
     }
@@ -169,6 +232,7 @@ export default function CompleteProfileScreen() {
     selectedFacultyId,
     selectedDeptId,
     selectedProgramId,
+    requestClose,
   ]);
 
   const filteredPickerItems = useMemo(() => {
@@ -183,7 +247,90 @@ export default function CompleteProfileScreen() {
   const openPicker = (kind: Exclude<ActivePicker, null>) => {
     setPickerSearch('');
     setActivePicker(kind);
+    setModalVisible(true);
+    // Reset and animate open
+    backdropOpacity.value = 0;
+    backdropOpacity.value = withTiming(1, {
+      duration: reduceMotion ? 180 : roofiMotion.duration.modal,
+      easing: EASE_OUT,
+    });
+    if (reduceMotion) {
+      sheetTranslateY.value = 0;
+      sheetOpacity.value = 0;
+      sheetOpacity.value = withTiming(1, {
+        duration: 180,
+        easing: EASE_OUT,
+      });
+    } else {
+      sheetOpacity.value = 1;
+      sheetTranslateY.value = sheetHeight.value;
+      sheetTranslateY.value = withTiming(0, {
+        duration: roofiMotion.duration.drawer,
+        easing: roofiMotion.easeDrawer,
+      });
+    }
+    isClosingRef.current = false;
   };
+
+  // ── Pan-to-dismiss gesture ──
+  const sheetPan = Gesture.Pan()
+    .onUpdate((e) => {
+      'worklet';
+      if (e.translationY >= 0) {
+        sheetTranslateY.value = e.translationY;
+        backdropOpacity.value = interpolate(
+          e.translationY,
+          [0, sheetHeight.value],
+          [1, 0],
+          Extrapolation.CLAMP,
+        );
+      } else {
+        // Rubber-band upward
+        sheetTranslateY.value = e.translationY * 0.2;
+      }
+    })
+    .onEnd((e) => {
+      'worklet';
+      const velocityPxMs = e.velocityY / 1000;
+      if (
+        e.translationY > sheetHeight.value * 0.25 ||
+        velocityPxMs > 0.11
+      ) {
+        // Dismiss
+        backdropOpacity.value = withTiming(0, {
+          duration: 180,
+          easing: EASE_OUT,
+        });
+        sheetTranslateY.value = withSpring(
+          sheetHeight.value,
+          {
+            velocity: e.velocityY,
+            duration: 280,
+            dampingRatio: 1,
+          },
+          (done) => {
+            if (done) runOnJS(finalizeClose)();
+          },
+        );
+      } else {
+        // Spring back
+        sheetTranslateY.value = withSpring(0, SPRING_CONFIG);
+        backdropOpacity.value = withTiming(1, {
+          duration: 160,
+          easing: EASE_OUT,
+        });
+      }
+    });
+
+  // ── Animated styles ──
+  const backdropAnimStyle = useAnimatedStyle(() => ({
+    opacity: backdropOpacity.value,
+  }));
+
+  const sheetAnimStyle = useAnimatedStyle(() => ({
+    opacity: sheetOpacity.value,
+    transform: [{ translateY: sheetTranslateY.value }],
+  }));
 
   const handleSave = (skipProgram = false) => {
     if (!fullName.trim()) {
@@ -595,111 +742,123 @@ export default function CompleteProfileScreen() {
 
       {/* Searchable Bottom-Sheet Picker Modal */}
       <Modal
-        visible={Boolean(activePicker)}
-        animationType="slide"
+        visible={modalVisible}
+        animationType="none"
         transparent
-        onRequestClose={() => setActivePicker(null)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable
-            style={styles.modalScrim}
-            onPress={() => setActivePicker(null)}
-          />
-          <View
-            style={[
-              styles.sheet,
-              { backgroundColor: isDark ? '#1C1D21' : '#FFFFFF' },
-            ]}>
-            <View
-              style={[
-                styles.sheetHandle,
-                { backgroundColor: isDark ? '#3F424D' : '#CBD5E1' },
-              ]}
-            />
-
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.sheetTitle, { color: theme.foreground }]}>
-                {pickerConfig?.title}
-              </Text>
+        onRequestClose={requestClose}>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <View style={styles.modalBackdropBase}>
+            <Animated.View style={[styles.modalScrimAnimated, backdropAnimStyle]}>
               <Pressable
-                onPress={() => setActivePicker(null)}
-                hitSlop={10}
-                style={[
-                  styles.sheetCloseBtn,
-                  { backgroundColor: theme.surfaceSubtle },
-                ]}>
-                <X size={18} color={theme.secondary} />
-              </Pressable>
-            </View>
-
-            <View
-              style={[
-                styles.sheetSearchWrap,
-                {
-                  backgroundColor: isDark ? '#111214' : '#F8F9FA',
-                  borderColor: fieldBorder,
-                },
-              ]}>
-              <Search size={17} color={theme.mutedText} strokeWidth={1.8} />
-              <TextInput
-                style={[styles.sheetSearchInput, { color: theme.foreground }]}
-                value={pickerSearch}
-                onChangeText={setPickerSearch}
-                placeholder={pickerConfig?.placeholder}
-                placeholderTextColor={theme.mutedText}
-                autoCorrect={false}
+                style={StyleSheet.absoluteFill}
+                onPress={requestClose}
               />
-              {pickerSearch ? (
-                <Pressable onPress={() => setPickerSearch('')} hitSlop={8}>
-                  <X size={16} color={theme.mutedText} />
-                </Pressable>
-              ) : null}
-            </View>
+            </Animated.View>
+            <Animated.View
+              style={[
+                styles.sheet,
+                { backgroundColor: isDark ? '#1C1D21' : '#FFFFFF' },
+                sheetAnimStyle,
+              ]}
+              onLayout={(e) => {
+                sheetHeight.value = e.nativeEvent.layout.height;
+              }}>
+              <GestureDetector gesture={sheetPan}>
+                <View>
+                  <View
+                    style={[
+                      styles.sheetHandle,
+                      { backgroundColor: isDark ? '#3F424D' : '#CBD5E1' },
+                    ]}
+                  />
 
-            <FlatList
-              data={filteredPickerItems}
-              keyExtractor={(item) => String(item.id)}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.sheetList}
-              ListEmptyComponent={
-                <Text style={[styles.sheetEmpty, { color: theme.mutedText }]}>
-                  No matching options found.
-                </Text>
-              }
-              renderItem={({ item }) => {
-                const active = pickerConfig?.selectedId === item.id;
-                return (
-                  <Pressable
-                    onPress={() => pickerConfig?.onSelect(item.id)}
-                    style={({ pressed }) => [
-                      styles.sheetRow,
-                      active && { backgroundColor: theme.personal.surface },
-                      pressed && styles.pressed,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.sheetRowText,
-                        {
-                          color: active
-                            ? theme.personal.ink
-                            : theme.foreground,
-                        },
-                        active && styles.sheetRowTextActive,
-                      ]}>
-                      {item.name}
+                  <View style={styles.sheetHeader}>
+                    <Text style={[styles.sheetTitle, { color: theme.foreground }]}>
+                      {pickerConfig?.title}
                     </Text>
-                    {active ? (
-                      <Check
-                        size={18}
-                        color={theme.personal.ink}
-                        strokeWidth={2.4}
-                      />
-                    ) : null}
+                    <Pressable
+                      onPress={requestClose}
+                      hitSlop={10}
+                      style={[
+                        styles.sheetCloseBtn,
+                        { backgroundColor: theme.surfaceSubtle },
+                      ]}>
+                      <X size={18} color={theme.secondary} />
+                    </Pressable>
+                  </View>
+                </View>
+              </GestureDetector>
+
+              <View
+                style={[
+                  styles.sheetSearchWrap,
+                  {
+                    backgroundColor: isDark ? '#111214' : '#F8F9FA',
+                    borderColor: fieldBorder,
+                  },
+                ]}>
+                <Search size={17} color={theme.mutedText} strokeWidth={1.8} />
+                <TextInput
+                  style={[styles.sheetSearchInput, { color: theme.foreground }]}
+                  value={pickerSearch}
+                  onChangeText={setPickerSearch}
+                  placeholder={pickerConfig?.placeholder}
+                  placeholderTextColor={theme.mutedText}
+                  autoCorrect={false}
+                />
+                {pickerSearch ? (
+                  <Pressable onPress={() => setPickerSearch('')} hitSlop={8}>
+                    <X size={16} color={theme.mutedText} />
                   </Pressable>
-                );
-              }}
-            />
+                ) : null}
+              </View>
+
+              <FlatList
+                data={filteredPickerItems}
+                keyExtractor={(item) => String(item.id)}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={styles.sheetList}
+                ListEmptyComponent={
+                  <Text style={[styles.sheetEmpty, { color: theme.mutedText }]}>
+                    No matching options found.
+                  </Text>
+                }
+                renderItem={({ item }) => {
+                  const active = pickerConfig?.selectedId === item.id;
+                  return (
+                    <Pressable
+                      onPress={() => pickerConfig?.onSelect(item.id)}
+                      style={({ pressed }) => [
+                        styles.sheetRow,
+                        active && { backgroundColor: theme.personal.surface },
+                        pressed && styles.pressed,
+                      ]}>
+                      <Text
+                        style={[
+                          styles.sheetRowText,
+                          {
+                            color: active
+                              ? theme.personal.ink
+                              : theme.foreground,
+                          },
+                          active && styles.sheetRowTextActive,
+                        ]}>
+                        {item.name}
+                      </Text>
+                      {active ? (
+                        <Check
+                          size={18}
+                          color={theme.personal.ink}
+                          strokeWidth={2.4}
+                        />
+                      ) : null}
+                    </Pressable>
+                  );
+                }}
+              />
+            </Animated.View>
           </View>
-        </View>
+        </GestureHandlerRootView>
       </Modal>
     </View>
   );
@@ -860,12 +1019,18 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   pressed: { opacity: 0.84 },
-  modalBackdrop: {
+  modalBackdropBase: {
     flex: 1,
     justifyContent: 'flex-end',
+  },
+  modalScrimAnimated: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     backgroundColor: 'rgba(0, 0, 0, 0.52)',
   },
-  modalScrim: { flex: 1 },
   sheet: {
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,

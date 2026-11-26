@@ -1,4 +1,4 @@
-import { createElement, useEffect, useMemo, useRef } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
@@ -75,13 +75,25 @@ function buildRiveHtml(initialState: MascotState, animated: boolean): string {
       }
     }
 
+    function applyMascotAnimated(isAnim) {
+      if (!riveInstance) return;
+      if (isAnim) {
+        riveInstance.play();
+      } else {
+        riveInstance.pause();
+      }
+    }
+
     window.__setMascotState = applyMascotState;
+    window.__setMascotAnimated = applyMascotAnimated;
 
     window.addEventListener('message', function(ev) {
       try {
         var data = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         if (data && data.type === 'set_state') {
           applyMascotState(data.state);
+        } else if (data && data.type === 'set_animated') {
+          applyMascotAnimated(Boolean(data.animated));
         }
       } catch (e) {}
     });
@@ -164,9 +176,8 @@ export function RiveMascotCanvas({
   );
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
-  // Build HTML once per mount; subsequent state changes are pushed via JS injection/postMessage
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const html = useMemo(() => buildRiveHtml(state, animated), [animated]);
+  // Build HTML once per mount; subsequent state/animated changes are pushed via JS injection/postMessage
+  const [html] = useState(() => buildRiveHtml(state, animated));
 
   useEffect(() => {
     if (Platform.OS === 'web') {
@@ -185,6 +196,24 @@ export function RiveMascotCanvas({
       `if (window.__setMascotState) { window.__setMascotState(${JSON.stringify(state)}); } true;`,
     );
   }, [state]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      try {
+        iframeRef.current?.contentWindow?.postMessage(
+          JSON.stringify({ type: 'set_animated', animated }),
+          '*',
+        );
+      } catch {
+        // Ignore cross-frame timing errors before load
+      }
+      return;
+    }
+
+    webViewRef.current?.injectJavaScript(
+      `if (window.__setMascotAnimated) { window.__setMascotAnimated(${animated ? 'true' : 'false'}); } true;`,
+    );
+  }, [animated]);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;

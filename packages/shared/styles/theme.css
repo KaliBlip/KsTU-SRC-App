@@ -92,6 +92,13 @@
   --surface-canvas: #F8F9FA;
   --surface-sidebar: #FAFBFB;
   --surface-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 8px rgba(15, 23, 42, 0.04);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press: 160ms;
+  --duration-popover: 180ms;
+  --duration-modal: 220ms;
+  --duration-drawer: 280ms;
 }
 
 /* Tailwind utilities for the same tokens: bg-brand, text-brand, bg-brand-subtle,
@@ -107,6 +114,9 @@
   --color-canvas: var(--surface-canvas);
   --color-sidebar: var(--surface-sidebar);
   --shadow-card: var(--surface-card-shadow);
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+  --ease-drawer: var(--ease-drawer);
 }
 
 /* ---------- Base ---------- */
@@ -150,13 +160,49 @@ b {
 /* ---------- Dialogs ---------- */
 dialog:modal {
   overscroll-behavior: contain;
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity var(--duration-modal) var(--ease-out),
+    transform var(--duration-modal) var(--ease-out),
+    overlay var(--duration-modal) allow-discrete,
+    display var(--duration-modal) allow-discrete;
+}
+
+dialog[open]:modal {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@starting-style {
+  dialog[open]:modal {
+    opacity: 0;
+    transform: scale(0.96);
+  }
 }
 
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
+  background: rgba(2, 6, 23, 0);
+  backdrop-filter: blur(0px);
+  transition:
+    background var(--duration-modal) var(--ease-out),
+    backdrop-filter var(--duration-modal) var(--ease-out),
+    overlay var(--duration-modal) allow-discrete,
+    display var(--duration-modal) allow-discrete;
+}
+
+dialog[open]::backdrop {
   background: rgba(2, 6, 23, 0.55);
   backdrop-filter: blur(4px);
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    background: rgba(2, 6, 23, 0);
+    backdrop-filter: blur(0px);
+  }
 }
 
 /* Card size-container queries */
@@ -199,5 +245,21 @@ dialog::backdrop {
 
   *:hover {
     scrollbar-color: #909090 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity, color, background-color, border-color !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Preserve gentle opacity fade on Sileo toasts instead of nuking all feedback */
+  [data-sileo-viewport] [data-sileo-toast] {
+    transition-property: opacity !important;
+    transition-duration: 200ms !important;
+    transition-timing-function: ease !important;
   }
 }

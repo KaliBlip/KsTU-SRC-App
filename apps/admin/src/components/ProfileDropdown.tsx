@@ -66,8 +66,14 @@ export const ProfileDropdown: React.FC = () => {
         />
       </button>
 
-      {isOpen ? (
-        <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl bg-white dark:bg-slate-900 shadow-xl ring-1 ring-slate-200/70 dark:ring-slate-800 z-50 overflow-hidden">
+      <div
+        inert={!isOpen || undefined}
+        className={`absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl bg-white dark:bg-slate-900 shadow-xl ring-1 ring-slate-200/70 dark:ring-slate-800 z-50 overflow-hidden origin-top-right transition-[opacity,transform,visibility] duration-[160ms] ease-[var(--ease-out)] ${
+          isOpen
+            ? 'opacity-100 scale-100 visible'
+            : 'opacity-0 scale-[0.96] pointer-events-none invisible'
+        }`}
+      >
           <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
             <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
               {displayName}
@@ -98,7 +104,6 @@ export const ProfileDropdown: React.FC = () => {
             </button>
           </div>
         </div>
-      ) : null}
     </div>
   );
 };

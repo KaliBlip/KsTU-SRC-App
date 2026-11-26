@@ -102,7 +102,7 @@ export default function DashboardPage() {
         rightSlot={
           <Link
             href="/announcements/new"
-            className="h-10 px-4 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-sm flex items-center gap-2 transition-colors"
+            className="h-10 px-4 rounded-lg bg-[#1E45FB] hover:bg-[#1538D4] text-white font-semibold text-sm flex items-center gap-2 active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
           >
             <Plus className="h-4 w-4" />
             <span>New announcement</span>
@@ -152,7 +152,7 @@ export default function DashboardPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search"
               aria-label="Search the queue"
-              className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-all"
+              className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out)]"
             />
           </div>
         </div>

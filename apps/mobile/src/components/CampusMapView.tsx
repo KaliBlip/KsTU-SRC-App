@@ -20,11 +20,20 @@ import {
   View,
 } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  FadeOutDown,
+  LinearTransition,
+  useReducedMotion,
+} from 'react-native-reanimated';
 
 import type { CampusLandmark } from '@/api/types';
 import {
   BottomTabInset,
   brandPalette,
+  roofiMotion,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
@@ -79,6 +88,7 @@ export function CampusMapView({
   onOpenDirections: (item: CampusLandmark) => void;
 }) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
   const isDark = theme.scheme === 'dark';
   const user = useAuthStore((s) => s.user);
   const userPhoto = userImageUrl(user?.user_img);
@@ -265,16 +275,16 @@ export function CampusMapView({
 
   const initialRegion = validPoints[0]?.coord
     ? {
-        ...validPoints[0].coord,
-        latitudeDelta: 0.015,
-        longitudeDelta: 0.015,
-      }
+      ...validPoints[0].coord,
+      latitudeDelta: 0.015,
+      longitudeDelta: 0.015,
+    }
     : {
-        latitude: 6.691185,
-        longitude: -1.610891,
-        latitudeDelta: 0.02,
-        longitudeDelta: 0.02,
-      };
+      latitude: 6.691185,
+      longitude: -1.610891,
+      latitudeDelta: 0.02,
+      longitudeDelta: 0.02,
+    };
 
   const selectedImg = selected ? landmarkImageUrl(selected.item.img) : null;
 
@@ -361,7 +371,14 @@ export function CampusMapView({
           styles.floatingWrap,
           { bottom: BottomTabInset + roofiSpacing[3] },
         ]}>
-        <View style={styles.recenterRow} pointerEvents="box-none">
+        <Animated.View
+          layout={
+            reduceMotion
+              ? undefined
+              : LinearTransition.duration(220).easing(roofiMotion.easeOut)
+          }
+          style={styles.recenterRow}
+          pointerEvents="box-none">
           <Pressable
             onPress={handleRecenter}
             accessibilityRole="button"
@@ -374,10 +391,18 @@ export function CampusMapView({
             ]}>
             <LocateFixed size={19} color={theme.foreground} strokeWidth={2} />
           </Pressable>
-        </View>
+        </Animated.View>
 
         {selected ? (
-          <View
+          <Animated.View
+            entering={
+              reduceMotion
+                ? FadeIn.duration(160)
+                : FadeInDown.duration(220).easing(roofiMotion.easeOut)
+            }
+            exiting={
+              reduceMotion ? FadeOut.duration(140) : FadeOutDown.duration(160)
+            }
             style={[
               styles.floatingCard,
               { backgroundColor: cardBg },
@@ -532,7 +557,7 @@ export function CampusMapView({
                 )}
               </View>
             ) : null}
-          </View>
+          </Animated.View>
         ) : null}
       </View>
     </View>

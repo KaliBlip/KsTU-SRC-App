@@ -13,6 +13,14 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
@@ -22,6 +30,7 @@ import {
 } from '@/components/ui/ImageGalleryModal';
 import { SHARE_BASE_URL } from '@/config/env';
 import {
+  roofiMotion,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
@@ -35,6 +44,8 @@ import { useTheme } from '@/theme/useTheme';
 export default function AnnouncementDetailScreen() {
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
+  const reduceMotion = useReducedMotion();
+  const heartScale = useSharedValue(1);
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const numericId = Number(id);
@@ -79,9 +90,19 @@ export default function AnnouncementDetailScreen() {
     setGalleryIndex(idx >= 0 ? idx : 0);
   };
 
+  const heartStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: heartScale.value }],
+  }));
+
   const handleLike = () => {
     if (!item || likeMutation.isPending) return;
     hapticLight();
+    if (!isLiked && !reduceMotion) {
+      heartScale.value = withSequence(
+        withTiming(1.18, { duration: 120, easing: roofiMotion.easeOut }),
+        withSpring(1, roofiMotion.spring),
+      );
+    }
     likeMutation.mutate(!isLiked, {
       onError: (err) => {
         toast.error('Action Failed', err.message);
@@ -220,12 +241,14 @@ export default function AnnouncementDetailScreen() {
                   !isLiked && cardBorder,
                   pressed && styles.pressed,
                 ]}>
-                <Heart
-                  size={16}
-                  color={isLiked ? theme.error : theme.foreground}
-                  fill={isLiked ? theme.error : 'transparent'}
-                  strokeWidth={2}
-                />
+                <Animated.View style={heartStyle}>
+                  <Heart
+                    size={16}
+                    color={isLiked ? theme.error : theme.foreground}
+                    fill={isLiked ? theme.error : 'transparent'}
+                    strokeWidth={2}
+                  />
+                </Animated.View>
                 <Text
                   style={[
                     styles.actionText,
