@@ -24,21 +24,25 @@ const SRC_EXECUTIVES: Executive[] = [
     name: 'H.E. NANA ADU ASARE',
     role: 'S.R.C PRESIDENT',
     initials: 'NA',
+    imageUrl: '/nana.jpeg',
   },
   {
     name: 'RT. HON. EMPRESS SHADDAI MOLSON GATTOR',
     role: 'First female Speaker of Parliament of KsTU',
     initials: 'EG',
+    imageUrl: '/empress.jpeg',
   },
   {
     name: 'H.E. OHENE GYAMERAH EUGENE',
     role: 'S.R.C VICE PRESIDENT',
     initials: 'OG',
+    imageUrl: '/ohene.jpeg',
   },
   {
     name: 'HIS LORDSHIP OPOKU ACHEAMPONG NANA',
     role: 'S.R.C CHIEF JUSTICE',
     initials: 'OA',
+    imageUrl: '/opoku.jpeg',
   },
 ];
 
@@ -132,7 +136,7 @@ export default function AboutPage() {
                   <img
                     src={exec.imageUrl}
                     alt={`${exec.name} — ${exec.role}`}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover object-top"
                   />
                 ) : (
                   <>
