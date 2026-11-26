@@ -12,6 +12,7 @@ import {
   updateExecutiveRoleOrStatus,
 } from '@/lib/governance-api';
 import { useAuth } from '@/context/AuthContext';
+import { toast } from '@/lib/toast';
 import {
   DEFAULT_EXEC_MODULES,
   EXEC_TOGGLEABLE_MODULES,
@@ -62,10 +63,6 @@ export default function UsersAndRolesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useViewMode('handover', 'table');
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
 
   // Invite / Edit Modal State
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -81,8 +78,11 @@ export default function UsersAndRolesPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const showToast = (type: 'success' | 'error', text: string) => {
-    setFeedback({ type, text });
-    setTimeout(() => setFeedback(null), 5000);
+    if (type === 'success') {
+      toast.success('Users & Roles', text);
+    } else {
+      toast.error('Role Action Failed', text);
+    }
   };
 
   useEffect(() => {
@@ -303,26 +303,6 @@ export default function UsersAndRolesPage() {
           </PillButton>
         }
       />
-
-      {feedback ? (
-        <div
-          role="alert"
-          aria-live="polite"
-          className={`px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4 ${
-            feedback.type === 'success' ? 'bg-[#EEF2FF] text-[#1E45FB]' : 'bg-rose-50 text-rose-700'
-          }`}
-        >
-          <span className="font-medium">{feedback.text}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Dismiss"
-            className="p-1 rounded-md hover:bg-black/5 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ) : null}
 
       {/* Filter Bar */}
       <div className="flex flex-col xl:flex-row xl:items-center gap-3">

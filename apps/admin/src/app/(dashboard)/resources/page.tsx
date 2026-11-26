@@ -11,6 +11,7 @@ import {
   uploadResourceFile,
 } from '@/lib/resources-api';
 import { currentAcademicYear, getDepartments, getFaculties, getPrograms } from '@/lib/governance-api';
+import { toast } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
 import {
   RESOURCE_CATEGORIES,
@@ -70,11 +71,6 @@ export default function CampusResourcesConsolePage() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [programs, setPrograms] = useState<AcademicProgram[]>([]);
 
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
-
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [editingResource, setEditingResource] = useState<CampusResource | null>(null);
@@ -100,8 +96,11 @@ export default function CampusResourcesConsolePage() {
   const [saving, setSaving] = useState(false);
 
   const showToast = (type: 'success' | 'error', text: string) => {
-    setFeedback({ type, text });
-    setTimeout(() => setFeedback(null), 4500);
+    if (type === 'success') {
+      toast.success('Campus Resources', text);
+    } else {
+      toast.error('Resource Upload Error', text);
+    }
   };
 
   useEffect(() => {
@@ -338,26 +337,6 @@ export default function CampusResourcesConsolePage() {
           </PillButton>
         }
       />
-
-      {feedback ? (
-        <div
-          role="alert"
-          aria-live="polite"
-          className={`px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4 ${
-            feedback.type === 'success' ? 'bg-[#EEF2FF] text-[#1E45FB]' : 'bg-rose-50 text-rose-700'
-          }`}
-        >
-          <span className="font-medium">{feedback.text}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Dismiss"
-            className="p-1 rounded-md hover:bg-black/5 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ) : null}
 
       {/* Filter Toolbar */}
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">

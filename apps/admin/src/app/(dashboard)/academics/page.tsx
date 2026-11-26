@@ -11,6 +11,7 @@ import {
   getStudentDirectory,
 } from '@/lib/governance-api';
 import { useAuth } from '@/context/AuthContext';
+import { toast } from '@/lib/toast';
 import type {
   Faculty,
   Department,
@@ -43,7 +44,6 @@ export default function AcademicsRegistryPage() {
   const [students, setStudents] = useState<StudentProfileRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [feedback, setFeedback] = useState<string | null>(null);
 
   // Add Item Modal State
   const [modalMode, setModalMode] = useState<'faculty' | 'department' | 'program' | null>(null);
@@ -109,7 +109,7 @@ export default function AcademicsRegistryPage() {
         code: itemCode || itemName.slice(0, 4),
       });
       setFaculties((prev) => [created, ...prev]);
-      setFeedback(`Added faculty "${created.name}" (${created.code}).`);
+      toast.success('Faculty Added', `Added "${created.name}" (${created.code}).`);
     } else if (modalMode === 'department') {
       const created = await saveDepartment({
         faculty_id: selectedFacultyId,
@@ -117,7 +117,7 @@ export default function AcademicsRegistryPage() {
         code: itemCode || itemName.slice(0, 4),
       });
       setDepartments((prev) => [created, ...prev]);
-      setFeedback(`Added department "${created.name}".`);
+      toast.success('Department Added', `Added "${created.name}".`);
     } else if (modalMode === 'program') {
       const created = await saveProgram({
         department_id: selectedDeptId,
@@ -126,11 +126,10 @@ export default function AcademicsRegistryPage() {
         duration_years: durationYears,
       });
       setPrograms((prev) => [created, ...prev]);
-      setFeedback(`Added programme "${created.name}".`);
+      toast.success('Programme Added', `Added "${created.name}".`);
     }
     setSaving(false);
     closeModal();
-    setTimeout(() => setFeedback(null), 4000);
   };
 
   const addAction =
@@ -218,24 +217,6 @@ export default function AcademicsRegistryPage() {
           ) : undefined
         }
       />
-
-      {feedback ? (
-        <div
-          role="alert"
-          aria-live="polite"
-          className="px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4 bg-[#EEF2FF] text-[#1E45FB]"
-        >
-          <span className="font-medium">{feedback}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Dismiss"
-            className="p-1 rounded-md hover:bg-black/5 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ) : null}
 
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">
         <div role="tablist" aria-label="Academic records" className="inline-flex items-center h-10 p-1 rounded-lg bg-slate-100 self-start overflow-x-auto max-w-full">

@@ -11,7 +11,7 @@
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
-import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { getCorsHeaders, jsonResponse as baseJsonResponse } from '../_shared/cors.ts';
 import { createR2PresignedGetUrl } from '../_shared/aws-sigv4.ts';
 
 interface PresignDownloadBody {
@@ -22,8 +22,14 @@ interface PresignDownloadBody {
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: getCorsHeaders(req) });
   }
+
+  const jsonResponse = (
+    body: unknown,
+    status = 200,
+    extraHeaders: Record<string, string> = {},
+  ) => baseJsonResponse(body, status, extraHeaders, req);
 
   if (req.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405);

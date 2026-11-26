@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import Link from 'next/link';
+import { toast } from '@/lib/toast';
 
 interface FaqItem {
   id: string;
@@ -80,9 +81,16 @@ export default function SupportHelpdeskPage() {
     try {
       await navigator.clipboard.writeText(buildTicketBody());
       setCopied(true);
+      toast.success(
+        'Ticket copied',
+        'Formatted support inquiry copied to your clipboard.',
+      );
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // ignore clipboard errors
+      toast.error(
+        'Copy failed',
+        'Could not access clipboard. Use Send inquiry instead.',
+      );
     }
   };
 
@@ -293,6 +301,12 @@ export default function SupportHelpdeskPage() {
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <a
                 href={mailtoHref}
+                onClick={() =>
+                  toast.info(
+                    'Opening email client',
+                    'Pre-addressed inquiry to support@src-kstu.com.',
+                  )
+                }
                 className="flex-1 inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium transition-colors"
               >
                 <span>Send inquiry</span>

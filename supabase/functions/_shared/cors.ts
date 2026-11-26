@@ -2,10 +2,20 @@ const ALLOWED_ORIGINS = new Set([
   'https://admin.src-kstu.com',
   'https://src-kstu.com',
   'https://www.src-kstu.com',
+  'https://kstu-src-admin.pages.dev',
+  'https://kstu-src-web.pages.dev',
   'http://localhost:3000',
   'http://localhost:3001',
+  'http://localhost:8081',
   'capacitor://localhost',
 ]);
+
+const PAGES_PREVIEW_ORIGIN_RE =
+  /^https:\/\/[a-z0-9-]+\.kstu-src-(admin|web)\.pages\.dev$/i;
+
+function isAllowedOrigin(origin: string): boolean {
+  return ALLOWED_ORIGINS.has(origin) || PAGES_PREVIEW_ORIGIN_RE.test(origin);
+}
 
 export function getCorsHeaders(req?: Request): Record<string, string> {
   const origin = req?.headers.get('Origin') ?? req?.headers.get('origin');
@@ -16,7 +26,7 @@ export function getCorsHeaders(req?: Request): Record<string, string> {
     'Vary': 'Origin',
   };
 
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
+  if (origin && isAllowedOrigin(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
   } else if (!origin) {
     // Mobile apps and server-to-server calls carry no Origin header

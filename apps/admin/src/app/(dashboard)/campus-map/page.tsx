@@ -10,6 +10,7 @@ import {
   uploadLandmarkPhoto,
 } from '@/lib/campus-map-api';
 import { KSTU_CAMPUSES, type CampusLandmark } from '@kstu-src/shared';
+import { toast } from '@/lib/toast';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
@@ -36,11 +37,6 @@ export default function CampusMapConsolePage() {
   const [campusFilter, setCampusFilter] = useState<1 | 2 | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useViewMode('campus_map', 'table');
-
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
 
   // Landmark Create/Edit Modal State
   const [editingLandmark, setEditingLandmark] = useState<CampusLandmark | null>(null);
@@ -82,8 +78,11 @@ export default function CampusMapConsolePage() {
   }, [campusFilter, searchQuery]);
 
   const showToast = (type: 'success' | 'error', text: string) => {
-    setFeedback({ type, text });
-    setTimeout(() => setFeedback(null), 4000);
+    if (type === 'success') {
+      toast.success('Campus Map', text);
+    } else {
+      toast.error('Campus Map Error', text);
+    }
   };
 
   const openLandmarkModal = (existing?: CampusLandmark) => {
@@ -118,9 +117,18 @@ export default function CampusMapConsolePage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingPhoto(true);
-    const key = await uploadLandmarkPhoto(file);
-    setLmImgKey(key);
-    setUploadingPhoto(false);
+    try {
+      const key = await uploadLandmarkPhoto(file);
+      setLmImgKey(key);
+      toast.success('Photo Uploaded', `Uploaded photo for ${lmName || 'landmark'}.`);
+    } catch (err) {
+      toast.error(
+        'Photo Upload Failed',
+        err instanceof Error ? err.message : 'Could not upload landmark photo.',
+      );
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const applyCoordinatePreset = (campusId: 1 | 2) => {
@@ -139,7 +147,10 @@ export default function CampusMapConsolePage() {
     const lat = parseFloat(lmLatitude);
     const lng = parseFloat(lmLongitude);
     if (!lmName.trim() || Number.isNaN(lat) || Number.isNaN(lng)) {
-      alert('Please enter a valid landmark name and numeric GPS latitude/longitude.');
+      toast.warning(
+        'Invalid Landmark Details',
+        'Please enter a valid landmark name and numeric GPS latitude/longitude.',
+      );
       return;
     }
 
@@ -251,26 +262,6 @@ export default function CampusMapConsolePage() {
           </PillButton>
         }
       />
-
-      {feedback ? (
-        <div
-          role="alert"
-          aria-live="polite"
-          className={`px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4 ${
-            feedback.type === 'success' ? 'bg-[#EEF2FF] text-[#1E45FB]' : 'bg-rose-50 text-rose-700'
-          }`}
-        >
-          <span className="font-medium">{feedback.text}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Dismiss"
-            className="p-1 rounded-md hover:bg-black/5 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ) : null}
 
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">
         <div role="tablist" aria-label="Filter by campus" className="inline-flex items-center h-10 p-1 rounded-lg bg-slate-100 self-start">

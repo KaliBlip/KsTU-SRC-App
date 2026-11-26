@@ -4,3 +4,16 @@
 @import "../../../../packages/shared/styles/theme.css";
 
 /* Admin-only styles go below. */
+:where([data-sileo-viewport][popover]) {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  width: auto;
+  height: auto;
+  inset: auto;
+}
+
+[data-sileo-viewport] {
+  z-index: 9999 !important;
+}

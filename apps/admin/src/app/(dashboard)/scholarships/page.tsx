@@ -26,6 +26,7 @@ import { PdfTemplateMapperModal } from '@/components/pdf/PdfTemplateMapperModal'
 import { uploadPdfTemplate } from '@/lib/image-processor';
 import { currentAcademicYear } from '@/lib/governance-api';
 import { docCount, docLabel, statusLabel } from '@/lib/labels';
+import { toast } from '@/lib/toast';
 import {
   DOCUMENT_TYPE_CATALOG,
   type ApplicationDocument,
@@ -59,11 +60,6 @@ export default function ScholarshipsConsolePage() {
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | 'all'>('all');
   const [typeFilter, setTypeFilter] = useState<number | undefined>(undefined);
   const [viewMode, setViewMode] = useViewMode('scholarships', 'table');
-
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
 
   const [selectedApp, setSelectedApp] = useState<ScholarshipApplication | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
@@ -115,8 +111,11 @@ export default function ScholarshipsConsolePage() {
   }, [statusFilter, typeFilter, searchQuery]);
 
   const showToast = (type: 'success' | 'error', text: string) => {
-    setFeedback({ type, text });
-    setTimeout(() => setFeedback(null), 4000);
+    if (type === 'success') {
+      toast.success('Scholarships', text);
+    } else {
+      toast.error('Scholarship Error', text);
+    }
   };
 
   const openReviewModal = (app: ScholarshipApplication) => {
@@ -156,7 +155,10 @@ export default function ScholarshipsConsolePage() {
     if (!selectedApp) return;
 
     if (decision === 'rejected' && !rejectionReason.trim()) {
-      alert('Please provide a clear rejection reason so the student can see what needs correction.');
+      toast.warning(
+        'Rejection Reason Required',
+        'Please provide a clear rejection reason so the student can see what needs correction.',
+      );
       return;
     }
 
@@ -321,28 +323,6 @@ export default function ScholarshipsConsolePage() {
           </div>
         }
       />
-
-      {feedback ? (
-        <div
-          role="alert"
-          aria-live="polite"
-          className={`px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4 ${
-            feedback.type === 'success'
-              ? 'bg-[#EEF2FF] text-[#1E45FB]'
-              : 'bg-rose-50 text-rose-700'
-          }`}
-        >
-          <span className="font-medium">{feedback.text}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Dismiss"
-            className="p-1 rounded-md hover:bg-black/5 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ) : null}
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         {[
@@ -854,13 +834,10 @@ export default function ScholarshipsConsolePage() {
                     const res = await uploadPdfTemplate('scholarship_pdfs', file);
                     setUploadingPdf(false);
                     if (res.error) {
-                      setFeedback({ type: 'error', text: res.error });
+                      showToast('error', res.error);
                     } else {
                       setTypePdfFile(res.objectKey);
-                      setFeedback({
-                        type: 'success',
-                        text: `Uploaded ${file.name}.`,
-                      });
+                      showToast('success', `Uploaded ${file.name}.`);
                     }
                     e.target.value = '';
                   }}

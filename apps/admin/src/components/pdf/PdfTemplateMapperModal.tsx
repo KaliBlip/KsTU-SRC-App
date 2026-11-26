@@ -10,6 +10,7 @@ import {
   type PdfTemplateSchema,
 } from '@kstu-src/shared';
 import { resolveAdminMediaUrl, uploadPdfTemplate } from '@/lib/image-processor';
+import { toast } from '@/lib/toast';
 import { PillButton } from '@/components/ui/FormControls';
 import {
   Check,
@@ -558,9 +559,10 @@ export function PdfTemplateMapperModal({
       const blobUrl = URL.createObjectURL(blob);
       window.open(blobUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
-      alert(
+      toast.error(
+        'Sample Preview Failed',
         err instanceof Error
-          ? `Could not generate sample PDF preview: ${err.message}`
+          ? err.message
           : 'Could not generate sample PDF preview.',
       );
     } finally {
