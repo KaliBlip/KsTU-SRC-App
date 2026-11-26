@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import {
+  BookOpen,
   GraduationCap,
   HeartHandshake,
   MapPin,
@@ -51,6 +52,12 @@ const QUICK_ACTIONS = [
     href: '/(app)/welfare/apply?tab=claim',
     icon: HeartHandshake,
     tone: 'company' as const,
+  },
+  {
+    label: 'Library',
+    href: '/(app)/(resources)/library',
+    icon: BookOpen,
+    tone: 'personal' as const,
   },
 ];
 
