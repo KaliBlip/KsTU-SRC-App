@@ -159,7 +159,9 @@ export function RiveMascotCanvas({
   onReady,
   onError,
 }: RiveMascotCanvasProps) {
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<{ injectJavaScript: (script: string) => void } | null>(
+    null,
+  );
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   // Build HTML once per mount; subsequent state changes are pushed via JS injection/postMessage
@@ -232,12 +234,15 @@ export function RiveMascotCanvas({
   return (
     <View style={[styles.wrap, { width: size, height: size }]}>
       <WebView
-        ref={webViewRef}
+        ref={(instance) => {
+          webViewRef.current = instance;
+        }}
         originWhitelist={['*']}
-        source={{ html }}
+        source={{ html, baseUrl: 'https://src-kstu.com' }}
         scrollEnabled={false}
         bounces={false}
         overScrollMode="never"
+        nestedScrollEnabled={false}
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
         javaScriptEnabled
