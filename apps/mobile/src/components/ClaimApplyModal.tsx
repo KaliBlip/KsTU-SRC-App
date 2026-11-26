@@ -78,18 +78,18 @@ export function ClaimApplyModal({
   const [hasRestoredDraft, setHasRestoredDraft] = useState(
     Boolean(
       initialDraft &&
-        (initialDraft.deceasedName?.trim() ||
-          initialDraft.relation?.trim() ||
-          initialDraft.dateOfBirth?.trim() ||
-          initialDraft.dateOfDeath?.trim() ||
-          initialDraft.placeOfDeath?.trim() ||
-          initialDraft.hospitalName?.trim() ||
-          initialDraft.doctorName?.trim() ||
-          initialDraft.mortuaryName?.trim() ||
-          initialDraft.religiousBody?.trim() ||
-          initialDraft.burialLocation?.trim() ||
-          initialDraft.burialDate?.trim() ||
-          Object.keys(initialDraft.docs ?? {}).length > 0),
+      (initialDraft.deceasedName?.trim() ||
+        initialDraft.relation?.trim() ||
+        initialDraft.dateOfBirth?.trim() ||
+        initialDraft.dateOfDeath?.trim() ||
+        initialDraft.placeOfDeath?.trim() ||
+        initialDraft.hospitalName?.trim() ||
+        initialDraft.doctorName?.trim() ||
+        initialDraft.mortuaryName?.trim() ||
+        initialDraft.religiousBody?.trim() ||
+        initialDraft.burialLocation?.trim() ||
+        initialDraft.burialDate?.trim() ||
+        Object.keys(initialDraft.docs ?? {}).length > 0),
     ),
   );
 
@@ -147,17 +147,17 @@ export function ClaimApplyModal({
   useEffect(() => {
     const hasCustomProgress = Boolean(
       deceasedName.trim() ||
-        relation.trim() ||
-        dateOfBirth.trim() ||
-        dateOfDeath.trim() ||
-        placeOfDeath.trim() ||
-        hospitalName.trim() ||
-        doctorName.trim() ||
-        mortuaryName.trim() ||
-        religiousBody.trim() ||
-        burialLocation.trim() ||
-        burialDate.trim() ||
-        Object.keys(docs).length > 0,
+      relation.trim() ||
+      dateOfBirth.trim() ||
+      dateOfDeath.trim() ||
+      placeOfDeath.trim() ||
+      hospitalName.trim() ||
+      doctorName.trim() ||
+      mortuaryName.trim() ||
+      religiousBody.trim() ||
+      burialLocation.trim() ||
+      burialDate.trim() ||
+      Object.keys(docs).length > 0,
     );
     if (!hasCustomProgress) return;
 
