@@ -157,18 +157,24 @@ async function uploadBlobViaR2Presign(
     },
   );
 
-  if (!presignErr && presign?.uploadUrl) {
-    const putRes = await fetch(presign.uploadUrl as string, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'image/webp' },
-      body: blob,
-    });
-    if (putRes.ok) {
-      return (presign.key as string | undefined) || fileName;
-    }
+  if (presignErr || !presign?.uploadUrl) {
+    throw new Error(
+      (presign as { error?: string } | null)?.error ||
+        presignErr?.message ||
+        'Failed to authorize media upload with R2.',
+    );
   }
 
-  return fileName;
+  const putRes = await fetch(presign.uploadUrl as string, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'image/webp' },
+    body: blob,
+  });
+  if (!putRes.ok) {
+    throw new Error(`R2 media upload failed (HTTP ${putRes.status}).`);
+  }
+
+  return (presign.key as string | undefined) || fileName;
 }
 
 /**

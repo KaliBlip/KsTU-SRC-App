@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { toast } from '@/lib/toast';
 import { AuthLayout } from '@/components/AuthLayout';
 import {
   Eye,
@@ -48,10 +49,11 @@ export default function LoginPage() {
     setSubmitting(false);
 
     if (error) {
-      setErrorMessage(
-        error.message || 'Email or password is incorrect.',
-      );
+      const msg = error.message || 'Email or password is incorrect.';
+      setErrorMessage(msg);
+      toast.error('Sign-in Failed', msg);
     } else {
+      toast.success('Welcome back', 'Signed into KsTU SRC Portal.');
       router.replace('/');
     }
   };

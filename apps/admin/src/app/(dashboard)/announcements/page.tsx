@@ -11,6 +11,7 @@ import {
 } from '@/lib/announcements-api';
 import { resolveAdminMediaUrl } from '@/lib/image-processor';
 import { dispatchAnnouncementPush } from '@/lib/push-service';
+import { toast } from '@/lib/toast';
 import type { Announcement } from '@kstu-src/shared';
 import { ANNOUNCEMENT_CATEGORIES, MEDIA_FOLDERS } from '@kstu-src/shared';
 import { Eye, Loader2, Pencil, Pin, Plus, Search, Trash2, X } from 'lucide-react';
@@ -29,10 +30,6 @@ export default function AnnouncementsPage() {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -72,7 +69,10 @@ export default function AnnouncementsPage() {
   const handleTogglePublish = async (item: Announcement) => {
     if (item.status !== 1) {
       if (!item.featured_image) {
-        alert('Add a poster image in the editor before publishing this announcement.');
+        toast.warning(
+          'Poster Image Required',
+          'Add a poster image in the editor before publishing this announcement.',
+        );
         return;
       }
       if (!window.confirm(`Publish "${item.title}" to the student feed now?`)) {
@@ -85,14 +85,12 @@ export default function AnnouncementsPage() {
       prev.map((a) => (a.id === item.id ? { ...a, status: newStatus } : a)),
     );
     setActionLoadingId(null);
-    setFeedbackMessage({
-      type: 'success',
-      text:
-        newStatus === 1
-          ? 'Announcement published successfully.'
-          : 'Announcement reverted to draft.',
-    });
-    setTimeout(() => setFeedbackMessage(null), 3000);
+    toast.success(
+      newStatus === 1 ? 'Announcement Published' : 'Moved to Draft',
+      newStatus === 1
+        ? `"${item.title}" is now live on the student feed.`
+        : `"${item.title}" reverted to draft.`,
+    );
   };
 
   const handleDelete = async (id: number) => {
@@ -107,13 +105,15 @@ export default function AnnouncementsPage() {
     await deleteAnnouncement(id);
     setAnnouncements((prev) => prev.filter((a) => a.id !== id));
     setActionLoadingId(null);
-    setFeedbackMessage({ type: 'success', text: 'Announcement deleted.' });
-    setTimeout(() => setFeedbackMessage(null), 3000);
+    toast.success('Announcement Deleted', 'Removed from student feeds.');
   };
 
   const handleDispatchPush = async (item: Announcement) => {
     if (item.status !== 1) {
-      alert('Only published announcements can be dispatched as push alerts to student devices.');
+      toast.warning(
+        'Publish Required',
+        'Only published announcements can be dispatched as push alerts to student devices.',
+      );
       return;
     }
     if (
@@ -144,11 +144,10 @@ export default function AnnouncementsPage() {
           a.id === item.id ? { ...a, push_sent_at: new Date().toISOString() } : a,
         ),
       );
-      setFeedbackMessage({ type: 'success', text: res.message });
+      toast.success('Push Broadcast Sent', res.message);
     } else {
-      setFeedbackMessage({ type: 'error', text: res.message });
+      toast.error('Push Broadcast Failed', res.message);
     }
-    setTimeout(() => setFeedbackMessage(null), 4000);
   };
 
   const [copiedId, setCopiedId] = useState<number | null>(null);
@@ -158,6 +157,7 @@ export default function AnnouncementsPage() {
   const copyShareLink = async (id: number) => {
     await navigator.clipboard.writeText(shareUrl(id));
     setCopiedId(id);
+    toast.info('Share Link Copied', shareUrl(id));
     setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -250,28 +250,6 @@ export default function AnnouncementsPage() {
           </Link>
         }
       />
-
-      {feedbackMessage ? (
-        <div
-          role="alert"
-          aria-live="polite"
-          className={`px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4 ${
-            feedbackMessage.type === 'success'
-              ? 'bg-[#EEF2FF] dark:bg-blue-950/40 text-[#1E45FB] dark:text-blue-300'
-              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-          }`}
-        >
-          <span className="font-medium">{feedbackMessage.text}</span>
-          <button
-            type="button"
-            onClick={() => setFeedbackMessage(null)}
-            aria-label="Dismiss"
-            className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ) : null}
 
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">
         <div className="relative flex-1 max-w-md">

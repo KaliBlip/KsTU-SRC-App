@@ -9,6 +9,7 @@ import {
   type SaveAnnouncementInput,
 } from '@/lib/announcements-api';
 import { getDepartments, getFaculties } from '@/lib/governance-api';
+import { toast } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
 import {
   processAnnouncementImage,
@@ -170,7 +171,10 @@ function AnnouncementEditor() {
       setImageProcessing(false);
     } catch (err) {
       console.error('Image processing failed:', err);
-      alert('Failed to process image. Please choose a valid PNG, JPG, or WebP file.');
+      toast.error(
+        'Invalid Image',
+        'Failed to process image. Please choose a valid PNG, JPG, or WebP file.',
+      );
       setImageProcessing(false);
     }
   };
@@ -190,7 +194,10 @@ function AnnouncementEditor() {
 
   const handleRemoveMoment = (index: number) => {
     if (moments.length === 1) {
-      alert('An announcement must have at least one key section or overview.');
+      toast.warning(
+        'Section Required',
+        'An announcement must have at least one key section or overview.',
+      );
       return;
     }
     setMoments((prev) => prev.filter((_, idx) => idx !== index));
@@ -224,7 +231,10 @@ function AnnouncementEditor() {
       );
     } catch (err) {
       console.error('Moment image processing failed:', err);
-      alert('Failed to process moment image. Please choose a valid PNG, JPG, or WebP file.');
+      toast.error(
+        'Invalid Image',
+        'Failed to process moment image. Please choose a valid PNG, JPG, or WebP file.',
+      );
       setMoments((prev) =>
         prev.map((m, idx) => (idx === index ? { ...m, processingImage: false } : m)),
       );
@@ -342,16 +352,23 @@ function AnnouncementEditor() {
       const result = await saveAnnouncement(input, editId);
 
       if (!result.success) {
-        setErrorMessage(result.error || 'Failed to save announcement.');
+        const errMsg = result.error || 'Failed to save announcement.';
+        setErrorMessage(errMsg);
+        toast.error('Save Failed', errMsg);
         setSubmitting(false);
         return;
       }
 
+      toast.success(
+        editId ? 'Announcement Updated' : 'Announcement Saved',
+        isPublished ? 'Published to the student feed.' : 'Saved as draft.',
+      );
       router.push('/announcements');
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : 'Unexpected error saving announcement.';
       setErrorMessage(msg);
+      toast.error('Save Failed', msg);
       setSubmitting(false);
     }
   };

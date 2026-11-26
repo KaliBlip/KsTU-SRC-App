@@ -14,6 +14,7 @@ import {
 import { PdfTemplateMapperModal } from '@/components/pdf/PdfTemplateMapperModal';
 import { uploadPdfTemplate } from '@/lib/image-processor';
 import { docCount, docLabel, statusLabel } from '@/lib/labels';
+import { toast } from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
 import {
   DOCUMENT_TYPE_CATALOG,
@@ -58,11 +59,6 @@ export default function ClaimsConsolePage() {
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | 'all'>('all');
   const [typeFilter, setTypeFilter] = useState<number | undefined>(undefined);
   const [viewMode, setViewMode] = useViewMode('claims', 'table');
-
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
 
   const [selectedClaim, setSelectedClaim] = useState<ClaimApplication | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
@@ -118,8 +114,11 @@ export default function ClaimsConsolePage() {
   }, [statusFilter, typeFilter, searchQuery]);
 
   const showToast = (type: 'success' | 'error', text: string) => {
-    setFeedback({ type, text });
-    setTimeout(() => setFeedback(null), 4000);
+    if (type === 'success') {
+      toast.success('Insurance Claims', text);
+    } else {
+      toast.error('Claim Error', text);
+    }
   };
 
   const openReviewModal = (claim: ClaimApplication) => {
@@ -159,7 +158,8 @@ export default function ClaimsConsolePage() {
     if (!selectedClaim) return;
 
     if (decision === 'rejected' && !rejectionReason.trim()) {
-      alert(
+      toast.warning(
+        'Rejection Reason Required',
         'Please specify the rejection reason so the student knows which document or certificate needs updating.',
       );
       return;
@@ -326,26 +326,6 @@ export default function ClaimsConsolePage() {
           </div>
         }
       />
-
-      {feedback ? (
-        <div
-          role="alert"
-          aria-live="polite"
-          className={`px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-4 ${
-            feedback.type === 'success' ? 'bg-[#EEF2FF] text-[#1E45FB]' : 'bg-rose-50 text-rose-700'
-          }`}
-        >
-          <span className="font-medium">{feedback.text}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Dismiss"
-            className="p-1 rounded-md hover:bg-black/5 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ) : null}
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         {[
@@ -884,13 +864,10 @@ export default function ClaimsConsolePage() {
                     const res = await uploadPdfTemplate('claim_pdfs', file);
                     setUploadingPdf(false);
                     if (res.error) {
-                      setFeedback({ type: 'error', text: res.error });
+                      showToast('error', res.error);
                     } else {
                       setTypePdfFile(res.objectKey);
-                      setFeedback({
-                        type: 'success',
-                        text: `Uploaded ${file.name}.`,
-                      });
+                      showToast('success', `Uploaded ${file.name}.`);
                     }
                     e.target.value = '';
                   }}

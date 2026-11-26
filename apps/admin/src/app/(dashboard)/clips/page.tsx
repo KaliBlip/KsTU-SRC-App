@@ -12,6 +12,7 @@ import {
 } from '@/lib/clips-api';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { toast } from '@/lib/toast';
 import {
   Clapperboard,
   ExternalLink,
@@ -33,10 +34,6 @@ export default function ClipsConsolePage() {
   const [accountChoice, setAccountChoice] = useState<'auto' | ClipAccountKey>('auto');
   const [filter, setFilter] = useState<'all' | ClipAccountKey>('all');
   const [search, setSearch] = useState('');
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -46,10 +43,10 @@ export default function ClipsConsolePage() {
       })
       .catch((err) => {
         if (active) {
-          setFeedback({
-            type: 'error',
-            text: err instanceof Error ? err.message : 'Failed to load clips.',
-          });
+          toast.error(
+            'Clips Load Error',
+            err instanceof Error ? err.message : 'Failed to load clips.',
+          );
         }
       })
       .finally(() => {
@@ -77,7 +74,6 @@ export default function ClipsConsolePage() {
     e.preventDefault();
     if (!urlInput.trim()) return;
     setSubmitting(true);
-    setFeedback(null);
     try {
       const saved = await addClipByUrl({
         url: urlInput,
@@ -88,15 +84,12 @@ export default function ClipsConsolePage() {
         ...prev.filter((item) => item.id !== saved.id),
       ]);
       setUrlInput('');
-      setFeedback({
-        type: 'success',
-        text: `Published clip from ${saved.author_handle}.`,
-      });
+      toast.success('Clip Published', `Published clip from ${saved.author_handle}.`);
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Could not add clip.',
-      });
+      toast.error(
+        'Clip Publish Failed',
+        err instanceof Error ? err.message : 'Could not add clip.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -109,11 +102,15 @@ export default function ClipsConsolePage() {
       setClips((prev) =>
         prev.map((c) => (c.id === clip.id ? { ...c, status: next } : c)),
       );
+      toast.success(
+        next === 1 ? 'Clip Visible' : 'Clip Hidden',
+        `"${clip.title}" updated.`,
+      );
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Status update failed.',
-      });
+      toast.error(
+        'Status Update Failed',
+        err instanceof Error ? err.message : 'Status update failed.',
+      );
     }
   };
 
@@ -126,11 +123,15 @@ export default function ClipsConsolePage() {
           .map((c) => (c.id === clip.id ? { ...c, is_pinned: next } : c))
           .sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned)),
       );
+      toast.success(
+        next ? 'Clip Pinned' : 'Clip Unpinned',
+        `"${clip.title}" updated.`,
+      );
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Pin update failed.',
-      });
+      toast.error(
+        'Pin Update Failed',
+        err instanceof Error ? err.message : 'Pin update failed.',
+      );
     }
   };
 
@@ -139,11 +140,12 @@ export default function ClipsConsolePage() {
     try {
       await deleteCampusClip(clip.id);
       setClips((prev) => prev.filter((c) => c.id !== clip.id));
+      toast.success('Clip Deleted', `Removed "${clip.title}".`);
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Delete failed.',
-      });
+      toast.error(
+        'Delete Failed',
+        err instanceof Error ? err.message : 'Delete failed.',
+      );
     }
   };
 
@@ -153,18 +155,6 @@ export default function ClipsConsolePage() {
         title="Campus Clips"
         subtitle="Curate official TikTok videos from @src.kstu and @kstu_gh for the mobile Clips tab."
       />
-
-      {feedback ? (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
-            feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-red-200 bg-red-50 text-red-700'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      ) : null}
 
       {/* Paste-a-link publisher */}
       <SurfaceCard className="p-5">

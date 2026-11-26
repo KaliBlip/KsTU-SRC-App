@@ -4,6 +4,9 @@
 @import "../../../../packages/shared/styles/theme.css";
 
 /* ---------- Public-site-only styles ---------- */
+[data-sileo-viewport] {
+  z-index: 9999 !important;
+}
 
 /* Public site uses the real OliveDisplay Bold cut for headings (the shared
    theme renders .font-display with the lighter Medium cut for the admin). */
