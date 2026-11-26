@@ -20,6 +20,9 @@ export const SiteFooter: React.FC = () => {
           aria-label="Footer navigation"
           className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-500"
         >
+          <Link href="/about" className="hover:text-slate-900 transition-colors">
+            About
+          </Link>
           <Link href="/privacy" className="hover:text-slate-900 transition-colors">
             Privacy
           </Link>

@@ -13,6 +13,7 @@ interface NavLinkItem {
 
 const PRIMARY_LINKS: NavLinkItem[] = [
   { href: '/', label: 'Overview' },
+  { href: '/about', label: 'About' },
   { href: '/privacy', label: 'Privacy' },
   { href: '/terms', label: 'Terms' },
   { href: '/support', label: 'Support' },
