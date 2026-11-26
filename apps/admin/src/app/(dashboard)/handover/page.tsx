@@ -355,7 +355,7 @@ export default function UsersAndRolesPage() {
               placeholder="Search name, email, faculty"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-all"
+              className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out)]"
             />
           </div>
 
@@ -571,7 +571,7 @@ export default function UsersAndRolesPage() {
       {/* Invite / Edit Executive Modal */}
       <dialog
         ref={dialogRef}
-        className="m-auto w-full max-w-xl rounded-2xl border-0 bg-white text-slate-900 p-0 shadow-2xl backdrop:bg-slate-950/45"
+        className="m-auto w-full max-w-xl rounded-2xl border-0 bg-white text-slate-900 p-0 shadow-2xl"
       >
         <form onSubmit={handleSaveSubmit} className="flex flex-col max-h-[88vh]">
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">

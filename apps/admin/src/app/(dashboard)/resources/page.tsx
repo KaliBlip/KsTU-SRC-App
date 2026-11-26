@@ -1,6 +1,18 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BooleanPillSelector,
+  FormField,
+  FormSelect,
+  FormTextarea,
+  PillButton,
+  StatusBadge,
+} from '@/components/ui/FormControls';
+import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { TopHeader } from '@/components/ui/TopHeader';
+import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
+import { useAuth } from '@/context/AuthContext';
+import { currentAcademicYear, getDepartments, getFaculties, getPrograms } from '@/lib/governance-api';
 import {
   deleteCampusResource,
   formatFileSize,
@@ -10,9 +22,7 @@ import {
   toggleResourceStatus,
   uploadResourceFile,
 } from '@/lib/resources-api';
-import { currentAcademicYear, getDepartments, getFaculties, getPrograms } from '@/lib/governance-api';
 import { toast } from '@/lib/toast';
-import { useAuth } from '@/context/AuthContext';
 import {
   RESOURCE_CATEGORIES,
   type AcademicProgram,
@@ -21,17 +31,6 @@ import {
   type Faculty,
   type ResourceCategory,
 } from '@kstu-src/shared';
-import { TopHeader } from '@/components/ui/TopHeader';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { ViewModeToggle, useViewMode } from '@/components/ui/ViewModeToggle';
-import {
-  BooleanPillSelector,
-  FormField,
-  FormSelect,
-  FormTextarea,
-  PillButton,
-  StatusBadge,
-} from '@/components/ui/FormControls';
 import {
   Edit,
   ExternalLink,
@@ -46,6 +45,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const CATEGORY_BADGES: Record<ResourceCategory, { label: string; className: string }> = {
   past_questions: { label: 'Past questions', className: 'bg-[#EEF2FF] text-[#1E45FB]' },
@@ -350,11 +350,10 @@ export default function CampusResourcesConsolePage() {
             role="tab"
             aria-selected={categoryFilter === 'all'}
             onClick={() => setCategoryFilter('all')}
-            className={`h-8 px-3 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-              categoryFilter === 'all'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900'
-            }`}
+            className={`h-8 px-3 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${categoryFilter === 'all'
+              ? 'bg-white text-slate-900 shadow-sm'
+              : 'text-slate-500 hover:text-slate-900'
+              }`}
           >
             All
           </button>
@@ -365,11 +364,10 @@ export default function CampusResourcesConsolePage() {
               role="tab"
               aria-selected={categoryFilter === cat.id}
               onClick={() => setCategoryFilter(cat.id)}
-              className={`h-8 px-3 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                categoryFilter === cat.id
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
+              className={`h-8 px-3 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${categoryFilter === cat.id
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-500 hover:text-slate-900'
+                }`}
             >
               {cat.shortLabel}
             </button>
@@ -628,7 +626,7 @@ export default function CampusResourcesConsolePage() {
       {/* Upload / Edit Modal */}
       <dialog
         ref={dialogRef}
-        className="m-auto w-full max-w-2xl rounded-2xl border-0 bg-white text-slate-900 p-0 shadow-2xl backdrop:bg-slate-950/45"
+        className="m-auto w-full max-w-2xl rounded-2xl border-0 bg-white text-slate-900 p-0 shadow-2xl"
       >
         <form onSubmit={handleSave} className="flex flex-col max-h-[88vh]">
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">

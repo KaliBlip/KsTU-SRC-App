@@ -20,11 +20,20 @@ import {
   View,
 } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  FadeOutDown,
+  LinearTransition,
+  useReducedMotion,
+} from 'react-native-reanimated';
 
 import type { CampusLandmark } from '@/api/types';
 import {
   BottomTabInset,
   brandPalette,
+  roofiMotion,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
@@ -67,6 +76,32 @@ function haversineMeters(a: LatLng, b: LatLng): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+/** Smooth sharp polyline corners via Chaikin corner-cutting while pinning endpoints. */
+function smoothRouteCoords(coords: LatLng[], iterations = 2): LatLng[] {
+  if (coords.length < 3) return coords;
+  let pts = coords;
+  for (let iter = 0; iter < iterations; iter++) {
+    const next: LatLng[] = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      next.push(
+        {
+          latitude: a.latitude * 0.75 + b.latitude * 0.25,
+          longitude: a.longitude * 0.75 + b.longitude * 0.25,
+        },
+        {
+          latitude: a.latitude * 0.25 + b.latitude * 0.75,
+          longitude: a.longitude * 0.25 + b.longitude * 0.75,
+        },
+      );
+    }
+    next.push(pts[pts.length - 1]);
+    pts = next;
+  }
+  return pts;
+}
+
 export function CampusMapView({
   landmarks,
   selectedId,
@@ -79,6 +114,7 @@ export function CampusMapView({
   onOpenDirections: (item: CampusLandmark) => void;
 }) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
   const isDark = theme.scheme === 'dark';
   const user = useAuthStore((s) => s.user);
   const userPhoto = userImageUrl(user?.user_img);
@@ -190,10 +226,11 @@ export function CampusMapView({
 
         const route = json.routes?.[0];
         if (!cancelled && route?.geometry?.coordinates?.length) {
-          const coords = route.geometry.coordinates.map(([lng, lat]) => ({
+          const rawCoords = route.geometry.coordinates.map(([lng, lat]) => ({
             latitude: lat,
             longitude: lng,
           }));
+          const coords = smoothRouteCoords(rawCoords);
           const mins = Math.max(1, Math.round(route.duration / 60));
           setRouteCoords(coords);
           setRouteSummary(`${formatDistance(route.distance)} · ${mins} min walk`);
@@ -265,16 +302,16 @@ export function CampusMapView({
 
   const initialRegion = validPoints[0]?.coord
     ? {
-        ...validPoints[0].coord,
-        latitudeDelta: 0.015,
-        longitudeDelta: 0.015,
-      }
+      ...validPoints[0].coord,
+      latitudeDelta: 0.015,
+      longitudeDelta: 0.015,
+    }
     : {
-        latitude: 6.691185,
-        longitude: -1.610891,
-        latitudeDelta: 0.02,
-        longitudeDelta: 0.02,
-      };
+      latitude: 6.691185,
+      longitude: -1.610891,
+      latitudeDelta: 0.02,
+      longitudeDelta: 0.02,
+    };
 
   const selectedImg = selected ? landmarkImageUrl(selected.item.img) : null;
 
@@ -288,12 +325,61 @@ export function CampusMapView({
         userInterfaceStyle={isDark ? 'dark' : 'light'}>
         {/* Route from user to selected landmark */}
         {routeCoords.length >= 2 ? (
-          <Polyline
-            coordinates={routeCoords}
-            strokeColor={brandPalette.ultramarineBlue}
-            strokeWidth={4}
-            lineDashPattern={isFallbackLine ? [6, 6] : undefined}
-          />
+          <>
+            {/* Muted connector from exact user position to route entry */}
+            {userLocation &&
+            haversineMeters(userLocation, routeCoords[0]) > 8 ? (
+              <Polyline
+                coordinates={[userLocation, routeCoords[0]]}
+                strokeColor={isDark ? '#A1A1AA' : '#64748B'}
+                strokeWidth={5.5}
+                lineCap="round"
+                lineJoin="round"
+                zIndex={1}
+              />
+            ) : null}
+
+            {/* Route casing for contrast on light and dark maps */}
+            <Polyline
+              coordinates={routeCoords}
+              strokeColor={
+                isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.92)'
+              }
+              strokeWidth={10}
+              lineCap="round"
+              lineJoin="round"
+              lineDashPattern={isFallbackLine ? [8, 8] : undefined}
+              zIndex={2}
+            />
+
+            {/* Primary vibrant blue route path */}
+            <Polyline
+              coordinates={routeCoords}
+              strokeColor="#3B82F6"
+              strokeWidth={6}
+              lineCap="round"
+              lineJoin="round"
+              lineDashPattern={isFallbackLine ? [8, 8] : undefined}
+              zIndex={3}
+            />
+
+            {/* Route entry ring node */}
+            <Marker
+              coordinate={routeCoords[0]}
+              anchor={{ x: 0.5, y: 0.5 }}
+              tracksViewChanges={false}
+              zIndex={4}>
+              <View
+                style={[
+                  styles.routeNodeRing,
+                  {
+                    backgroundColor: isDark ? '#141416' : '#FFFFFF',
+                    borderColor: '#3B82F6',
+                  },
+                ]}
+              />
+            </Marker>
+          </>
         ) : null}
 
         {/* User avatar marker */}
@@ -336,20 +422,37 @@ export function CampusMapView({
           const isSelected = selected?.item.id === item.id;
           return (
             <Marker
-              key={item.id}
+              key={`${item.id}-${isSelected ? 'selected' : 'point'}`}
               coordinate={coord}
               title={item.name}
               description={item.campus}
-              pinColor={
-                isSelected
-                  ? brandPalette.ultramarineBlue
-                  : brandPalette.chineseBlack
-              }
+              anchor={isSelected ? { x: 0.5, y: 1 } : { x: 0.5, y: 0.5 }}
+              tracksViewChanges={false}
+              zIndex={isSelected ? 8 : 5}
               onPress={() => {
                 onSelectLandmark(item.id);
                 setShowPlaces(false);
-              }}
-            />
+              }}>
+              {isSelected ? (
+                <View style={styles.pinWrap}>
+                  <View style={styles.pinHead}>
+                    <View style={styles.pinInnerDot} />
+                  </View>
+                  <View style={styles.pinStem} />
+                  <View style={styles.pinAnchorDot} />
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.landmarkNodeRing,
+                    {
+                      backgroundColor: isDark ? '#141416' : '#FFFFFF',
+                      borderColor: '#3B82F6',
+                    },
+                  ]}
+                />
+              )}
+            </Marker>
           );
         })}
       </MapView>
@@ -361,7 +464,14 @@ export function CampusMapView({
           styles.floatingWrap,
           { bottom: BottomTabInset + roofiSpacing[3] },
         ]}>
-        <View style={styles.recenterRow} pointerEvents="box-none">
+        <Animated.View
+          layout={
+            reduceMotion
+              ? undefined
+              : LinearTransition.duration(220).easing(roofiMotion.easeOut)
+          }
+          style={styles.recenterRow}
+          pointerEvents="box-none">
           <Pressable
             onPress={handleRecenter}
             accessibilityRole="button"
@@ -374,10 +484,18 @@ export function CampusMapView({
             ]}>
             <LocateFixed size={19} color={theme.foreground} strokeWidth={2} />
           </Pressable>
-        </View>
+        </Animated.View>
 
         {selected ? (
-          <View
+          <Animated.View
+            entering={
+              reduceMotion
+                ? FadeIn.duration(160)
+                : FadeInDown.duration(220).easing(roofiMotion.easeOut)
+            }
+            exiting={
+              reduceMotion ? FadeOut.duration(140) : FadeOutDown.duration(160)
+            }
             style={[
               styles.floatingCard,
               { backgroundColor: cardBg },
@@ -532,7 +650,7 @@ export function CampusMapView({
                 )}
               </View>
             ) : null}
-          </View>
+          </Animated.View>
         ) : null}
       </View>
     </View>
@@ -578,6 +696,72 @@ const styles = StyleSheet.create({
     borderRadius: 15.5,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  routeNodeRing: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 3.5,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.28,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 4,
+  },
+  landmarkNodeRing: {
+    width: 15,
+    height: 15,
+    borderRadius: 7.5,
+    borderWidth: 3.5,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 4,
+  },
+  pinWrap: {
+    alignItems: 'center',
+  },
+  pinHead: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.08)',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 6,
+  },
+  pinInnerDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 3,
+    backgroundColor: '#141416',
+  },
+  pinStem: {
+    width: 4,
+    height: 9,
+    marginTop: -1,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 4,
+  },
+  pinAnchorDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: -2,
+    backgroundColor: '#3B82F6',
   },
   floatingWrap: {
     position: 'absolute',

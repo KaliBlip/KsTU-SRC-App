@@ -10,7 +10,7 @@ import {
   Search,
   X,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -22,7 +22,14 @@ import {
   Text,
   TextInput,
   View,
+  type LayoutChangeEvent,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CampusType } from '@/api/campus-map';
@@ -31,6 +38,7 @@ import { CampusMapView } from '@/components/CampusMapView';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
   BottomTabInset,
+  roofiMotion,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
@@ -210,6 +218,22 @@ export default function CampusMapScreen() {
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
+  const reduceMotion = useReducedMotion();
+  const campusLayoutsRef = useRef<
+    Record<string, { x: number; width: number; height: number }>
+  >({});
+  const campusInitRef = useRef(false);
+  const campusX = useSharedValue(0);
+  const campusWidth = useSharedValue(0);
+  const campusHeight = useSharedValue(0);
+  const campusOpacity = useSharedValue(0);
+  const campusPillAnimStyle = useAnimatedStyle(() => ({
+    opacity: campusOpacity.value,
+    width: campusWidth.value,
+    height: campusHeight.value,
+    transform: [{ translateX: campusX.value }],
+  }));
+
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const surfaceBg = isDark ? '#1C1D21' : '#FFFFFF';
   const surfaceBorder = isDark
@@ -275,43 +299,83 @@ export default function CampusMapScreen() {
 
       {/* Campus Switcher Pills */}
       <View style={styles.campusRow}>
-        {(['main', 'adako'] as const).map((key) => {
-          const active = campus === key;
-          return (
-            <Pressable
-              key={key}
-              onPress={() => {
-                setCampus(key);
-                setExpandedId(null);
-                setSelectedLandmarkId(null);
-              }}
-              style={[
-                styles.campusPill,
-                {
-                  backgroundColor: active
-                    ? isDark
-                      ? '#FFFFFF'
-                      : '#141416'
-                    : surfaceBg,
-                },
-                !active && surfaceBorder,
-              ]}>
-              <Text
-                style={[
-                  styles.campusPillText,
-                  {
-                    color: active
-                      ? isDark
-                        ? '#111111'
-                        : '#FFFFFF'
-                      : theme.secondary,
-                  },
-                ]}>
-                {key === 'main' ? 'Main Campus' : 'Adako Jachie'}
-              </Text>
-            </Pressable>
-          );
-        })}
+        <View
+          style={[
+            styles.campusSegmented,
+            { backgroundColor: surfaceBg },
+            surfaceBorder,
+          ]}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              {
+                position: 'absolute',
+                left: 0,
+                top: 3,
+                borderRadius: roofiRadii.pill,
+                backgroundColor: isDark ? '#FFFFFF' : '#141416',
+              },
+              campusPillAnimStyle,
+            ]}
+          />
+          {(['main', 'adako'] as const).map((key) => {
+            const active = campus === key;
+            const handleCampusLayout = (e: LayoutChangeEvent) => {
+              const { x, width, height } = e.nativeEvent.layout;
+              campusLayoutsRef.current[key] = { x, width, height };
+              if (active) {
+                if (!campusInitRef.current || reduceMotion) {
+                  campusX.value = x;
+                  campusWidth.value = width;
+                  campusHeight.value = height;
+                  campusInitRef.current = true;
+                } else {
+                  campusX.value = withSpring(x, roofiMotion.spring);
+                  campusWidth.value = withSpring(width, roofiMotion.spring);
+                  campusHeight.value = height;
+                }
+                campusOpacity.value = 1;
+              }
+            };
+            return (
+              <Pressable
+                key={key}
+                onLayout={handleCampusLayout}
+                onPress={() => {
+                  setCampus(key);
+                  setExpandedId(null);
+                  setSelectedLandmarkId(null);
+                  const frame = campusLayoutsRef.current[key];
+                  if (frame) {
+                    if (reduceMotion) {
+                      campusX.value = frame.x;
+                      campusWidth.value = frame.width;
+                    } else {
+                      campusX.value = withSpring(frame.x, roofiMotion.spring);
+                      campusWidth.value = withSpring(frame.width, roofiMotion.spring);
+                    }
+                    campusHeight.value = frame.height;
+                    campusOpacity.value = 1;
+                  }
+                }}
+                style={styles.campusPill}>
+                <Text
+                  style={[
+                    styles.campusPillText,
+                    {
+                      color: active
+                        ? isDark
+                          ? '#111111'
+                          : '#FFFFFF'
+                        : theme.secondary,
+                    },
+                  ]}>
+                  {key === 'main' ? 'Main Campus' : 'Adako Jachie'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         <View
           style={[
@@ -498,9 +562,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  campusSegmented: {
+    position: 'relative',
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 3,
+    borderRadius: roofiRadii.pill,
+    gap: 2,
+  },
   campusPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
     borderRadius: roofiRadii.pill,
   },
   campusPillText: {

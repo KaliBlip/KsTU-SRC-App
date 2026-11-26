@@ -18,9 +18,11 @@ import {
   GestureHandlerRootView,
 } from 'react-native-gesture-handler';
 import Animated, {
+  cancelAnimation,
   interpolate,
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
@@ -28,7 +30,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import {
+  roofiMotion,
+  roofiRadii,
+  roofiSpacing,
+  roofiTypography,
+} from '@/constants/theme';
 
 export type GalleryImageItem = {
   uri: string;
@@ -46,10 +53,23 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CONTAINER_WIDTH = SCREEN_WIDTH;
 const CONTAINER_HEIGHT = SCREEN_HEIGHT * 0.84;
 const MAX_SCALE = 3.5;
+const EASE_OUT = roofiMotion.easeOut;
+const SPRING_CONFIG = roofiMotion.spring;
 
 function clamp(val: number, min: number, max: number) {
   'worklet';
   return Math.min(Math.max(val, min), max);
+}
+
+function rubberBand(value: number, min: number, max: number, factor = 0.25) {
+  'worklet';
+  if (value < min) {
+    return min + (value - min) * factor;
+  }
+  if (value > max) {
+    return max + (value - max) * factor;
+  }
+  return value;
 }
 
 function ZoomableSlide({
@@ -67,6 +87,7 @@ function ZoomableSlide({
   onDismiss: () => void;
   dismissProgress: SharedValue<number>;
 }) {
+  const reduceMotion = useReducedMotion();
   const [zoomed, setZoomed] = useState(false);
 
   const scale = useSharedValue(1);
@@ -119,8 +140,20 @@ function ZoomableSlide({
 
   // Two-finger pinch zoom (works from both 1x and zoomed states)
   const pinch = Gesture.Pinch()
+    .onBegin(() => {
+      cancelAnimation(scale);
+      cancelAnimation(translateX);
+      cancelAnimation(translateY);
+      savedScale.value = scale.value;
+      savedTranslateX.value = translateX.value;
+      savedTranslateY.value = translateY.value;
+    })
     .onUpdate((e) => {
-      const nextScale = clamp(savedScale.value * e.scale, 1, MAX_SCALE);
+      const nextScale = clamp(
+        rubberBand(savedScale.value * e.scale, 1, MAX_SCALE, 0.25),
+        0.85,
+        MAX_SCALE + 0.8,
+      );
       scale.value = nextScale;
       const clamped = clampPan(
         savedTranslateX.value,
@@ -132,13 +165,44 @@ function ZoomableSlide({
     })
     .onEnd(() => {
       if (scale.value <= 1.06) {
-        scale.value = withTiming(1, { duration: 180 });
+        if (reduceMotion) {
+          scale.value = 1;
+          translateX.value = 0;
+          translateY.value = 0;
+        } else {
+          scale.value = withTiming(1, { duration: 180, easing: EASE_OUT });
+          translateX.value = withTiming(0, { duration: 180, easing: EASE_OUT });
+          translateY.value = withTiming(0, { duration: 180, easing: EASE_OUT });
+        }
         savedScale.value = 1;
-        translateX.value = withTiming(0, { duration: 180 });
-        translateY.value = withTiming(0, { duration: 180 });
         savedTranslateX.value = 0;
         savedTranslateY.value = 0;
         runOnJS(updateZoomState)(false);
+      } else if (scale.value > MAX_SCALE) {
+        const clamped = clampPan(
+          translateX.value,
+          translateY.value,
+          MAX_SCALE,
+        );
+        if (reduceMotion) {
+          scale.value = MAX_SCALE;
+          translateX.value = clamped.x;
+          translateY.value = clamped.y;
+        } else {
+          scale.value = withSpring(MAX_SCALE, { duration: 280, dampingRatio: 1 });
+          translateX.value = withSpring(clamped.x, {
+            duration: 280,
+            dampingRatio: 1,
+          });
+          translateY.value = withSpring(clamped.y, {
+            duration: 280,
+            dampingRatio: 1,
+          });
+        }
+        savedScale.value = MAX_SCALE;
+        savedTranslateX.value = clamped.x;
+        savedTranslateY.value = clamped.y;
+        runOnJS(updateZoomState)(true);
       } else {
         savedScale.value = scale.value;
         savedTranslateX.value = translateX.value;
@@ -151,18 +215,58 @@ function ZoomableSlide({
   const zoomedPan = Gesture.Pan()
     .enabled(zoomed)
     .maxPointers(1)
-    .onUpdate((e) => {
-      const clamped = clampPan(
-        savedTranslateX.value + e.translationX,
-        savedTranslateY.value + e.translationY,
-        scale.value,
-      );
-      translateX.value = clamped.x;
-      translateY.value = clamped.y;
-    })
-    .onEnd(() => {
+    .onBegin(() => {
+      cancelAnimation(scale);
+      cancelAnimation(translateX);
+      cancelAnimation(translateY);
+      savedScale.value = scale.value;
       savedTranslateX.value = translateX.value;
       savedTranslateY.value = translateY.value;
+    })
+    .onUpdate((e) => {
+      const maxX = Math.max(
+        0,
+        (CONTAINER_WIDTH * scale.value - CONTAINER_WIDTH) / 2,
+      );
+      const maxY = Math.max(
+        0,
+        (CONTAINER_HEIGHT * scale.value - CONTAINER_HEIGHT) / 2,
+      );
+      translateX.value = rubberBand(
+        savedTranslateX.value + e.translationX,
+        -maxX,
+        maxX,
+      );
+      translateY.value = rubberBand(
+        savedTranslateY.value + e.translationY,
+        -maxY,
+        maxY,
+      );
+    })
+    .onEnd(() => {
+      const clamped = clampPan(
+        translateX.value,
+        translateY.value,
+        scale.value,
+      );
+      if (clamped.x !== translateX.value) {
+        translateX.value = reduceMotion
+          ? clamped.x
+          : withSpring(clamped.x, {
+              duration: 240,
+              dampingRatio: 1,
+            });
+      }
+      if (clamped.y !== translateY.value) {
+        translateY.value = reduceMotion
+          ? clamped.y
+          : withSpring(clamped.y, {
+              duration: 240,
+              dampingRatio: 1,
+            });
+      }
+      savedTranslateX.value = clamped.x;
+      savedTranslateY.value = clamped.y;
     });
 
   // 1-finger vertical swipe-down dismiss ONLY enabled at 1x scale; fails immediately on horizontal drag so FlatList pages cleanly
@@ -172,23 +276,47 @@ function ZoomableSlide({
     .activeOffsetY(18)
     .failOffsetX([-12, 12])
     .onUpdate((e) => {
-      const dy = Math.max(0, e.translationY);
+      const dy =
+        e.translationY < 0 ? e.translationY * 0.25 : e.translationY;
       dismissY.value = dy;
       dismissProgress.value = clamp(dy / 220, 0, 1);
     })
     .onEnd((e) => {
-      if (e.translationY > 105 || e.velocityY > 700) {
-        dismissProgress.value = withTiming(1, { duration: 140 });
-        dismissY.value = withTiming(
-          SCREEN_HEIGHT * 0.45,
-          { duration: 140 },
-          () => {
-            runOnJS(onDismiss)();
-          },
-        );
+      if (
+        e.translationY > 105 ||
+        (e.translationY > 24 && e.velocityY / 1000 > 0.11)
+      ) {
+        if (reduceMotion) {
+          dismissProgress.value = withTiming(
+            1,
+            { duration: 160, easing: EASE_OUT },
+            (done) => {
+              if (done) {
+                runOnJS(onDismiss)();
+              }
+            },
+          );
+        } else {
+          dismissProgress.value = withTiming(1, {
+            duration: 180,
+            easing: EASE_OUT,
+          });
+          dismissY.value = withSpring(
+            SCREEN_HEIGHT * 0.45,
+            { velocity: e.velocityY, duration: 280, dampingRatio: 1 },
+            (done) => {
+              if (done) {
+                runOnJS(onDismiss)();
+              }
+            },
+          );
+        }
       } else {
-        dismissY.value = withSpring(0, { damping: 18, stiffness: 220 });
-        dismissProgress.value = withTiming(0, { duration: 160 });
+        dismissY.value = reduceMotion ? 0 : withSpring(0, SPRING_CONFIG);
+        dismissProgress.value = withTiming(0, {
+          duration: 160,
+          easing: EASE_OUT,
+        });
       }
     });
 
@@ -197,10 +325,16 @@ function ZoomableSlide({
     .maxDuration(260)
     .onEnd((e) => {
       if (savedScale.value > 1.06) {
-        scale.value = withTiming(1, { duration: 200 });
+        if (reduceMotion) {
+          scale.value = 1;
+          translateX.value = 0;
+          translateY.value = 0;
+        } else {
+          scale.value = withTiming(1, { duration: 200, easing: EASE_OUT });
+          translateX.value = withTiming(0, { duration: 200, easing: EASE_OUT });
+          translateY.value = withTiming(0, { duration: 200, easing: EASE_OUT });
+        }
         savedScale.value = 1;
-        translateX.value = withTiming(0, { duration: 200 });
-        translateY.value = withTiming(0, { duration: 200 });
         savedTranslateX.value = 0;
         savedTranslateY.value = 0;
         runOnJS(updateZoomState)(false);
@@ -213,10 +347,25 @@ function ZoomableSlide({
           -tapOffsetY * (targetScale - 1),
           targetScale,
         );
-        scale.value = withTiming(targetScale, { duration: 200 });
+        if (reduceMotion) {
+          scale.value = targetScale;
+          translateX.value = clamped.x;
+          translateY.value = clamped.y;
+        } else {
+          scale.value = withTiming(targetScale, {
+            duration: 200,
+            easing: EASE_OUT,
+          });
+          translateX.value = withTiming(clamped.x, {
+            duration: 200,
+            easing: EASE_OUT,
+          });
+          translateY.value = withTiming(clamped.y, {
+            duration: 200,
+            easing: EASE_OUT,
+          });
+        }
         savedScale.value = targetScale;
-        translateX.value = withTiming(clamped.x, { duration: 200 });
-        translateY.value = withTiming(clamped.y, { duration: 200 });
         savedTranslateX.value = clamped.x;
         savedTranslateY.value = clamped.y;
         runOnJS(updateZoomState)(true);
@@ -288,7 +437,10 @@ export function ImageGalleryModal({
   const handleToggleChrome = useCallback(() => {
     setShowChrome((prev) => {
       const next = !prev;
-      chromeOpacity.value = withTiming(next ? 1 : 0, { duration: 180 });
+      chromeOpacity.value = withTiming(next ? 1 : 0, {
+        duration: 180,
+        easing: EASE_OUT,
+      });
       return next;
     });
   }, [chromeOpacity]);

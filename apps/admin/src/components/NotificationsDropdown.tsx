@@ -103,8 +103,14 @@ export const NotificationsDropdown: React.FC = () => {
         ) : null}
       </button>
 
-      {isOpen ? (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-xl bg-white shadow-xl ring-1 ring-slate-200/70 z-50 overflow-hidden">
+      <div
+        inert={!isOpen || undefined}
+        className={`absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-xl bg-white shadow-xl ring-1 ring-slate-200/70 z-50 overflow-hidden origin-top-right transition-[opacity,transform,visibility] duration-[160ms] ease-[var(--ease-out)] ${
+          isOpen
+            ? 'opacity-100 scale-100 visible'
+            : 'opacity-0 scale-[0.96] pointer-events-none invisible'
+        }`}
+      >
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-slate-900">Notifications</span>
@@ -158,7 +164,7 @@ export const NotificationsDropdown: React.FC = () => {
                   <button
                     type="button"
                     onClick={(e) => clearNotification(notif.id, e)}
-                    className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 transition-opacity p-0.5 cursor-pointer"
+                    className="opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 focus-visible:opacity-100 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 transition-opacity duration-150 p-0.5 cursor-pointer"
                     aria-label="Dismiss notification"
                   >
                     <X className="h-3 w-3" />
@@ -168,7 +174,6 @@ export const NotificationsDropdown: React.FC = () => {
             )}
           </div>
         </div>
-      ) : null}
     </div>
   );
 };

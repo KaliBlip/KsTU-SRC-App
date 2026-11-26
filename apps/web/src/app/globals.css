@@ -57,13 +57,23 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .accordion details > summary::before {
-    transition: rotate 0.2s;
+    transition: rotate 200ms var(--ease-out);
   }
 
   .accordion details::details-content {
     transition: block-size, content-visibility, display;
-    transition-duration: 0.24s;
-    transition-timing-function: ease-in-out;
+    transition-duration: 240ms;
+    transition-timing-function: var(--ease-out);
     transition-behavior: allow-discrete;
+  }
+}
+
+html {
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }

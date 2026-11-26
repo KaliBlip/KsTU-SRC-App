@@ -908,7 +908,7 @@ export function PdfTemplateMapperModal({
                 <div
                   key={f.key}
                   onClick={() => addOrSelectField(f.key)}
-                  className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                  className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition-[background-color,border-color,color] duration-150 ease-[var(--ease-out)] cursor-pointer ${
                     isSelected
                       ? 'border-[#1E45FB] bg-[#EEF2FF]/70 text-slate-900'
                       : placed
@@ -1082,7 +1082,7 @@ export function PdfTemplateMapperModal({
                         className="absolute z-20 flex items-center gap-1 cursor-move group"
                       >
                         <div
-                          className={`w-5 h-5 rounded-xs border-2 flex items-center justify-center text-xs font-bold shadow-xs transition-all ${
+                          className={`w-5 h-5 rounded-xs border-2 flex items-center justify-center text-xs font-bold shadow-xs transition-[background-color,border-color,color] duration-150 ease-[var(--ease-out)] ${
                             isSelected
                               ? 'bg-[#1E45FB] text-white border-[#1E45FB] ring-2 ring-[#1E45FB]/40'
                               : 'bg-purple-600/90 text-white border-purple-700 hover:bg-purple-700'

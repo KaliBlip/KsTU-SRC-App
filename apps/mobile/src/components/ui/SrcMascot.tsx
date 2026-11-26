@@ -5,6 +5,7 @@ import Animated, {
   Easing,
   cancelAnimation,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -14,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { RiveMascotCanvas } from '@/components/ui/RiveMascotCanvas';
+import { roofiMotion } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
 
 export type MascotState =
@@ -77,6 +79,8 @@ export function SrcMascot({
   hideHalo = false,
 }: SrcMascotProps) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
+  const effectiveAnimated = animated && !reduceMotion;
   const px = typeof size === 'number' ? size : SIZE_MAP[size];
 
   const shouldMountRive = usesRiveForState(state);
@@ -110,7 +114,7 @@ export function SrcMascot({
     shadowScale.value = 1;
     sparkleOpacity.value = 0;
 
-    if (!animated) return;
+    if (!effectiveAnimated) return;
 
     if (state === 'idle' || state === 'guide') {
       // When live Rive is active, Rive handles internal face/tail/hand motion;
@@ -179,37 +183,37 @@ export function SrcMascot({
     } else if (state === 'loading') {
       translateY.value = withRepeat(
         withSequence(
-          withTiming(-8, { duration: 550, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: 550, easing: Easing.in(Easing.quad) }),
+          withTiming(-8, { duration: 550, easing: roofiMotion.easeOut }),
+          withTiming(0, { duration: 550, easing: roofiMotion.easeInOut }),
         ),
         -1,
         false,
       );
       scale.value = withRepeat(
         withSequence(
-          withTiming(1.03, { duration: 550, easing: Easing.inOut(Easing.quad) }),
-          withTiming(0.98, { duration: 550, easing: Easing.inOut(Easing.quad) }),
+          withTiming(1.03, { duration: 550, easing: roofiMotion.easeInOut }),
+          withTiming(0.98, { duration: 550, easing: roofiMotion.easeInOut }),
         ),
         -1,
         false,
       );
       shadowScale.value = withRepeat(
         withSequence(
-          withTiming(0.78, { duration: 550, easing: Easing.out(Easing.quad) }),
-          withTiming(1.04, { duration: 550, easing: Easing.in(Easing.quad) }),
+          withTiming(0.78, { duration: 550, easing: roofiMotion.easeOut }),
+          withTiming(1.04, { duration: 550, easing: roofiMotion.easeInOut }),
         ),
         -1,
         false,
       );
     } else if (state === 'success') {
       scale.value = withSequence(
-        withSpring(1.1, { damping: 8, stiffness: 220 }),
-        withSpring(1, { damping: 12, stiffness: 180 }),
+        withSpring(1.1, { duration: 280, dampingRatio: 0.65 }),
+        withSpring(1, roofiMotion.spring),
       );
       translateY.value = withRepeat(
         withSequence(
-          withTiming(-9, { duration: 500, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: 500, easing: Easing.in(Easing.bounce) }),
+          withTiming(-9, { duration: 500, easing: roofiMotion.easeOut }),
+          withTiming(0, { duration: 500, easing: Easing.out(Easing.bounce) }),
           withDelay(1100, withTiming(0, { duration: 100 })),
         ),
         -1,
@@ -217,8 +221,8 @@ export function SrcMascot({
       );
       sparkleOpacity.value = withRepeat(
         withSequence(
-          withTiming(1, { duration: 450 }),
-          withTiming(0.25, { duration: 650 }),
+          withTiming(1, { duration: 450, easing: roofiMotion.easeInOut }),
+          withTiming(0.25, { duration: 650, easing: roofiMotion.easeInOut }),
         ),
         -1,
         false,
@@ -253,7 +257,7 @@ export function SrcMascot({
       cancelAnimation(sparkleOpacity);
     };
   }, [
-    animated,
+    effectiveAnimated,
     rotateDeg,
     scale,
     shadowScale,
@@ -352,7 +356,7 @@ export function SrcMascot({
             <RiveMascotCanvas
               state={state}
               size={px}
-              animated={animated}
+              animated={effectiveAnimated}
               onReady={() => setRiveReady(true)}
               onError={() => setRiveFailed(true)}
             />

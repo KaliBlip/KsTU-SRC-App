@@ -2,11 +2,19 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Eye, Heart, Share2 } from 'lucide-react-native';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import type { Announcement } from '@/api/types';
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { SHARE_BASE_URL } from '@/config/env';
-import { roofiSpacing, roofiTypography } from '@/constants/theme';
+import { roofiMotion, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useToggleLike } from '@/hooks/use-announcements';
 import { announcementImageUrl } from '@/lib/format';
 import { hapticLight } from '@/lib/haptics';
@@ -17,9 +25,15 @@ const SRC_AVATAR = require('@/assets/images/src-avatar.jpg');
 
 export function AnnouncementCard({ item }: { item: Announcement }) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
+  const heartScale = useSharedValue(1);
   const imgUrl = announcementImageUrl(item.featured_image ?? item.featured_image_min);
   const isLiked = Boolean(item.liked_by_auth_user);
   const likeMutation = useToggleLike(item.id);
+
+  const heartStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: heartScale.value }],
+  }));
 
   const openDetail = () => {
     router.push({
@@ -31,6 +45,12 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
   const handleLike = () => {
     if (likeMutation.isPending) return;
     hapticLight();
+    if (!isLiked && !reduceMotion) {
+      heartScale.value = withSequence(
+        withTiming(1.18, { duration: 120, easing: roofiMotion.easeOut }),
+        withSpring(1, roofiMotion.spring),
+      );
+    }
     likeMutation.mutate(!isLiked, {
       onError: (err) => {
         toast.error('Could not update like', err.message);
@@ -133,12 +153,14 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
                 styles.actionBtn,
                 pressed && styles.pressed,
               ]}>
-              <Heart
-                size={21}
-                color={isLiked ? theme.error : theme.foreground}
-                fill={isLiked ? theme.error : 'transparent'}
-                strokeWidth={1.8}
-              />
+              <Animated.View style={heartStyle}>
+                <Heart
+                  size={21}
+                  color={isLiked ? theme.error : theme.foreground}
+                  fill={isLiked ? theme.error : 'transparent'}
+                  strokeWidth={1.8}
+                />
+              </Animated.View>
               <Text
                 style={[
                   styles.metaText,

@@ -251,21 +251,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       <aside
-        className={`hidden md:flex flex-col shrink-0 min-h-0 overflow-hidden border-r border-slate-200/70 dark:border-slate-800 transition-[width] duration-200 ease-in-out ${
+        className={`hidden md:flex flex-col shrink-0 min-h-0 overflow-hidden border-r border-slate-200/70 dark:border-slate-800 ${
           isCollapsed ? 'w-[4.5rem]' : 'w-60'
         }`}
       >
         {renderNavContent(isCollapsed)}
       </aside>
 
-      {isMobileOpen ? (
-        <div className="fixed inset-0 z-50 md:hidden flex">
-          <div className="fixed inset-0 bg-slate-950/40" onClick={onCloseMobile} />
-          <div className="relative w-64 max-w-[85%] h-full z-10 shadow-xl">
-            {renderNavContent(false)}
-          </div>
+      <div
+        inert={!isMobileOpen || undefined}
+        className={`fixed inset-0 z-50 md:hidden flex transition-[visibility] duration-[280ms] ${
+          isMobileOpen ? 'pointer-events-auto visible' : 'pointer-events-none invisible'
+        }`}
+      >
+        <div
+          className={`fixed inset-0 bg-slate-950/40 transition-opacity duration-[280ms] ease-[var(--ease-drawer)] ${
+            isMobileOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+          onClick={onCloseMobile}
+        />
+        <div
+          className={`relative w-64 max-w-[85%] h-full z-10 shadow-xl transition-transform duration-[280ms] ease-[var(--ease-drawer)] ${
+            isMobileOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          {renderNavContent(false)}
         </div>
-      ) : null}
+      </div>
     </>
   );
 };

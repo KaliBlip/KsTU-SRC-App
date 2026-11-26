@@ -307,7 +307,7 @@ export default function SupportHelpdeskPage() {
                     'Pre-addressed inquiry to support@src-kstu.com.',
                   )
                 }
-                className="flex-1 inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium transition-colors"
+                className="flex-1 inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
               >
                 <span>Send inquiry</span>
               </a>
@@ -315,9 +315,26 @@ export default function SupportHelpdeskPage() {
               <button
                 type="button"
                 onClick={handleCopyTicket}
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)] cursor-pointer"
               >
-                <span>{copied ? 'Copied' : 'Copy'}</span>
+                <span className="inline-grid [grid-template-areas:'stack'] place-items-center">
+                  <span
+                    aria-hidden={copied}
+                    className={`[grid-area:stack] transition-[opacity,filter,transform] duration-[160ms] ease-[var(--ease-out)] ${
+                      copied ? 'opacity-0 blur-[2px] scale-95' : 'opacity-100 blur-none scale-100'
+                    }`}
+                  >
+                    Copy
+                  </span>
+                  <span
+                    aria-hidden={!copied}
+                    className={`[grid-area:stack] transition-[opacity,filter,transform] duration-[160ms] ease-[var(--ease-out)] ${
+                      copied ? 'opacity-100 blur-none scale-100' : 'opacity-0 blur-[2px] scale-95'
+                    }`}
+                  >
+                    Copied
+                  </span>
+                </span>
               </button>
             </div>
           </div>
@@ -340,9 +357,26 @@ export default function SupportHelpdeskPage() {
               type="button"
               onClick={handleToggleAllFaqs}
               aria-expanded={allExpanded}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)] cursor-pointer"
             >
-              <span>{allExpanded ? 'Collapse all' : 'Expand all'}</span>
+              <span className="inline-grid [grid-template-areas:'stack'] place-items-center">
+                <span
+                  aria-hidden={allExpanded}
+                  className={`[grid-area:stack] transition-[opacity,filter,transform] duration-[160ms] ease-[var(--ease-out)] ${
+                    allExpanded ? 'opacity-0 blur-[2px] scale-95' : 'opacity-100 blur-none scale-100'
+                  }`}
+                >
+                  Expand all
+                </span>
+                <span
+                  aria-hidden={!allExpanded}
+                  className={`[grid-area:stack] transition-[opacity,filter,transform] duration-[160ms] ease-[var(--ease-out)] ${
+                    allExpanded ? 'opacity-100 blur-none scale-100' : 'opacity-0 blur-[2px] scale-95'
+                  }`}
+                >
+                  Collapse all
+                </span>
+              </span>
             </button>
           </div>
 

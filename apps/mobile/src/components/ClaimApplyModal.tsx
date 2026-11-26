@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ApplicationType } from '@/api/types';
 import { DocumentPickerField } from '@/components/DocumentPickerField';
 import { BooleanPillSelector, FormField } from '@/components/ui/FormControls';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useSubmitClaim } from '@/hooks/use-services';
 import {
@@ -77,18 +78,18 @@ export function ClaimApplyModal({
   const [hasRestoredDraft, setHasRestoredDraft] = useState(
     Boolean(
       initialDraft &&
-        (initialDraft.deceasedName?.trim() ||
-          initialDraft.relation?.trim() ||
-          initialDraft.dateOfBirth?.trim() ||
-          initialDraft.dateOfDeath?.trim() ||
-          initialDraft.placeOfDeath?.trim() ||
-          initialDraft.hospitalName?.trim() ||
-          initialDraft.doctorName?.trim() ||
-          initialDraft.mortuaryName?.trim() ||
-          initialDraft.religiousBody?.trim() ||
-          initialDraft.burialLocation?.trim() ||
-          initialDraft.burialDate?.trim() ||
-          Object.keys(initialDraft.docs ?? {}).length > 0),
+      (initialDraft.deceasedName?.trim() ||
+        initialDraft.relation?.trim() ||
+        initialDraft.dateOfBirth?.trim() ||
+        initialDraft.dateOfDeath?.trim() ||
+        initialDraft.placeOfDeath?.trim() ||
+        initialDraft.hospitalName?.trim() ||
+        initialDraft.doctorName?.trim() ||
+        initialDraft.mortuaryName?.trim() ||
+        initialDraft.religiousBody?.trim() ||
+        initialDraft.burialLocation?.trim() ||
+        initialDraft.burialDate?.trim() ||
+        Object.keys(initialDraft.docs ?? {}).length > 0),
     ),
   );
 
@@ -146,17 +147,17 @@ export function ClaimApplyModal({
   useEffect(() => {
     const hasCustomProgress = Boolean(
       deceasedName.trim() ||
-        relation.trim() ||
-        dateOfBirth.trim() ||
-        dateOfDeath.trim() ||
-        placeOfDeath.trim() ||
-        hospitalName.trim() ||
-        doctorName.trim() ||
-        mortuaryName.trim() ||
-        religiousBody.trim() ||
-        burialLocation.trim() ||
-        burialDate.trim() ||
-        Object.keys(docs).length > 0,
+      relation.trim() ||
+      dateOfBirth.trim() ||
+      dateOfDeath.trim() ||
+      placeOfDeath.trim() ||
+      hospitalName.trim() ||
+      doctorName.trim() ||
+      mortuaryName.trim() ||
+      religiousBody.trim() ||
+      burialLocation.trim() ||
+      burialDate.trim() ||
+      Object.keys(docs).length > 0,
     );
     if (!hasCustomProgress) return;
 
@@ -339,11 +340,11 @@ export function ClaimApplyModal({
               {claimType.name}
             </Text>
           </View>
-          <Pressable
+          <PressableScale
             onPress={onClose}
             style={[styles.closeBtn, { backgroundColor: theme.surfaceSubtle }]}>
             <X size={20} color={theme.foreground} />
-          </Pressable>
+          </PressableScale>
         </View>
 
         <KeyboardAvoidingView

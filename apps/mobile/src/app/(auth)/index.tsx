@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PressableScale } from '@/components/ui/PressableScale';
 import { SrcMascot } from '@/components/ui/SrcMascot';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { storage, StorageKeys } from '@/lib/storage';
@@ -251,15 +252,12 @@ export default function OnboardingScreen() {
             })}
           </View>
 
-          <Pressable
+          <PressableScale
             onPress={handleNext}
-            style={({ pressed }) => [
-              styles.ctaBtn,
-              pressed && styles.pressed,
-            ]}>
+            style={styles.ctaBtn}>
             <Text style={styles.ctaText}>{activeSlide.ctaLabel}</Text>
             <ChevronsRight size={20} color="#FFFFFF" strokeWidth={2.2} />
-          </Pressable>
+          </PressableScale>
         </View>
       </SafeAreaView>
     </View>

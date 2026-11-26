@@ -1,16 +1,25 @@
 import { DrawerActions } from '@react-navigation/native';
 import { router, useNavigation, type Tabs } from 'expo-router';
 import { Home, Menu, type LucideIcon } from 'lucide-react-native';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 type BottomTabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
 >[0];
-import { Pressable, Text, View } from 'react-native';
+import { Text, View, type LayoutChangeEvent } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { PressableScale } from '@/components/ui/PressableScale';
 
 import {
   brandPalette,
+  roofiMotion,
   roofiNavigation,
   roofiRadii,
   roofiTypography,
@@ -53,6 +62,47 @@ export function FloatingPillTabBar({
   const menuBg = brandPalette.golden;
   const menuFg = brandPalette.chineseBlack;
 
+  const reduceMotion = useReducedMotion();
+  const layoutsRef = useRef<
+    Record<string, { x: number; width: number; height: number }>
+  >({});
+  const hasInitializedRef = useRef(false);
+  const pillX = useSharedValue(0);
+  const pillWidth = useSharedValue(0);
+  const pillHeight = useSharedValue(34);
+  const pillOpacity = useSharedValue(0);
+
+  const focusedKey = state.routes[state.index]?.key;
+
+  const syncPillToKey = (key: string | undefined) => {
+    if (!key) return;
+    const frame = layoutsRef.current[key];
+    if (!frame) return;
+    if (!hasInitializedRef.current || reduceMotion) {
+      pillX.value = frame.x;
+      pillWidth.value = frame.width;
+      pillHeight.value = frame.height;
+      hasInitializedRef.current = true;
+    } else {
+      pillX.value = withSpring(frame.x, roofiMotion.spring);
+      pillWidth.value = withSpring(frame.width, roofiMotion.spring);
+      pillHeight.value = frame.height;
+    }
+    pillOpacity.value = 1;
+  };
+
+  useEffect(() => {
+    syncPillToKey(focusedKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedKey, reduceMotion]);
+
+  const activePillStyle = useAnimatedStyle(() => ({
+    opacity: pillOpacity.value,
+    width: pillWidth.value,
+    height: pillHeight.value,
+    transform: [{ translateX: pillX.value }],
+  }));
+
   return (
     <View
       pointerEvents="box-none"
@@ -71,6 +121,7 @@ export function FloatingPillTabBar({
       {/* Floating dark pill tab dock */}
       <View
         style={{
+          position: 'relative',
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
@@ -89,20 +140,32 @@ export function FloatingPillTabBar({
           shadowOffset: { width: 0, height: 4 },
           gap: 2,
         }}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              left: 0,
+              top: 6,
+              borderRadius: roofiRadii.pill,
+              backgroundColor: activePillBg,
+            },
+            activePillStyle,
+          ]}
+        />
         {showHomeTab ? (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Home"
             onPress={() => router.navigate('/(app)/(hub)')}
-            style={({ pressed }) => ({
+            style={{
               flexDirection: 'row',
               alignItems: 'center',
               gap: 4,
               paddingHorizontal: 10,
               paddingVertical: 8,
               borderRadius: roofiRadii.pill,
-              opacity: pressed ? 0.6 : 1,
-            })}>
+            }}>
             <Home
               size={17}
               color={inactiveFg}
@@ -118,7 +181,7 @@ export function FloatingPillTabBar({
               }}>
               Home
             </Text>
-          </Pressable>
+          </PressableScale>
         ) : null}
 
         {visibleRoutes.map((route) => {
@@ -160,91 +223,61 @@ export function FloatingPillTabBar({
             });
           };
 
-          if (isFocused) {
-            return (
-              <Pressable
-                key={route.key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: true }}
-                accessibilityLabel={options?.tabBarAccessibilityLabel ?? label}
-                onPress={onPress}
-                onLongPress={onLongPress}
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  borderRadius: roofiRadii.pill,
-                  backgroundColor: activePillBg,
-                  opacity: pressed ? 0.85 : 1,
-                })}>
-                {Icon ? (
-                  <Icon
-                    size={17}
-                    color={activeFg}
-                    strokeWidth={2.1}
-                  />
-                ) : null}
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    color: activeFg,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
-                    fontSize: 13,
-                    letterSpacing: -0.2,
-                  }}>
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          }
+          const handleTabLayout = (e: LayoutChangeEvent) => {
+            const { x, width, height } = e.nativeEvent.layout;
+            layoutsRef.current[route.key] = { x, width, height };
+            if (isFocused) {
+              syncPillToKey(route.key);
+            }
+          };
 
           return (
-            <Pressable
+            <PressableScale
               key={route.key}
+              onLayout={handleTabLayout}
               accessibilityRole="button"
-              accessibilityState={{ selected: false }}
+              accessibilityState={{ selected: isFocused }}
               accessibilityLabel={options?.tabBarAccessibilityLabel ?? label}
               onPress={onPress}
               onLongPress={onLongPress}
-              style={({ pressed }) => ({
+              style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 4,
-                paddingHorizontal: 10,
+                gap: isFocused ? 6 : 4,
+                paddingHorizontal: isFocused ? 12 : 10,
                 paddingVertical: 8,
                 borderRadius: roofiRadii.pill,
-                opacity: pressed ? 0.6 : 1,
-              })}>
+              }}>
               {Icon ? (
                 <Icon
                   size={17}
-                  color={inactiveFg}
-                  strokeWidth={1.7}
+                  color={isFocused ? activeFg : inactiveFg}
+                  strokeWidth={isFocused ? 2.1 : 1.7}
                 />
               ) : null}
               <Text
                 numberOfLines={1}
                 style={{
-                  color: inactiveFg,
-                  fontFamily: roofiTypography.fontFamily.body,
-                  fontSize: 12.5,
+                  color: isFocused ? activeFg : inactiveFg,
+                  fontFamily: isFocused
+                    ? roofiTypography.fontFamily.bodyBold
+                    : roofiTypography.fontFamily.body,
+                  fontSize: isFocused ? 13 : 12.5,
                   letterSpacing: -0.2,
                 }}>
                 {label}
               </Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>
 
       {/* Detached circular Flyout Menu trigger matching Field Shift's extension dock */}
-      <Pressable
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel="Open navigation menu"
         onPress={() => drawerNav.dispatch(DrawerActions.openDrawer())}
-        style={({ pressed }) => ({
+        style={{
           width: 46,
           height: 46,
           borderRadius: 23,
@@ -258,10 +291,9 @@ export function FloatingPillTabBar({
           shadowOpacity: isDark ? 0.4 : 0.18,
           shadowRadius: 14,
           shadowOffset: { width: 0, height: 4 },
-          opacity: pressed ? 0.82 : 1,
-        })}>
+        }}>
         <Menu size={20} color={menuFg} strokeWidth={2.2} />
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }

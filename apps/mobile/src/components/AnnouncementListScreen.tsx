@@ -12,6 +12,7 @@ import Animated, {
   interpolate,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
@@ -43,6 +44,7 @@ export function AnnouncementListScreen({
   query,
 }: Props) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
   const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
@@ -55,6 +57,13 @@ export function AnnouncementListScreen({
 
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
+      if (reduceMotion) {
+        if (isHeaderHidden.value !== 0) {
+          isHeaderHidden.value = 0;
+          headerProgress.value = 1;
+        }
+        return;
+      }
       const currentY = Math.max(0, event.contentOffset.y);
       const dy = currentY - lastScrollY.value;
       lastScrollY.value = currentY;

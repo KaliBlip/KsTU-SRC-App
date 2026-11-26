@@ -11,6 +11,7 @@
 import '@/global.css';
 
 import { Platform } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 
 export const brandPalette = {
   ultramarineBlue: '#3670FF',
@@ -232,6 +233,23 @@ export const roofiNavigation = {
   foreground: '#FFFFFF',
   inactive: '#9A9AA2',
   activeSurface: '#3670FF',
+} as const;
+
+export const roofiMotion = {
+  easeOut: Easing.bezier(0.23, 1, 0.32, 1),
+  easeInOut: Easing.bezier(0.77, 0, 0.175, 1),
+  easeDrawer: Easing.bezier(0.32, 0.72, 0, 1),
+  duration: {
+    press: 160,
+    popover: 180,
+    modal: 220,
+    drawer: 280,
+  },
+  // Reanimated 4.7.1 SpringConfig uses `{ duration, dampingRatio }` (mutually exclusive with `{ stiffness, damping }`)
+  spring: {
+    duration: 500,
+    dampingRatio: 0.8,
+  },
 } as const;
 
 export const Colors = roofiThemes;

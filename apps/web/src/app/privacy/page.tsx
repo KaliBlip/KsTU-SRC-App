@@ -146,13 +146,13 @@ export default function PrivacyPolicyPage() {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <a
             href="mailto:support@src-kstu.com?subject=Privacy%20%26%20Data%20Request%20-%20KsTU%20SRC"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
           >
             <span>Email privacy team</span>
           </a>
           <Link
             href="/support"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
           >
             <span>Open helpdesk</span>
           </Link>

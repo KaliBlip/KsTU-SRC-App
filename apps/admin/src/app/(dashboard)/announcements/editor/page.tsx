@@ -63,7 +63,12 @@ function AnnouncementEditor() {
   const [departments, setDepartments] = useState<Department[]>([]);
 
   useEffect(() => {
-    if (errorMessage) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!errorMessage) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    errorRef.current?.scrollIntoView({
+      behavior: reduce ? 'auto' : 'smooth',
+      block: 'center',
+    });
   }, [errorMessage, submitAttempt]);
 
   useEffect(() => {

@@ -1,11 +1,12 @@
 import {
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
   type TextInputProps,
 } from 'react-native';
+
+import { PressableScale } from '@/components/ui/PressableScale';
 
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
@@ -78,7 +79,7 @@ export function BooleanPillSelector({
         ].map((opt) => {
           const active = value === opt.val;
           return (
-            <Pressable
+            <PressableScale
               key={opt.text}
               onPress={() => onChange(opt.val)}
               style={[
@@ -98,7 +99,7 @@ export function BooleanPillSelector({
                 ]}>
                 {opt.text}
               </Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>

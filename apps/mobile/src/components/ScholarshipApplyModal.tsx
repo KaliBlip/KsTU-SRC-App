@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ApplicationType } from '@/api/types';
 import { DocumentPickerField } from '@/components/DocumentPickerField';
 import { BooleanPillSelector, FormField } from '@/components/ui/FormControls';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useSubmitScholarship } from '@/hooks/use-services';
 import {
@@ -272,11 +273,11 @@ export function ScholarshipApplyModal({
               {programme.name}
             </Text>
           </View>
-          <Pressable
+          <PressableScale
             onPress={onClose}
             style={[styles.closeBtn, { backgroundColor: theme.surfaceSubtle }]}>
             <X size={20} color={theme.foreground} />
-          </Pressable>
+          </PressableScale>
         </View>
 
         <KeyboardAvoidingView
