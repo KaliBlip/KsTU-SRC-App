@@ -76,6 +76,32 @@ function haversineMeters(a: LatLng, b: LatLng): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+/** Smooth sharp polyline corners via Chaikin corner-cutting while pinning endpoints. */
+function smoothRouteCoords(coords: LatLng[], iterations = 2): LatLng[] {
+  if (coords.length < 3) return coords;
+  let pts = coords;
+  for (let iter = 0; iter < iterations; iter++) {
+    const next: LatLng[] = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      next.push(
+        {
+          latitude: a.latitude * 0.75 + b.latitude * 0.25,
+          longitude: a.longitude * 0.75 + b.longitude * 0.25,
+        },
+        {
+          latitude: a.latitude * 0.25 + b.latitude * 0.75,
+          longitude: a.longitude * 0.25 + b.longitude * 0.75,
+        },
+      );
+    }
+    next.push(pts[pts.length - 1]);
+    pts = next;
+  }
+  return pts;
+}
+
 export function CampusMapView({
   landmarks,
   selectedId,
@@ -200,10 +226,11 @@ export function CampusMapView({
 
         const route = json.routes?.[0];
         if (!cancelled && route?.geometry?.coordinates?.length) {
-          const coords = route.geometry.coordinates.map(([lng, lat]) => ({
+          const rawCoords = route.geometry.coordinates.map(([lng, lat]) => ({
             latitude: lat,
             longitude: lng,
           }));
+          const coords = smoothRouteCoords(rawCoords);
           const mins = Math.max(1, Math.round(route.duration / 60));
           setRouteCoords(coords);
           setRouteSummary(`${formatDistance(route.distance)} · ${mins} min walk`);
@@ -305,7 +332,7 @@ export function CampusMapView({
               <Polyline
                 coordinates={[userLocation, routeCoords[0]]}
                 strokeColor={isDark ? '#A1A1AA' : '#64748B'}
-                strokeWidth={4.5}
+                strokeWidth={5.5}
                 lineCap="round"
                 lineJoin="round"
                 zIndex={1}
@@ -318,7 +345,7 @@ export function CampusMapView({
               strokeColor={
                 isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.92)'
               }
-              strokeWidth={8}
+              strokeWidth={10}
               lineCap="round"
               lineJoin="round"
               lineDashPattern={isFallbackLine ? [8, 8] : undefined}
@@ -329,7 +356,7 @@ export function CampusMapView({
             <Polyline
               coordinates={routeCoords}
               strokeColor="#3B82F6"
-              strokeWidth={5}
+              strokeWidth={6}
               lineCap="round"
               lineJoin="round"
               lineDashPattern={isFallbackLine ? [8, 8] : undefined}
