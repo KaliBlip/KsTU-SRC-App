@@ -298,12 +298,61 @@ export function CampusMapView({
         userInterfaceStyle={isDark ? 'dark' : 'light'}>
         {/* Route from user to selected landmark */}
         {routeCoords.length >= 2 ? (
-          <Polyline
-            coordinates={routeCoords}
-            strokeColor={brandPalette.ultramarineBlue}
-            strokeWidth={4}
-            lineDashPattern={isFallbackLine ? [6, 6] : undefined}
-          />
+          <>
+            {/* Muted connector from exact user position to route entry */}
+            {userLocation &&
+            haversineMeters(userLocation, routeCoords[0]) > 8 ? (
+              <Polyline
+                coordinates={[userLocation, routeCoords[0]]}
+                strokeColor={isDark ? '#A1A1AA' : '#64748B'}
+                strokeWidth={4.5}
+                lineCap="round"
+                lineJoin="round"
+                zIndex={1}
+              />
+            ) : null}
+
+            {/* Route casing for contrast on light and dark maps */}
+            <Polyline
+              coordinates={routeCoords}
+              strokeColor={
+                isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.92)'
+              }
+              strokeWidth={8}
+              lineCap="round"
+              lineJoin="round"
+              lineDashPattern={isFallbackLine ? [8, 8] : undefined}
+              zIndex={2}
+            />
+
+            {/* Primary vibrant blue route path */}
+            <Polyline
+              coordinates={routeCoords}
+              strokeColor="#3B82F6"
+              strokeWidth={5}
+              lineCap="round"
+              lineJoin="round"
+              lineDashPattern={isFallbackLine ? [8, 8] : undefined}
+              zIndex={3}
+            />
+
+            {/* Route entry ring node */}
+            <Marker
+              coordinate={routeCoords[0]}
+              anchor={{ x: 0.5, y: 0.5 }}
+              tracksViewChanges={false}
+              zIndex={4}>
+              <View
+                style={[
+                  styles.routeNodeRing,
+                  {
+                    backgroundColor: isDark ? '#141416' : '#FFFFFF',
+                    borderColor: '#3B82F6',
+                  },
+                ]}
+              />
+            </Marker>
+          </>
         ) : null}
 
         {/* User avatar marker */}
@@ -346,20 +395,37 @@ export function CampusMapView({
           const isSelected = selected?.item.id === item.id;
           return (
             <Marker
-              key={item.id}
+              key={`${item.id}-${isSelected ? 'selected' : 'point'}`}
               coordinate={coord}
               title={item.name}
               description={item.campus}
-              pinColor={
-                isSelected
-                  ? brandPalette.ultramarineBlue
-                  : brandPalette.chineseBlack
-              }
+              anchor={isSelected ? { x: 0.5, y: 1 } : { x: 0.5, y: 0.5 }}
+              tracksViewChanges={false}
+              zIndex={isSelected ? 8 : 5}
               onPress={() => {
                 onSelectLandmark(item.id);
                 setShowPlaces(false);
-              }}
-            />
+              }}>
+              {isSelected ? (
+                <View style={styles.pinWrap}>
+                  <View style={styles.pinHead}>
+                    <View style={styles.pinInnerDot} />
+                  </View>
+                  <View style={styles.pinStem} />
+                  <View style={styles.pinAnchorDot} />
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.landmarkNodeRing,
+                    {
+                      backgroundColor: isDark ? '#141416' : '#FFFFFF',
+                      borderColor: '#3B82F6',
+                    },
+                  ]}
+                />
+              )}
+            </Marker>
           );
         })}
       </MapView>
@@ -603,6 +669,72 @@ const styles = StyleSheet.create({
     borderRadius: 15.5,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  routeNodeRing: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 3.5,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.28,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 4,
+  },
+  landmarkNodeRing: {
+    width: 15,
+    height: 15,
+    borderRadius: 7.5,
+    borderWidth: 3.5,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 4,
+  },
+  pinWrap: {
+    alignItems: 'center',
+  },
+  pinHead: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.08)',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 6,
+  },
+  pinInnerDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 3,
+    backgroundColor: '#141416',
+  },
+  pinStem: {
+    width: 4,
+    height: 9,
+    marginTop: -1,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 4,
+  },
+  pinAnchorDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: -2,
+    backgroundColor: '#3B82F6',
   },
   floatingWrap: {
     position: 'absolute',
