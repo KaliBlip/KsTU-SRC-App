@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnnouncementCard } from '@/components/AnnouncementCard';
+import { ExecutivesCarousel } from '@/components/ExecutivesCarousel';
 import { NoticeStoriesStrip } from '@/components/NoticeStoriesStrip';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
@@ -179,6 +180,9 @@ export default function HubHomeScreen() {
             );
           })}
         </ScrollView>
+
+        {/* Horizontal Collection of SRC Executives */}
+        <ExecutivesCarousel />
 
         {/* Continuous Instagram-style Trending News Feed */}
         <View style={styles.feedSection}>
