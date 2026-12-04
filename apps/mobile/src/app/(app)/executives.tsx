@@ -1,6 +1,8 @@
+import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { ArrowRight, Users } from 'lucide-react-native';
+import { ArrowRight } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,9 +13,6 @@ import { useTheme } from '@/theme/useTheme';
 
 export default function ExecutivesScreen() {
   const theme = useTheme();
-  const isDark = theme.scheme === 'dark';
-  const cardBg = isDark ? theme.surface : '#FFFFFF';
-  const subtleBg = isDark ? theme.surfaceSubtle : '#F6F7F9';
 
   return (
     <SafeAreaView
@@ -27,33 +26,18 @@ export default function ExecutivesScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
-        {/* Editorial Intro */}
-        <View
-          style={[
-            styles.card,
-            styles.introCard,
-            { backgroundColor: cardBg, borderColor: theme.border },
-          ]}>
-          <View style={styles.introHeader}>
-            <View
-              style={[
-                styles.introIconWrap,
-                { backgroundColor: theme.personal.surface },
-              ]}>
-              <Users size={18} color={theme.primary} strokeWidth={1.8} />
-            </View>
-            <Text
-              style={[
-                styles.eyebrow,
-                {
-                  color: theme.mutedText,
-                  fontFamily: roofiTypography.fontFamily.bodyBold,
-                },
-              ]}>
-              STUDENTS&apos; REPRESENTATIVE COUNCIL
-            </Text>
-          </View>
-
+        {/* Borderless Editorial Header */}
+        <View style={styles.intro}>
+          <Text
+            style={[
+              styles.eyebrow,
+              {
+                color: theme.primary,
+                fontFamily: roofiTypography.fontFamily.bodyBold,
+              },
+            ]}>
+            STUDENTS&apos; REPRESENTATIVE COUNCIL
+          </Text>
           <Text
             style={[
               styles.heading,
@@ -64,7 +48,6 @@ export default function ExecutivesScreen() {
             ]}>
             Meet Your Leadership
           </Text>
-
           <Text
             style={[
               styles.subtitle,
@@ -74,51 +57,60 @@ export default function ExecutivesScreen() {
               },
             ]}>
             Elected student leaders championing welfare, representation, and
-            campus life across Amakom and Adako Jachie campuses.
+            campus life across Amakom and Adako Jachie.
           </Text>
         </View>
 
-        {/* Executives Grid */}
+        {/* Borderless Full-Bleed Executives Grid */}
         <View style={styles.grid}>
           {SRC_EXECUTIVES.map((exec) => (
             <View
               key={exec.name}
               style={[
                 styles.execCard,
-                { backgroundColor: cardBg, borderColor: theme.border },
+                { backgroundColor: theme.surfaceSubtle },
               ]}>
-              <View
-                style={[
-                  styles.portraitWrap,
-                  { backgroundColor: subtleBg, borderColor: theme.border },
-                ]}>
-                <Image
-                  source={exec.image}
-                  style={styles.portrait}
-                  contentFit="cover"
-                  contentPosition={exec.imagePosition ?? 'top'}
-                  accessibilityLabel={`${exec.name} — ${exec.role}`}
-                />
-              </View>
+              <Image
+                source={exec.image}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                contentPosition={exec.imagePosition ?? 'top'}
+                accessibilityLabel={`${exec.name} — ${exec.role}`}
+              />
+
+              <BlurView
+                intensity={26}
+                tint="dark"
+                style={styles.blurFooter}
+                pointerEvents="none"
+              />
+
+              <LinearGradient
+                colors={[
+                  'rgba(10, 12, 20, 0)',
+                  'rgba(10, 12, 20, 0.35)',
+                  'rgba(10, 12, 20, 0.72)',
+                  'rgba(10, 12, 20, 0.92)',
+                ]}
+                locations={[0, 0.38, 0.68, 1]}
+                style={styles.scrim}
+                pointerEvents="none"
+              />
 
               <View style={styles.execMeta}>
                 <Text
+                  numberOfLines={2}
                   style={[
                     styles.execRole,
-                    {
-                      color: theme.primary,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
+                    { fontFamily: roofiTypography.fontFamily.bodyBold },
                   ]}>
                   {exec.role}
                 </Text>
                 <Text
+                  numberOfLines={3}
                   style={[
                     styles.execName,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.display,
-                    },
+                    { fontFamily: roofiTypography.fontFamily.display },
                   ]}>
                   {exec.name}
                 </Text>
@@ -127,13 +119,12 @@ export default function ExecutivesScreen() {
           ))}
         </View>
 
-        {/* About Link Card */}
+        {/* Borderless About Link */}
         <Pressable
           onPress={() => router.push('/(app)/about')}
           style={({ pressed }) => [
-            styles.card,
             styles.aboutCta,
-            { backgroundColor: cardBg, borderColor: theme.border },
+            { backgroundColor: theme.surfaceSubtle },
             pressed && styles.pressed,
           ]}>
           <View style={styles.aboutCtaCopy}>
@@ -173,38 +164,23 @@ const styles = StyleSheet.create({
     paddingBottom: roofiSpacing[10],
     gap: roofiSpacing[5],
   },
-  card: {
-    borderWidth: 1,
-    borderRadius: roofiRadii['2xl'],
-  },
-  introCard: {
-    padding: roofiSpacing[5],
-    gap: roofiSpacing[2],
-  },
-  introHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[2],
-    marginBottom: 2,
-  },
-  introIconWrap: {
-    width: 30,
-    height: 30,
-    borderRadius: roofiRadii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+  intro: {
+    gap: roofiSpacing[1],
+    paddingTop: roofiSpacing[1],
   },
   eyebrow: {
-    fontSize: 10,
-    letterSpacing: 0.9,
+    fontSize: 11,
+    letterSpacing: 1,
+    marginBottom: 2,
   },
   heading: {
-    fontSize: 22,
-    lineHeight: 27,
+    fontSize: 28,
+    lineHeight: 33,
   },
   subtitle: {
     fontSize: 14,
     lineHeight: 21,
+    marginTop: 2,
   },
   grid: {
     flexDirection: 'row',
@@ -214,34 +190,38 @@ const styles = StyleSheet.create({
   execCard: {
     width: '48%',
     flexGrow: 1,
-    borderWidth: 1,
+    aspectRatio: 3 / 4,
     borderRadius: roofiRadii['2xl'],
-    padding: roofiSpacing[3],
-    gap: roofiSpacing[3],
-  },
-  portraitWrap: {
-    width: '100%',
-    aspectRatio: 4 / 5,
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
     overflow: 'hidden',
+    justifyContent: 'flex-end',
   },
-  portrait: {
-    width: '100%',
-    height: '100%',
+  blurFooter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '30%',
+  },
+  scrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '56%',
   },
   execMeta: {
-    gap: 4,
-    paddingHorizontal: 2,
-    paddingBottom: 2,
+    padding: roofiSpacing[3],
+    gap: 3,
   },
   execRole: {
-    fontSize: 11,
-    lineHeight: 15,
+    color: '#93C5FD',
+    fontSize: 10.5,
+    lineHeight: 14,
   },
   execName: {
+    color: '#FFFFFF',
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 17,
   },
   aboutCta: {
     flexDirection: 'row',
@@ -249,6 +229,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: roofiSpacing[3],
     padding: roofiSpacing[4],
+    borderRadius: roofiRadii['2xl'],
   },
   aboutCtaCopy: {
     flex: 1,
