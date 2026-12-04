@@ -96,7 +96,7 @@ export default function ExecutivesScreen() {
                   source={exec.image}
                   style={styles.portrait}
                   contentFit="cover"
-                  contentPosition="top"
+                  contentPosition={exec.imagePosition ?? 'top'}
                   accessibilityLabel={`${exec.name} — ${exec.role}`}
                 />
               </View>

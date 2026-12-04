@@ -76,36 +76,25 @@ export function ExecutivesCarousel() {
               source={exec.image}
               style={StyleSheet.absoluteFill}
               contentFit="cover"
-              contentPosition="top"
+              contentPosition={exec.imagePosition ?? 'top'}
             />
 
-            {/* Progressive blur stack over the lower portrait */}
+            {/* Soft glass blur over the lower footer + smooth gradient scrim above it */}
             <BlurView
-              intensity={18}
+              intensity={28}
               tint="dark"
-              style={styles.blurBandSoft}
-              pointerEvents="none"
-            />
-            <BlurView
-              intensity={34}
-              tint="dark"
-              style={styles.blurBandMedium}
-              pointerEvents="none"
-            />
-            <BlurView
-              intensity={52}
-              tint="dark"
-              style={styles.blurBandStrong}
+              style={styles.blurFooter}
               pointerEvents="none"
             />
 
             <LinearGradient
               colors={[
                 'rgba(10, 12, 20, 0)',
-                'rgba(10, 12, 20, 0.48)',
-                'rgba(10, 12, 20, 0.88)',
+                'rgba(10, 12, 20, 0.35)',
+                'rgba(10, 12, 20, 0.72)',
+                'rgba(10, 12, 20, 0.92)',
               ]}
-              locations={[0, 0.45, 1]}
+              locations={[0, 0.38, 0.68, 1]}
               style={styles.scrim}
               pointerEvents="none"
             />
@@ -172,33 +161,19 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
-  blurBandSoft: {
+  blurFooter: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '48%',
-  },
-  blurBandMedium: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: '34%',
-  },
-  blurBandStrong: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: '20%',
+    height: '28%',
   },
   scrim: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '56%',
+    height: '52%',
   },
   meta: {
     padding: roofiSpacing[3],
