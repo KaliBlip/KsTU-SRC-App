@@ -54,6 +54,7 @@ supabase/
 | `20261123180000_auth_and_rbac_hardening.sql` | Enforces `status = 1` in `is_admin()`, `current_user_role()`, `current_user_faculty_id()`, `current_user_dept_id()`; locks `faculty_id`/`dept_id`/`index_no` after onboarding |
 | `20261123190000_prevent_index_squatting_and_anon_lookups.sql` | Historical student direct-login guard; also enables public reads on static lookup tables |
 | `20261214120000_require_active_profiles_for_authenticated_access.sql` | Adds a restrictive RLS gate that denies authenticated access for inactive profiles |
+| `20261214230000_fix_microsoft_oid_auth_user_sync.sql` | Avoids UUID casts of opaque Microsoft OAuth subject IDs during first-time profile provisioning |
 
 ---
 
