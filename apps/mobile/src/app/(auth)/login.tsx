@@ -1,17 +1,12 @@
 import { Image } from 'expo-image';
-import * as LocalAuthentication from 'expo-local-authentication';
 import { type Href, Redirect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import {
   ChevronDown,
+  ChevronRight,
   ChevronUp,
-  ChevronsRight,
-  Eye,
-  EyeOff,
   Hash,
-  KeyRound,
-  Lock,
   Mail,
 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -30,11 +25,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SHARE_BASE_URL } from '@/config/env';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
-import { useLogin, useStudentDirectLogin } from '@/hooks/use-auth';
-import {
-  getPasskeyCredentials,
-  setPasskeyCredentials,
-} from '@/lib/storage';
+import { useMicrosoftLogin, useStudentDirectLogin } from '@/hooks/use-auth';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
@@ -54,21 +45,14 @@ export default function LoginScreen() {
   const primaryBtnBg = isDark ? '#FFFFFF' : '#111111';
   const primaryBtnFg = isDark ? '#111111' : '#FFFFFF';
 
-  // Student Direct Login state
+  // Student Direct Login state (TEMPORARY for testing)
   const [emailPrefix, setEmailPrefix] = useState('');
   const [indexNo, setIndexNo] = useState('');
-
-  // Reviewer / Test Account Login state
-  const [showReviewerLogin, setShowReviewerLogin] = useState(false);
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [focusedField, setFocusedField] = useState<
-    'email' | 'index' | 'id' | 'pw' | null
-  >(null);
+  const [showTestLogin, setShowTestLogin] = useState(false);
+  const [focusedField, setFocusedField] = useState<'email' | 'index' | null>(null);
 
   const studentLoginMutation = useStudentDirectLogin();
-  const reviewerLoginMutation = useLogin();
+  const microsoftLoginMutation = useMicrosoftLogin();
 
   const handleEmailChange = (raw: string) => {
     const cleaned = raw
@@ -83,7 +67,7 @@ export default function LoginScreen() {
   }
 
   const isBusy =
-    studentLoginMutation.isPending || reviewerLoginMutation.isPending;
+    studentLoginMutation.isPending || microsoftLoginMutation.isPending;
 
   const handleStudentLogin = () => {
     const prefix = emailPrefix.trim().toLowerCase();
@@ -123,71 +107,21 @@ export default function LoginScreen() {
     );
   };
 
-  const handleReviewerLogin = () => {
-    if (!identifier.trim()) {
-      toast.warning('Missing Email', 'Enter your reviewer or test email.');
-      return;
-    }
-    if (!password) {
-      toast.warning('Missing Password', 'Please enter your password.');
-      return;
-    }
-
-    reviewerLoginMutation.mutate(
-      { identifier, password },
-      {
-        onSuccess: ({ user }) => {
-          void setPasskeyCredentials(identifier.trim(), password);
-          toast.success('Welcome back', user.name.trim());
-        },
-        onError: (err) => {
-          toast.error('Sign In Failed', err?.message ?? 'Login failed');
-        },
+  const handleMicrosoftLogin = () => {
+    microsoftLoginMutation.mutate(undefined, {
+      onSuccess: ({ user }) => {
+        toast.success(
+          'Welcome',
+          user.name?.trim() || 'Complete your profile to get started.',
+        );
       },
-    );
-  };
-
-  const handlePasskeyLogin = async () => {
-    try {
-      const hasHardware = await LocalAuthentication.hasHardwareAsync();
-      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-
-      if (!hasHardware || !isEnrolled) {
-        toast.warning(
-          'Biometrics Unavailable',
-          'Set up Face ID, Touch ID, or a device passcode in system settings first.',
+      onError: (err) => {
+        toast.error(
+          'Sign-In Failed',
+          err.message || 'Could not complete Microsoft sign-in.',
         );
-        return;
-      }
-
-      const creds = await getPasskeyCredentials();
-      if (!creds) {
-        toast.info(
-          'Biometric Unlock',
-          'Sign in once to enable biometric session lock.',
-        );
-        return;
-      }
-
-      const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Sign in to KsTU SRC with Biometrics',
-        cancelLabel: 'Cancel',
-        fallbackLabel: 'Use Passcode',
-      });
-
-      if (!result.success) return;
-
-      reviewerLoginMutation.mutate(creds, {
-        onSuccess: ({ user }) => {
-          toast.success('Welcome back', user.name.trim());
-        },
-        onError: (err) => {
-          toast.error('Biometric Sign In Failed', err?.message ?? 'Login failed');
-        },
-      });
-    } catch {
-      toast.error('Passkey Error', 'Could not verify device biometrics.');
-    }
+      },
+    });
   };
 
   return (
@@ -226,201 +160,71 @@ export default function LoginScreen() {
                   Sign in to{'\n'}Student Hub
                 </Text>
                 <Text style={[styles.subtitle, { color: theme.secondary }]}>
-                  Enter your{' '}
-                  <Text
-                    style={[styles.subtitleStrong, { color: theme.foreground }]}>
-                    @kstu.edu.gh
-                  </Text>{' '}
-                  email and index number.
+                  Sign in with your KsTU Microsoft account.
                 </Text>
               </View>
 
-              {/* Form Fields */}
+              {/* Microsoft SSO Button */}
               <View style={styles.form}>
-                {/* Student Email with Inline @kstu.edu.gh Suffix */}
-                <View style={styles.fieldGroup}>
-                  <Text style={[styles.fieldLabel, { color: theme.secondary }]}>
-                    Student Email
-                  </Text>
-                  <View
-                    style={[
-                      styles.emailCompositeWrap,
-                      {
-                        backgroundColor:
-                          focusedField === 'email' ? fieldFocusBg : fieldBg,
-                        borderColor:
-                          focusedField === 'email' ? theme.primary : fieldBorder,
-                      },
-                    ]}>
-                    <Mail
-                      size={18}
-                      color={
-                        focusedField === 'email'
-                          ? theme.primary
-                          : theme.mutedText
-                      }
-                      strokeWidth={1.8}
-                    />
-                    <TextInput
-                      style={[styles.input, { color: theme.foreground }]}
-                      value={emailPrefix}
-                      onChangeText={handleEmailChange}
-                      onFocus={() => setFocusedField('email')}
-                      onBlur={() => setFocusedField(null)}
-                      placeholder="student.name123456"
-                      placeholderTextColor={theme.mutedText}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      keyboardType="email-address"
-                      returnKeyType="next"
-                    />
-                    <View
-                      style={[
-                        styles.domainSuffixBox,
-                        { backgroundColor: theme.personal.surface },
-                      ]}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.microsoftButton,
+                    { backgroundColor: primaryBtnBg },
+                    (isBusy || pressed) && styles.pressed,
+                  ]}
+                  onPress={handleMicrosoftLogin}
+                  disabled={isBusy}>
+                  {microsoftLoginMutation.isPending ? (
+                    <ActivityIndicator color={primaryBtnFg} />
+                  ) : (
+                    <>
                       <Text
                         style={[
-                          styles.domainSuffixText,
-                          { color: theme.personal.ink },
+                          styles.microsoftButtonText,
+                          { color: primaryBtnFg },
                         ]}>
-                        {KSTU_DOMAIN}
+                        Sign in with Microsoft
                       </Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Index Number */}
-                <View style={styles.fieldGroup}>
-                  <Text style={[styles.fieldLabel, { color: theme.secondary }]}>
-                    Index Number
-                  </Text>
-                  <View
-                    style={[
-                      styles.inputWrap,
-                      {
-                        backgroundColor:
-                          focusedField === 'index' ? fieldFocusBg : fieldBg,
-                        borderColor:
-                          focusedField === 'index'
-                            ? theme.primary
-                            : fieldBorder,
-                      },
-                    ]}>
-                    <Hash
-                      size={18}
-                      color={
-                        focusedField === 'index'
-                          ? theme.primary
-                          : theme.mutedText
-                      }
-                      strokeWidth={1.8}
-                    />
-                    <TextInput
-                      style={[
-                        styles.input,
-                        styles.monoInput,
-                        { color: theme.foreground },
-                      ]}
-                      value={indexNo}
-                      onChangeText={(t) => setIndexNo(t.replace(/\s+/g, ''))}
-                      onFocus={() => setFocusedField('index')}
-                      onBlur={() => setFocusedField(null)}
-                      placeholder="051234567890"
-                      placeholderTextColor={theme.mutedText}
-                      keyboardType="number-pad"
-                      returnKeyType="done"
-                      onSubmitEditing={handleStudentLogin}
-                    />
-                  </View>
-                </View>
-
-                {/* Primary CTA */}
-                <View style={styles.actionsBlock}>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.primaryButton,
-                      { backgroundColor: primaryBtnBg },
-                      (isBusy || pressed) && styles.pressed,
-                    ]}
-                    onPress={handleStudentLogin}
-                    disabled={isBusy}>
-                    {studentLoginMutation.isPending ? (
-                      <ActivityIndicator color={primaryBtnFg} />
-                    ) : (
-                      <>
-                        <Text
-                          style={[
-                            styles.primaryButtonText,
-                            { color: primaryBtnFg },
-                          ]}>
-                          Continue
-                        </Text>
-                        <ChevronsRight
-                          size={20}
-                          color={primaryBtnFg}
-                          strokeWidth={2.2}
-                        />
-                      </>
-                    )}
-                  </Pressable>
-
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.passkeyButton,
-                      {
-                        backgroundColor: isDark ? '#1C1D21' : '#FFFFFF',
-                        borderColor: fieldBorder,
-                      },
-                      (isBusy || pressed) && styles.pressed,
-                    ]}
-                    onPress={() => void handlePasskeyLogin()}
-                    disabled={isBusy}>
-                    <KeyRound
-                      size={16}
-                      color={theme.foreground}
-                      strokeWidth={1.9}
-                    />
-                    <Text
-                      style={[
-                        styles.passkeyButtonText,
-                        { color: theme.foreground },
-                      ]}>
-                      Unlock with Biometrics
-                    </Text>
-                  </Pressable>
-                </View>
+                      <ChevronRight
+                        size={20}
+                        color={primaryBtnFg}
+                        strokeWidth={2.2}
+                      />
+                    </>
+                  )}
+                </Pressable>
               </View>
             </View>
 
-            {/* Bottom Footer & Subtle Reviewer Disclosure */}
+            {/* Bottom Footer */}
             <View
               style={[
                 styles.footerBlock,
                 { borderTopColor: theme.divider },
               ]}>
-              <View style={styles.reviewerWrap}>
+              {/* Test Login Toggle (TEMPORARY) */}
+              <View style={styles.testLoginWrap}>
                 <Pressable
-                  onPress={() => setShowReviewerLogin((prev) => !prev)}
-                  style={styles.reviewerToggle}>
+                  onPress={() => setShowTestLogin((prev) => !prev)}
+                  style={styles.testLoginToggle}>
                   <Text
                     style={[
-                      styles.reviewerToggleText,
+                      styles.testLoginToggleText,
                       { color: theme.mutedText },
                     ]}>
-                    App Review / Test Account
+                    Test Login (Email + Index)
                   </Text>
-                  {showReviewerLogin ? (
+                  {showTestLogin ? (
                     <ChevronUp size={15} color={theme.mutedText} />
                   ) : (
                     <ChevronDown size={15} color={theme.mutedText} />
                   )}
                 </Pressable>
 
-                {showReviewerLogin ? (
+                {showTestLogin ? (
                   <View
                     style={[
-                      styles.reviewerForm,
+                      styles.testLoginForm,
                       { backgroundColor: fieldBg },
                     ]}>
                     <View
@@ -428,15 +232,15 @@ export default function LoginScreen() {
                         styles.inputWrap,
                         {
                           backgroundColor:
-                            focusedField === 'id' ? fieldFocusBg : canvasBg,
+                            focusedField === 'email' ? fieldFocusBg : canvasBg,
                           borderColor:
-                            focusedField === 'id' ? theme.primary : fieldBorder,
+                            focusedField === 'email' ? theme.primary : fieldBorder,
                         },
                       ]}>
                       <Mail
                         size={17}
                         color={
-                          focusedField === 'id'
+                          focusedField === 'email'
                             ? theme.primary
                             : theme.mutedText
                         }
@@ -444,17 +248,30 @@ export default function LoginScreen() {
                       />
                       <TextInput
                         style={[styles.input, { color: theme.foreground }]}
-                        value={identifier}
-                        onChangeText={setIdentifier}
-                        onFocus={() => setFocusedField('id')}
+                        value={emailPrefix}
+                        onChangeText={handleEmailChange}
+                        onFocus={() => setFocusedField('email')}
                         onBlur={() => setFocusedField(null)}
-                        placeholder="appreview@src-kstu.com"
+                        placeholder="sd.name0123"
                         placeholderTextColor={theme.mutedText}
                         autoCapitalize="none"
                         autoCorrect={false}
                         keyboardType="email-address"
                         returnKeyType="next"
                       />
+                      <View
+                        style={[
+                          styles.domainSuffixBox,
+                          { backgroundColor: theme.personal.surface },
+                        ]}>
+                        <Text
+                          style={[
+                            styles.domainSuffixText,
+                            { color: theme.personal.ink },
+                          ]}>
+                          {KSTU_DOMAIN}
+                        </Text>
+                      </View>
                     </View>
 
                     <View
@@ -462,64 +279,50 @@ export default function LoginScreen() {
                         styles.inputWrap,
                         {
                           backgroundColor:
-                            focusedField === 'pw' ? fieldFocusBg : canvasBg,
+                            focusedField === 'index' ? fieldFocusBg : canvasBg,
                           borderColor:
-                            focusedField === 'pw' ? theme.primary : fieldBorder,
+                            focusedField === 'index' ? theme.primary : fieldBorder,
                         },
                       ]}>
-                      <Lock
+                      <Hash
                         size={17}
                         color={
-                          focusedField === 'pw'
+                          focusedField === 'index'
                             ? theme.primary
                             : theme.mutedText
                         }
                         strokeWidth={1.8}
                       />
                       <TextInput
-                        style={[styles.input, { color: theme.foreground }]}
-                        value={password}
-                        onChangeText={setPassword}
-                        onFocus={() => setFocusedField('pw')}
+                        style={[
+                          styles.input,
+                          styles.monoInput,
+                          { color: theme.foreground },
+                        ]}
+                        value={indexNo}
+                        onChangeText={(t) => setIndexNo(t.replace(/\s+/g, ''))}
+                        onFocus={() => setFocusedField('index')}
                         onBlur={() => setFocusedField(null)}
-                        placeholder="Reviewer password"
+                        placeholder="051234567890"
                         placeholderTextColor={theme.mutedText}
-                        secureTextEntry={!showPassword}
-                        autoCapitalize="none"
+                        keyboardType="number-pad"
                         returnKeyType="done"
-                        onSubmitEditing={handleReviewerLogin}
+                        onSubmitEditing={handleStudentLogin}
                       />
-                      <Pressable
-                        onPress={() => setShowPassword((v) => !v)}
-                        hitSlop={10}>
-                        {showPassword ? (
-                          <EyeOff
-                            size={17}
-                            color={theme.mutedText}
-                            strokeWidth={1.8}
-                          />
-                        ) : (
-                          <Eye
-                            size={17}
-                            color={theme.mutedText}
-                            strokeWidth={1.8}
-                          />
-                        )}
-                      </Pressable>
                     </View>
 
                     <Pressable
                       style={({ pressed }) => [
-                        styles.reviewerSubmitBtn,
+                        styles.testLoginSubmitBtn,
                         (isBusy || pressed) && styles.pressed,
                       ]}
-                      onPress={handleReviewerLogin}
+                      onPress={handleStudentLogin}
                       disabled={isBusy}>
-                      {reviewerLoginMutation.isPending ? (
+                      {studentLoginMutation.isPending ? (
                         <ActivityIndicator color="#FFFFFF" />
                       ) : (
-                        <Text style={styles.reviewerSubmitText}>
-                          Sign In with Reviewer Credentials
+                        <Text style={styles.testLoginSubmitText}>
+                          Sign In with Email + Index
                         </Text>
                       )}
                     </Pressable>
@@ -605,34 +408,41 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     fontFamily: roofiTypography.fontFamily.body,
   },
-  subtitleStrong: {
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-  },
   form: { gap: roofiSpacing[4] },
-  fieldGroup: { gap: 7 },
-  fieldLabel: {
-    fontSize: 13,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-  },
-  emailCompositeWrap: {
+  microsoftButton: {
+    height: 56,
+    borderRadius: roofiRadii.pill,
+    paddingHorizontal: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderRadius: 16,
-    paddingLeft: 14,
-    paddingRight: 6,
-    height: 54,
-    gap: 10,
+    justifyContent: 'space-between',
   },
-  domainSuffixBox: {
-    height: 38,
-    paddingHorizontal: 12,
-    borderRadius: 11,
+  microsoftButtonText: {
+    fontSize: 15,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  pressed: { opacity: 0.85 },
+  footerBlock: {
+    gap: 14,
+    paddingTop: roofiSpacing[3],
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  testLoginWrap: { gap: 12 },
+  testLoginToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 4,
   },
-  domainSuffixText: {
+  testLoginToggleText: {
     fontSize: 12,
-    fontFamily: roofiTypography.fontFamily.mono,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  testLoginForm: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 18,
   },
   inputWrap: {
     flexDirection: 'row',
@@ -652,79 +462,24 @@ const styles = StyleSheet.create({
   monoInput: {
     fontFamily: roofiTypography.fontFamily.mono,
   },
-  matchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  matchSuccessText: {
-    fontSize: 12,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-    flex: 1,
-  },
-  matchErrorText: {
-    fontSize: 12,
-    fontFamily: roofiTypography.fontFamily.body,
-    flex: 1,
-  },
-  actionsBlock: { gap: 12, paddingTop: 6 },
-  primaryButton: {
-    height: 56,
-    borderRadius: roofiRadii.pill,
-    paddingHorizontal: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  primaryButtonText: {
-    fontSize: 15,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-  },
-  passkeyButton: {
-    height: 50,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+  domainSuffixBox: {
+    height: 38,
+    paddingHorizontal: 12,
+    borderRadius: 11,
     justifyContent: 'center',
-    gap: 8,
   },
-  passkeyButtonText: {
-    fontSize: 14,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-  },
-  pressed: { opacity: 0.85 },
-  footerBlock: {
-    gap: 14,
-    paddingTop: roofiSpacing[3],
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  reviewerWrap: { gap: 12 },
-  reviewerToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 4,
-  },
-  reviewerToggleText: {
+  domainSuffixText: {
     fontSize: 12,
-    fontFamily: roofiTypography.fontFamily.body,
+    fontFamily: roofiTypography.fontFamily.mono,
   },
-  reviewerForm: {
-    gap: 10,
-    padding: 14,
-    borderRadius: 18,
-  },
-  reviewerSubmitBtn: {
+  testLoginSubmitBtn: {
     height: 46,
     borderRadius: roofiRadii.pill,
     backgroundColor: '#1E45FB',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  reviewerSubmitText: {
+  testLoginSubmitText: {
     fontSize: 13,
     color: '#FFFFFF',
     fontFamily: roofiTypography.fontFamily.bodyBold,
