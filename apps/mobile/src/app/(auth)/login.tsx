@@ -225,12 +225,11 @@ export default function LoginScreen() {
                     <ActivityIndicator color="#FFFFFF" />
                   ) : (
                     <>
-                      <View style={styles.microsoftLogo}>
-                        <View style={[styles.msSquare, { backgroundColor: '#F25022' }]} />
-                        <View style={[styles.msSquare, { backgroundColor: '#7FBA00' }]} />
-                        <View style={[styles.msSquare, { backgroundColor: '#00A4EF' }]} />
-                        <View style={[styles.msSquare, { backgroundColor: '#FFB900' }]} />
-                      </View>
+                      <Image
+                        source={{ uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Microsoft_logo.svg/244px-Microsoft_logo.svg.png' }}
+                        style={styles.microsoftLogoImage}
+                        contentFit="contain"
+                      />
                       <Text style={styles.microsoftButtonText}>Sign in with Microsoft</Text>
                     </>
                   )}
@@ -491,13 +490,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
   },
-  microsoftLogo: {
-    flexDirection: 'row',
-    gap: 2,
-  },
-  msSquare: {
-    width: 18,
-    height: 18,
+  microsoftLogoImage: {
+    width: 24,
+    height: 24,
   },
   microsoftButtonText: {
     fontSize: 16,
