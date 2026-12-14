@@ -415,10 +415,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: roofiSpacing[6],
     paddingTop: roofiSpacing[5],
     paddingBottom: roofiSpacing[5],
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     gap: roofiSpacing[6],
   },
-  mainBlock: { gap: roofiSpacing[6] },
+  mainBlock: { 
+    gap: roofiSpacing[6],
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
   logoContainer: {
     alignItems: 'center',
     marginBottom: roofiSpacing[4],
