@@ -345,7 +345,7 @@ export function ProfileSettingsMenus() {
             tone="personal"
             label="Edit Profile"
             subtitle="Update your name, faculty, programme & level"
-            onPress={() => router.push('/(app)/edit-profile')}
+            onPress={() => router.push('/edit-profile')}
           />
           <MenuActionRow
             icon={User}
