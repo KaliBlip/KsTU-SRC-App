@@ -496,10 +496,11 @@ const styles = StyleSheet.create({
     height: 24,
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: 1,
   },
   msTile: {
-    width: 12,
-    height: 12,
+    width: 11,
+    height: 11,
   },
   microsoftButtonText: {
     fontSize: 16,
