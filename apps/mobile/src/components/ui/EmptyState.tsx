@@ -1,18 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import {
-  SrcMascot,
-  type MascotSize,
-  type MascotState,
-} from '@/components/ui/SrcMascot';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
 
 export interface EmptyStateProps {
   title: string;
   description?: string;
-  mascotState?: MascotState;
-  mascotSize?: MascotSize | number;
   actionLabel?: string;
   onAction?: () => void;
   compact?: boolean;
@@ -21,8 +14,6 @@ export interface EmptyStateProps {
 export function EmptyState({
   title,
   description,
-  mascotState = 'empty',
-  mascotSize = 'md',
   actionLabel,
   onAction,
   compact = false,
@@ -31,8 +22,6 @@ export function EmptyState({
 
   return (
     <View style={[styles.container, compact && styles.compact]}>
-      <SrcMascot state={mascotState} size={mascotSize} />
-
       <Text
         style={[
           styles.title,

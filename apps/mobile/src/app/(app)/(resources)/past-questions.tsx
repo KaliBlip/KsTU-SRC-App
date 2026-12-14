@@ -266,7 +266,6 @@ export default function PastQuestionsScreen() {
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <EmptyState
                 compact
-                mascotSize="sm"
                 title="No past questions found"
                 description="Try clearing a level or semester filter, or check back as more exam papers are uploaded."
               />

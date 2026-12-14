@@ -275,7 +275,6 @@ export default function WelfareApplyScreen() {
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <EmptyState
                 compact
-                mascotSize="sm"
                 title="Nothing open right now"
                 description={
                   isScholarship

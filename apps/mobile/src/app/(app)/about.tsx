@@ -21,7 +21,6 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SocialLinksGrid } from '@/components/SocialLinksGrid';
-import { SrcMascot } from '@/components/ui/SrcMascot';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
@@ -197,36 +196,7 @@ export default function AboutScreen() {
             navigation in one quiet, reliable place.
           </Text>
 
-          <View
-            style={[
-              styles.companionBox,
-              { backgroundColor: subtleBg, borderColor: theme.border },
-            ]}>
-            <SrcMascot state="guide" size={68} hideHalo />
-            <View style={styles.companionCopy}>
-              <Text
-                style={[
-                  styles.companionTitle,
-                  {
-                    color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
-                  },
-                ]}>
-                Meet Your SRC Assistant
-              </Text>
-              <Text
-                style={[
-                  styles.companionSub,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                Tap to wave hello — here to guide you through welfare forms,
-                notices, and campus resources.
-              </Text>
-            </View>
-          </View>
+
         </View>
 
         {/* What You Can Do */}

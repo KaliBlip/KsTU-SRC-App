@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import {
   Bell,
   ChevronRight,
+  Edit,
   ExternalLink,
   Flame,
   Info,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
   Sun,
   Trash2,
+  User,
 } from 'lucide-react-native';
 import React from 'react';
 import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
@@ -30,10 +32,12 @@ import {
 import { useLogout } from '@/hooks/use-auth';
 import { clearAnnouncementCache } from '@/lib/announcement-cache';
 import { clearCampusMapCache } from '@/lib/campus-map-cache';
+import { formatIndexNumber } from '@/lib/format';
 import { hapticSelection } from '@/lib/haptics';
 import { queryClient } from '@/lib/query-client';
 import { toast } from '@/lib/toast';
 import { requestPushPermission } from '@/services/push';
+import { useAuthStore } from '@/stores/auth-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useTheme } from '@/theme/useTheme';
 
@@ -240,6 +244,7 @@ function MenuToggleRow({
 
 export function ProfileSettingsMenus() {
   const theme = useTheme();
+  const user = useAuthStore((s) => s.user);
   const logoutMutation = useLogout();
   const {
     pushEnabled,
@@ -315,6 +320,29 @@ export function ProfileSettingsMenus() {
 
   return (
     <View style={styles.container}>
+      {/* Account */}
+      <View style={styles.group}>
+        <MenuSectionHeader title="ACCOUNT" />
+        <View style={styles.list}>
+          <MenuActionRow
+            icon={Edit}
+            tone="personal"
+            label="Edit Profile"
+            subtitle="Update your name, faculty, programme & level"
+            onPress={() => router.push('/(app)/edit-profile')}
+          />
+          <MenuActionRow
+            icon={User}
+            tone="sage"
+            label="Index Number"
+            subtitle={user?.index_no ? formatIndexNumber(user.index_no) : 'Not set'}
+            showDivider={false}
+            disabled
+            onPress={() => {}}
+          />
+        </View>
+      </View>
+
       {/* Notifications */}
       <View style={styles.group}>
         <MenuSectionHeader title="NOTIFICATIONS" />

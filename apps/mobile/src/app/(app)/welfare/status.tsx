@@ -292,7 +292,6 @@ export default function WelfareStatusScreen() {
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <EmptyState
                 compact
-                mascotSize="sm"
                 title="No applications yet"
                 description="You haven't submitted any applications in this category yet."
               />

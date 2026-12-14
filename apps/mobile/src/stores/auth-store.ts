@@ -80,7 +80,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       } = await supabase.auth.getSession();
 
       const cachedUser = getJSON<User>(StorageKeys.user);
-      const storedToken = session?.access_token ?? (await getToken());
 
       if (session?.access_token) {
         await setToken(session.access_token);

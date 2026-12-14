@@ -1,7 +1,6 @@
 import { RefreshCw } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { SrcMascot } from '@/components/ui/SrcMascot';
 import {
   brandPalette,
   roofiRadii,
@@ -20,7 +19,6 @@ export function ErrorRetryState({ message, onRetry }: Props) {
 
   return (
     <View style={styles.container}>
-      <SrcMascot state="error" size="md" />
       <Text
         style={[
           styles.message,
