@@ -226,14 +226,10 @@ export default function LoginScreen() {
                   ) : (
                     <>
                       <View style={styles.microsoftLogo}>
-                        <View style={[styles.msRow]}>
-                          <View style={[styles.msTile, { backgroundColor: '#F25022' }]} />
-                          <View style={[styles.msTile, { backgroundColor: '#7FBA00' }]} />
-                        </View>
-                        <View style={[styles.msRow]}>
-                          <View style={[styles.msTile, { backgroundColor: '#00A4EF' }]} />
-                          <View style={[styles.msTile, { backgroundColor: '#FFB900' }]} />
-                        </View>
+                        <View style={[styles.msTile, { backgroundColor: '#F25022' }]} />
+                        <View style={[styles.msTile, { backgroundColor: '#7FBA00' }]} />
+                        <View style={[styles.msTile, { backgroundColor: '#00A4EF' }]} />
+                        <View style={[styles.msTile, { backgroundColor: '#FFB900' }]} />
                       </View>
                       <Text style={styles.microsoftButtonText}>Sign in with Microsoft</Text>
                     </>
@@ -498,10 +494,8 @@ const styles = StyleSheet.create({
   microsoftLogo: {
     width: 24,
     height: 24,
-  },
-  msRow: {
     flexDirection: 'row',
-    height: 12,
+    flexWrap: 'wrap',
   },
   msTile: {
     width: 12,
