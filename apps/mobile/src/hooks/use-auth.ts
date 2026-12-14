@@ -10,6 +10,7 @@ export const authKeys = {
 
 /**
  * Primary student sign-in hook using KsTU `@kstu.edu.gh` email + Student Index Number.
+ * TEMPORARY: For testing until Microsoft Entra ID redirect URLs are configured.
  */
 export function useStudentDirectLogin() {
   const signIn = useAuthStore((s) => s.signIn);
@@ -23,31 +24,12 @@ export function useStudentDirectLogin() {
 }
 
 /**
- * Microsoft Entra ID (`@kstu.edu.gh`) OAuth 2.0 PKCE sign-in hook (ready when ICT enables tenant).
+ * Microsoft Entra ID (`@kstu.edu.gh`) OAuth 2.0 PKCE sign-in hook.
  */
 export function useMicrosoftLogin() {
   const signIn = useAuthStore((s) => s.signIn);
   return useMutation({
     mutationFn: () => authApi.signInWithMicrosoftEntra(),
-    onSuccess: async ({ token, user }) => {
-      await signIn(token, user);
-    },
-  });
-}
-
-/**
- * Reviewer / test account email+password sign-in hook (`appreview@src-kstu.com`).
- */
-export function useLogin() {
-  const signIn = useAuthStore((s) => s.signIn);
-  return useMutation({
-    mutationFn: ({
-      identifier,
-      password,
-    }: {
-      identifier: string;
-      password: string;
-    }) => authApi.login(identifier, password),
     onSuccess: async ({ token, user }) => {
       await signIn(token, user);
     },
