@@ -50,6 +50,10 @@ export default function LoginScreen() {
   const [indexNo, setIndexNo] = useState('');
   const [showTestLogin, setShowTestLogin] = useState(false);
   const [focusedField, setFocusedField] = useState<'email' | 'index' | null>(null);
+  
+  // Main email input for Microsoft SSO
+  const [mainEmail, setMainEmail] = useState('');
+  const [isMainEmailFocused, setIsMainEmailFocused] = useState(false);
 
   const studentLoginMutation = useStudentDirectLogin();
   const microsoftLoginMutation = useMicrosoftLogin();
@@ -107,6 +111,11 @@ export default function LoginScreen() {
     );
   };
 
+  const handleMainLogin = () => {
+    // Both buttons launch Microsoft SSO
+    handleMicrosoftLogin();
+  };
+
   const handleMicrosoftLogin = () => {
     microsoftLoginMutation.mutate(undefined, {
       onSuccess: ({ user }) => {
@@ -137,62 +146,100 @@ export default function LoginScreen() {
             showsVerticalScrollIndicator={false}>
             {/* Top Brand & Form Section */}
             <View style={styles.mainBlock}>
-              {/* Brand Row */}
-              <View style={styles.brandRow}>
+              {/* Logo */}
+              <View style={styles.logoContainer}>
                 <Image
                   source={SRC_LOGO}
-                  style={[styles.logoImg, { borderColor: fieldBorder }]}
+                  style={styles.logoSquare}
                   contentFit="cover"
                 />
-                <View style={styles.brandTextWrap}>
-                  <Text style={[styles.brandPrimary, { color: theme.foreground }]}>
-                    KsTU SRC
-                  </Text>
-                  <Text style={[styles.brandAccent, { color: theme.primaryText }]}>
-                    Connect
-                  </Text>
-                </View>
               </View>
 
-              {/* Editorial Header */}
+              {/* Welcome Header */}
               <View style={styles.header}>
-                <Text style={[styles.title, { color: theme.foreground }]}>
-                  Sign in to{'\n'}Student Hub
+                <Text style={[styles.welcomeTitle, { color: theme.foreground }]}>
+                  Welcome!
                 </Text>
-                <Text style={[styles.subtitle, { color: theme.secondary }]}>
-                  Sign in with your KsTU Microsoft account.
+                <Text style={[styles.welcomeSubtitle, { color: theme.foreground }]}>
+                  to KsTU SRC Connect
                 </Text>
               </View>
 
-              {/* Microsoft SSO Button */}
+              {/* Email Input */}
               <View style={styles.form}>
+                <View
+                  style={[
+                    styles.inputContainer,
+                    {
+                      backgroundColor: isMainEmailFocused ? fieldFocusBg : fieldBg,
+                      borderColor: isMainEmailFocused ? theme.primary : fieldBorder,
+                    },
+                  ]}>
+                  <TextInput
+                    style={[styles.emailInput, { color: theme.foreground }]}
+                    value={mainEmail}
+                    onChangeText={setMainEmail}
+                    onFocus={() => setIsMainEmailFocused(true)}
+                    onBlur={() => setIsMainEmailFocused(false)}
+                    placeholder="Add your student email"
+                    placeholderTextColor={theme.mutedText}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="email-address"
+                    returnKeyType="done"
+                    onSubmitEditing={handleMainLogin}
+                  />
+                </View>
+
+                {/* Login Button */}
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.loginButton,
+                    (isBusy || pressed) && styles.pressed,
+                  ]}
+                  onPress={handleMainLogin}
+                  disabled={isBusy}>
+                  {microsoftLoginMutation.isPending ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.loginButtonText}>Login</Text>
+                  )}
+                </Pressable>
+
+                {/* Divider */}
+                <View style={styles.dividerContainer}>
+                  <View style={[styles.dividerLine, { backgroundColor: theme.divider }]} />
+                  <Text style={[styles.dividerText, { color: theme.mutedText }]}>or</Text>
+                  <View style={[styles.dividerLine, { backgroundColor: theme.divider }]} />
+                </View>
+
+                {/* Microsoft SSO Button */}
                 <Pressable
                   style={({ pressed }) => [
                     styles.microsoftButton,
-                    { backgroundColor: primaryBtnBg },
                     (isBusy || pressed) && styles.pressed,
                   ]}
                   onPress={handleMicrosoftLogin}
                   disabled={isBusy}>
                   {microsoftLoginMutation.isPending ? (
-                    <ActivityIndicator color={primaryBtnFg} />
+                    <ActivityIndicator color="#FFFFFF" />
                   ) : (
                     <>
-                      <Text
-                        style={[
-                          styles.microsoftButtonText,
-                          { color: primaryBtnFg },
-                        ]}>
-                        Sign in with Microsoft
-                      </Text>
-                      <ChevronRight
-                        size={20}
-                        color={primaryBtnFg}
-                        strokeWidth={2.2}
-                      />
+                      <View style={styles.microsoftLogo}>
+                        <View style={[styles.msSquare, { backgroundColor: '#F25022' }]} />
+                        <View style={[styles.msSquare, { backgroundColor: '#7FBA00' }]} />
+                        <View style={[styles.msSquare, { backgroundColor: '#00A4EF' }]} />
+                        <View style={[styles.msSquare, { backgroundColor: '#FFB900' }]} />
+                      </View>
+                      <Text style={styles.microsoftButtonText}>Sign in with Microsoft</Text>
                     </>
                   )}
                 </Pressable>
+
+                {/* Privacy Text */}
+                <Text style={[styles.privacyText, { color: theme.mutedText }]}>
+                  By clicking 'Sign in with' you agree to our Privacy Policy.
+                </Text>
               </View>
             </View>
 
@@ -372,54 +419,96 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[6],
   },
   mainBlock: { gap: roofiSpacing[6] },
-  brandRow: {
-    flexDirection: 'row',
+  logoContainer: {
     alignItems: 'center',
-    gap: 10,
+    marginBottom: roofiSpacing[4],
   },
-  logoImg: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    borderWidth: 1,
+  logoSquare: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
   },
-  brandTextWrap: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 5,
+  header: {
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: roofiSpacing[6],
   },
-  brandPrimary: {
+  welcomeTitle: {
+    fontSize: 32,
+    fontFamily: roofiTypography.fontFamily.display,
+    fontWeight: 'bold',
+  },
+  welcomeSubtitle: {
     fontSize: 18,
-    fontFamily: roofiTypography.fontFamily.display,
-  },
-  brandAccent: {
-    fontSize: 18,
-    fontFamily: roofiTypography.fontFamily.display,
-  },
-  header: { gap: 8 },
-  title: {
-    fontSize: 36,
-    lineHeight: 42,
-    letterSpacing: -0.8,
-    fontFamily: roofiTypography.fontFamily.display,
-  },
-  subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
     fontFamily: roofiTypography.fontFamily.body,
   },
   form: { gap: roofiSpacing[4] },
-  microsoftButton: {
-    height: 56,
-    borderRadius: roofiRadii.pill,
-    paddingHorizontal: 24,
+  inputContainer: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    height: 54,
+    justifyContent: 'center',
+  },
+  emailInput: {
+    fontSize: 16,
+    fontFamily: roofiTypography.fontFamily.body,
+    paddingVertical: 0,
+  },
+  loginButton: {
+    height: 54,
+    borderRadius: 12,
+    backgroundColor: '#1E45FB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loginButtonText: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
+  dividerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  dividerText: {
+    fontSize: 14,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  microsoftButton: {
+    height: 54,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  microsoftLogo: {
+    flexDirection: 'row',
+    gap: 2,
+  },
+  msSquare: {
+    width: 18,
+    height: 18,
   },
   microsoftButtonText: {
-    fontSize: 15,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 16,
+    color: '#000000',
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  privacyText: {
+    fontSize: 12,
+    textAlign: 'center',
+    fontFamily: roofiTypography.fontFamily.body,
+    lineHeight: 16,
   },
   pressed: { opacity: 0.85 },
   footerBlock: {
