@@ -20,7 +20,7 @@ import {
   User,
 } from 'lucide-react-native';
 import React from 'react';
-import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { SHARE_BASE_URL } from '@/config/env';
 import {
@@ -29,7 +29,7 @@ import {
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
-import { useLogout } from '@/hooks/use-auth';
+import { useDeleteAccount, useLogout } from '@/hooks/use-auth';
 import { clearAnnouncementCache } from '@/lib/announcement-cache';
 import { clearCampusMapCache } from '@/lib/campus-map-cache';
 import { formatIndexNumber } from '@/lib/format';
@@ -246,6 +246,7 @@ export function ProfileSettingsMenus() {
   const theme = useTheme();
   const user = useAuthStore((s) => s.user);
   const logoutMutation = useLogout();
+  const deleteAccountMutation = useDeleteAccount();
   const {
     pushEnabled,
     noticeAlerts,
@@ -269,7 +270,7 @@ export function ProfileSettingsMenus() {
   const handleTogglePasskey = async (next: boolean) => {
     if (!next) {
       setSetting('passkeyEnabled', false);
-      toast.info('Passkey Disabled', 'Biometric / passkey lock turned off.');
+      toast.info('Biometric lock disabled', 'The app will no longer lock on return.');
       return;
     }
 
@@ -278,28 +279,43 @@ export function ProfileSettingsMenus() {
       const isEnrolled = await LocalAuthentication.isEnrolledAsync();
 
       if (!hasHardware || !isEnrolled) {
-        toast.warning(
-          'Biometrics Unavailable',
-          'Set up Face ID, Touch ID, or a device passcode in system settings first.',
-        );
+        toast.warning('Biometrics unavailable', 'Set up Face ID or Touch ID first.');
         return;
       }
 
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Verify your identity to enable Passkey lock',
+        promptMessage: 'Verify your identity to enable the app lock',
         cancelLabel: 'Cancel',
         fallbackLabel: 'Use Passcode',
       });
 
       if (result.success) {
         setSetting('passkeyEnabled', true);
-        toast.success('Passkey Enabled', 'Biometric verification is now active.');
+        toast.success('Biometric lock enabled', 'Verify to unlock the app after it goes to the background.');
       } else {
-        toast.info('Verification Cancelled', 'Passkey lock was not enabled.');
+        toast.info('Verification cancelled', 'Biometric lock was not enabled.');
       }
     } catch {
       toast.error('Passkey Error', 'Could not verify device biometrics.');
     }
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete your account?',
+      'This permanently deletes your account, profile, applications, claims, and uploaded documents. You will be signed out.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete account',
+          style: 'destructive',
+          onPress: () =>
+            deleteAccountMutation.mutate(undefined, {
+              onError: (error) => toast.error('Could not delete account', error.message),
+            }),
+        },
+      ],
+    );
   };
 
   const handleClearCache = async () => {
@@ -382,16 +398,25 @@ export function ProfileSettingsMenus() {
           <MenuToggleRow
             icon={KeyRound}
             tone="sage"
-            label="Passkey & Biometrics"
-            subtitle="Face ID, Touch ID, or device passcode"
+            label="Biometric app lock"
+            subtitle="Verify with Face ID or Touch ID when you return to the app"
             value={passkeyEnabled}
             onValueChange={(v) => void handleTogglePasskey(v)}
           />
           <MenuActionRow
+            icon={Trash2}
+            tone="personal"
+            label="Delete account"
+            subtitle="Permanently delete your profile and account data"
+            destructive
+            disabled={deleteAccountMutation.isPending}
+            onPress={handleDeleteAccount}
+          />
+          <MenuActionRow
             icon={Lock}
             tone="personal"
-            label="Privacy Policy & Data Rights"
-            subtitle="View data disclosures or request account deletion"
+            label="Privacy policy"
+            subtitle="Read how your account data is used"
             onPress={() =>
               void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/privacy`)
             }

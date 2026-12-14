@@ -2,8 +2,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Platform, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Toaster } from 'sileo-native';
 
@@ -26,11 +26,8 @@ export default function RootLayout() {
   const passkeyEnabled = useSettingsStore((s) => s.passkeyEnabled);
   const [splashDone, setSplashDone] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
-  const lockOnLaunchRef = useRef<boolean | null>(null);
-
-  if (status !== 'hydrating' && lockOnLaunchRef.current === null) {
-    lockOnLaunchRef.current = status === 'signedIn' && passkeyEnabled;
-  }
+  const [lockedAfterBackground, setLockedAfterBackground] = useState(false);
+  const [lockOnLaunch, setLockOnLaunch] = useState(false);
 
   const [fontsLoaded, fontError] = useFonts({
     'OliveDisplay-Bold': require('../../assets/fonts/OliveDisplay-Bold.ttf'),
@@ -41,8 +38,28 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    void hydrate();
+    void hydrate().then(() => {
+      const authStatus = useAuthStore.getState().status;
+      const biometricLockEnabled = useSettingsStore.getState().passkeyEnabled;
+      setLockOnLaunch(authStatus === 'signedIn' && biometricLockEnabled);
+    });
   }, [hydrate]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState !== 'active' && status === 'signedIn' && passkeyEnabled) {
+        setUnlocked(false);
+        setLockedAfterBackground(true);
+      }
+    });
+    return () => subscription.remove();
+  }, [passkeyEnabled, status]);
+
+  const handleUnlock = useCallback(() => {
+    setUnlocked(true);
+    setLockedAfterBackground(false);
+  }, []);
 
   const ready = status !== 'hydrating' && (fontsLoaded || Boolean(fontError));
 
@@ -77,9 +94,9 @@ export default function RootLayout() {
           {splashDone &&
           signedIn &&
           passkeyEnabled &&
-          lockOnLaunchRef.current &&
+          (lockOnLaunch || lockedAfterBackground) &&
           !unlocked ? (
-            <BiometricLockOverlay onUnlocked={() => setUnlocked(true)} />
+            <BiometricLockOverlay onUnlocked={handleUnlock} />
           ) : null}
           {!splashDone ? (
             <AnimatedSplashOverlay

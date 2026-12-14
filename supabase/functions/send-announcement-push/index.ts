@@ -130,13 +130,17 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Unauthorized session' }, 401);
     }
 
-    const { data: profile } = await userClient
+    const { data: profile, error: profileError } = await userClient
       .from('profiles')
       .select('role, status, faculty_id, dept_id')
       .eq('id', user.id)
       .single();
 
-    const effectiveRole = profile?.role || user.app_metadata?.role;
+    if (profileError || !profile) {
+      return jsonResponse({ error: 'Unable to verify account privileges' }, 403);
+    }
+
+    const effectiveRole = profile.role;
     const isActive = profile?.status === 1;
     const allowedRoles = new Set(['exec', 'admin', 'faculty_exec', 'dept_exec']);
     if (!isActive || !effectiveRole || !allowedRoles.has(effectiveRole)) {

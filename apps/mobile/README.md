@@ -11,7 +11,7 @@ Built with **Expo SDK 58**, **React Native 0.88**, **Expo Router**, **TanStack R
 | Area / Route | Description |
 | :--- | :--- |
 | **`(auth)/index`** | Editorial onboarding carousel with custom illustrations (`onboarding-notices.jpg`, `onboarding-resources.jpg`, `onboarding-map.jpg`) |
-| **`(auth)/login`** | Student Direct Sign-In (`@kstu.edu.gh` email + 10-digit KsTU index number), Microsoft Entra ID OAuth 2.0 PKCE, and App Store Reviewer / Biometric sign-in |
+| **`(auth)/login`** | Microsoft Entra ID OAuth 2.0 PKCE with a footer-only App Store reviewer test login |
 | **`(auth)/complete-profile`** | Academic onboarding (Full Name, Faculty, Department, Programme, Academic Level) with index number anti-squatting validation |
 | **`(app)/(hub)/index`** | **Hub Overview:** Latest SRC notices, trending campus news, quick actions, and welfare/scholarship shortcuts |
 | **`(app)/(hub)/notices`** | **SRC Notice Board:** Audience-targeted announcements (`all`, `faculty`, `department`) with search, category filters, key moments, likes & sharing |
@@ -26,9 +26,10 @@ Built with **Expo SDK 58**, **React Native 0.88**, **Expo Router**, **TanStack R
 
 ## 🔒 Security & Native Architecture
 
-- **Biometric Session Lock (`BiometricLockOverlay.tsx`):** Uses `expo-local-authentication` (Face ID / Touch ID / device passcode). Fails closed if biometrics are unenrolled from device settings until re-enabled or the user signs out.
-- **Hardware-Backed Credential Storage (`lib/storage.ts`):** Session tokens and biometric credentials use `expo-secure-store` with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, never falling back to unencrypted storage for sensitive secrets.
-- **Session Hydration Verification (`stores/auth-store.ts`):** Validates cached sessions against Supabase GoTrue (`refreshSession()`) on startup and automatically clears revoked or expired sessions.
+- **Biometric App Lock (`BiometricLockOverlay.tsx`):** Uses `expo-local-authentication` and relocks the app when it returns from the background.
+- **Hardware-Backed Session Storage (`lib/storage.ts`):** Supabase sessions and the API token use `expo-secure-store` on native platforms.
+- **Session Hydration Verification (`stores/auth-store.ts`):** Revalidates the profile on startup and clears local sessions that cannot be verified or belong to inactive accounts.
+- **Account Deletion:** The in-app delete action removes account data and user-owned private documents through an authenticated Edge Function.
 - **Android NDK / CMake Optimization (`plugins/withAndroidBuildOptimizations.js`):** Custom Expo Config Plugin that scopes `reactNativeArchitectures` to `arm64-v8a` and caps Gradle/CMake concurrency (`org.gradle.parallel=false`, `org.gradle.workers.max=2`) so heavy C++20/JSI modules (`@shopify/react-native-skia`, `react-native-reanimated`, `react-native-mmkv`, `react-native-nitro-modules`) compile cleanly on EAS Build workers without OOM errors.
 
 ---

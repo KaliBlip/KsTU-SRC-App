@@ -127,6 +127,15 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Invalid or expired session token' }, 401);
   }
 
+  const { data: callerProfile, error: callerProfileError } = await supabase
+    .from('profiles')
+    .select('role, status')
+    .eq('id', user.id)
+    .single();
+  if (callerProfileError || !callerProfile || callerProfile.status !== 1) {
+    return jsonResponse({ error: 'An active account is required to upload files.' }, 403);
+  }
+
   let body: PresignRequestBody;
   try {
     body = (await req.json()) as PresignRequestBody;
@@ -146,26 +155,12 @@ Deno.serve(async (req: Request) => {
 
   // Enforce role check for staff-only folders
   if (STAFF_ALLOWED_FOLDERS.has(folder)) {
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('role, status')
-      .eq('id', user.id)
-      .single();
-
-    const appMetaRole = user.app_metadata?.role;
-    const effectiveRole = profile?.role || appMetaRole;
-    const isActive = profile?.status === 1;
+    const effectiveRole = callerProfile.role;
+    const isActive = callerProfile.status === 1;
     const isCentralStaff = isActive && (effectiveRole === 'exec' || effectiveRole === 'admin');
     const isScopedExec =
       isActive && (effectiveRole === 'faculty_exec' || effectiveRole === 'dept_exec');
     const scopedFolders = new Set(['announcement_imgs', 'moment_imgs', 'resources']);
-
-    if ((profileError || !isActive) && !isCentralStaff && !isScopedExec) {
-      return jsonResponse(
-        { error: 'Unable to verify active executive privileges' },
-        403,
-      );
-    }
 
     if (!isCentralStaff && !(isScopedExec && scopedFolders.has(folder))) {
       return jsonResponse(

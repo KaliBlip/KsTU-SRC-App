@@ -21,7 +21,7 @@ const SUPPORT_FAQS: FaqItem[] = [
     id: 'faq-student-login',
     question: 'How do I sign into the KsTU SRC Connect mobile app?',
     answer:
-      'Enter the username part of your official @kstu.edu.gh student email address along with your KsTU Student Index Number on the login screen. If you have not received your student email or need help verifying your index number, visit the KsTU ICT Directorate Helpdesk (MP Block, Main Campus) or email support@src-kstu.com.',
+      'Choose Continue with Microsoft and sign in with your official KsTU Microsoft account. For account access help, contact support@src-kstu.com or visit the KsTU ICT Directorate Helpdesk (MP Block, Main Campus).',
   },
   {
     id: 'faq-onboarding-profile',
@@ -45,7 +45,7 @@ const SUPPORT_FAQS: FaqItem[] = [
     id: 'faq-account-deletion',
     question: 'How do I request deletion of my account and personal data?',
     answer:
-      'You can initiate account deletion directly inside the mobile app under Profile → Privacy & Security → Delete Account, or by emailing support@src-kstu.com from your @kstu.edu.gh address with the subject "Account Deletion Request". Verified requests are completed within 7 business days in compliance with Ghana Act 843 and app store policies.',
+      'In the mobile app, open Profile → Security → Delete account and confirm. The app removes your profile, applications, claims, and uploaded files. Contact support@src-kstu.com if the in-app deletion flow is unavailable.',
   },
   {
     id: 'faq-exec-portal',

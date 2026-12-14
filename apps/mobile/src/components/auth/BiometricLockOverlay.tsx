@@ -56,7 +56,8 @@ export function BiometricLockOverlay({ onUnlocked }: Props) {
   }, [onUnlocked]);
 
   useEffect(() => {
-    void attemptUnlock();
+    const timer = setTimeout(() => void attemptUnlock(), 0);
+    return () => clearTimeout(timer);
   }, [attemptUnlock]);
 
   return (
@@ -119,7 +120,7 @@ export function BiometricLockOverlay({ onUnlocked }: Props) {
               styles.unlockText,
               { fontFamily: roofiTypography.fontFamily.bodyBold },
             ]}>
-            {busy ? 'Verifying…' : 'Unlock with Passkey'}
+          {busy ? 'Verifying…' : 'Unlock with biometrics'}
           </Text>
         </Pressable>
 

@@ -17,12 +17,13 @@ Design docs:
 ```text
 supabase/
 ├── functions/
-│   ├── _shared/                  # Origin-scoped getCorsHeaders(req) & AWS SigV4 R2 presigner
+│   ├── _shared/                  # Origin-scoped CORS & AWS SigV4 R2 helpers
+│   ├── delete-account/           # Authenticated account and user-file deletion
 │   ├── manage-exec-role/         # Executive appointment, handover, revocation & restoration
 │   ├── r2-presign-download/      # Presigned GET URLs for private claim & scholarship attachments
 │   ├── r2-presign-upload/        # Presigned PUT URLs for public media, resources & private docs
 │   ├── send-announcement-push/   # Audience-scoped OneSignal push notification dispatcher
-│   ├── student-direct-login/     # Rate-limited, HMAC-peppered @kstu.edu.gh student direct sign-in
+│   ├── student-direct-login/     # Retired legacy endpoint (410); deploy to disable old clients
 │   ├── deno.d.ts                 # Ambient TypeScript declarations for Deno & esm.sh imports
 │   └── tsconfig.json             # TypeScript config for local IDE & tsc verification
 ├── migrations/                   # Declarative SQL migrations applied in timestamp order
@@ -51,18 +52,20 @@ supabase/
 | `20261122093000_campus_clips.sql` | `campus_clips` table for official `@src.kstu` & `@kstu_gh` TikTok reels |
 | `20261122095000_campus_clips_service_role_grant.sql` | Grants `service_role` privileges on `campus_clips` for automated worker sync |
 | `20261123180000_auth_and_rbac_hardening.sql` | Enforces `status = 1` in `is_admin()`, `current_user_role()`, `current_user_faculty_id()`, `current_user_dept_id()`; locks `faculty_id`/`dept_id`/`index_no` after onboarding |
-| `20261123190000_prevent_index_squatting_and_anon_lookups.sql` | Prevents pre-onboarding index number squatting by validating against `@kstu.edu.gh` email digits; enables `anon, authenticated` read on static lookup tables |
+| `20261123190000_prevent_index_squatting_and_anon_lookups.sql` | Historical student direct-login guard; also enables public reads on static lookup tables |
+| `20261214120000_require_active_profiles_for_authenticated_access.sql` | Adds a restrictive RLS gate that denies authenticated access for inactive profiles |
 
 ---
 
 ## Edge Functions Typechecking & Deployment
 
 ```bash
-# Typecheck all 5 Edge Functions locally
+# Typecheck Edge Functions locally
 npx tsc -p supabase/functions/tsconfig.json --noEmit
 
-# Deploy all 5 Edge Functions to Staging or Production
+# Deploy the functions to Staging or Production; include student-direct-login once to retire the deployed endpoint
 npx supabase functions deploy --remote=<project-ref> \
+  delete-account \
   student-direct-login \
   manage-exec-role \
   r2-presign-upload \

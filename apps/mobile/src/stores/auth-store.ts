@@ -7,8 +7,6 @@ import { queryClient } from '@/lib/query-client';
 import {
   clearFormDrafts,
   clearToken,
-  getJSON,
-  getToken,
   setJSON,
   setToken,
   storage,
@@ -58,7 +56,7 @@ type AuthState = {
   skippedProgramThisSession: boolean;
   /** Read persisted Supabase session + cached profile on app start. */
   hydrate: () => Promise<void>;
-  /** Persist session token & profile after Student Direct Login, Microsoft SSO, or Reviewer Sign-In. */
+  /** Persist session token & profile after Microsoft SSO or reviewer sign-in. */
   signIn: (token: string, user: User) => Promise<void>;
   /** Update profile in store (automatically promotes needsProfile -> signedIn when completed). */
   setUser: (user: User, options?: { skipProgram?: boolean }) => void;
@@ -75,76 +73,44 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   hydrate: async () => {
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      const cachedUser = getJSON<User>(StorageKeys.user);
-
-      if (session?.access_token) {
-        await setToken(session.access_token);
-        try {
-          const freshUser = await authApi.fetchMe();
-          setJSON(StorageKeys.user, freshUser);
-          set({
-            status: resolveStatusForUser(freshUser),
-            token: session.access_token,
-            user: freshUser,
-          });
-          identifyPushUser(freshUser.id);
-          return;
-        } catch {
-          if (cachedUser) {
-            set({
-              status: resolveStatusForUser(cachedUser),
-              token: session.access_token,
-              user: cachedUser,
-            });
-            identifyPushUser(cachedUser.id);
-            return;
-          }
-        }
+      const { data } = await supabase.auth.getSession();
+      let session = data.session;
+      if (!session?.access_token) {
+        const refreshed = await supabase.auth.refreshSession();
+        session = refreshed.data.session;
       }
+      if (!session?.access_token) throw new Error('No active session.');
 
-      // If there is no active Supabase session, try to refresh once before giving up
-      const { data: refreshData } = await supabase.auth.refreshSession();
-      if (refreshData.session?.access_token) {
-        await setToken(refreshData.session.access_token);
-        try {
-          const freshUser = await authApi.fetchMe();
-          setJSON(StorageKeys.user, freshUser);
-          set({
-            status: resolveStatusForUser(freshUser),
-            token: refreshData.session.access_token,
-            user: freshUser,
-          });
-          identifyPushUser(freshUser.id);
-          return;
-        } catch {
-          if (cachedUser) {
-            set({
-              status: resolveStatusForUser(cachedUser),
-              token: refreshData.session.access_token,
-              user: cachedUser,
-            });
-            identifyPushUser(cachedUser.id);
-            return;
-          }
-        }
-      }
+      await setToken(session.access_token);
+      const freshUser = await authApi.fetchMe();
+      if (freshUser.status !== 1) throw new Error('This account is inactive.');
 
-      // No active or refreshable session: purge stale stored credentials
-      await clearToken();
-      storage.remove(StorageKeys.user);
-      set({ status: 'signedOut', token: null, user: null });
+      setJSON(StorageKeys.user, freshUser);
+      set({
+        status: resolveStatusForUser(freshUser),
+        token: session.access_token,
+        user: freshUser,
+      });
+      identifyPushUser(freshUser.id);
     } catch {
+      try {
+        await supabase.auth.signOut({ scope: 'local' });
+      } catch {
+        // Clear local state even if the refresh-token revocation request fails.
+      }
       await clearToken();
       storage.remove(StorageKeys.user);
+      resetPushUser();
+      queryClient.clear();
       set({ status: 'signedOut', token: null, user: null });
     }
   },
 
   signIn: async (token, user) => {
+    if (user.status !== 1) {
+      await supabase.auth.signOut({ scope: 'local' });
+      throw new Error('This account is inactive. Contact the SRC Office for help.');
+    }
     await setToken(token);
     setJSON(StorageKeys.user, user);
     set({
@@ -158,6 +124,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   setUser: (user, options) => {
+    if (user.status !== 1) {
+      void get().signOut();
+      return;
+    }
     setJSON(StorageKeys.user, user);
     set((state) => {
       const skipped = options?.skipProgram ?? state.skippedProgramThisSession;

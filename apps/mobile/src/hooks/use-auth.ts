@@ -8,15 +8,11 @@ export const authKeys = {
   academicHierarchy: ['auth', 'academic-hierarchy'] as const,
 };
 
-/**
- * Primary student sign-in hook using KsTU `@kstu.edu.gh` email + Student Index Number.
- * TEMPORARY: For testing until Microsoft Entra ID redirect URLs are configured.
- */
-export function useStudentDirectLogin() {
+/** Password sign-in reserved for the fixed App Store reviewer account. */
+export function useReviewerLogin() {
   const signIn = useAuthStore((s) => s.signIn);
   return useMutation({
-    mutationFn: ({ email, indexNo }: { email: string; indexNo: string }) =>
-      authApi.signInWithStudentDirect(email, indexNo),
+    mutationFn: (password: string) => authApi.loginReviewer(password),
     onSuccess: async ({ token, user }) => {
       await signIn(token, user);
     },
@@ -75,6 +71,14 @@ export function useCompleteProfile() {
 export function useLogout() {
   const signOut = useAuthStore((s) => s.signOut);
   return useMutation({ mutationFn: () => signOut() });
+}
+
+export function useDeleteAccount() {
+  const signOut = useAuthStore((s) => s.signOut);
+  return useMutation({
+    mutationFn: () => authApi.deleteAccount(),
+    onSuccess: async () => signOut({ remote: false }),
+  });
 }
 
 export function useUpdateProfilePhoto() {

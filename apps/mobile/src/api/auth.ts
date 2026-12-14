@@ -129,60 +129,6 @@ export async function fetchMe(): Promise<User> {
 }
 
 /**
- * Direct student sign-in using KsTU `@kstu.edu.gh` email + Student Index Number.
- * Verified server-side by `student-direct-login` Edge Function (last 6 digits
- * before `@kstu.edu.gh` must match last 6 digits of index number).
- */
-export async function signInWithStudentDirect(
-  emailInput: string,
-  indexNo: string,
-): Promise<{ token: string; user: User }> {
-  const cleanedPrefix = emailInput
-    .trim()
-    .toLowerCase()
-    .replace(/@kstu\.edu\.gh$/i, '');
-  const fullEmail = `${cleanedPrefix}@kstu.edu.gh`;
-  const cleanedIndex = indexNo.replace(/\s+/g, '').trim();
-
-  const { data, error } = await supabase.functions.invoke<{
-    access_token?: string;
-    refresh_token?: string;
-    error?: string;
-  }>('student-direct-login', {
-    body: {
-      email: fullEmail,
-      index_no: cleanedIndex,
-    },
-  });
-
-  if (error || !data?.access_token || !data?.refresh_token) {
-    let message = data?.error || error?.message || 'Sign-in failed. Please check your details.';
-    // Extract JSON error body from FunctionsHttpError when available
-    if (error && 'context' in error && error.context && typeof (error.context as Response).json === 'function') {
-      try {
-        const errBody = (await (error.context as Response).json()) as { error?: string };
-        if (errBody?.error) message = errBody.error;
-      } catch {
-        // keep fallback message
-      }
-    }
-    throw new Error(message);
-  }
-
-  const { error: sessionErr } = await supabase.auth.setSession({
-    access_token: data.access_token,
-    refresh_token: data.refresh_token,
-  });
-
-  if (sessionErr) {
-    throw new Error(sessionErr.message || 'Could not establish session.');
-  }
-
-  const user = await fetchMe();
-  return { token: data.access_token, user };
-}
-
-/**
  * Initiates Microsoft Entra ID (`@kstu.edu.gh`) OAuth 2.0 PKCE authentication.
  */
 export async function signInWithMicrosoftEntra(): Promise<{
@@ -257,12 +203,12 @@ export async function signInWithMicrosoftEntra(): Promise<{
 }
 
 /**
- * Signs in with Email & Password (used for App Store / Google Play Reviewer
- * account `appreview@src-kstu.com` or development testing).
+ * Signs in with the fixed App Store reviewer account. Password sign-in is not
+ * exposed for general student accounts; students use Microsoft Entra SSO.
  */
-export async function login(identifier: string, password: string) {
+export async function loginReviewer(password: string) {
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: identifier.trim(),
+    email: 'appreview@src-kstu.com',
     password,
   });
 
@@ -271,7 +217,22 @@ export async function login(identifier: string, password: string) {
   }
 
   const user = await fetchMe();
+  if (user.email.toLowerCase() !== 'appreview@src-kstu.com') {
+    await supabase.auth.signOut({ scope: 'local' });
+    throw new Error('The reviewer sign-in is not available for this account.');
+  }
   return { token: data.session.access_token, user };
+}
+
+/** Starts the authenticated, server-side account deletion flow. */
+export async function deleteAccount(): Promise<void> {
+  const { error } = await supabase.functions.invoke('delete-account', {
+    body: {},
+  });
+  if (error) {
+    throw new Error(error.message || 'Could not delete your account.');
+  }
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 /**
@@ -380,7 +341,7 @@ export async function completeAcademicProfile(
  */
 export async function logoutRemote(): Promise<void> {
   try {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
   } catch {
     // Ignore network errors during local sign-out
   }
