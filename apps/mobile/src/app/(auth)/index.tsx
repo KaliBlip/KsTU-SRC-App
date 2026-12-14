@@ -15,7 +15,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/ui/PressableScale';
-import { SrcMascot } from '@/components/ui/SrcMascot';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { storage, StorageKeys } from '@/lib/storage';
 import { useAuthStore } from '@/stores/auth-store';
@@ -177,16 +176,10 @@ export default function OnboardingScreen() {
               { width: SCREEN_WIDTH, backgroundColor: item.bg },
             ]}>
             <SafeAreaView style={styles.slideSafe} edges={['top']}>
-              {/* Interactive Mascot Badge + Subtle top-right Skip */}
+              {/* Top-right Skip */}
               <View style={styles.topRow}>
-                <View style={styles.mascotPill}>
-                  <SrcMascot
-                    state={item.key === 'campus' ? 'success' : 'guide'}
-                    size={42}
-                    animated={index === activeIndex}
-                    hideHalo
-                  />
-                  <Text style={styles.mascotPillText}>SRC Guide</Text>
+                <View style={styles.brandPill}>
+                  <Text style={styles.brandPillText}>KsTU SRC</Text>
                 </View>
                 <Pressable
                   onPress={finishOnboarding}
@@ -283,7 +276,7 @@ const styles = StyleSheet.create({
     paddingTop: roofiSpacing[1],
     paddingBottom: roofiSpacing[2],
   },
-  mascotPill: {
+  brandPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -293,7 +286,7 @@ const styles = StyleSheet.create({
     borderRadius: roofiRadii.pill,
     backgroundColor: 'rgba(255, 255, 255, 0.42)',
   },
-  mascotPillText: {
+  brandPillText: {
     color: '#111111',
     fontSize: 12,
     fontFamily: roofiTypography.fontFamily.bodyBold,

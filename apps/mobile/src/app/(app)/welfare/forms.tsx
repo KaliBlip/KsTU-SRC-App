@@ -247,7 +247,6 @@ export default function WelfareFormsScreen() {
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <EmptyState
                 compact
-                mascotSize="sm"
                 title="No forms yet"
                 description="Downloadable PDF forms for this category will appear here."
               />

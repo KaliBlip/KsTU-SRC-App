@@ -196,7 +196,6 @@ export function AnnouncementListScreen({
             <EmptyState
               title="No announcements yet"
               description="New SRC notices and campus updates will show up here as soon as they are published."
-              mascotState="empty"
             />
           )
         }

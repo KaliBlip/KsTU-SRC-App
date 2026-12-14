@@ -169,7 +169,6 @@ export function FormsDownloadScreen({ title, subtitle, query }: Props) {
             <EmptyState
               title="No downloadable forms yet"
               description="Official SRC scholarship and insurance PDF forms will appear here once published."
-              mascotState="empty"
             />
           )
         }

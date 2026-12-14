@@ -129,7 +129,6 @@ export default function LegalDocumentsScreen() {
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <EmptyState
                 compact
-                mascotSize="sm"
                 title="No legal documents yet"
                 description="Official SRC constitutions, judicial board rulings, and student handbooks will appear here."
               />

@@ -485,7 +485,6 @@ export default function CampusMapScreen() {
               ]}>
               <EmptyState
                 compact
-                mascotSize="sm"
                 title="No landmarks found"
                 description="No campus locations match your search. Try a different building or faculty name."
               />

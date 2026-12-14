@@ -178,7 +178,6 @@ export function ApplicationStatusScreen({
             <EmptyState
               title="No applications yet"
               description={emptyMessage}
-              mascotState="empty"
             />
           )
         }
