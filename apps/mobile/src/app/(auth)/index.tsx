@@ -178,9 +178,8 @@ export default function OnboardingScreen() {
             <SafeAreaView style={styles.slideSafe} edges={['top']}>
               {/* Top-right Skip */}
               <View style={styles.topRow}>
-                <View style={styles.brandPill}>
-                  <Text style={styles.brandPillText}>KsTU SRC</Text>
-                </View>
+
+                <View></View>
                 <Pressable
                   onPress={finishOnboarding}
                   hitSlop={12}
