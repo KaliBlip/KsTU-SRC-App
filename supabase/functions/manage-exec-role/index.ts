@@ -118,14 +118,18 @@ Deno.serve(async (req: Request) => {
   const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
   // Verify caller is strictly `role = 'admin'`
-  const { data: callerProfile } = await adminClient
+  const { data: callerProfile, error: callerProfileError } = await adminClient
     .from('profiles')
     .select('id, role, status')
     .eq('id', caller.id)
     .single();
 
-  const callerRole = callerProfile?.role || caller.app_metadata?.role;
-  if (callerRole !== 'admin') {
+  if (
+    callerProfileError ||
+    !callerProfile ||
+    callerProfile.status !== 1 ||
+    callerProfile.role !== 'admin'
+  ) {
     return jsonResponse(
       { error: 'Super Admin (role = admin) privileges required for Role Management' },
       403,

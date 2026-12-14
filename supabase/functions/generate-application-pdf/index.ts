@@ -561,15 +561,18 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Valid applicationId is required' }, 400, {}, req);
   }
 
-  const { data: callerProfile } = await adminClient
+  const { data: callerProfile, error: callerProfileError } = await adminClient
     .from('profiles')
     .select('id, role, status')
     .eq('id', user.id)
     .maybeSingle();
 
+  if (callerProfileError || !callerProfile || callerProfile.status !== 1) {
+    return jsonResponse({ error: 'An active account is required to access application files.' }, 403, {}, req);
+  }
+
   const isStaff =
-    callerProfile?.status === 1 &&
-    (callerProfile.role === 'admin' || callerProfile.role === 'exec');
+    callerProfile.role === 'admin' || callerProfile.role === 'exec';
 
   let studentId = '';
   let schemeName = '';

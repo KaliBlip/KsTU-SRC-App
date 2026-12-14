@@ -77,6 +77,15 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Invalid or expired session token' }, 401);
   }
 
+  const { data: callerProfile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role, status')
+    .eq('id', user.id)
+    .single();
+  if (profileError || !callerProfile || callerProfile.status !== 1) {
+    return jsonResponse({ error: 'An active account is required to access files.' }, 403);
+  }
+
   let body: PresignDownloadBody;
   try {
     body = (await req.json()) as PresignDownloadBody;
@@ -103,22 +112,10 @@ Deno.serve(async (req: Request) => {
 
   // Enforce ownership or staff role
   const pathOwnerId = storagePath.split('/')[0];
-  let authorized = pathOwnerId === user.id;
-
-  if (!authorized) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role, status')
-      .eq('id', user.id)
-      .single();
-
-    const effectiveRole = profile?.role || user.app_metadata?.role;
-    const isActiveStaff =
-      profile?.status === 1 && (effectiveRole === 'exec' || effectiveRole === 'admin');
-    if (isActiveStaff) {
-      authorized = true;
-    }
-  }
+  const isOwner = pathOwnerId === user.id;
+  const isActiveStaff =
+    callerProfile.role === 'exec' || callerProfile.role === 'admin';
+  const authorized = isOwner || isActiveStaff;
 
   if (!authorized) {
     return jsonResponse(

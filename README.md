@@ -42,12 +42,13 @@ This monorepo houses the **Expo / React Native mobile application** (`com.kstu.s
 │   └── shared/                       # Shared TypeScript definitions (@kstu-src/shared)
 ├── supabase/
 │   ├── functions/
-│   │   ├── _shared/                  # Origin-scoped CORS headers & AWS SigV4 Cloudflare R2 signer
+│   │   ├── _shared/                  # Origin-scoped CORS headers & AWS SigV4 Cloudflare R2 helpers
+│   │   ├── delete-account/           # Authenticated account, profile, and private-file deletion
 │   │   ├── manage-exec-role/         # Superadmin executive appointment, handover, revocation & restoration
 │   │   ├── r2-presign-download/      # Authenticated time-limited presigned GET URLs for private claim/scholarship docs
 │   │   ├── r2-presign-upload/        # Authenticated presigned PUT URLs for public media, resources & private buckets
 │   │   ├── send-announcement-push/   # Audience-scoped OneSignal push notification dispatcher
-│   │   ├── student-direct-login/     # Rate-limited, HMAC-peppered @kstu.edu.gh student direct sign-in
+│   │   ├── student-direct-login/     # Retired legacy endpoint (410); deploy once to disable old clients
 │   │   ├── deno.d.ts                 # Ambient TypeScript declarations for Deno & esm.sh imports
 │   │   └── tsconfig.json             # TypeScript configuration for Edge Functions
 │   └── migrations/                   # Declarative PostgreSQL schema, RLS policies, RPCs & security hardening
@@ -68,9 +69,10 @@ This monorepo houses the **Expo / React Native mobile application** (`com.kstu.s
 
 ### 1. Student Mobile Application (`apps/mobile`)
 - **Institutional Authentication & Onboarding:**
-  - **Student Direct Login:** Sign in with a verified `@kstu.edu.gh` institutional email and 10-digit KsTU index number (verifying the trailing 6 digits match and locking the index number against squatting).
-  - **Microsoft Entra ID (`@kstu.edu.gh`) OAuth 2.0 PKCE:** Ready for seamless single sign-on linking to the same student profile.
-  - **Biometric Session Protection:** Face ID / Touch ID / device passcode lock overlay via `expo-local-authentication` and `WHEN_UNLOCKED_THIS_DEVICE_ONLY` hardware keychain storage.
+  - **Microsoft Entra ID (`@kstu.edu.gh`) OAuth 2.0 PKCE:** The only student sign-in method.
+  - **Reviewer Test Login:** Footer-only password sign-in for the fixed App Store reviewer account.
+  - **Biometric Session Protection:** Optional Face ID / Touch ID lock on app return via `expo-local-authentication`.
+  - **Account Deletion:** In-app confirmation deletes the profile, applications, claims, and user-owned uploaded files.
 - **Hub & Campus Feeds:**
   - **SRC Notice Board & Trending News:** Audience-targeted announcements (`all`, `faculty`, `department`) with key moments, likes, read tracking, and deep-link sharing.
   - **Campus Clips (TikTok Reels):** Vertical full-screen video feed featuring official `@kstusrc` and `@kstu` TikTok clips with unmuted autoplay and instant Cloudflare R2 cover thumbnails.
@@ -148,8 +150,9 @@ cd apps/mobile && npx eas-cli submit --platform ios --latest
 ### Deploying Supabase Edge Functions
 
 ```bash
-# Deploy all 5 Edge Functions to a target Supabase project (<project-ref>)
+# Deploy all Edge Functions to a target Supabase project (<project-ref>)
 npx supabase functions deploy --remote=<project-ref> \
+  delete-account \
   student-direct-login \
   manage-exec-role \
   r2-presign-upload \
@@ -158,7 +161,6 @@ npx supabase functions deploy --remote=<project-ref> \
 ```
 
 Required Edge Function secrets (`npx supabase secrets set --remote=<project-ref>`):
-- `STUDENT_AUTH_PEPPER` (256-bit random hex secret for student direct login HMAC derivation)
 - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`
 - `R2_BUCKET_NAME`, `R2_PUBLIC_URL`
 - `R2_RESOURCES_BUCKET`, `R2_RESOURCES_PUBLIC_URL`

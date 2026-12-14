@@ -24,7 +24,7 @@ const PRIVACY_SECTIONS = [
     id: 'data-collected',
     title: '2. Information we collect & purpose of processing',
     body: [
-      'Student Account Verification (@kstu.edu.gh): Students sign in using their official Kumasi Technical University student email address (@kstu.edu.gh) and matching Student Index Number (or institutional Microsoft Entra account when enabled). We do not collect or store external Microsoft passwords.',
+      'Student Account Verification (@kstu.edu.gh): Students sign in with their official Kumasi Technical University Microsoft Entra account. We do not collect or store Microsoft passwords.',
       'Academic Profile Information: During initial onboarding, you provide your full name, Faculty, Department, Academic Programme (BTech, HND, or Diploma), and Academic Level (100–400). This information is used strictly to deliver relevant campus announcements, past questions, and verify eligibility for SRC scholarships and student welfare services.',
       'Scholarship & Insurance Claim Supporting Documents: When you voluntarily apply for an SRC scholarship or file a student welfare or medical insurance claim, you may upload supporting PDF or image documents (such as fee statements, academic transcripts, hospital receipts, or medical reports). These files are stored in private, access-controlled cloud storage and viewed exclusively by authorized SRC executives through short-lived, expiring links.',
       'Push Notification Identifiers: With your operating-system permission, the mobile app registers a device push token via OneSignal solely to deliver urgent campus broadcasts and application status updates.',
@@ -53,7 +53,7 @@ const PRIVACY_SECTIONS = [
     title: '5. Data retention, account deletion & student rights (Ghana Act 843)',
     body: [
       'In accordance with the Data Protection Act, 2012 (Act 843) of the Republic of Ghana, Apple App Store Review Guideline 5.1.1(v), and Google Play User Data policies, every student has the right to inspect, rectify, export, or request erasure of their personal profile and uploaded application records.',
-      'How to Request Account & Data Deletion: You may request deletion of your SRC Connect profile and associated private documents at any time by using the in-app "Delete Account / Privacy Request" option in Profile Settings or by emailing support@src-kstu.com from your @kstu.edu.gh address. Verified deletion requests are completed within 7 business days, subject only to statutory financial audit retention for disbursed scholarship or insurance funds.',
+      'Account & Data Deletion: Delete your account from Profile Settings → Security → Delete account. After confirmation, the app removes your sign-in, profile, applications, claims, private supporting documents, and profile photos. Contact support@src-kstu.com if the in-app deletion flow is unavailable. Information that must be retained by law is limited to the minimum required and access-restricted.',
     ],
   },
 ];
