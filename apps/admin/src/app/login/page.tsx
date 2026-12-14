@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Monitor,
 } from 'lucide-react';
 
 export default function LoginPage() {
@@ -19,6 +20,7 @@ export default function LoginPage() {
     isExecutive,
     loading: authLoading,
     signInWithPassword,
+    signInWithMicrosoft,
     enterDemoExecutiveMode,
   } = useAuth();
 
@@ -55,6 +57,19 @@ export default function LoginPage() {
     } else {
       toast.success('Welcome back', 'Signed into KsTU SRC Portal.');
       router.replace('/');
+    }
+  };
+
+  const handleMicrosoftSignIn = async () => {
+    setErrorMessage(null);
+    setSubmitting(true);
+    const { error } = await signInWithMicrosoft();
+    setSubmitting(false);
+
+    if (error) {
+      const msg = error.message || 'Microsoft sign-in failed.';
+      setErrorMessage(msg);
+      toast.error('Sign-in Failed', msg);
     }
   };
 
@@ -143,6 +158,29 @@ export default function LoginPage() {
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Signing in" /> : 'Sign in'}
           </button>
         </form>
+
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-slate-200" />
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="px-2 bg-white text-slate-500">or</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleMicrosoftSignIn}
+          disabled={submitting || authLoading}
+          className="w-full h-10 px-4 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-900 font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.97] disabled:active:scale-100 motion-reduce:active:scale-100 transition-[background-color,color,border-color,box-shadow,transform] duration-[160ms] ease-[var(--ease-out)] cursor-pointer disabled:opacity-50"
+        >
+          {submitting ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-label="Signing in with Microsoft" />
+          ) : (
+            <Monitor className="h-4 w-4" />
+          )}
+          Sign in with Microsoft
+        </button>
 
         {process.env.NODE_ENV === 'development' &&
         process.env.NEXT_PUBLIC_ENABLE_DEMO_AUTH === 'true' ? (

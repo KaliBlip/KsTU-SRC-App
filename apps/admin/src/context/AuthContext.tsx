@@ -13,6 +13,7 @@ import {
 
 interface AuthContextType extends AuthState {
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signInWithMicrosoft: () => Promise<{ error: Error | null }>;
   enterDemoExecutiveMode: (demoRole?: 'exec' | 'admin') => void;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -176,6 +177,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signInWithMicrosoft = async () => {
+    setError(null);
+    try {
+      const { data, error: signInError } = await supabase.auth.signInWithOAuth({
+        provider: 'azure',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          scopes: 'openid profile email',
+        },
+      });
+
+      if (signInError) {
+        setError(signInError.message);
+        return { error: signInError };
+      }
+
+      // The OAuth flow will redirect to the callback page
+      return { error: null };
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : 'An unexpected error occurred during sign in.';
+      setError(errorMsg);
+      return { error: new Error(errorMsg) };
+    }
+  };
+
   const enterDemoExecutiveMode = (demoRole: 'exec' | 'admin' = 'admin') => {
     if (!IS_DEV) return;
     if (typeof window !== 'undefined') {
@@ -224,6 +250,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         canAccess,
         error,
         signInWithPassword,
+        signInWithMicrosoft,
         enterDemoExecutiveMode,
         signOut,
         refreshProfile,
