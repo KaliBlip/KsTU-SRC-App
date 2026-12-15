@@ -156,7 +156,7 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
               <Animated.View style={heartStyle}>
                 <Heart
                   size={21}
-                  color={isLiked ? theme.error : theme.foreground}
+                  color={theme.error}
                   fill={isLiked ? theme.error : 'transparent'}
                   strokeWidth={1.8}
                 />
