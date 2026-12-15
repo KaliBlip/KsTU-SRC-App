@@ -200,11 +200,7 @@ export default function ResourcesHomeScreen() {
                   cardBorder,
                   pressed && styles.pressed,
                 ]}>
-                <View
-                  style={[
-                    styles.metricIcon,
-                    { backgroundColor: theme.sage.surface },
-                  ]}>
+                <View style={styles.metricIcon}>
                   <CalendarClock size={17} color={theme.sage.ink} strokeWidth={2} />
                 </View>
                 <View style={styles.metricCopy}>
@@ -229,11 +225,7 @@ export default function ResourcesHomeScreen() {
                   cardBorder,
                   pressed && styles.pressed,
                 ]}>
-                <View
-                  style={[
-                    styles.metricIcon,
-                    { backgroundColor: theme.personal.surface },
-                  ]}>
+                <View style={styles.metricIcon}>
                   <FolderDown
                     size={17}
                     color={theme.personal.ink}
