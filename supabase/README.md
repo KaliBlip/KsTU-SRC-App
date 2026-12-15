@@ -55,6 +55,19 @@ supabase/
 | `20261123190000_prevent_index_squatting_and_anon_lookups.sql` | Historical student direct-login guard; also enables public reads on static lookup tables |
 | `20261214120000_require_active_profiles_for_authenticated_access.sql` | Adds a restrictive RLS gate that denies authenticated access for inactive profiles |
 | `20261214230000_fix_microsoft_oid_auth_user_sync.sql` | Avoids UUID casts of opaque Microsoft OAuth subject IDs during first-time profile provisioning |
+| `20261214235639_app_public_config_reviewer_sign_in.sql` | Adds an admin-controlled public switch for the footer-only reviewer sign-in |
+
+### Reviewer Sign-In Visibility
+
+The `public.app_public_config` table exposes only `reviewer_sign_in_enabled` to anonymous and authenticated clients. It has no client write grants. After the app is approved and live, hide the reviewer sign-in with:
+
+```sql
+UPDATE public.app_public_config
+SET reviewer_sign_in_enabled = FALSE
+WHERE id IS TRUE;
+```
+
+Before submitting an app update for review, set the value back to `TRUE`. The app defaults to showing reviewer sign-in if it cannot load the setting; the flag only hides the UI and does not disable the Supabase Auth account.
 
 ---
 
