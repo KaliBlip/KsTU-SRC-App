@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native'
 import Animated, { type AnimatedProps } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
 
 export const TOP_HEADER_HEIGHT = 64;
@@ -117,20 +117,19 @@ export function TopHeader({
     <Animated.View
       pointerEvents="box-none"
       style={[
-        styles.outer,
         floating
-          ? [
-              styles.floatingOuter,
-              { paddingTop: Math.max(insets.top, roofiSpacing[2]) + 4 },
-            ]
-          : styles.inlineOuter,
+          ? styles.floatingOuter
+          : [styles.inlineOuter, { marginTop: -insets.top }],
         animatedStyle,
       ]}>
       {useLiquidGlass ? (
         <GlassView
           glassEffectStyle="regular"
           colorScheme={theme.scheme}
-          style={[styles.glassBar, { borderColor: glassBorderColor }]}>
+          style={[
+            styles.glassBar,
+            { paddingTop: insets.top, borderColor: glassBorderColor },
+          ]}>
           {innerContent}
         </GlassView>
       ) : (
@@ -140,6 +139,7 @@ export function TopHeader({
           style={[
             styles.glassBar,
             {
+              paddingTop: insets.top,
               borderColor: glassBorderColor,
               backgroundColor: fallbackBg,
             },
@@ -152,11 +152,7 @@ export function TopHeader({
 }
 
 const styles = StyleSheet.create({
-  outer: {
-    paddingHorizontal: roofiSpacing[4],
-  },
   inlineOuter: {
-    paddingTop: roofiSpacing[1],
     paddingBottom: roofiSpacing[2],
   },
   floatingOuter: {
@@ -167,15 +163,15 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   glassBar: {
-    borderRadius: roofiRadii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
   innerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: roofiSpacing[3],
+    paddingHorizontal: roofiSpacing[4],
     paddingVertical: 10,
     gap: roofiSpacing[3],
   },
