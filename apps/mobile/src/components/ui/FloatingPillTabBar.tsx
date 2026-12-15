@@ -125,9 +125,10 @@ export function FloatingPillTabBar({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          paddingHorizontal: 7,
-          paddingVertical: 6,
-          borderRadius: 28,
+          paddingHorizontal: 8,
+          paddingVertical: 8,
+          borderRadius: 22,
+          borderCurve: 'continuous',
           backgroundColor: dockBg,
           borderWidth: 1,
           borderColor: isDark
@@ -146,7 +147,7 @@ export function FloatingPillTabBar({
             {
               position: 'absolute',
               left: 0,
-              top: 6,
+              top: 8,
               borderRadius: roofiRadii.pill,
               backgroundColor: activePillBg,
             },
@@ -163,11 +164,11 @@ export function FloatingPillTabBar({
               alignItems: 'center',
               gap: 4,
               paddingHorizontal: 10,
-              paddingVertical: 8,
+              paddingVertical: 9,
               borderRadius: roofiRadii.pill,
             }}>
             <Home
-              size={17}
+              size={18}
               color={inactiveFg}
               strokeWidth={1.7}
             />
@@ -176,7 +177,7 @@ export function FloatingPillTabBar({
               style={{
                 color: inactiveFg,
                 fontFamily: roofiTypography.fontFamily.body,
-                fontSize: 12.5,
+                fontSize: 13,
                 letterSpacing: -0.2,
               }}>
               Home
@@ -245,12 +246,12 @@ export function FloatingPillTabBar({
                 alignItems: 'center',
                 gap: isFocused ? 6 : 4,
                 paddingHorizontal: isFocused ? 12 : 10,
-                paddingVertical: 8,
+                paddingVertical: 9,
                 borderRadius: roofiRadii.pill,
               }}>
               {Icon ? (
                 <Icon
-                  size={17}
+                  size={18}
                   color={isFocused ? activeFg : inactiveFg}
                   strokeWidth={isFocused ? 2.1 : 1.7}
                 />
@@ -262,7 +263,7 @@ export function FloatingPillTabBar({
                   fontFamily: isFocused
                     ? roofiTypography.fontFamily.bodyBold
                     : roofiTypography.fontFamily.body,
-                  fontSize: isFocused ? 13 : 12.5,
+                  fontSize: isFocused ? 13.5 : 13,
                   letterSpacing: -0.2,
                 }}>
                 {label}
@@ -278,9 +279,9 @@ export function FloatingPillTabBar({
         accessibilityLabel="Open navigation menu"
         onPress={() => drawerNav.dispatch(DrawerActions.openDrawer())}
         style={{
-          width: 46,
-          height: 46,
-          borderRadius: 23,
+          width: 50,
+          height: 50,
+          borderRadius: 25,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: menuBg,
@@ -292,7 +293,7 @@ export function FloatingPillTabBar({
           shadowRadius: 14,
           shadowOffset: { width: 0, height: 4 },
         }}>
-        <Menu size={20} color={menuFg} strokeWidth={2.2} />
+        <Menu size={21} color={menuFg} strokeWidth={2.2} />
       </PressableScale>
     </View>
   );
