@@ -110,7 +110,7 @@ export default function AboutScreen() {
     <SafeAreaView
       style={[styles.safe, { backgroundColor: theme.background }]}
       edges={['top', 'bottom']}>
-      <TopHeader title="About KsTU SRC" subtitle="Kumasi Technical University" />
+      <TopHeader title="About KsTU SRC" />
 
       <ScrollView
         contentContainerStyle={styles.content}

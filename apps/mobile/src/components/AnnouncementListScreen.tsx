@@ -4,7 +4,6 @@ import {
   ActivityIndicator,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import Animated, {
@@ -23,13 +22,13 @@ import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
-import { BottomTabInset, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { BottomTabInset, roofiSpacing } from '@/constants/theme';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   leftMode?: 'menu' | 'back' | 'none';
   query: UseInfiniteQueryResult<InfiniteData<Paginator<Announcement>>, Error>;
 };

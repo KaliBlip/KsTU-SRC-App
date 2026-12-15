@@ -18,10 +18,7 @@ export default function ExecutivesScreen() {
     <SafeAreaView
       style={[styles.safe, { backgroundColor: theme.background }]}
       edges={['top', 'bottom']}>
-      <TopHeader
-        title="SRC Executives"
-        subtitle="Kumasi Technical University"
-      />
+      <TopHeader title="SRC Executives" />
 
       <ScrollView
         contentContainerStyle={styles.content}
