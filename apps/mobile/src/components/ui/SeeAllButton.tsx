@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react-native';
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
 
 type SeeAllButtonProps = {
@@ -25,7 +25,6 @@ export function SeeAllButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: theme.primarySoft },
         pressed && styles.pressed,
       ]}>
       <Text
@@ -49,9 +48,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: roofiSpacing[1],
-    paddingHorizontal: roofiSpacing[3],
-    borderRadius: roofiRadii.pill,
+    gap: 4,
   },
   label: {
     fontSize: 12,
