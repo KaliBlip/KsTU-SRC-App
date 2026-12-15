@@ -1,13 +1,12 @@
 import { DrawerActions } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useNavigation } from 'expo-router';
+import { useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   BookOpen,
   Building2,
   Camera,
-  ChevronLeft,
   GraduationCap,
   Hash,
   Menu,
@@ -25,6 +24,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProfileSettingsMenus } from '@/components/profile/ProfileSettingsMenus';
+import { TopHeader } from '@/components/ui/TopHeader';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useUpdateProfilePhoto } from '@/hooks/use-auth';
 import { formatIndexNumber, userImageUrl } from '@/lib/format';
@@ -42,6 +42,12 @@ export default function ProfileScreen() {
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
   const cardBorder = isDark ? { borderWidth: 1, borderColor: '#2A2C33' } : CARD_SHADOW;
+  const headerButtonBg = isDark
+    ? 'rgba(255, 255, 255, 0.10)'
+    : 'rgba(0, 0, 0, 0.05)';
+  const headerBorder = isDark
+    ? 'rgba(255, 255, 255, 0.14)'
+    : 'rgba(255, 255, 255, 0.55)';
 
   const photoUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
@@ -127,38 +133,27 @@ export default function ProfileScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: canvasBg }]} edges={['top']}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
-      {/* Calm Top Navigation Bar */}
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={({ pressed }) => [
-            styles.topBtn,
-            { backgroundColor: cardBg },
-            cardBorder,
-            pressed && styles.pressed,
-          ]}>
-          <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.2} />
-        </Pressable>
-
-        <Text style={[styles.topTitle, { color: theme.foreground }]}>Profile</Text>
-
-        <Pressable
-          onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Open menu"
-          style={({ pressed }) => [
-            styles.topBtn,
-            { backgroundColor: cardBg },
-            cardBorder,
-            pressed && styles.pressed,
-          ]}>
-          <Menu size={20} color={theme.foreground} strokeWidth={2} />
-        </Pressable>
-      </View>
+      <TopHeader
+        title="Profile"
+        leftMode="back"
+        rightSlot={
+          <Pressable
+            onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Open menu"
+            style={({ pressed }) => [
+              styles.topBtn,
+              {
+                backgroundColor: headerButtonBg,
+                borderColor: headerBorder,
+              },
+              pressed && styles.pressed,
+            ]}>
+            <Menu size={20} color={theme.foreground} strokeWidth={2} />
+          </Pressable>
+        }
+      />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -375,23 +370,13 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: roofiSpacing[5],
-    paddingVertical: 10,
-  },
   topBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  topTitle: {
-    fontSize: 17,
-    fontFamily: roofiTypography.fontFamily.display,
   },
   content: {
     paddingHorizontal: roofiSpacing[5],
