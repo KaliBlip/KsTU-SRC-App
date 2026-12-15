@@ -216,15 +216,7 @@ const ReelSlide = memo(function ReelSlide({
           accessibilityRole="button"
           accessibilityLabel={`Follow ${item.author_handle} on TikTok`}
           style={({ pressed }) => [styles.railBtn, pressed && styles.pressed]}>
-          <View
-            style={[
-              styles.railCircle,
-              {
-                backgroundColor: isSrc
-                  ? 'rgba(30, 69, 251, 0.85)'
-                  : 'rgba(20, 20, 22, 0.72)',
-              },
-            ]}>
+          <View style={styles.railCircle}>
             <UserPlus size={19} color="#FFFFFF" strokeWidth={2} />
           </View>
           <Text
@@ -275,27 +267,6 @@ const ReelSlide = memo(function ReelSlide({
       <View
         style={[styles.captionBlock, { bottom: bottomOffset }]}
         pointerEvents="box-none">
-        <Pressable
-          onPress={() => onOpenExternal(account.profileUrl)}
-          style={({ pressed }) => [
-            styles.authorPill,
-            {
-              backgroundColor: isSrc
-                ? 'rgba(30, 69, 251, 0.85)'
-                : 'rgba(255, 255, 255, 0.18)',
-            },
-            pressed && styles.pressed,
-          ]}>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.authorHandle,
-              { fontFamily: roofiTypography.fontFamily.bodyBold },
-            ]}>
-            {item.author_handle}
-          </Text>
-        </Pressable>
-
         <Text
           numberOfLines={3}
           style={[
@@ -665,11 +636,15 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(20, 20, 22, 0.62)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
+    backgroundColor: 'transparent',
+    borderWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.8,
+    shadowRadius: 2,
+    elevation: 2,
   },
   railLabel: {
     color: '#FFFFFF',
@@ -684,16 +659,6 @@ const styles = StyleSheet.create({
     right: 76,
     zIndex: 15,
     gap: 8,
-  },
-  authorPill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
-  },
-  authorHandle: {
-    color: '#FFFFFF',
-    fontSize: 12.5,
   },
   captionText: {
     color: '#FFFFFF',
