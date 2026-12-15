@@ -164,6 +164,9 @@ export default function ResourceLibraryScreen() {
   const renderHeader = () => (
     <View style={styles.headerBlock}>
       <View style={styles.header}>
+        <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+          Timetables, Forms &amp; Saved Offline
+        </Text>
         <Text style={[styles.title, { color: theme.foreground }]}>Library</Text>
       </View>
 
@@ -520,6 +523,10 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: roofiSpacing[5] },
   headerBlock: { gap: 14, marginBottom: 16 },
   header: { gap: 4 },
+  eyebrow: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
   title: {
     fontSize: 30,
     lineHeight: 35,

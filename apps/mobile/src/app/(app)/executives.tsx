@@ -18,13 +18,26 @@ export default function ExecutivesScreen() {
     <SafeAreaView
       style={[styles.safe, { backgroundColor: theme.background }]}
       edges={['top', 'bottom']}>
-      <TopHeader title="SRC Executives" />
+      <TopHeader
+        title="SRC Executives"
+        subtitle="Kumasi Technical University"
+      />
 
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         {/* Borderless Editorial Header */}
         <View style={styles.intro}>
+          <Text
+            style={[
+              styles.eyebrow,
+              {
+                color: theme.primary,
+                fontFamily: roofiTypography.fontFamily.bodyBold,
+              },
+            ]}>
+            STUDENTS&apos; REPRESENTATIVE COUNCIL
+          </Text>
           <Text
             style={[
               styles.heading,
@@ -154,6 +167,11 @@ const styles = StyleSheet.create({
   intro: {
     gap: roofiSpacing[1],
     paddingTop: roofiSpacing[1],
+  },
+  eyebrow: {
+    fontSize: 11,
+    letterSpacing: 1,
+    marginBottom: 2,
   },
   heading: {
     fontSize: 28,

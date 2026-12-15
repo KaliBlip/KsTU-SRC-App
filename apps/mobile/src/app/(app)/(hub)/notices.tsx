@@ -6,6 +6,7 @@ export default function NoticesScreen() {
   return (
     <AnnouncementListScreen
       title="Notice Board"
+      subtitle="Campus Social · Official"
       leftMode="back"
       query={query}
     />

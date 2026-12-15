@@ -28,7 +28,6 @@ import {
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
-import { SeeAllButton } from '@/components/ui/SeeAllButton';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import {
   useClaimApplications,
@@ -126,6 +125,9 @@ export default function WelfareHomeScreen() {
         }>
         {/* Editorial Page Header */}
         <View style={styles.header}>
+          <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+            KsTU SRC · Student Welfare
+          </Text>
           <Text style={[styles.title, { color: theme.foreground }]}>
             Scholarship &amp; Claims
           </Text>
@@ -257,11 +259,14 @@ export default function WelfareHomeScreen() {
             <Text style={[styles.sectionTitle, { color: theme.foreground }]}>
               Recent submissions
             </Text>
-            <SeeAllButton
+            <Pressable
               onPress={() => router.push('/(app)/welfare/status' as never)}
-              accessibilityLabel="See all applications"
-              label="See all"
-            />
+              hitSlop={8}
+              style={({ pressed }) => [pressed && styles.pressed]}>
+              <Text style={[styles.seeAllLink, { color: theme.primaryText }]}>
+                See all
+              </Text>
+            </Pressable>
           </View>
 
           {scholarshipApps.isLoading || claimApps.isLoading ? (
@@ -355,6 +360,10 @@ const styles = StyleSheet.create({
   header: {
     gap: 4,
     paddingBottom: 2,
+  },
+  eyebrow: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   title: {
     fontSize: 30,
@@ -463,6 +472,10 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 17,
     fontFamily: roofiTypography.fontFamily.display,
+  },
+  seeAllLink: {
+    fontSize: 13,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   loadingCard: {
     borderRadius: 22,

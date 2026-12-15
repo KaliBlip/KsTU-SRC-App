@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { Search, X } from 'lucide-react-native';
+import { Scale, Search, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -83,6 +83,9 @@ export default function LegalDocumentsScreen() {
         ListHeaderComponent={
           <View style={styles.headerBlock}>
             <View style={styles.header}>
+              <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+                SRC Constitution, Handbooks &amp; Policies
+              </Text>
               <Text style={[styles.title, { color: theme.foreground }]}>
                 Legal Documents
               </Text>
@@ -155,6 +158,10 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: roofiSpacing[5] },
   headerBlock: { gap: 14, marginBottom: 16 },
   header: { gap: 4 },
+  eyebrow: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
   title: {
     fontSize: 30,
     lineHeight: 35,

@@ -90,6 +90,7 @@ export default function AboutScreen() {
     String(Constants.expoConfig?.android?.versionCode ?? '1');
 
   const isDark = theme.scheme === 'dark';
+  const cardBg = isDark ? theme.surface : '#FFFFFF';
   const subtleBg = isDark ? theme.surfaceSubtle : '#F6F7F9';
 
   const getToneStyle = (tone: (typeof OFFICIAL_LINKS)[number]['tone']) => {
@@ -109,13 +110,18 @@ export default function AboutScreen() {
     <SafeAreaView
       style={[styles.safe, { backgroundColor: theme.background }]}
       edges={['top', 'bottom']}>
-      <TopHeader title="About KsTU SRC" />
+      <TopHeader title="About KsTU SRC" subtitle="Kumasi Technical University" />
 
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         {/* Calm Editorial Identity Header */}
-        <View style={styles.identityCard}>
+        <View
+          style={[
+            styles.card,
+            styles.identityCard,
+            { backgroundColor: cardBg, borderColor: theme.border },
+          ]}>
           <View style={styles.identityTop}>
             <Image
               source={SRC_AVATAR}
@@ -123,6 +129,16 @@ export default function AboutScreen() {
               contentFit="cover"
             />
             <View style={styles.identityMeta}>
+              <Text
+                style={[
+                  styles.eyebrow,
+                  {
+                    color: theme.mutedText,
+                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                  },
+                ]}>
+                STUDENTS&apos; REPRESENTATIVE COUNCIL
+              </Text>
               <Text
                 style={[
                   styles.appName,
@@ -134,7 +150,11 @@ export default function AboutScreen() {
                 KsTU SRC Connect
               </Text>
               <View style={styles.metaPillRow}>
-                <View style={[styles.versionChip, { backgroundColor: subtleBg }]}>
+                <View
+                  style={[
+                    styles.versionChip,
+                    { backgroundColor: subtleBg, borderColor: theme.border },
+                  ]}>
                   <Text
                     style={[
                       styles.versionChipText,
@@ -159,6 +179,8 @@ export default function AboutScreen() {
               </View>
             </View>
           </View>
+
+          <View style={[styles.divider, { backgroundColor: theme.divider }]} />
 
           <Text
             style={[
@@ -197,9 +219,10 @@ export default function AboutScreen() {
                   key={item.title}
                   style={[
                     styles.capCard,
-                    { backgroundColor: subtleBg },
+                    { backgroundColor: cardBg, borderColor: theme.border },
                   ]}>
-                  <View style={styles.capIconWrap}>
+                  <View
+                    style={[styles.capIconWrap, { backgroundColor: subtleBg }]}>
                     <Icon size={17} color={theme.foreground} strokeWidth={1.7} />
                   </View>
                   <Text
@@ -240,7 +263,12 @@ export default function AboutScreen() {
             ]}>
             SRC SECRETARIAT &amp; SUPPORT
           </Text>
-          <View style={styles.listCard}>
+          <View
+            style={[
+              styles.card,
+              styles.listCard,
+              { backgroundColor: cardBg, borderColor: theme.border },
+            ]}>
             <View style={styles.infoRow}>
               <View style={[styles.rowIcon, { backgroundColor: subtleBg }]}>
                 <MapPin size={16} color={theme.secondary} strokeWidth={1.8} />
@@ -349,7 +377,12 @@ export default function AboutScreen() {
             ]}>
             OFFICIAL PORTALS
           </Text>
-          <View style={styles.listCard}>
+          <View
+            style={[
+              styles.card,
+              styles.listCard,
+              { backgroundColor: cardBg, borderColor: theme.border },
+            ]}>
             {OFFICIAL_LINKS.map((link, idx) => {
               const Icon = link.icon;
               const tone = getToneStyle(link.tone);
@@ -414,7 +447,12 @@ export default function AboutScreen() {
             ]}>
             GOVERNANCE &amp; PRIVACY
           </Text>
-          <View style={styles.listCard}>
+          <View
+            style={[
+              styles.card,
+              styles.listCard,
+              { backgroundColor: cardBg, borderColor: theme.border },
+            ]}>
             <Pressable
               onPress={() => router.push('/(app)/(resources)/legal')}
               style={({ pressed }) => [
@@ -490,7 +528,12 @@ export default function AboutScreen() {
         </View>
 
         {/* Official Social Channels */}
-        <View style={styles.socialCard}>
+        <View
+          style={[
+            styles.card,
+            styles.socialCard,
+            { backgroundColor: cardBg, borderColor: theme.border },
+          ]}>
           <SocialLinksGrid />
         </View>
 
@@ -530,9 +573,13 @@ const styles = StyleSheet.create({
     paddingBottom: roofiSpacing[10],
     gap: roofiSpacing[6],
   },
+  card: {
+    borderWidth: 1,
+    borderRadius: roofiRadii['2xl'],
+  },
   identityCard: {
-    paddingTop: roofiSpacing[2],
-    gap: roofiSpacing[5],
+    padding: roofiSpacing[5],
+    gap: roofiSpacing[4],
   },
   identityTop: {
     flexDirection: 'row',
@@ -549,6 +596,10 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
+  eyebrow: {
+    fontSize: 10,
+    letterSpacing: 0.9,
+  },
   appName: {
     fontSize: 20,
     lineHeight: 24,
@@ -563,6 +614,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: roofiSpacing[2],
     paddingVertical: 2,
     borderRadius: roofiRadii.md,
+    borderWidth: 1,
   },
   versionChipText: {
     fontSize: 11,
@@ -573,6 +625,26 @@ const styles = StyleSheet.create({
   mission: {
     fontSize: 14,
     lineHeight: 22,
+  },
+  companionBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[3],
+    paddingHorizontal: roofiSpacing[3],
+    paddingVertical: roofiSpacing[2],
+    borderRadius: roofiRadii.xl,
+    borderWidth: 1,
+  },
+  companionCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  companionTitle: {
+    fontSize: 13,
+  },
+  companionSub: {
+    fontSize: 12,
+    lineHeight: 17,
   },
   sectionBlock: {
     gap: roofiSpacing[2],
@@ -590,6 +662,7 @@ const styles = StyleSheet.create({
   capCard: {
     width: '48%',
     flexGrow: 1,
+    borderWidth: 1,
     borderRadius: roofiRadii.xl,
     padding: roofiSpacing[4],
     gap: roofiSpacing[2],
@@ -610,7 +683,8 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   listCard: {
-    paddingHorizontal: roofiSpacing[1],
+    paddingHorizontal: roofiSpacing[4],
+    paddingVertical: roofiSpacing[1],
   },
   infoRow: {
     flexDirection: 'row',
@@ -640,7 +714,7 @@ const styles = StyleSheet.create({
     height: 1,
   },
   socialCard: {
-    paddingTop: roofiSpacing[2],
+    padding: roofiSpacing[4],
   },
   footer: {
     alignItems: 'center',

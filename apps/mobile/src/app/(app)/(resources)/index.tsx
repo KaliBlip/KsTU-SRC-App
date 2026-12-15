@@ -109,6 +109,9 @@ export default function ResourcesHomeScreen() {
         }>
         {/* Editorial Page Header */}
         <View style={styles.header}>
+          <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+            KsTU SRC · Study &amp; Legal Hub
+          </Text>
           <Text style={[styles.title, { color: theme.foreground }]}>
             Campus Resources
           </Text>
@@ -200,7 +203,11 @@ export default function ResourcesHomeScreen() {
                   cardBorder,
                   pressed && styles.pressed,
                 ]}>
-                <View style={styles.metricIcon}>
+                <View
+                  style={[
+                    styles.metricIcon,
+                    { backgroundColor: theme.sage.surface },
+                  ]}>
                   <CalendarClock size={17} color={theme.sage.ink} strokeWidth={2} />
                 </View>
                 <View style={styles.metricCopy}>
@@ -225,7 +232,11 @@ export default function ResourcesHomeScreen() {
                   cardBorder,
                   pressed && styles.pressed,
                 ]}>
-                <View style={styles.metricIcon}>
+                <View
+                  style={[
+                    styles.metricIcon,
+                    { backgroundColor: theme.personal.surface },
+                  ]}>
                   <FolderDown
                     size={17}
                     color={theme.personal.ink}
@@ -347,6 +358,10 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[5],
   },
   header: { gap: 4 },
+  eyebrow: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
   title: {
     fontSize: 30,
     lineHeight: 35,

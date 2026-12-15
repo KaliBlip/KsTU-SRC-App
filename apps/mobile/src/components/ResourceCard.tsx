@@ -107,7 +107,11 @@ export function ResourceCard({
   return (
     <SurfaceCard style={[styles.card, compact && styles.cardCompact]}>
       <View style={styles.topRow}>
-        <View style={styles.iconBox}>
+        <View
+          style={[
+            styles.iconBox,
+            { backgroundColor: theme.personal.surface },
+          ]}>
           <Icon size={18} color={theme.primary} strokeWidth={2} />
         </View>
 

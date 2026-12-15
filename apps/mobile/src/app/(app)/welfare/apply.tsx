@@ -4,6 +4,7 @@ import {
   ChevronsRight,
   GraduationCap,
   HeartHandshake,
+  Inbox,
 } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -113,6 +114,9 @@ export default function WelfareApplyScreen() {
         ListHeaderComponent={
           <View style={styles.headerBlock}>
             <View style={styles.header}>
+              <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
+                Scholarships &amp; Claims
+              </Text>
               <Text style={[styles.title, { color: theme.foreground }]}>
                 Start an Application
               </Text>
@@ -324,6 +328,10 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   header: { gap: 4 },
+  eyebrow: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.bodyBold,
+  },
   title: {
     fontSize: 30,
     lineHeight: 35,

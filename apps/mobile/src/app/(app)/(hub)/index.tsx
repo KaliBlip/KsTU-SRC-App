@@ -20,7 +20,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { ExecutivesCarousel } from '@/components/ExecutivesCarousel';
 import { NoticeStoriesStrip } from '@/components/NoticeStoriesStrip';
-import { SeeAllButton } from '@/components/ui/SeeAllButton';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
 import {
@@ -86,6 +85,7 @@ export default function HubHomeScreen() {
       <TopHeader
         floating
         title={`Hi, ${firstName(user?.name) || 'Student'}`}
+        subtitle="KsTU SRC · Campus Social"
         rightSlot={
           <Pressable
             onPress={() => router.push('/(app)/profile')}
@@ -197,10 +197,30 @@ export default function HubHomeScreen() {
               ]}>
               Trending News
             </Text>
-            <SeeAllButton
+            <Pressable
               onPress={() => router.push('/(app)/(hub)/trending')}
+              accessibilityRole="button"
               accessibilityLabel="See all trending news"
-            />
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.seeAllPill,
+                {
+                  backgroundColor: theme.surfaceSubtle,
+                  borderColor: theme.border,
+                },
+                pressed && styles.pressed,
+              ]}>
+              <Text
+                style={[
+                  styles.seeAll,
+                  {
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                  },
+                ]}>
+                See All
+              </Text>
+            </Pressable>
           </View>
 
           {trendingQuery.isLoading ? (
@@ -277,5 +297,14 @@ const styles = StyleSheet.create({
     paddingVertical: roofiSpacing[2],
   },
   sectionTitle: { fontSize: 20 },
+  seeAllPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: roofiRadii.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  seeAll: { fontSize: 12 },
   pressed: { opacity: 0.78 },
 });
