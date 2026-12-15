@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: roofiSpacing[5],
-    paddingTop: 6,
+    paddingTop: roofiSpacing[6],
     paddingBottom: roofiSpacing[10],
     gap: roofiSpacing[5],
   },
