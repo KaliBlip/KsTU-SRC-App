@@ -123,7 +123,6 @@ export function SocialLinksGrid({
                 styles.tile,
                 {
                   backgroundColor: theme.surfaceSubtle,
-                  borderColor: theme.border,
                 },
                 pressed && styles.pressed,
               ]}>
@@ -170,7 +169,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: roofiSpacing[3],
     paddingVertical: 10,
     borderRadius: roofiRadii.xl,
-    borderWidth: 1,
   },
   label: {
     fontSize: 13,
