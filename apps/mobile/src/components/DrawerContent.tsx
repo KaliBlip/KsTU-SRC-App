@@ -1,5 +1,5 @@
 import { DrawerActions } from '@react-navigation/native';
-import { router, usePathname } from 'expo-router';
+import { router, usePathname, useSegments } from 'expo-router';
 import type { Drawer } from 'expo-router/drawer';
 import * as WebBrowser from 'expo-web-browser';
 import {
@@ -79,6 +79,7 @@ export function DrawerContent(props: DrawerContentProps) {
   const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const segments = useSegments() as string[];
   const user = useAuthStore((s) => s.user);
   const logoutMutation = useLogout();
 
@@ -103,25 +104,13 @@ export function DrawerContent(props: DrawerContentProps) {
   };
 
   const isRouteActive = (href: string) => {
+    if (href === '/(app)/(hub)') {
+      return segments.includes('(hub)');
+    }
+    if (href === '/(app)/(resources)') {
+      return segments.includes('(resources)');
+    }
     const normalized = href.replace('/(app)', '').replace('/index', '');
-    if (normalized === '/(hub)') {
-      return (
-        pathname === '/' ||
-        pathname === '/(hub)' ||
-        pathname === '/clips' ||
-        pathname === '/notices' ||
-        pathname === '/trending'
-      );
-    }
-    if (normalized === '/(resources)') {
-      return (
-        pathname === '/(resources)' ||
-        pathname.startsWith('/(resources)/') ||
-        pathname === '/past-questions' ||
-        pathname === '/legal' ||
-        pathname === '/library'
-      );
-    }
     if (normalized === '/welfare') {
       return pathname === '/welfare' || pathname.startsWith('/welfare/');
     }
