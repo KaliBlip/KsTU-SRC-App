@@ -28,6 +28,7 @@ import {
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
+import { SeeAllButton } from '@/components/ui/SeeAllButton';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import {
   useClaimApplications,
@@ -256,14 +257,11 @@ export default function WelfareHomeScreen() {
             <Text style={[styles.sectionTitle, { color: theme.foreground }]}>
               Recent submissions
             </Text>
-            <Pressable
+            <SeeAllButton
               onPress={() => router.push('/(app)/welfare/status' as never)}
-              hitSlop={8}
-              style={({ pressed }) => [pressed && styles.pressed]}>
-              <Text style={[styles.seeAllLink, { color: theme.primaryText }]}>
-                See all
-              </Text>
-            </Pressable>
+              accessibilityLabel="See all applications"
+              label="See all"
+            />
           </View>
 
           {scholarshipApps.isLoading || claimApps.isLoading ? (
@@ -465,10 +463,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 17,
     fontFamily: roofiTypography.fontFamily.display,
-  },
-  seeAllLink: {
-    fontSize: 13,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   loadingCard: {
     borderRadius: 22,
