@@ -15,7 +15,7 @@ export default function ResourcesTabsLayout() {
     <Tabs
       tabBar={(props) => <FloatingPillTabBar {...props} icons={RESOURCES_ICONS} />}
       screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
+      <Tabs.Screen name="index" options={{ title: 'Menu' }} />
       <Tabs.Screen name="past-questions" options={{ title: 'Past Qs' }} />
       <Tabs.Screen name="legal" options={{ title: 'Legal' }} />
       <Tabs.Screen name="library" options={{ title: 'Library' }} />
