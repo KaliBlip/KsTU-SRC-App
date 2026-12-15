@@ -1,10 +1,15 @@
 import { Tabs } from 'expo-router';
-import { BookOpen, FolderDown, Home, Scale } from 'lucide-react-native';
+import {
+  BookOpen,
+  FolderDown,
+  LayoutDashboard,
+  Scale,
+} from 'lucide-react-native';
 
 import { FloatingPillTabBar, type TabIconMap } from '@/components/ui/FloatingPillTabBar';
 
 const RESOURCES_ICONS: TabIconMap = {
-  index: Home,
+  index: LayoutDashboard,
   'past-questions': BookOpen,
   legal: Scale,
   library: FolderDown,
