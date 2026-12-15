@@ -15,14 +15,14 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated from 'react-native-reanimated';
 
 import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { ExecutivesCarousel } from '@/components/ExecutivesCarousel';
 import { NoticeStoriesStrip } from '@/components/NoticeStoriesStrip';
 import { SeeAllButton } from '@/components/ui/SeeAllButton';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { TOP_HEADER_HEIGHT, TopHeader } from '@/components/ui/TopHeader';
+import { TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
   brandPalette,
@@ -32,6 +32,7 @@ import {
 } from '@/constants/theme';
 import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
+import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { firstName, userImageUrl } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
@@ -65,7 +66,6 @@ const QUICK_ACTIONS = [
 
 export default function HubHomeScreen() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const noticesQuery = useNoticeBoard();
   const trendingQuery = useTrendingNews();
@@ -79,12 +79,14 @@ export default function HubHomeScreen() {
     Promise.all([noticesQuery.refetch(), trendingQuery.refetch()]),
   );
 
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 12;
+  const { topInset, onScroll, animatedStyle: headerAnimatedStyle } =
+    useScrollHeader();
 
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <TopHeader
         floating
+        animatedStyle={headerAnimatedStyle}
         title={`Hi, ${firstName(user?.name) || 'Student'}`}
         rightSlot={
           <Pressable
@@ -121,7 +123,9 @@ export default function HubHomeScreen() {
         }
       />
 
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={[
           styles.content,
           { paddingTop: topInset, paddingBottom: BottomTabInset + 24 },
@@ -211,7 +215,7 @@ export default function HubHomeScreen() {
             ))
           )}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 }

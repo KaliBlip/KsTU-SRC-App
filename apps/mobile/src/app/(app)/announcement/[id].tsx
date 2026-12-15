@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ChevronLeft, Eye, Heart, Share2 } from 'lucide-react-native';
+import { Eye, Heart, Share2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -24,6 +24,7 @@ import Animated, {
 
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
+import { TopHeader } from '@/components/ui/TopHeader';
 import {
   ImageGalleryModal,
   type GalleryImageItem,
@@ -128,44 +129,32 @@ export default function AnnouncementDetailScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: canvasBg }]} edges={['top']}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
-      {/* Minimal Top Bar */}
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={({ pressed }) => [
-            styles.topBtn,
-            { backgroundColor: cardBg },
-            cardBorder,
-            pressed && styles.pressed,
-          ]}>
-          <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.2} />
-        </Pressable>
-
-        <Text style={[styles.topTitle, { color: theme.foreground }]}>
-          Notice
-        </Text>
-
-        {item ? (
-          <Pressable
-            onPress={() => void handleShare()}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Share announcement"
-            style={({ pressed }) => [
-              styles.topBtn,
-              { backgroundColor: cardBg },
-              cardBorder,
-              pressed && styles.pressed,
-            ]}>
-            <Share2 size={18} color={theme.foreground} strokeWidth={2} />
-          </Pressable>
-        ) : (
-          <View style={styles.topBtnSpacer} />
-        )}
-      </View>
+      <TopHeader
+        title="Notice"
+        leftMode="back"
+        rightSlot={
+          item ? (
+            <Pressable
+              onPress={() => void handleShare()}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Share announcement"
+              style={({ pressed }) => [
+                styles.topAction,
+                {
+                  backgroundColor: isDark
+                    ? 'rgba(255, 255, 255, 0.10)'
+                    : 'rgba(0, 0, 0, 0.05)',
+                },
+                pressed && styles.pressed,
+              ]}>
+              <Share2 size={18} color={theme.foreground} strokeWidth={2} />
+            </Pressable>
+          ) : (
+            <View style={styles.topActionSpacer} />
+          )
+        }
+      />
 
       {detailQuery.isLoading ? (
         <View style={styles.center}>
@@ -372,27 +361,16 @@ const CARD_SHADOW = Platform.select({
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: roofiSpacing[5],
-    paddingVertical: 10,
-  },
-  topBtn: {
+  topAction: {
     width: 40,
     height: 40,
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  topBtnSpacer: {
+  topActionSpacer: {
     width: 40,
     height: 40,
-  },
-  topTitle: {
-    fontSize: 17,
-    fontFamily: roofiTypography.fontFamily.display,
   },
   center: {
     flex: 1,

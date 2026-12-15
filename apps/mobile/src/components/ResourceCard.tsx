@@ -75,6 +75,7 @@ export function ResourceCard({
   const theme = useTheme();
   const Icon = CATEGORY_ICONS[resource.category] ?? FileText;
   const isSaved = Boolean(offlineEntry);
+  const isPastQuestion = resource.category === 'past_questions';
 
   const handleOpen = async () => {
     try {
@@ -105,30 +106,68 @@ export function ResourceCard({
   };
 
   return (
-    <SurfaceCard style={[styles.card, compact && styles.cardCompact]}>
+    <SurfaceCard
+      style={[
+        styles.card,
+        isPastQuestion && styles.pastQuestionCard,
+        compact && styles.cardCompact,
+      ]}>
       <View style={styles.topRow}>
-        <View style={styles.iconBox}>
+        <View
+          style={[
+            styles.iconBox,
+            isPastQuestion && [
+              styles.pastQuestionIconBox,
+              { backgroundColor: theme.personal.surface },
+            ],
+          ]}>
           <Icon size={18} color={theme.primary} strokeWidth={2} />
         </View>
 
         <View style={styles.titleBlock}>
           <View style={styles.badgeRow}>
-            <View
-              style={[
-                styles.catPill,
-                { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
-              ]}>
-              <Text
+            {isPastQuestion ? (
+              resource.course_code ? (
+                <Text
+                  style={[
+                    styles.courseCode,
+                    {
+                      color: theme.primaryText,
+                      fontFamily: roofiTypography.fontFamily.mono,
+                    },
+                  ]}>
+                  {resource.course_code}
+                </Text>
+              ) : (
+                <Text
+                  style={[
+                    styles.questionLabel,
+                    {
+                      color: theme.mutedText,
+                      fontFamily: roofiTypography.fontFamily.bodyBold,
+                    },
+                  ]}>
+                  PAST QUESTION
+                </Text>
+              )
+            ) : (
+              <View
                 style={[
-                  styles.catText,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
-                  },
+                  styles.catPill,
+                  { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
                 ]}>
-                {CATEGORY_LABELS[resource.category]}
-              </Text>
-            </View>
+                <Text
+                  style={[
+                    styles.catText,
+                    {
+                      color: theme.secondary,
+                      fontFamily: roofiTypography.fontFamily.bodyBold,
+                    },
+                  ]}>
+                  {CATEGORY_LABELS[resource.category]}
+                </Text>
+              </View>
+            )}
             {resource.is_featured ? (
               <View style={styles.featuredPill}>
                 <Star size={10} color={brandPalette.chineseBlack} fill={brandPalette.chineseBlack} />
@@ -147,6 +186,7 @@ export function ResourceCard({
             numberOfLines={2}
             style={[
               styles.title,
+              isPastQuestion && styles.pastQuestionTitle,
               {
                 color: theme.foreground,
                 fontFamily: roofiTypography.fontFamily.display,
@@ -178,7 +218,7 @@ export function ResourceCard({
         resource.academic_year ||
         resource.program_name) ? (
         <View style={styles.tagsRow}>
-          {resource.course_code ? (
+          {resource.course_code && !isPastQuestion ? (
             <View
               style={[
                 styles.tagChip,
@@ -254,7 +294,12 @@ export function ResourceCard({
       ) : null}
 
       {/* Footer Meta & Actions */}
-      <View style={[styles.footer, { borderTopColor: theme.divider }]}>
+      <View
+        style={[
+          styles.footer,
+          isPastQuestion && styles.pastQuestionFooter,
+          { borderTopColor: theme.divider },
+        ]}>
         <Text
           style={[
             styles.metaText,
@@ -263,15 +308,17 @@ export function ResourceCard({
               fontFamily: roofiTypography.fontFamily.body,
             },
           ]}>
-          {formatResourceSize(resource.file_size)} · {resource.downloads.toLocaleString()} dl
+          {formatResourceSize(resource.file_size)} · {resource.downloads.toLocaleString()}{' '}
+          {isPastQuestion ? 'downloads' : 'dl'}
         </Text>
 
-        <View style={styles.actions}>
+        <View style={[styles.actions, isPastQuestion && styles.pastQuestionActions]}>
           <Pressable
             onPress={() => void handleOfflineToggle()}
             disabled={isSaving}
             style={({ pressed }) => [
               styles.secondaryBtn,
+              isPastQuestion && styles.pastQuestionAction,
               {
                 backgroundColor: isSaved ? theme.sage.surface : theme.surfaceSubtle,
                 borderColor: isSaved ? theme.sage.edge : theme.border,
@@ -301,6 +348,7 @@ export function ResourceCard({
             onPress={() => void handleOpen()}
             style={({ pressed }) => [
               styles.primaryBtn,
+              isPastQuestion && styles.pastQuestionAction,
               { backgroundColor: theme.primary },
               pressed && styles.pressed,
             ]}>
@@ -326,9 +374,15 @@ const styles = StyleSheet.create({
   card: {
     padding: roofiSpacing[4],
     gap: roofiSpacing[3],
+    borderWidth: 0,
   },
   cardCompact: {
     width: 280,
+  },
+  pastQuestionCard: {
+    padding: roofiSpacing[4],
+    gap: roofiSpacing[3],
+    borderWidth: 0,
   },
   topRow: {
     flexDirection: 'row',
@@ -346,6 +400,11 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 5,
   },
+  pastQuestionIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: roofiRadii.xl,
+  },
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -355,11 +414,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
   },
   catText: {
     fontSize: 10,
     letterSpacing: 0.3,
+  },
+  courseCode: {
+    fontSize: 11,
+    letterSpacing: 0.2,
+  },
+  questionLabel: {
+    fontSize: 10,
+    letterSpacing: 0.7,
   },
   featuredPill: {
     flexDirection: 'row',
@@ -377,6 +443,10 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     lineHeight: 20,
+  },
+  pastQuestionTitle: {
+    fontSize: 17,
+    lineHeight: 22,
   },
   description: {
     fontSize: 13,
@@ -400,8 +470,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: roofiSpacing[2],
-    borderTopWidth: 1,
+    borderTopWidth: 0,
     gap: roofiSpacing[2],
+  },
+  pastQuestionFooter: {
+    borderTopWidth: 0,
+    paddingTop: 0,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: roofiSpacing[3],
   },
   metaText: {
     fontSize: 12,
@@ -411,6 +488,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  pastQuestionActions: {
+    gap: roofiSpacing[2],
+  },
+  pastQuestionAction: {
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 42,
+    borderWidth: 0,
+  },
   secondaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -418,7 +504,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderWidth: 0,
   },
   primaryBtn: {
     flexDirection: 'row',

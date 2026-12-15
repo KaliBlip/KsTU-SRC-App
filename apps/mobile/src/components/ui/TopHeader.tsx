@@ -130,6 +130,13 @@ export function TopHeader({
             styles.glassBar,
             { paddingTop: insets.top, borderColor: glassBorderColor },
           ]}>
+          <View
+            pointerEvents="none"
+            style={[
+              styles.statusAreaTint,
+              { height: insets.top, backgroundColor: theme.background },
+            ]}
+          />
           {innerContent}
         </GlassView>
       ) : (
@@ -144,6 +151,13 @@ export function TopHeader({
               backgroundColor: fallbackBg,
             },
           ]}>
+          <View
+            pointerEvents="none"
+            style={[
+              styles.statusAreaTint,
+              { height: insets.top, backgroundColor: theme.background },
+            ]}
+          />
           {innerContent}
         </BlurView>
       )}
@@ -166,6 +180,12 @@ const styles = StyleSheet.create({
     borderRadius: 0,
     borderBottomWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
+  },
+  statusAreaTint: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
   },
   innerRow: {
     flexDirection: 'row',
