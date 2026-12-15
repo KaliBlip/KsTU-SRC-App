@@ -105,7 +105,7 @@ export function DrawerContent(props: DrawerContentProps) {
 
   const isRouteActive = (href: string) => {
     if (href === '/(app)/(hub)') {
-      return segments.includes('(hub)');
+      return segments.includes('(hub)') && !segments.includes('map');
     }
     if (href === '/(app)/(resources)') {
       return segments.includes('(resources)');
