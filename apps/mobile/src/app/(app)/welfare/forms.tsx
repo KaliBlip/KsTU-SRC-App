@@ -190,12 +190,6 @@ export default function WelfareFormsScreen() {
 
                 <View style={styles.info}>
                   <View style={styles.tagRow}>
-                    <View
-                      style={[styles.kindPill, { backgroundColor: tone.surface }]}>
-                      <Text style={[styles.kindText, { color: tone.ink }]}>
-                        {isScholarship ? 'Scholarship form' : 'Insurance form'}
-                      </Text>
-                    </View>
                     <Text style={[styles.pdfBadge, { color: theme.mutedText }]}>
                       PDF
                     </Text>
@@ -319,17 +313,7 @@ const styles = StyleSheet.create({
   tagRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  kindPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: roofiRadii.pill,
-  },
-  kindText: {
-    fontSize: 11,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
+    justifyContent: 'flex-end',
   },
   pdfBadge: {
     fontSize: 11,
