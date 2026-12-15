@@ -24,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SHARE_BASE_URL } from '@/config/env';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { useReviewerSignInEnabled } from '@/hooks/use-app-config';
 import { useMicrosoftLogin, useReviewerLogin } from '@/hooks/use-auth';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
@@ -42,13 +43,9 @@ export default function LoginScreen() {
   const fieldFocusBg = isDark ? '#22242A' : '#FFFFFF';
   const fieldBorder = isDark ? '#2A2C33' : '#E2E8F0';
 
-  // The footer password form is restricted to the App Store reviewer account.
-  const [showTestLogin, setShowTestLogin] = useState(false);
-  const [testPassword, setTestPassword] = useState('');
-  const [passwordFocused, setPasswordFocused] = useState(false);
-
   const reviewerLoginMutation = useReviewerLogin();
   const microsoftLoginMutation = useMicrosoftLogin();
+  const reviewerSignInEnabled = useReviewerSignInEnabled();
 
   if (status === 'needsProfile') {
     return <Redirect href={'/(auth)/complete-profile' as Href} />;
@@ -73,19 +70,21 @@ export default function LoginScreen() {
     });
   };
 
-  const handleReviewerLogin = () => {
-    if (!testPassword) {
+  const handleReviewerLogin = (password: string) => {
+    if (!password) {
       toast.warning('Password Required', 'Enter the reviewer account password.');
-      return;
+      return Promise.resolve();
     }
-    reviewerLoginMutation.mutate(testPassword, {
-      onSuccess: ({ user }) => {
-        setTestPassword('');
-        toast.success('Welcome', user.name?.trim() || 'Reviewer account signed in.');
-      },
-      onError: (err) => {
-        toast.error('Test Sign-In Failed', err.message || 'Check the reviewer password.');
-      },
+    return new Promise<void>((resolve) => {
+      reviewerLoginMutation.mutate(password, {
+        onSuccess: ({ user }) => {
+          toast.success('Welcome', user.name?.trim() || 'Reviewer account signed in.');
+        },
+        onError: (err) => {
+          toast.error('Test Sign-In Failed', err.message || 'Check the reviewer password.');
+        },
+        onSettled: () => resolve(),
+      });
     });
   };
 
@@ -158,99 +157,17 @@ export default function LoginScreen() {
                 styles.footerBlock,
                 { borderTopColor: theme.divider },
               ]}>
-              {/* Reviewer test login */}
-              <View style={styles.testLoginWrap}>
-                <Pressable
-                  onPress={() => setShowTestLogin((prev) => !prev)}
-                  style={styles.testLoginToggle}>
-                  <Text
-                    style={[
-                      styles.testLoginToggleText,
-                      { color: theme.mutedText },
-                    ]}>
-                    Test login
-                  </Text>
-                  {showTestLogin ? (
-                    <ChevronUp size={15} color={theme.mutedText} />
-                  ) : (
-                    <ChevronDown size={15} color={theme.mutedText} />
-                  )}
-                </Pressable>
-
-                {showTestLogin ? (
-                  <View
-                    style={[
-                      styles.testLoginForm,
-                      { backgroundColor: fieldBg },
-                    ]}>
-                    <View
-                      style={[
-                        styles.inputWrap,
-                        {
-                            backgroundColor: canvasBg,
-                            borderColor: fieldBorder,
-                        },
-                      ]}>
-                      <Mail
-                        size={17}
-                        color={theme.mutedText}
-                        strokeWidth={1.8}
-                      />
-                      <Text
-                        style={[styles.input, { color: theme.foreground }]}
-                        accessibilityLabel="Reviewer email">
-                        {REVIEWER_EMAIL}
-                      </Text>
-                    </View>
-
-                    <View
-                      style={[
-                        styles.inputWrap,
-                        {
-                          backgroundColor: passwordFocused ? fieldFocusBg : canvasBg,
-                          borderColor: passwordFocused ? theme.primary : fieldBorder,
-                        },
-                      ]}>
-                      <LockKeyhole
-                        size={17}
-                        color={passwordFocused ? theme.primary : theme.mutedText}
-                        strokeWidth={1.8}
-                      />
-                      <TextInput
-                        style={[styles.input, { color: theme.foreground }]}
-                        value={testPassword}
-                        onChangeText={setTestPassword}
-                        onFocus={() => setPasswordFocused(true)}
-                        onBlur={() => setPasswordFocused(false)}
-                        placeholder="Reviewer password"
-                        placeholderTextColor={theme.mutedText}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        secureTextEntry
-                        textContentType="password"
-                        returnKeyType="done"
-                        onSubmitEditing={handleReviewerLogin}
-                      />
-                    </View>
-
-                    <Pressable
-                      style={({ pressed }) => [
-                        styles.testLoginSubmitBtn,
-                        (isBusy || pressed) && styles.pressed,
-                      ]}
-                      onPress={handleReviewerLogin}
-                      disabled={isBusy}>
-                      {reviewerLoginMutation.isPending ? (
-                        <ActivityIndicator color="#FFFFFF" />
-                      ) : (
-                        <Text style={styles.testLoginSubmitText}>
-                          Sign in as reviewer
-                        </Text>
-                      )}
-                    </Pressable>
-                  </View>
-                ) : null}
-              </View>
+              {reviewerSignInEnabled.data !== false ? (
+                <ReviewerTestLogin
+                  canvasBg={canvasBg}
+                  fieldBg={fieldBg}
+                  fieldFocusBg={fieldFocusBg}
+                  fieldBorder={fieldBorder}
+                  isBusy={isBusy}
+                  isPending={reviewerLoginMutation.isPending}
+                  onSubmit={handleReviewerLogin}
+                />
+              ) : null}
 
               <View style={styles.linksRow}>
                 <Pressable
@@ -277,6 +194,114 @@ export default function LoginScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+    </View>
+  );
+}
+
+type ReviewerTestLoginProps = {
+  canvasBg: string;
+  fieldBg: string;
+  fieldFocusBg: string;
+  fieldBorder: string;
+  isBusy: boolean;
+  isPending: boolean;
+  onSubmit: (password: string) => Promise<void>;
+};
+
+function ReviewerTestLogin({
+  canvasBg,
+  fieldBg,
+  fieldFocusBg,
+  fieldBorder,
+  isBusy,
+  isPending,
+  onSubmit,
+}: ReviewerTestLoginProps) {
+  const theme = useTheme();
+  const [showTestLogin, setShowTestLogin] = useState(false);
+  const [testPassword, setTestPassword] = useState('');
+  const [passwordFocused, setPasswordFocused] = useState(false);
+
+  const handleSubmit = async () => {
+    await onSubmit(testPassword);
+    setTestPassword('');
+  };
+
+  return (
+    <View style={styles.testLoginWrap}>
+      <Pressable
+        onPress={() => setShowTestLogin((prev) => !prev)}
+        style={styles.testLoginToggle}>
+        <Text style={[styles.testLoginToggleText, { color: theme.mutedText }]}>
+          Test login
+        </Text>
+        {showTestLogin ? (
+          <ChevronUp size={15} color={theme.mutedText} />
+        ) : (
+          <ChevronDown size={15} color={theme.mutedText} />
+        )}
+      </Pressable>
+
+      {showTestLogin ? (
+        <View style={[styles.testLoginForm, { backgroundColor: fieldBg }]}>
+          <View
+            style={[
+              styles.inputWrap,
+              { backgroundColor: canvasBg, borderColor: fieldBorder },
+            ]}>
+            <Mail size={17} color={theme.mutedText} strokeWidth={1.8} />
+            <Text
+              style={[styles.input, { color: theme.foreground }]}
+              accessibilityLabel="Reviewer email">
+              {REVIEWER_EMAIL}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.inputWrap,
+              {
+                backgroundColor: passwordFocused ? fieldFocusBg : canvasBg,
+                borderColor: passwordFocused ? theme.primary : fieldBorder,
+              },
+            ]}>
+            <LockKeyhole
+              size={17}
+              color={passwordFocused ? theme.primary : theme.mutedText}
+              strokeWidth={1.8}
+            />
+            <TextInput
+              style={[styles.input, { color: theme.foreground }]}
+              value={testPassword}
+              onChangeText={setTestPassword}
+              onFocus={() => setPasswordFocused(true)}
+              onBlur={() => setPasswordFocused(false)}
+              placeholder="Reviewer password"
+              placeholderTextColor={theme.mutedText}
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+              textContentType="password"
+              returnKeyType="done"
+              onSubmitEditing={handleSubmit}
+            />
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.testLoginSubmitBtn,
+              (isBusy || pressed) && styles.pressed,
+            ]}
+            onPress={handleSubmit}
+            disabled={isBusy}>
+            {isPending ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.testLoginSubmitText}>Sign in as reviewer</Text>
+            )}
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
