@@ -83,7 +83,7 @@ export function DrawerContent(props: DrawerContentProps) {
   const logoutMutation = useLogout();
 
   const drawerBg = isDark ? '#141518' : '#FFFFFF';
-  const activeRowBg = isDark ? '#22242A' : '#F1F5F9';
+  const activeRowBg = '#002147';
 
   const photoUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
@@ -151,7 +151,7 @@ export function DrawerContent(props: DrawerContentProps) {
               ]}>
               <Icon
                 size={18}
-                color={active ? theme.primaryText : theme.secondary}
+                color={active ? '#FFFFFF' : theme.secondary}
                 strokeWidth={active ? 2.1 : 1.75}
               />
               <Text
@@ -159,7 +159,7 @@ export function DrawerContent(props: DrawerContentProps) {
                 style={[
                   styles.navLabel,
                   {
-                    color: active ? theme.foreground : theme.secondary,
+                    color: active ? '#FFFFFF' : theme.secondary,
                     fontFamily: active
                       ? roofiTypography.fontFamily.bodyBold
                       : roofiTypography.fontFamily.body,
