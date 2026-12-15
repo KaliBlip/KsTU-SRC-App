@@ -193,9 +193,9 @@ Deno.serve(async (req: Request) => {
   if (!isWebhookAuthorized) {
     if (callerRole === 'faculty_exec') {
       if (
-        announcementRow.target_audience === 'all' ||
-        (announcementRow.target_faculty_id !== null &&
-          announcementRow.target_faculty_id !== callerProfile?.faculty_id)
+        announcementRow.target_audience !== 'faculty' ||
+        announcementRow.target_faculty_id === null ||
+        announcementRow.target_faculty_id !== callerProfile?.faculty_id
       ) {
         return jsonResponse(
           {
@@ -208,8 +208,8 @@ Deno.serve(async (req: Request) => {
     } else if (callerRole === 'dept_exec') {
       if (
         announcementRow.target_audience !== 'department' ||
-        (announcementRow.target_dept_id !== null &&
-          announcementRow.target_dept_id !== callerProfile?.dept_id)
+        announcementRow.target_dept_id === null ||
+        announcementRow.target_dept_id !== callerProfile?.dept_id
       ) {
         return jsonResponse(
           {
@@ -266,18 +266,25 @@ Deno.serve(async (req: Request) => {
     oneSignalBody.ios_attachments = { thumbnail: thumbUrl };
   }
 
-  // Apply audience tag filters from either payload or the announcement's stored targeting
-  const effectiveAudience =
-    payload.target_audience ||
-    (announcementRow.target_audience as 'all' | 'faculty' | 'department' | undefined) ||
-    'all';
+  // The persisted announcement is the sole source of truth for the recipient scope.
+  // Never allow request fields to broaden a scoped announcement into a global push.
+  const effectiveAudience = announcementRow.target_audience as
+    | 'all'
+    | 'faculty'
+    | 'department';
   const effectiveFilter =
-    payload.target_filter ||
-    (effectiveAudience === 'faculty' && announcementRow.target_faculty_id
+    effectiveAudience === 'faculty' && announcementRow.target_faculty_id !== null
       ? String(announcementRow.target_faculty_id)
-      : effectiveAudience === 'department' && announcementRow.target_dept_id
+      : effectiveAudience === 'department' && announcementRow.target_dept_id !== null
         ? String(announcementRow.target_dept_id)
-        : null);
+        : null;
+
+  if (effectiveAudience !== 'all' && !effectiveFilter) {
+    return jsonResponse(
+      { error: 'Announcement audience scope is missing its target identifier' },
+      400,
+    );
+  }
 
   if (effectiveAudience !== 'all' && effectiveFilter) {
     oneSignalBody.filters = [
