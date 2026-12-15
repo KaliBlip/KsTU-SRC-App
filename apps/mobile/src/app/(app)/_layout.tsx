@@ -38,7 +38,10 @@ export default function AppLayout() {
       <Drawer.Screen name="profile" options={{ title: 'My Profile' }} />
       <Drawer.Screen
         name="edit-profile"
-        options={{ drawerItemStyle: { display: 'none' } }}
+        options={{
+          title: 'Edit Profile',
+          drawerItemStyle: { display: 'none' },
+        }}
       />
       <Drawer.Screen name="executives" options={{ title: 'SRC Executives' }} />
       <Drawer.Screen name="about" options={{ title: 'About KsTU SRC' }} />
