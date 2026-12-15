@@ -109,9 +109,6 @@ export default function ResourcesHomeScreen() {
         }>
         {/* Editorial Page Header */}
         <View style={styles.header}>
-          <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
-            KsTU SRC · Study &amp; Legal Hub
-          </Text>
           <Text style={[styles.title, { color: theme.foreground }]}>
             Campus Resources
           </Text>
@@ -358,10 +355,6 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[5],
   },
   header: { gap: 4 },
-  eyebrow: {
-    fontSize: 12,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-  },
   title: {
     fontSize: 30,
     lineHeight: 35,

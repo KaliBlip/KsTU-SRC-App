@@ -131,16 +131,6 @@ export default function AboutScreen() {
             <View style={styles.identityMeta}>
               <Text
                 style={[
-                  styles.eyebrow,
-                  {
-                    color: theme.mutedText,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
-                  },
-                ]}>
-                STUDENTS&apos; REPRESENTATIVE COUNCIL
-              </Text>
-              <Text
-                style={[
                   styles.appName,
                   {
                     color: theme.foreground,
@@ -595,10 +585,6 @@ const styles = StyleSheet.create({
   identityMeta: {
     flex: 1,
     gap: 4,
-  },
-  eyebrow: {
-    fontSize: 10,
-    letterSpacing: 0.9,
   },
   appName: {
     fontSize: 20,

@@ -30,16 +30,6 @@ export default function ExecutivesScreen() {
         <View style={styles.intro}>
           <Text
             style={[
-              styles.eyebrow,
-              {
-                color: theme.primary,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
-              },
-            ]}>
-            STUDENTS&apos; REPRESENTATIVE COUNCIL
-          </Text>
-          <Text
-            style={[
               styles.heading,
               {
                 color: theme.foreground,
@@ -167,11 +157,6 @@ const styles = StyleSheet.create({
   intro: {
     gap: roofiSpacing[1],
     paddingTop: roofiSpacing[1],
-  },
-  eyebrow: {
-    fontSize: 11,
-    letterSpacing: 1,
-    marginBottom: 2,
   },
   heading: {
     fontSize: 28,

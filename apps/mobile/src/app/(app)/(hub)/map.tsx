@@ -434,9 +434,6 @@ export default function CampusMapScreen() {
         ListHeaderComponent={
           <View style={styles.listHeader}>
             <View style={styles.headerText}>
-              <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
-                KsTU Dual-Campus Wayfinding
-              </Text>
               <Text style={[styles.title, { color: theme.foreground }]}>
                 Campus Map
               </Text>
@@ -594,10 +591,6 @@ const styles = StyleSheet.create({
   },
   headerText: {
     gap: 4,
-  },
-  eyebrow: {
-    fontSize: 12,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   title: {
     fontSize: 30,

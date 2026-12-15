@@ -125,9 +125,6 @@ export default function WelfareHomeScreen() {
         }>
         {/* Editorial Page Header */}
         <View style={styles.header}>
-          <Text style={[styles.eyebrow, { color: theme.mutedText }]}>
-            KsTU SRC · Student Welfare
-          </Text>
           <Text style={[styles.title, { color: theme.foreground }]}>
             Scholarship &amp; Claims
           </Text>
@@ -360,10 +357,6 @@ const styles = StyleSheet.create({
   header: {
     gap: 4,
     paddingBottom: 2,
-  },
-  eyebrow: {
-    fontSize: 12,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   title: {
     fontSize: 30,
