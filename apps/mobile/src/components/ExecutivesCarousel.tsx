@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SRC_EXECUTIVES } from '@/constants/executives';
+import { SeeAllButton } from '@/components/ui/SeeAllButton';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
 
@@ -28,30 +29,10 @@ export function ExecutivesCarousel() {
           SRC Executives
         </Text>
 
-        <Pressable
+        <SeeAllButton
           onPress={() => router.push('/(app)/executives')}
-          accessibilityRole="button"
           accessibilityLabel="See all SRC Executives"
-          hitSlop={6}
-          style={({ pressed }) => [
-            styles.seeAllPill,
-            {
-              backgroundColor: theme.surfaceSubtle,
-              borderColor: theme.border,
-            },
-            pressed && styles.pressed,
-          ]}>
-          <Text
-            style={[
-              styles.seeAll,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
-              },
-            ]}>
-            See All
-          </Text>
-        </Pressable>
+        />
       </View>
 
       <ScrollView
@@ -137,17 +118,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 20,
-  },
-  seeAllPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: roofiRadii.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  seeAll: {
-    fontSize: 12,
   },
   strip: {
     paddingHorizontal: roofiSpacing[5],
