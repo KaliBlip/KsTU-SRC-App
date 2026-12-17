@@ -25,7 +25,7 @@ const SCREENSHOTS: {
 };
 
 const CARD_SURFACE =
-  'rounded-3xl bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.04)]';
+  'rounded-3xl bg-white ring-1 ring-slate-900/[0.04] shadow-[0_1px_3px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.04)]';
 
 const WAVE_BARS = [6, 10, 14, 8, 16, 12, 7, 13, 15, 9, 6];
 
@@ -72,7 +72,7 @@ function OnboardingScreenCard({
     >
       {/* Mock iOS Status Bar */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-900 px-1">
+        <div className="flex items-center justify-between text-[11px] font-mono font-medium text-neutral-900 px-1 tabular-nums">
           <span>9:41</span>
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-neutral-900" />
@@ -112,7 +112,7 @@ function OnboardingScreenCard({
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="text-[25px] leading-[1.12] font-display tracking-tight">Study</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 pl-2.5 pr-1 py-1 text-[10px] font-medium text-white">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 pl-2.5 pr-1 py-1 text-[10px] font-ui text-white">
                   <span>Resources</span>
                   <span className="h-5 w-5 rounded-full bg-[#FF5A1F] flex items-center justify-center">
                     <ArrowRight className="h-2.5 w-2.5" aria-hidden="true" />
@@ -167,7 +167,7 @@ function OnboardingScreenCard({
           ))}
         </div>
 
-        <div className="h-10 rounded-full bg-neutral-950 px-4 flex items-center justify-between text-white text-xs font-medium">
+        <div className="h-10 rounded-full bg-neutral-950 px-4 flex items-center justify-between text-white text-xs font-ui">
           <span>{config.cta}</span>
           <ChevronsRight className="h-3.5 w-3.5" aria-hidden="true" />
         </div>
@@ -180,29 +180,29 @@ export default function LandingPage() {
   return (
     <div className="pb-20 space-y-16 sm:space-y-24">
       {/* Hero Section: Minimal Copy + Editorial Staggered Phone Gallery */}
-      <section className="bg-white border-b border-slate-200/70 pt-12 pb-16 sm:pt-16 sm:pb-20">
+      <section className="bg-white border-b border-slate-900/[0.06] pt-12 pb-16 sm:pt-16 sm:pb-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Minimal Centered Header */}
           <div className="max-w-2xl mx-auto text-center space-y-5">
-            <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-display tracking-tight text-slate-900 leading-[1.08]">
+            <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-display text-slate-900 leading-[1.06]">
               Your KsTU campus life,{' '}
               <span className="text-[#1E45FB]">in one app.</span>
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-500 leading-relaxed max-w-lg mx-auto">
+            <p className="text-[15px] sm:text-base text-slate-600 leading-[1.65] max-w-lg mx-auto">
               SRC notices, past questions, dual-campus maps, and student welfare—for Main &amp; Adako Jachie.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
                 href="#download-stores"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
+                className="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-3 rounded-xl bg-[#1E45FB] hover:bg-[#1538D4] text-white text-sm font-ui active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E45FB] focus-visible:ring-offset-2"
               >
                 <span>Download the app</span>
               </a>
               <Link
                 href="/support"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
+                className="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-ui active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E45FB] focus-visible:ring-offset-2"
               >
                 <span>Helpdesk</span>
               </Link>
@@ -246,10 +246,10 @@ export default function LandingPage() {
             className={`${CARD_SURFACE} pt-7 px-6 sm:pt-8 sm:px-8 overflow-hidden flex flex-col justify-between gap-8`}
           >
             <div className="space-y-2 max-w-sm">
-              <h2 className="text-2xl font-display text-slate-900 tracking-tight">
+              <h2 className="text-2xl font-display text-slate-900">
                 Official SRC broadcasts, even offline.
               </h2>
-              <p className="text-base text-slate-500 leading-relaxed">
+              <p className="text-[15px] text-slate-600 leading-[1.65]">
                 Faculty &amp; department updates with Key Moments summaries.
               </p>
             </div>
@@ -264,14 +264,14 @@ export default function LandingPage() {
                 placeholder={
                   <div className="space-y-2 pt-1">
                     <div className="rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] space-y-1">
-                      <span className="text-[10px] font-medium text-[#1E45FB]">Verified SRC</span>
-                      <div className="text-xs font-medium text-slate-900">
+                      <span className="text-[10px] font-mono font-medium text-[#1E45FB]">Verified SRC</span>
+                      <div className="text-xs font-ui text-slate-900">
                         Mid-Semester Examination Timetable
                       </div>
                     </div>
                     <div className="rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] space-y-1">
-                      <span className="text-[10px] font-medium text-emerald-700">FASTS Faculty</span>
-                      <div className="text-xs font-medium text-slate-900">
+                      <span className="text-[10px] font-mono font-medium text-emerald-700">FASTS Faculty</span>
+                      <div className="text-xs font-ui text-slate-900">
                         Project Proposal Submission Dates
                       </div>
                     </div>
@@ -286,10 +286,10 @@ export default function LandingPage() {
             className={`${CARD_SURFACE} pt-7 px-6 sm:pt-8 sm:px-8 overflow-hidden flex flex-col justify-between gap-8`}
           >
             <div className="space-y-2 max-w-sm">
-              <h2 className="text-2xl font-display text-slate-900 tracking-tight">
+              <h2 className="text-2xl font-display text-slate-900">
                 Past questions &amp; student documents.
               </h2>
-              <p className="text-base text-slate-500 leading-relaxed">
+              <p className="text-[15px] text-slate-600 leading-[1.65]">
                 Departmental papers, the SRC Constitution, and official forms.
               </p>
             </div>
@@ -306,19 +306,19 @@ export default function LandingPage() {
                   <div className="space-y-2 pt-1">
                     <div className="rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex items-center justify-between">
                       <div>
-                        <div className="text-xs font-medium text-slate-900">BTech Level 300</div>
+                        <div className="text-xs font-ui text-slate-900">BTech Level 300</div>
                         <div className="text-[10px] text-slate-400">Computer Technology</div>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-medium">
+                      <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-mono font-medium tabular-nums">
                         14 PDFs
                       </span>
                     </div>
                     <div className="rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex items-center justify-between">
                       <div>
-                        <div className="text-xs font-medium text-slate-900">SRC Constitution</div>
+                        <div className="text-xs font-ui text-slate-900">SRC Constitution</div>
                         <div className="text-[10px] text-slate-400">Legal &amp; Governance</div>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-medium">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-mono font-medium">
                         Read
                       </span>
                     </div>
@@ -336,20 +336,20 @@ export default function LandingPage() {
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-5 pb-8 sm:pb-12 space-y-3">
-              <h2 className="text-2xl sm:text-3xl font-display text-slate-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-display text-slate-900">
                 43 landmarks across Main &amp; Adako Jachie.
               </h2>
-              <p className="text-base text-slate-500 leading-relaxed">
+              <p className="text-[15px] text-slate-600 leading-[1.65]">
                 Explore rooms inside buildings and launch one-tap Apple or Google Maps directions.
               </p>
               <div className="flex flex-wrap gap-2 pt-2">
-                <span className="px-3 py-1 rounded-full bg-[#F8F9FA] text-xs font-medium text-slate-700">
+                <span className="px-3 py-1 rounded-full bg-[#F8F9FA] text-xs font-mono font-medium text-slate-700">
                   Main Campus
                 </span>
-                <span className="px-3 py-1 rounded-full bg-[#F8F9FA] text-xs font-medium text-slate-700">
+                <span className="px-3 py-1 rounded-full bg-[#F8F9FA] text-xs font-mono font-medium text-slate-700">
                   Adako Jachie
                 </span>
-                <span className="px-3 py-1 rounded-full bg-[#F8F9FA] text-xs font-medium text-slate-700">
+                <span className="px-3 py-1 rounded-full bg-[#F8F9FA] text-xs font-mono font-medium text-slate-700">
                   Room directories
                 </span>
               </div>
@@ -407,10 +407,10 @@ export default function LandingPage() {
             className={`${CARD_SURFACE} pt-7 px-6 sm:pt-8 sm:px-8 overflow-hidden flex flex-col justify-between gap-8`}
           >
             <div className="space-y-2 max-w-sm">
-              <h2 className="text-2xl font-display text-slate-900 tracking-tight">
+              <h2 className="text-2xl font-display text-slate-900">
                 Apply &amp; track welfare in-app.
               </h2>
-              <p className="text-base text-slate-500 leading-relaxed">
+              <p className="text-[15px] text-slate-600 leading-[1.65]">
                 SRC scholarships, medical refunds, and workshop accident cover.
               </p>
             </div>
@@ -427,14 +427,14 @@ export default function LandingPage() {
                 placeholder={
                   <div className="space-y-2 pt-1">
                     <div className="rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex items-center justify-between">
-                      <span className="text-xs font-medium text-slate-900">SRC Bursary</span>
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-medium">
+                      <span className="text-xs font-ui text-slate-900">SRC Bursary</span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-mono font-medium">
                         Open
                       </span>
                     </div>
                     <div className="rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex items-center justify-between">
-                      <span className="text-xs font-medium text-slate-900">Medical Claim</span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#EEF2FF] text-[#1E45FB] text-[10px] font-medium">
+                      <span className="text-xs font-ui text-slate-900">Medical Claim</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#EEF2FF] text-[#1E45FB] text-[10px] font-mono font-medium">
                         In review
                       </span>
                     </div>
@@ -448,11 +448,11 @@ export default function LandingPage() {
             className={`${CARD_SURFACE} pt-7 px-6 sm:pt-8 sm:px-8 overflow-hidden flex flex-col justify-between gap-8`}
           >
             <div className="space-y-2 max-w-sm">
-              <h2 className="text-2xl font-display text-slate-900 tracking-tight">
+              <h2 className="text-2xl font-display text-slate-900">
                 Sign in in seconds.
               </h2>
-              <p className="text-base text-slate-500 leading-relaxed">
-                Use your student email and index number—no extra password needed.
+              <p className="text-[15px] text-slate-600 leading-[1.65]">
+                Use your official @kstu.edu.gh Microsoft account—no extra password needed.
               </p>
             </div>
 
@@ -466,15 +466,15 @@ export default function LandingPage() {
                 placeholder={
                   <div className="space-y-2 pt-1">
                     <div className="rounded-xl bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400">student</span>
-                      <span className="px-1.5 py-0.5 rounded bg-[#EEF2FF] text-[#1E45FB] font-medium">
+                      <span className="text-slate-400 font-mono">student</span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#EEF2FF] text-[#1E45FB] font-mono font-medium">
                         @kstu.edu.gh
                       </span>
                     </div>
-                    <div className="rounded-xl bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] text-[11px] text-slate-400">
+                    <div className="rounded-xl bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] text-[11px] font-mono text-slate-400">
                       Index number
                     </div>
-                    <div className="rounded-xl bg-[#1E45FB] py-2 text-center text-[11px] font-medium text-white">
+                    <div className="rounded-xl bg-[#1E45FB] py-2 text-center text-[11px] font-ui text-white">
                       Continue
                     </div>
                   </div>
@@ -489,10 +489,10 @@ export default function LandingPage() {
       <section id="download-stores" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className={`${CARD_SURFACE} px-6 py-10 sm:px-12 sm:py-12 text-center space-y-6`}>
           <div className="space-y-2 max-w-md mx-auto">
-            <h2 className="text-2xl sm:text-3xl font-display text-slate-900 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-display text-slate-900">
               Get KsTU SRC Connect
             </h2>
-            <p className="text-base text-slate-500 leading-relaxed">
+            <p className="text-[15px] text-slate-600 leading-[1.65]">
               Free for all Kumasi Technical University students on iOS and Android.
             </p>
           </div>
@@ -502,7 +502,7 @@ export default function LandingPage() {
               href="https://apps.apple.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-[#1E45FB] hover:bg-[#1737D6] text-white text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
+              className="inline-flex items-center justify-center gap-2.5 min-h-11 px-5 py-3 rounded-xl bg-[#1E45FB] hover:bg-[#1538D4] text-white text-sm font-ui active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E45FB] focus-visible:ring-offset-2"
             >
               <span>Apple App Store</span>
             </a>
@@ -511,7 +511,7 @@ export default function LandingPage() {
               href="https://play.google.com/store"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-medium active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)]"
+              className="inline-flex items-center justify-center gap-2.5 min-h-11 px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-ui active:scale-[0.97] motion-reduce:active:scale-100 transition-[background-color,color,border-color,transform] duration-[160ms] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E45FB] focus-visible:ring-offset-2"
             >
               <span>Google Play Store</span>
             </a>

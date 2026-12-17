@@ -70,10 +70,10 @@ export default function AboutPage() {
       {/* Hero / Overview Card */}
       <section className={`${CARD_SURFACE} p-6 sm:p-10 space-y-5`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EEF2FF] text-[#1E45FB] text-xs font-semibold">
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EEF2FF] text-[#1E45FB] text-xs font-mono font-medium">
             Kumasi Technical University
           </span>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs font-mono text-slate-500">
             SRC Complex Building · Main Campus
           </span>
         </div>
@@ -98,7 +98,7 @@ export default function AboutPage() {
               key={pillar.title}
               className="rounded-xl bg-[#F8F9FA] p-4 space-y-1.5"
             >
-              <h2 className="text-sm font-medium text-slate-900">
+              <h2 className="text-sm font-ui text-slate-900">
                 {pillar.title}
               </h2>
               <p className="text-xs text-slate-500 leading-relaxed">

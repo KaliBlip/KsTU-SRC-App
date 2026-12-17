@@ -60,7 +60,7 @@ export default function TermsOfUsePage() {
       {/* Header Card */}
       <div className={`${CARD_SURFACE} p-6 sm:p-10 space-y-5`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-slate-500">Last updated: November 20, 2026</span>
+          <span className="text-xs font-mono text-slate-500">Last updated: November 20, 2026</span>
         </div>
 
         <h1 className="text-2xl sm:text-4xl font-display text-slate-900 tracking-tight">

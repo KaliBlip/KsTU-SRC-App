@@ -37,7 +37,7 @@ function PlaceholderScreen({
       {/* Top minimal app bar placeholder */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium ${accentClassName}`}>
+          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium ${accentClassName}`}>
             {screenLabel}
           </span>
           <span className="h-6 w-6 rounded-full bg-slate-200/80" />
@@ -61,7 +61,7 @@ function PlaceholderScreen({
       </div>
 
       {/* Bottom screenshot drop hint */}
-      <div className="mt-4 rounded-xl border border-dashed border-slate-300/90 bg-white/80 px-3 py-2.5 flex items-center justify-center gap-2 text-[11px] text-slate-400">
+      <div className="mt-4 rounded-xl border border-dashed border-slate-300/90 bg-white/80 px-3 py-2.5 flex items-center justify-center gap-2 text-[11px] font-mono text-slate-400">
         <ImageIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{slotHint || `${screenLabel} screenshot`}</span>
       </div>
