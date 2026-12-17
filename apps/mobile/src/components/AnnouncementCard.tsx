@@ -95,7 +95,7 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
               styles.author,
               {
                 color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.body,
+                fontFamily: roofiTypography.fontFamily.display,
               },
             ]}>
             KsTU SRC
@@ -105,7 +105,7 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
               styles.date,
               {
                 color: theme.mutedText,
-                fontFamily: roofiTypography.fontFamily.body,
+                fontFamily: roofiTypography.fontFamily.mono,
               },
             ]}>
             {item.created_at_formatted}
@@ -135,7 +135,7 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
                 styles.metaText,
                 {
                   color: theme.secondary,
-                  fontFamily: roofiTypography.fontFamily.body,
+                  fontFamily: roofiTypography.fontFamily.mono,
                 },
               ]}>
               {item.views_count_formatted}
@@ -166,7 +166,7 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
                   styles.metaText,
                   {
                     color: isLiked ? theme.error : theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.bodyBold,
+                    fontFamily: roofiTypography.fontFamily.mono,
                   },
                 ]}>
                 {item.likes_count_formatted}
@@ -230,14 +230,16 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   author: {
-    fontSize: 13,
+    fontSize: 14,
+    lineHeight: 18,
   },
   date: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
   },
   footer: {
     paddingHorizontal: roofiSpacing[4],
-    paddingTop: roofiSpacing[3],
+    paddingTop: roofiSpacing[2],
     paddingBottom: roofiSpacing[4],
     gap: 8,
   },
@@ -249,19 +251,25 @@ const styles = StyleSheet.create({
   rightActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[5],
+    gap: roofiSpacing[3],
   },
   actionBtn: {
+    minHeight: 44,
+    minWidth: 44,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
   },
   metaText: {
     fontSize: 13,
+    lineHeight: 18,
+    fontVariant: ['tabular-nums'],
   },
   title: {
     fontSize: 18,
-    lineHeight: 23,
+    lineHeight: 24,
+    letterSpacing: -0.2,
   },
   pressed: {
     opacity: 0.72,

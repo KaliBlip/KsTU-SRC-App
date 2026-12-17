@@ -34,7 +34,8 @@ export function SurfaceCard({
 const styles = StyleSheet.create({
   card: {
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
     padding: roofiSpacing[5],
   },
 });

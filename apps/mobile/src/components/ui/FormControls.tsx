@@ -81,6 +81,8 @@ export function BooleanPillSelector({
           return (
             <PressableScale
               key={opt.text}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active }}
               onPress={() => onChange(opt.val)}
               style={[
                 styles.pill,
@@ -109,16 +111,19 @@ export function BooleanPillSelector({
 
 const styles = StyleSheet.create({
   field: { gap: 6 },
-  label: { fontSize: 13 },
+  label: { fontSize: 13, lineHeight: 18 },
   input: {
-    borderWidth: 1,
+    minHeight: 48,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: roofiRadii.xl,
+    borderCurve: 'continuous',
     paddingHorizontal: roofiSpacing[4],
     paddingVertical: 12,
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 20,
   },
   multiline: {
-    minHeight: 84,
+    minHeight: 96,
     textAlignVertical: 'top',
   },
   pillRow: {
@@ -127,10 +132,12 @@ const styles = StyleSheet.create({
   },
   pill: {
     flex: 1,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: 10,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
   },
-  pillText: { fontSize: 13 },
+  pillText: { fontSize: 14, lineHeight: 18 },
 });

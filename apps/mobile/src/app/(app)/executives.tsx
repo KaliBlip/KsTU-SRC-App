@@ -89,7 +89,7 @@ export default function ExecutivesScreen() {
                   numberOfLines={2}
                   style={[
                     styles.execRole,
-                    { fontFamily: roofiTypography.fontFamily.bodyBold },
+                    { fontFamily: roofiTypography.fontFamily.mono },
                   ]}>
                   {exec.role}
                 </Text>
@@ -174,6 +174,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     aspectRatio: 3 / 4,
     borderRadius: roofiRadii['2xl'],
+    borderCurve: 'continuous',
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
@@ -197,21 +198,23 @@ const styles = StyleSheet.create({
   },
   execRole: {
     color: '#93C5FD',
-    fontSize: 10.5,
-    lineHeight: 14,
+    fontSize: 11,
+    lineHeight: 15,
   },
   execName: {
     color: '#FFFFFF',
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 14,
+    lineHeight: 18,
   },
   aboutCta: {
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: roofiSpacing[3],
     padding: roofiSpacing[4],
     borderRadius: roofiRadii['2xl'],
+    borderCurve: 'continuous',
   },
   aboutCtaCopy: {
     flex: 1,

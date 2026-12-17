@@ -111,7 +111,7 @@ export function NoticeStoriesStrip({
                   numberOfLines={2}
                   style={[
                     styles.storyTitle,
-                    { fontFamily: roofiTypography.fontFamily.body },
+                    { fontFamily: roofiTypography.fontFamily.bodyBold },
                   ]}>
                   {item.title}
                 </Text>
@@ -147,9 +147,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   storyCard: {
-    width: 112,
-    height: 186,
+    width: 116,
+    height: 188,
     borderRadius: roofiRadii.xl,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     padding: 10,
     justifyContent: 'space-between',

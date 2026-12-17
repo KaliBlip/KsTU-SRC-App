@@ -85,7 +85,7 @@ export function ExecutivesCarousel() {
                 numberOfLines={2}
                 style={[
                   styles.role,
-                  { fontFamily: roofiTypography.fontFamily.bodyBold },
+                  { fontFamily: roofiTypography.fontFamily.mono },
                 ]}>
                 {exec.role}
               </Text>
@@ -127,7 +127,8 @@ const styles = StyleSheet.create({
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
     borderRadius: roofiRadii['2xl'],
-    borderWidth: 1,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
@@ -151,13 +152,13 @@ const styles = StyleSheet.create({
   },
   role: {
     color: '#93C5FD',
-    fontSize: 10.5,
-    lineHeight: 14,
+    fontSize: 11,
+    lineHeight: 15,
   },
   name: {
     color: '#FFFFFF',
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 14,
+    lineHeight: 18,
   },
   pressed: {
     opacity: 0.8,

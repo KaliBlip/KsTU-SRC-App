@@ -89,7 +89,7 @@ export function TopHeader({
                 styles.subtitle,
                 {
                   color: theme.secondary,
-                  fontFamily: roofiTypography.fontFamily.body,
+                  fontFamily: roofiTypography.fontFamily.mono,
                 },
               ]}>
               {subtitle.toUpperCase()}
@@ -202,24 +202,26 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[3],
   },
   iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
   titleStack: {
     flex: 1,
-    gap: 1,
+    gap: 2,
   },
   subtitle: {
-    fontSize: 10,
-    letterSpacing: 1.1,
+    fontSize: 11,
+    lineHeight: 15,
+    letterSpacing: 0.8,
   },
   title: {
     fontSize: 20,
-    lineHeight: 24,
+    lineHeight: 25,
+    letterSpacing: -0.2,
   },
   rightSlot: {
     flexDirection: 'row',

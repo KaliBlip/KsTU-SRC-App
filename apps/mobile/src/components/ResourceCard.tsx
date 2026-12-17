@@ -144,7 +144,7 @@ export function ResourceCard({
                     styles.questionLabel,
                     {
                       color: theme.mutedText,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
+                      fontFamily: roofiTypography.fontFamily.monoBold,
                     },
                   ]}>
                   PAST QUESTION
@@ -305,7 +305,7 @@ export function ResourceCard({
             styles.metaText,
             {
               color: theme.mutedText,
-              fontFamily: roofiTypography.fontFamily.body,
+              fontFamily: roofiTypography.fontFamily.mono,
             },
           ]}>
           {formatResourceSize(resource.file_size)} · {resource.downloads.toLocaleString()}{' '}
@@ -314,6 +314,8 @@ export function ResourceCard({
 
         <View style={[styles.actions, isPastQuestion && styles.pastQuestionActions]}>
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isSaved ? 'Remove offline copy' : 'Save for offline'}
             onPress={() => void handleOfflineToggle()}
             disabled={isSaving}
             style={({ pressed }) => [
@@ -345,6 +347,8 @@ export function ResourceCard({
           </Pressable>
 
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`View ${resource.title}`}
             onPress={() => void handleOpen()}
             style={({ pressed }) => [
               styles.primaryBtn,
@@ -416,41 +420,45 @@ const styles = StyleSheet.create({
     borderRadius: roofiRadii.pill,
   },
   catText: {
-    fontSize: 10,
-    letterSpacing: 0.3,
+    fontSize: 11,
+    lineHeight: 15,
+    letterSpacing: 0.2,
   },
   courseCode: {
     fontSize: 11,
+    lineHeight: 15,
     letterSpacing: 0.2,
   },
   questionLabel: {
-    fontSize: 10,
-    letterSpacing: 0.7,
+    fontSize: 11,
+    lineHeight: 15,
+    letterSpacing: 0.5,
   },
   featuredPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    paddingHorizontal: 7,
+    paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: roofiRadii.pill,
     backgroundColor: brandPalette.golden,
   },
   featuredText: {
-    fontSize: 10,
+    fontSize: 11,
+    lineHeight: 15,
     color: brandPalette.chineseBlack,
   },
   title: {
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 21,
   },
   pastQuestionTitle: {
     fontSize: 17,
-    lineHeight: 22,
+    lineHeight: 23,
   },
   description: {
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   tagsRow: {
     flexDirection: 'row',
@@ -494,28 +502,33 @@ const styles = StyleSheet.create({
   pastQuestionAction: {
     flex: 1,
     justifyContent: 'center',
-    minHeight: 42,
+    minHeight: 44,
     borderWidth: 0,
   },
   secondaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
     gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: roofiRadii.pill,
     borderWidth: 0,
   },
   primaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
     gap: 5,
-    paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: roofiRadii.pill,
   },
   btnLabel: {
     fontSize: 12,
+    lineHeight: 16,
   },
   pressed: {
     opacity: 0.78,

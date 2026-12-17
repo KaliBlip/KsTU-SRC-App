@@ -149,9 +149,7 @@ export function DrawerContent(props: DrawerContentProps) {
                   styles.navLabel,
                   {
                     color: active ? '#FFFFFF' : theme.secondary,
-                    fontFamily: active
-                      ? roofiTypography.fontFamily.bodyBold
-                      : roofiTypography.fontFamily.body,
+                    fontFamily: roofiTypography.fontFamily.ui,
                   },
                 ]}>
                 {item.label}
@@ -312,11 +310,13 @@ const styles = StyleSheet.create({
   },
   studentName: {
     fontSize: 16,
+    lineHeight: 21,
     fontFamily: roofiTypography.fontFamily.display,
   },
   studentMeta: {
     fontSize: 12,
-    fontFamily: roofiTypography.fontFamily.body,
+    lineHeight: 16,
+    fontFamily: roofiTypography.fontFamily.mono,
   },
   scroll: {
     flex: 1,
@@ -331,26 +331,31 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sectionTitle: {
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 15,
+    letterSpacing: 0.7,
     paddingHorizontal: 10,
     marginBottom: 2,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontFamily: roofiTypography.fontFamily.mono,
   },
   sectionItems: {
     gap: 2,
   },
   navRow: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 10,
-    paddingVertical: 11,
+    paddingVertical: 10,
     borderRadius: 12,
+    borderCurve: 'continuous',
   },
   navLabel: {
     flex: 1,
     fontSize: 14,
-    fontFamily: roofiTypography.fontFamily.body,
+    lineHeight: 20,
+    fontFamily: roofiTypography.fontFamily.ui,
   },
   footer: {
     paddingHorizontal: 14,
@@ -358,15 +363,18 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   logoutRow: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 10,
-    paddingVertical: 11,
+    paddingVertical: 10,
     borderRadius: 12,
+    borderCurve: 'continuous',
   },
   logoutText: {
     fontSize: 14,
+    lineHeight: 20,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   pressed: {
