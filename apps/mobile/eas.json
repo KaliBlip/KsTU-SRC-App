@@ -45,6 +45,9 @@
       "android": {
         "credentialsSource": "local"
       },
+      "ios": {
+        "credentialsSource": "local"
+      },
       "env": {
         "CMAKE_BUILD_PARALLEL_LEVEL": "1",
         "EXPO_PUBLIC_SUPABASE_URL": "https://yidgbcupynucwlgpgofg.supabase.co",
