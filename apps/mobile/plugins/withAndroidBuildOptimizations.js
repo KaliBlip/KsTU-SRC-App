@@ -8,21 +8,21 @@ const { withGradleProperties } = require('expo/config-plugins');
  * 1. Limits `reactNativeArchitectures` to `arm64-v8a` (64-bit ARM devices), skipping
  *    `armeabi-v7a`, `x86`, and `x86_64` which cuts C++ compilation load by 75% and
  *    dramatically reduces APK size.
- * 2. Disables cross-project parallel CMake execution (`org.gradle.parallel=false`) and
- *    caps `org.gradle.workers.max=2` so Ninja/clang++ and the Kotlin compiler daemon
- *    do not exhaust container RAM simultaneously.
- * 3. Sets a balanced JVM heap (`-Xmx3072m`) so the Gradle daemon leaves sufficient
- *    native memory headroom for C++ template compilation.
+ * 2. Caps `org.gradle.workers.max=1` (in addition to `org.gradle.parallel=false`) so
+ *    even when CI/EAS `GRADLE_OPTS` sets `-Dorg.gradle.parallel=true`, heavy R8
+ *    minification and C++ CMake builds (`skia`, `reanimated`) never run concurrently.
+ * 3. Allocates `-Xmx3584m` / `MaxMetaspaceSize=1g` for release R8/bundle tasks while
+ *    capping the Kotlin daemon at `-Xmx1024m`.
  */
 module.exports = function withAndroidBuildOptimizations(config) {
   return withGradleProperties(config, (modConfig) => {
     const overrides = {
       reactNativeArchitectures: 'arm64-v8a',
       'org.gradle.parallel': 'false',
-      'org.gradle.workers.max': '2',
+      'org.gradle.workers.max': '1',
       'org.gradle.jvmargs':
-        '-Xmx2560m -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8',
-      'kotlin.daemon.jvmargs': '-Xmx1536m',
+        '-Xmx3584m -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8',
+      'kotlin.daemon.jvmargs': '-Xmx1024m',
     };
 
     for (const [key, value] of Object.entries(overrides)) {
