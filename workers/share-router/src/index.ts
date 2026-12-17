@@ -3,7 +3,7 @@
  *
  * 1. Serves Apple Universal Links (`/.well-known/apple-app-site-association`)
  *    for Team `T6277BM4RJ` and bundle `com.kstu.src`.
- * 2. Serves Android App Links (`/.well-known/assetlinks.json`) for `com.kstu.src`.
+ * 2. Serves Android App Links (`/.well-known/assetlinks.json`) for `com.kstu_src2.app`.
  * 3. Renders edge-cached WhatsApp / Telegram OpenGraph HTML preview cards at
  *    `/a/:id` using the public `get_announcement_share_preview` RPC and the
  *    `<300 KB` `featured_image_min` thumbnail from Cloudflare R2.
@@ -77,14 +77,14 @@ export default {
     if (url.pathname === '/.well-known/assetlinks.json') {
       const fingerprint =
         env.ANDROID_SHA256_CERT_FINGERPRINT ||
-        'REPLACE_WITH_EAS_PLAY_SIGNING_SHA256';
+        '43:CF:49:16:32:98:A9:7D:23:03:6B:0A:D3:3E:2F:1C:2E:2E:A5:72:AC:A9:A0:5E:25:A3:91:19:A1:E9:99:01';
       return Response.json(
         [
           {
             relation: ['delegate_permission/common.handle_all_urls'],
             target: {
               namespace: 'android_app',
-              package_name: 'com.kstu.src',
+              package_name: 'com.kstu_src2.app',
               sha256_cert_fingerprints: [fingerprint],
             },
           },
@@ -140,7 +140,7 @@ export default {
     const deepLink = `kstusrc://announcement/${item.id}`;
     const androidStoreUrl =
       env.ANDROID_STORE_URL ||
-      'https://play.google.com/store/apps/details?id=com.kstu.src';
+      'https://play.google.com/store/apps/details?id=com.kstu_src2.app';
     const iosStoreUrl =
       env.IOS_STORE_URL ||
       'https://apps.apple.com/app/kstu-src-connect/id6738000000';
