@@ -102,7 +102,7 @@ export function SocialLinksGrid({
           styles.sectionTitle,
           {
             color: theme.mutedText,
-            fontFamily: roofiTypography.fontFamily.body,
+            fontFamily: roofiTypography.fontFamily.mono,
           },
         ]}>
         CONNECT WITH SRC
@@ -115,6 +115,8 @@ export function SocialLinksGrid({
           return (
             <Pressable
               key={item.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${item.label}`}
               onPress={() => {
                 onOpenLink?.();
                 void WebBrowser.openBrowserAsync(item.url);
@@ -133,7 +135,7 @@ export function SocialLinksGrid({
                   styles.label,
                   {
                     color: theme.foreground,
-                    fontFamily: roofiTypography.fontFamily.body,
+                    fontFamily: roofiTypography.fontFamily.ui,
                   },
                 ]}>
                 {item.label}
@@ -153,8 +155,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 11,
-    letterSpacing: 0.9,
-    paddingHorizontal: roofiSpacing[3],
+    lineHeight: 15,
+    letterSpacing: 0.7,
+    paddingHorizontal: roofiSpacing[1],
   },
   grid: {
     flexDirection: 'row',
@@ -163,15 +166,19 @@ const styles = StyleSheet.create({
   },
   tile: {
     width: '48%',
+    flexGrow: 1,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: roofiSpacing[2],
     paddingHorizontal: roofiSpacing[3],
     paddingVertical: 10,
     borderRadius: roofiRadii.xl,
+    borderCurve: 'continuous',
   },
   label: {
     fontSize: 13,
+    lineHeight: 18,
   },
   pressed: {
     opacity: 0.72,

@@ -362,15 +362,15 @@ const CARD_SHADOW = Platform.select({
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   topAction: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
   topActionSpacer: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
   },
   center: {
     flex: 1,
@@ -385,6 +385,7 @@ const styles = StyleSheet.create({
   },
   heroFrame: {
     borderRadius: 24,
+    borderCurve: 'continuous',
     overflow: 'hidden',
   },
   heroImage: {
@@ -400,7 +401,9 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 12,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
+    lineHeight: 16,
+    fontVariant: ['tabular-nums'],
+    fontFamily: roofiTypography.fontFamily.mono,
   },
   metaDot: {
     fontSize: 12,
@@ -426,8 +429,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    paddingHorizontal: 14,
-    height: 38,
+    paddingHorizontal: 16,
+    minHeight: 44,
     borderRadius: roofiRadii.pill,
   },
   actionText: {
@@ -444,6 +447,7 @@ const styles = StyleSheet.create({
   },
   momentCard: {
     borderRadius: 22,
+    borderCurve: 'continuous',
     padding: 18,
     gap: 12,
   },
@@ -474,7 +478,7 @@ const styles = StyleSheet.create({
   },
   momentBody: {
     fontSize: 15,
-    lineHeight: 23,
+    lineHeight: 24,
     fontFamily: roofiTypography.fontFamily.body,
   },
   pressed: { opacity: 0.8 },

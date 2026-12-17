@@ -3,7 +3,7 @@
     "name": "KSTU SRC",
     "slug": "src-kstu-mobile",
     "owner": "kstu-src-app",
-    "version": "1.3",
+    "version": "1.6.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kstusrc",
@@ -23,8 +23,8 @@
       }
     },
     "android": {
-      "package": "com.kstu.src",
-      "versionCode": 1,
+      "package": "com.kstu_src2.app",
+      "versionCode": 32,
       "intentFilters": [
         {
           "action": "VIEW",

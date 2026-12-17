@@ -162,6 +162,8 @@ export default function ProfileScreen() {
         <View style={[styles.identityCard, { backgroundColor: cardBg }, cardBorder]}>
           <View style={styles.identityTop}>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
               onPress={() => void handlePickPhoto()}
               disabled={photoMutation.isPending}
               style={({ pressed }) => [
@@ -371,9 +373,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   topBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -386,6 +388,7 @@ const styles = StyleSheet.create({
   },
   identityCard: {
     borderRadius: 24,
+    borderCurve: 'continuous',
     padding: 20,
     gap: 18,
   },
@@ -478,14 +481,18 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 16,
+    lineHeight: 21,
+    fontVariant: ['tabular-nums'],
     fontFamily: roofiTypography.fontFamily.display,
   },
   statLabel: {
     fontSize: 11,
-    fontFamily: roofiTypography.fontFamily.body,
+    lineHeight: 15,
+    fontFamily: roofiTypography.fontFamily.mono,
   },
   programmeCard: {
     borderRadius: 24,
+    borderCurve: 'continuous',
     padding: 20,
     gap: 14,
     ...CARD_SHADOW,
@@ -539,20 +546,23 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.display,
   },
   detailsCard: {
-    borderRadius: 22,
+    borderRadius: 20,
+    borderCurve: 'continuous',
     overflow: 'hidden',
   },
   detailRow: {
+    minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 13,
   },
   detailIcon: {
     width: 38,
     height: 38,
     borderRadius: 12,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -561,16 +571,20 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   detailLabel: {
-    fontSize: 11,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
+    fontSize: 12,
+    lineHeight: 16,
+    fontFamily: roofiTypography.fontFamily.mono,
   },
   detailValue: {
     fontSize: 15,
-    fontFamily: roofiTypography.fontFamily.body,
+    lineHeight: 20,
+    fontFamily: roofiTypography.fontFamily.ui,
   },
   monoText: {
     fontFamily: roofiTypography.fontFamily.mono,
     fontSize: 14,
+    lineHeight: 20,
+    fontVariant: ['tabular-nums'],
   },
   pressed: {
     opacity: 0.8,

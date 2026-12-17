@@ -163,6 +163,7 @@ export function FloatingPillTabBar({
               flexDirection: 'row',
               alignItems: 'center',
               gap: 4,
+              minHeight: 44,
               paddingHorizontal: 10,
               paddingVertical: 9,
               borderRadius: roofiRadii.pill,
@@ -176,9 +177,9 @@ export function FloatingPillTabBar({
               numberOfLines={1}
               style={{
                 color: inactiveFg,
-                fontFamily: roofiTypography.fontFamily.body,
-                fontSize: 13,
-                letterSpacing: -0.2,
+                fontFamily: roofiTypography.fontFamily.ui,
+                fontSize: 12.5,
+                lineHeight: 16,
               }}>
               Home
             </Text>
@@ -245,6 +246,7 @@ export function FloatingPillTabBar({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: isFocused ? 6 : 4,
+                minHeight: 44,
                 paddingHorizontal: isFocused ? 12 : 10,
                 paddingVertical: 9,
                 borderRadius: roofiRadii.pill,
@@ -260,11 +262,9 @@ export function FloatingPillTabBar({
                 numberOfLines={1}
                 style={{
                   color: isFocused ? activeFg : inactiveFg,
-                  fontFamily: isFocused
-                    ? roofiTypography.fontFamily.bodyBold
-                    : roofiTypography.fontFamily.body,
-                  fontSize: isFocused ? 13.5 : 13,
-                  letterSpacing: -0.2,
+                  fontFamily: roofiTypography.fontFamily.ui,
+                  fontSize: 12.5,
+                  lineHeight: 16,
                 }}>
                 {label}
               </Text>

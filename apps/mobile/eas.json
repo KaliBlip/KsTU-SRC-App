@@ -42,8 +42,11 @@
     "production": {
       "distribution": "store",
       "autoIncrement": true,
+      "android": {
+        "credentialsSource": "local"
+      },
       "env": {
-        "CMAKE_BUILD_PARALLEL_LEVEL": "2",
+        "CMAKE_BUILD_PARALLEL_LEVEL": "1",
         "EXPO_PUBLIC_SUPABASE_URL": "https://yidgbcupynucwlgpgofg.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpZGdiY3VweW51Y3dsZ3Bnb2ZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNTg1MjcsImV4cCI6MjExMDczNDUyN30.eYYmNan-SuwqmsCDIiw5e2xR6AElfdP1YgEh6nU-ztE",
         "EXPO_PUBLIC_MEDIA_BASE_URL": "https://pub-65427695b0e5424880c56569c6cf0692.r2.dev",

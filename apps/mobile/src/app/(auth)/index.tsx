@@ -182,6 +182,8 @@ export default function OnboardingScreen() {
                 <View></View>
                 <Pressable
                   onPress={finishOnboarding}
+                  accessibilityRole="button"
+                  accessibilityLabel="Skip onboarding"
                   hitSlop={12}
                   style={({ pressed }) => [
                     styles.skipBtn,
@@ -245,6 +247,8 @@ export default function OnboardingScreen() {
           </View>
 
           <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={activeSlide.ctaLabel}
             onPress={handleNext}
             style={styles.ctaBtn}>
             <Text style={styles.ctaText}>{activeSlide.ctaLabel}</Text>
@@ -291,14 +295,19 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   skipBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    minHeight: 44,
+    minWidth: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: roofiRadii.pill,
     backgroundColor: 'rgba(17, 17, 17, 0.08)',
   },
   skipText: {
     color: '#111111',
     fontSize: 13,
+    lineHeight: 18,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   copyArea: {
@@ -375,10 +384,10 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 15,
-    lineHeight: 22,
-    color: 'rgba(17, 17, 17, 0.72)',
+    lineHeight: 23,
+    color: 'rgba(17, 17, 17, 0.78)',
     fontFamily: roofiTypography.fontFamily.body,
-    maxWidth: 300,
+    maxWidth: 310,
   },
   illustrationWrap: {
     flex: 1,

@@ -82,7 +82,7 @@ export function AnimatedSplashOverlay({ ready, onFinish }: Props) {
           <Text
             style={[
               styles.tagText,
-              { fontFamily: roofiTypography.fontFamily.bodyBold },
+              { fontFamily: roofiTypography.fontFamily.monoBold },
             ]}>
             KSTU SRC
           </Text>

@@ -30,11 +30,13 @@ export default function RootLayout() {
   const [lockOnLaunch, setLockOnLaunch] = useState(false);
 
   const [fontsLoaded, fontError] = useFonts({
-    'OliveDisplay-Bold': require('../../assets/fonts/OliveDisplay-Bold.ttf'),
-    'OliveDisplay-Medium': require('../../assets/fonts/OliveDisplay-Medium.ttf'),
-    'SuncoastGrot-Medium': require('../../assets/fonts/SuncoastGrot-Medium.ttf'),
-    'SuncoastGrot-Bold': require('../../assets/fonts/SuncoastGrot-Bold.ttf'),
-    'SuncoastGrot-Black': require('../../assets/fonts/SuncoastGrot-Black.ttf'),
+    'Oceanwide-Semibold': require('../../assets/fonts/Oceanwide-Semibold.otf'),
+    'Oceanwide-SemiboldOblique': require('../../assets/fonts/Oceanwide-SemiboldOblique.otf'),
+    'SplineSansMono-Regular': require('../../assets/fonts/SplineSansMono-Regular.ttf'),
+    'SplineSansMono-Medium': require('../../assets/fonts/SplineSansMono-Medium.ttf'),
+    'SplineSansMono-SemiBold': require('../../assets/fonts/SplineSansMono-SemiBold.ttf'),
+    'SplineSansMono-Bold': require('../../assets/fonts/SplineSansMono-Bold.ttf'),
+    'SplineSansMono-Italic': require('../../assets/fonts/SplineSansMono-Italic.ttf'),
   });
 
   useEffect(() => {

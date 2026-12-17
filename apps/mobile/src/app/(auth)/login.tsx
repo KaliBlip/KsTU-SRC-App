@@ -338,12 +338,14 @@ const styles = StyleSheet.create({
     marginBottom: roofiSpacing[6],
   },
   welcomeTitle: {
-    fontSize: 32,
+    fontSize: 34,
+    lineHeight: 41,
+    letterSpacing: -0.4,
     fontFamily: roofiTypography.fontFamily.display,
-    fontWeight: 'bold',
   },
   welcomeSubtitle: {
-    fontSize: 18,
+    fontSize: 17,
+    lineHeight: 23,
     fontFamily: roofiTypography.fontFamily.body,
   },
   form: { gap: roofiSpacing[4] },
@@ -385,8 +387,9 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.body,
   },
   microsoftButton: {
-    height: 54,
-    borderRadius: 12,
+    minHeight: 54,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -408,14 +411,15 @@ const styles = StyleSheet.create({
   },
   microsoftButtonText: {
     fontSize: 16,
+    lineHeight: 21,
     color: '#000000',
-    fontFamily: roofiTypography.fontFamily.body,
+    fontFamily: roofiTypography.fontFamily.display,
   },
   privacyText: {
     fontSize: 12,
     textAlign: 'center',
     fontFamily: roofiTypography.fontFamily.body,
-    lineHeight: 16,
+    lineHeight: 18,
   },
   pressed: { opacity: 0.85 },
   footerBlock: {
@@ -425,15 +429,17 @@ const styles = StyleSheet.create({
   },
   testLoginWrap: { gap: 12 },
   testLoginToggle: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 4,
+    paddingVertical: 8,
   },
   testLoginToggleText: {
     fontSize: 12,
-    fontFamily: roofiTypography.fontFamily.body,
+    lineHeight: 16,
+    fontFamily: roofiTypography.fontFamily.mono,
   },
   testLoginForm: {
     gap: 10,
@@ -481,14 +487,17 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   linksRow: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: 12,
   },
   footerLink: {
     fontSize: 13,
-    fontFamily: roofiTypography.fontFamily.body,
+    lineHeight: 18,
+    paddingVertical: 8,
+    fontFamily: roofiTypography.fontFamily.ui,
   },
   dotSep: { fontSize: 13 },
 });

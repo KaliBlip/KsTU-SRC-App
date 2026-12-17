@@ -22,7 +22,8 @@
     "build:apk": "cd apps/mobile && npx eas-cli build --platform android --profile preview",
     "build:ipa": "cd apps/mobile && npx eas-cli build --platform ios --profile preview",
     "build:ipa:store": "cd apps/mobile && npx eas-cli build --platform ios --profile production",
-    "typecheck": "npm run mobile:typecheck && npm run admin:typecheck && npm run web:typecheck"
+    "typecheck": "npm run mobile:typecheck && npm run admin:typecheck && npm run web:typecheck",
+    "lint": "expo lint"
   },
   "overrides": {
     "cross-spawn": "7.1.2"

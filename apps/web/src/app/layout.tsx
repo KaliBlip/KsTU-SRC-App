@@ -27,7 +27,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-[#F8F9FA] text-slate-900 text-base antialiased selection:bg-[#1E45FB] selection:text-white">
+      <body className="min-h-screen flex flex-col bg-[#F8F9FA] text-slate-900 text-[15px] leading-relaxed antialiased selection:bg-[#1E45FB] selection:text-white">
         <SileoToaster />
         <a
           href="#main-content"

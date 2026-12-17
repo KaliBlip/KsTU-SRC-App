@@ -1,11 +1,14 @@
 /**
- * KsTU SRC mobile design system — adopted from Field Shift (Roofi architecture):
+ * KsTU SRC mobile design system — Apple HIG–aligned typography & spacing:
+ * - Primary Display & UI Voice: Oceanwide Semibold (+ Oblique)
+ * - Long-form Body & Reading Copy: Native System Sans (SF Pro Text on iOS / Roboto on Android)
+ * - Technical Metadata & Counters: Spline Sans Mono (Regular, Medium, SemiBold, Bold, Italic)
  * - Dominant Ultramarine Blue: #3670FF
  * - Dominant Chinese Black:    #171717
  * - Bright Gray Neutral:       #EFEFEF
  * - Golden Accent:             #F9D601
- * Combined with Olive Display headlines, Suncoast Grot body text, 4-point spacing grid,
- * 24px rounded cards, floating pill bottom navigation, and 1.7px outline icons.
+ * 4-point spacing grid, 44pt minimum touch targets, continuous rounded surfaces,
+ * Liquid Glass / translucent bars, and hairline separators.
  */
 
 import '@/global.css';
@@ -186,38 +189,57 @@ export const roofiRadii = {
 
 export const roofiTypography = {
   fontFamily: {
-    display: 'OliveDisplay-Bold',
-    displayMedium: 'OliveDisplay-Medium',
-    body: 'SuncoastGrot-Medium',
-    bodyBold: 'SuncoastGrot-Bold',
-    bodyHeavy: 'SuncoastGrot-Black',
-    mono:
-      Platform.select({ ios: 'ui-monospace', default: 'monospace' }) ??
-      'monospace',
+    display: 'Oceanwide-Semibold',
+    displayMedium: 'Oceanwide-Semibold',
+    displayItalic: 'Oceanwide-SemiboldOblique',
+    ui: 'Oceanwide-Semibold',
+    /** Native OS sans (SF Pro Text on iOS / Roboto on Android) for legible multi-line body copy. */
+    body: undefined as string | undefined,
+    bodyMedium: undefined as string | undefined,
+    bodyBold: 'Oceanwide-Semibold',
+    bodyHeavy: 'Oceanwide-Semibold',
+    mono: 'SplineSansMono-Medium',
+    monoRegular: 'SplineSansMono-Regular',
+    monoBold: 'SplineSansMono-SemiBold',
+    monoItalic: 'SplineSansMono-Italic',
   },
   fontSize: {
     caption: 11,
     label: 12,
-    button: 13,
-    body: 14,
-    price: 16,
-    screenTitle: 24,
+    button: 14,
+    body: 15,
+    price: 17,
+    screenTitle: 22,
     stat: 28,
-    displayM: 36,
-    displayL: 48,
-    displayXL: 64,
+    displayM: 34,
+    displayL: 44,
+    displayXL: 56,
   },
   lineHeight: {
-    caption: 16,
-    label: 16,
-    button: 16,
-    body: 20,
-    price: 20,
-    screenTitle: 32,
-    stat: 32,
-    displayM: 38,
-    displayL: 48,
-    displayXL: 60,
+    caption: 15,
+    label: 17,
+    button: 20,
+    body: 22,
+    price: 22,
+    screenTitle: 28,
+    stat: 34,
+    displayM: 40,
+    displayL: 50,
+    displayXL: 62,
+  },
+  /** Apple Human Interface Guidelines Dynamic Type reference scale (pt). */
+  hig: {
+    largeTitle: { fontSize: 34, lineHeight: 41, letterSpacing: -0.4 },
+    title1: { fontSize: 28, lineHeight: 34, letterSpacing: -0.3 },
+    title2: { fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
+    title3: { fontSize: 20, lineHeight: 25, letterSpacing: -0.1 },
+    headline: { fontSize: 17, lineHeight: 22 },
+    body: { fontSize: 16, lineHeight: 24 },
+    callout: { fontSize: 15, lineHeight: 22 },
+    subhead: { fontSize: 14, lineHeight: 20 },
+    footnote: { fontSize: 13, lineHeight: 18 },
+    caption1: { fontSize: 12, lineHeight: 16 },
+    caption2: { fontSize: 11, lineHeight: 15 },
   },
   fontWeight: {
     regular: '400',
@@ -293,13 +315,19 @@ export type ThemeColor =
 
 export const Fonts = {
   sans: roofiTypography.fontFamily.body,
+  sansMedium: roofiTypography.fontFamily.bodyMedium,
   sansBold: roofiTypography.fontFamily.bodyBold,
   sansHeavy: roofiTypography.fontFamily.bodyHeavy,
+  ui: roofiTypography.fontFamily.ui,
   display: roofiTypography.fontFamily.display,
   displayMedium: roofiTypography.fontFamily.displayMedium,
+  displayItalic: roofiTypography.fontFamily.displayItalic,
   serif: roofiTypography.fontFamily.display,
-  rounded: roofiTypography.fontFamily.bodyBold,
+  rounded: roofiTypography.fontFamily.display,
   mono: roofiTypography.fontFamily.mono,
+  monoRegular: roofiTypography.fontFamily.monoRegular,
+  monoBold: roofiTypography.fontFamily.monoBold,
+  monoItalic: roofiTypography.fontFamily.monoItalic,
 };
 
 export const Spacing = {

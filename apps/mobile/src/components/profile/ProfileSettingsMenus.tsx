@@ -20,7 +20,7 @@ import {
   User,
 } from 'lucide-react-native';
 import React from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { SHARE_BASE_URL } from '@/config/env';
 import {
@@ -57,11 +57,30 @@ function MenuSectionHeader({ title }: { title: string }) {
         styles.sectionTitle,
         {
           color: theme.mutedText,
-          fontFamily: roofiTypography.fontFamily.body,
+          fontFamily: roofiTypography.fontFamily.mono,
         },
       ]}>
       {title}
     </Text>
+  );
+}
+
+function GroupedCard({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
+  return (
+    <View
+      style={[
+        styles.list,
+        {
+          backgroundColor: isDark ? '#1C1D21' : '#FFFFFF',
+          borderColor: isDark ? '#2A2C33' : theme.divider,
+        },
+        !isDark && GROUP_SHADOW,
+        isDark && { borderWidth: StyleSheet.hairlineWidth },
+      ]}>
+      {children}
+    </View>
   );
 }
 
@@ -107,69 +126,76 @@ function MenuActionRow({
   const theme = useTheme();
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${label}, ${subtitle}` : label}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
         styles.row,
-        showDivider && {
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: theme.divider,
-        },
         pressed && styles.pressed,
       ]}>
       <MenuIconBadge icon={icon} tone={tone} destructive={destructive} />
-      <View style={styles.rowTextWrap}>
-        <Text
-          style={[
-            styles.rowLabel,
-            {
-              color: destructive ? theme.error : theme.foreground,
-              fontFamily: roofiTypography.fontFamily.body,
-            },
-          ]}>
-          {label}
-        </Text>
-        {subtitle ? (
+      <View
+        style={[
+          styles.rowBodyWrap,
+          showDivider && {
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: theme.divider,
+          },
+        ]}>
+        <View style={styles.rowTextWrap}>
           <Text
             style={[
-              styles.rowSubtitle,
+              styles.rowLabel,
               {
-                color: theme.mutedText,
-                fontFamily: roofiTypography.fontFamily.body,
+                color: destructive ? theme.error : theme.foreground,
+                fontFamily: roofiTypography.fontFamily.ui,
               },
             ]}>
-            {subtitle}
+            {label}
           </Text>
-        ) : null}
-      </View>
-
-      {rightText ? (
-        <View
-          style={[
-            styles.valuePill,
-            {
-              backgroundColor: theme.surfaceSubtle,
-              borderColor: theme.border,
-            },
-          ]}>
-          <Text
-            style={[
-              styles.valuePillText,
-              {
-                color: theme.secondary,
-                fontFamily: roofiTypography.fontFamily.body,
-              },
-            ]}>
-            {rightText}
-          </Text>
+          {subtitle ? (
+            <Text
+              style={[
+                styles.rowSubtitle,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
+              ]}>
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
-      ) : null}
 
-      <ChevronRight
-        size={17}
-        color={destructive ? theme.error : theme.mutedText}
-        strokeWidth={1.9}
-      />
+        {rightText ? (
+          <View
+            style={[
+              styles.valuePill,
+              {
+                backgroundColor: theme.surfaceSubtle,
+                borderColor: theme.border,
+              },
+            ]}>
+            <Text
+              style={[
+                styles.valuePillText,
+                {
+                  color: theme.secondary,
+                  fontFamily: roofiTypography.fontFamily.mono,
+                },
+              ]}>
+              {rightText}
+            </Text>
+          </View>
+        ) : null}
+
+        <ChevronRight
+          size={17}
+          color={destructive ? theme.error : theme.mutedText}
+          strokeWidth={1.9}
+        />
+      </View>
     </Pressable>
   );
 }
@@ -193,51 +219,54 @@ function MenuToggleRow({
 }) {
   const theme = useTheme();
   return (
-    <View
-      style={[
-        styles.row,
-        showDivider && {
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: theme.divider,
-        },
-      ]}>
+    <View style={styles.row}>
       <MenuIconBadge icon={icon} tone={tone} />
-      <View style={styles.rowTextWrap}>
-        <Text
-          style={[
-            styles.rowLabel,
-            {
-              color: theme.foreground,
-              fontFamily: roofiTypography.fontFamily.body,
-            },
-          ]}>
-          {label}
-        </Text>
-        {subtitle ? (
+      <View
+        style={[
+          styles.rowBodyWrap,
+          showDivider && {
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: theme.divider,
+          },
+        ]}>
+        <View style={styles.rowTextWrap}>
           <Text
             style={[
-              styles.rowSubtitle,
+              styles.rowLabel,
               {
-                color: theme.mutedText,
-                fontFamily: roofiTypography.fontFamily.body,
+                color: theme.foreground,
+                fontFamily: roofiTypography.fontFamily.ui,
               },
             ]}>
-            {subtitle}
+            {label}
           </Text>
-        ) : null}
+          {subtitle ? (
+            <Text
+              style={[
+                styles.rowSubtitle,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
+              ]}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        <Switch
+          accessibilityLabel={label}
+          value={value}
+          onValueChange={(next) => {
+            hapticSelection();
+            onValueChange(next);
+          }}
+          trackColor={{
+            false: theme.border,
+            true: brandPalette.ultramarineBlue,
+          }}
+          thumbColor="#FFFFFF"
+        />
       </View>
-      <Switch
-        value={value}
-        onValueChange={(next) => {
-          hapticSelection();
-          onValueChange(next);
-        }}
-        trackColor={{
-          false: theme.border,
-          true: brandPalette.ultramarineBlue,
-        }}
-        thumbColor="#FFFFFF"
-      />
     </View>
   );
 }
@@ -339,7 +368,7 @@ export function ProfileSettingsMenus() {
       {/* Account */}
       <View style={styles.group}>
         <MenuSectionHeader title="ACCOUNT" />
-        <View style={styles.list}>
+        <GroupedCard>
           <MenuActionRow
             icon={Edit}
             tone="personal"
@@ -356,13 +385,13 @@ export function ProfileSettingsMenus() {
             disabled
             onPress={() => {}}
           />
-        </View>
+        </GroupedCard>
       </View>
 
       {/* Notifications */}
       <View style={styles.group}>
         <MenuSectionHeader title="NOTIFICATIONS" />
-        <View style={styles.list}>
+        <GroupedCard>
           <MenuToggleRow
             icon={Bell}
             tone="personal"
@@ -388,13 +417,13 @@ export function ProfileSettingsMenus() {
             showDivider={false}
             onValueChange={(v) => setSetting('newsAlerts', v)}
           />
-        </View>
+        </GroupedCard>
       </View>
 
       {/* Security */}
       <View style={styles.group}>
         <MenuSectionHeader title="SECURITY" />
-        <View style={styles.list}>
+        <GroupedCard>
           <MenuToggleRow
             icon={KeyRound}
             tone="sage"
@@ -429,13 +458,13 @@ export function ProfileSettingsMenus() {
             showDivider={false}
             onPress={() => void Linking.openSettings()}
           />
-        </View>
+        </GroupedCard>
       </View>
 
       {/* Others */}
       <View style={styles.group}>
         <MenuSectionHeader title="OTHERS" />
-        <View style={styles.list}>
+        <GroupedCard>
           <MenuActionRow
             icon={theme.scheme === 'dark' ? Moon : Sun}
             tone="gold"
@@ -482,11 +511,24 @@ export function ProfileSettingsMenus() {
             disabled={logoutMutation.isPending}
             onPress={() => logoutMutation.mutate()}
           />
-        </View>
+        </GroupedCard>
       </View>
     </View>
   );
 }
+
+const GROUP_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 1,
+  },
+  default: {},
+});
 
 const styles = StyleSheet.create({
   container: {
@@ -497,43 +539,57 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 11,
-    letterSpacing: 0.9,
-    paddingHorizontal: 2,
+    lineHeight: 15,
+    letterSpacing: 0.7,
+    paddingHorizontal: 4,
   },
   list: {
-    paddingVertical: 2,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
   row: {
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[3],
-    paddingVertical: 14,
-    paddingHorizontal: 2,
+    paddingLeft: 16,
+  },
+  rowBodyWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[2],
+    paddingVertical: 13,
+    paddingRight: 16,
+    marginLeft: 12,
   },
   iconBadge: {
-    width: 24,
-    height: 24,
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rowTextWrap: {
     flex: 1,
-    gap: 1,
+    gap: 2,
   },
   rowLabel: {
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 20,
   },
   rowSubtitle: {
     fontSize: 12,
+    lineHeight: 17,
   },
   valuePill: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   valuePillText: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
   },
   pressed: {
     opacity: 0.72,

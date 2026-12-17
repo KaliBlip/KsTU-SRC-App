@@ -9,6 +9,6 @@ compatibility_date = "2025-01-01"
 SUPABASE_URL = "https://yidgbcupynucwlgpgofg.supabase.co"
 MEDIA_BASE_URL = "https://pub-65427695b0e5424880c56569c6cf0692.r2.dev"
 IOS_STORE_URL = "https://apps.apple.com/app/kstu-src-connect/id6738000000"
-ANDROID_STORE_URL = "https://play.google.com/store/apps/details?id=com.kstu.src"
-ANDROID_SHA256_CERT_FINGERPRINT = "REPLACE_WITH_EAS_PLAY_SIGNING_SHA256"
+ANDROID_STORE_URL = "https://play.google.com/store/apps/details?id=com.kstu_src2.app"
+ANDROID_SHA256_CERT_FINGERPRINT = "43:CF:49:16:32:98:A9:7D:23:03:6B:0A:D3:3E:2F:1C:2E:2E:A5:72:AC:A9:A0:5E:25:A3:91:19:A1:E9:99:01"
 # Set SUPABASE_ANON_KEY via `wrangler secret put SUPABASE_ANON_KEY`

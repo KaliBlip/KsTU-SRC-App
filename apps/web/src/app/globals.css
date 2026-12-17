@@ -8,11 +8,11 @@
   z-index: 9999 !important;
 }
 
-/* Public site uses the real OliveDisplay Bold cut for headings (the shared
-   theme renders .font-display with the lighter Medium cut for the admin). */
+/* Public landing uses Oceanwide Semibold for headings with tight Apple-style tracking. */
 .font-display {
-  font-family: "OliveDisplay-Bold", "OliveDisplay", var(--font-display);
-  font-weight: 700;
+  font-family: "Oceanwide", var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 
 /* Native <details> / <summary> Accordion */
