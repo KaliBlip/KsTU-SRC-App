@@ -42,6 +42,9 @@
     "production": {
       "distribution": "store",
       "autoIncrement": true,
+      "android": {
+        "credentialsSource": "local"
+      },
       "env": {
         "CMAKE_BUILD_PARALLEL_LEVEL": "2",
         "EXPO_PUBLIC_SUPABASE_URL": "https://yidgbcupynucwlgpgofg.supabase.co",

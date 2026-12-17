@@ -40,6 +40,8 @@ yarn-error.*
 # macOS
 .DS_Store
 *.pem
+credentials.json
+apps/*/credentials.json
 
 # local env files
 .env
