@@ -183,12 +183,12 @@ export const roofiRadii = {
 
 export const roofiTypography = {
   fontFamily: {
-    display: "'OliveDisplay-Bold', sans-serif",
-    displayMedium: "'OliveDisplay-Medium', sans-serif",
-    body: "'SuncoastGrot-Medium', sans-serif",
-    bodyBold: "'SuncoastGrot-Bold', sans-serif",
-    bodyHeavy: "'SuncoastGrot-Black', sans-serif",
-    mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    display: "'Oceanwide', -apple-system, BlinkMacSystemFont, sans-serif",
+    displayMedium: "'Oceanwide', -apple-system, BlinkMacSystemFont, sans-serif",
+    body: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif",
+    bodyBold: "'Oceanwide', -apple-system, BlinkMacSystemFont, sans-serif",
+    bodyHeavy: "'Oceanwide', -apple-system, BlinkMacSystemFont, sans-serif",
+    mono: "'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
   },
   fontSize: {
     caption: 11,
