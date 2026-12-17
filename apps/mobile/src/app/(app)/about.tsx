@@ -3,11 +3,12 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
+  ArrowUpRight,
   Bell,
   BookOpen,
   Building2,
+  ChevronRight,
   Clock,
-  ExternalLink,
   FileText,
   Globe,
   GraduationCap,
@@ -17,7 +18,7 @@ import {
   Scale,
   ShieldCheck,
 } from 'lucide-react-native';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SocialLinksGrid } from '@/components/SocialLinksGrid';
@@ -56,30 +57,45 @@ const OFFICIAL_LINKS = [
     subtitle: 'kstu.edu.gh',
     url: 'https://kstu.edu.gh',
     icon: Globe,
-    tone: 'blue' as const,
   },
   {
     title: 'KsTU Student Portal',
     subtitle: 'student.kstu.edu.gh',
     url: 'https://student.kstu.edu.gh/login',
     icon: ShieldCheck,
-    tone: 'sage' as const,
   },
   {
     title: 'Virtual Classroom (V-Class)',
     subtitle: 'vclass.kstu.edu.gh',
     url: 'https://vclass.kstu.edu.gh',
     icon: GraduationCap,
-    tone: 'gold' as const,
   },
   {
     title: 'SRC Web Portal',
     subtitle: 'src-kstu.com',
     url: 'https://src-kstu.com',
     icon: Building2,
-    tone: 'neutral' as const,
   },
-];
+] as const;
+
+function GroupedCard({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
+  return (
+    <View
+      style={[
+        styles.groupedCard,
+        {
+          backgroundColor: isDark ? '#1C1D21' : '#FFFFFF',
+          borderColor: isDark ? '#2A2C33' : theme.divider,
+        },
+        !isDark && CARD_SHADOW,
+        isDark && { borderWidth: StyleSheet.hairlineWidth },
+      ]}>
+      {children}
+    </View>
+  );
+}
 
 export default function AboutScreen() {
   const theme = useTheme();
@@ -90,24 +106,13 @@ export default function AboutScreen() {
     String(Constants.expoConfig?.android?.versionCode ?? '1');
 
   const isDark = theme.scheme === 'dark';
-  const subtleBg = isDark ? theme.surfaceSubtle : '#F6F7F9';
-
-  const getToneStyle = (tone: (typeof OFFICIAL_LINKS)[number]['tone']) => {
-    switch (tone) {
-      case 'blue':
-        return { bg: theme.personal.surface, fg: theme.primary };
-      case 'sage':
-        return { bg: theme.sage.surface, fg: theme.sage.ink };
-      case 'gold':
-        return { bg: theme.gold.surface, fg: theme.gold.ink };
-      default:
-        return { bg: subtleBg, fg: theme.secondary };
-    }
-  };
+  const canvasBg = isDark ? '#111214' : '#F8F9FA';
+  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const chipBg = isDark ? '#27292E' : '#EFEFEF';
 
   return (
     <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
+      style={[styles.safe, { backgroundColor: canvasBg }]}
       edges={['top', 'bottom']}>
       <TopHeader title="About KsTU SRC" />
 
@@ -115,11 +120,17 @@ export default function AboutScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         {/* Calm Editorial Identity Header */}
-        <View style={styles.identityCard}>
+        <View
+          style={[
+            styles.identityCard,
+            { backgroundColor: cardBg },
+            !isDark && CARD_SHADOW,
+            isDark && { borderWidth: StyleSheet.hairlineWidth, borderColor: '#2A2C33' },
+          ]}>
           <View style={styles.identityTop}>
             <Image
               source={SRC_AVATAR}
-              style={[styles.crest, { borderColor: theme.border }]}
+              style={[styles.crest, { borderColor: theme.divider }]}
               contentFit="cover"
             />
             <View style={styles.identityMeta}>
@@ -134,7 +145,7 @@ export default function AboutScreen() {
                 KsTU SRC Connect
               </Text>
               <View style={styles.metaPillRow}>
-                <View style={[styles.versionChip, { backgroundColor: subtleBg }]}>
+                <View style={[styles.versionChip, { backgroundColor: chipBg }]}>
                   <Text
                     style={[
                       styles.versionChipText,
@@ -173,8 +184,6 @@ export default function AboutScreen() {
             welfare scholarships, insurance claims, study resources, and campus
             navigation in one quiet, reliable place.
           </Text>
-
-
         </View>
 
         {/* What You Can Do */}
@@ -184,7 +193,7 @@ export default function AboutScreen() {
               styles.sectionLabel,
               {
                 color: theme.mutedText,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
+                fontFamily: roofiTypography.fontFamily.mono,
               },
             ]}>
             WHAT&apos;S INSIDE
@@ -197,17 +206,17 @@ export default function AboutScreen() {
                   key={item.title}
                   style={[
                     styles.capCard,
-                    { backgroundColor: subtleBg },
+                    { backgroundColor: cardBg },
+                    !isDark && CARD_SHADOW,
+                    isDark && { borderWidth: StyleSheet.hairlineWidth, borderColor: '#2A2C33' },
                   ]}>
-                  <View style={styles.capIconWrap}>
-                    <Icon size={17} color={theme.foreground} strokeWidth={1.7} />
-                  </View>
+                  <Icon size={20} color={theme.primary} strokeWidth={1.85} />
                   <Text
                     style={[
                       styles.capTitle,
                       {
                         color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.bodyBold,
+                        fontFamily: roofiTypography.fontFamily.ui,
                       },
                     ]}>
                     {item.title}
@@ -235,106 +244,124 @@ export default function AboutScreen() {
               styles.sectionLabel,
               {
                 color: theme.mutedText,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
+                fontFamily: roofiTypography.fontFamily.mono,
               },
             ]}>
             SRC SECRETARIAT &amp; SUPPORT
           </Text>
-          <View style={styles.listCard}>
+          <GroupedCard>
             <View style={styles.infoRow}>
-              <View style={[styles.rowIcon, { backgroundColor: subtleBg }]}>
-                <MapPin size={16} color={theme.secondary} strokeWidth={1.8} />
+              <View style={styles.iconSlot}>
+                <MapPin size={19} color={theme.secondary} strokeWidth={1.85} />
               </View>
-              <View style={styles.rowBody}>
-                <Text
-                  style={[
-                    styles.rowTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  SRC Secretariat Complex
-                </Text>
-                <Text
-                  style={[
-                    styles.rowSub,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  Amakom Main Campus · Kumasi, Ashanti Region
-                </Text>
+              <View
+                style={[
+                  styles.rowBodyWrap,
+                  {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: theme.divider,
+                  },
+                ]}>
+                <View style={styles.rowBody}>
+                  <Text
+                    style={[
+                      styles.rowTitle,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.ui,
+                      },
+                    ]}>
+                    SRC Secretariat Complex
+                  </Text>
+                  <Text
+                    style={[
+                      styles.rowSub,
+                      {
+                        color: theme.secondary,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}>
+                    Amakom Main Campus · Kumasi, Ashanti Region
+                  </Text>
+                </View>
               </View>
             </View>
 
-            <View style={[styles.divider, { backgroundColor: theme.divider }]} />
-
             <View style={styles.infoRow}>
-              <View style={[styles.rowIcon, { backgroundColor: subtleBg }]}>
-                <Clock size={16} color={theme.secondary} strokeWidth={1.8} />
+              <View style={styles.iconSlot}>
+                <Clock size={19} color={theme.secondary} strokeWidth={1.85} />
               </View>
-              <View style={styles.rowBody}>
-                <Text
-                  style={[
-                    styles.rowTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  Office Hours
-                </Text>
-                <Text
-                  style={[
-                    styles.rowSub,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  Monday – Friday · 8:30 AM – 4:30 PM GMT
-                </Text>
+              <View
+                style={[
+                  styles.rowBodyWrap,
+                  {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: theme.divider,
+                  },
+                ]}>
+                <View style={styles.rowBody}>
+                  <Text
+                    style={[
+                      styles.rowTitle,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.ui,
+                      },
+                    ]}>
+                    Office Hours
+                  </Text>
+                  <Text
+                    style={[
+                      styles.rowSub,
+                      {
+                        color: theme.secondary,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}>
+                    Monday – Friday · 8:30 AM – 4:30 PM GMT
+                  </Text>
+                </View>
               </View>
             </View>
-
-            <View style={[styles.divider, { backgroundColor: theme.divider }]} />
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Email Student Support at src@kstu.edu.gh"
               onPress={() => void Linking.openURL('mailto:src@kstu.edu.gh')}
               style={({ pressed }) => [
                 styles.infoRow,
                 pressed && styles.pressed,
               ]}>
-              <View style={[styles.rowIcon, { backgroundColor: subtleBg }]}>
-                <Mail size={16} color={theme.primary} strokeWidth={1.8} />
+              <View style={styles.iconSlot}>
+                <Mail size={19} color={theme.primary} strokeWidth={1.85} />
               </View>
-              <View style={styles.rowBody}>
-                <Text
-                  style={[
-                    styles.rowTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  Student Support Email
-                </Text>
-                <Text
-                  style={[
-                    styles.rowSub,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  src@kstu.edu.gh
-                </Text>
+              <View style={styles.rowBodyWrap}>
+                <View style={styles.rowBody}>
+                  <Text
+                    style={[
+                      styles.rowTitle,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.ui,
+                      },
+                    ]}>
+                    Student Support Email
+                  </Text>
+                  <Text
+                    style={[
+                      styles.rowSub,
+                      {
+                        color: theme.secondary,
+                        fontFamily: roofiTypography.fontFamily.mono,
+                      },
+                    ]}>
+                    src@kstu.edu.gh
+                  </Text>
+                </View>
+                <ArrowUpRight size={17} color={theme.mutedText} strokeWidth={1.9} />
               </View>
-              <ExternalLink size={15} color={theme.mutedText} />
             </Pressable>
-          </View>
+          </GroupedCard>
         </View>
 
         {/* Official University & SRC Links */}
@@ -344,33 +371,43 @@ export default function AboutScreen() {
               styles.sectionLabel,
               {
                 color: theme.mutedText,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
+                fontFamily: roofiTypography.fontFamily.mono,
               },
             ]}>
             OFFICIAL PORTALS
           </Text>
-          <View style={styles.listCard}>
+          <GroupedCard>
             {OFFICIAL_LINKS.map((link, idx) => {
               const Icon = link.icon;
-              const tone = getToneStyle(link.tone);
+              const isLast = idx === OFFICIAL_LINKS.length - 1;
               return (
-                <View key={link.url}>
-                  <Pressable
-                    onPress={() => void WebBrowser.openBrowserAsync(link.url)}
-                    style={({ pressed }) => [
-                      styles.infoRow,
-                      pressed && styles.pressed,
+                <Pressable
+                  key={link.url}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${link.title}`}
+                  onPress={() => void WebBrowser.openBrowserAsync(link.url)}
+                  style={({ pressed }) => [
+                    styles.infoRow,
+                    pressed && styles.pressed,
+                  ]}>
+                  <View style={styles.iconSlot}>
+                    <Icon size={19} color={theme.secondary} strokeWidth={1.85} />
+                  </View>
+                  <View
+                    style={[
+                      styles.rowBodyWrap,
+                      !isLast && {
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                        borderBottomColor: theme.divider,
+                      },
                     ]}>
-                    <View style={[styles.rowIcon, { backgroundColor: tone.bg }]}>
-                      <Icon size={17} color={tone.fg} strokeWidth={1.8} />
-                    </View>
                     <View style={styles.rowBody}>
                       <Text
                         style={[
                           styles.rowTitle,
                           {
                             color: theme.foreground,
-                            fontFamily: roofiTypography.fontFamily.bodyBold,
+                            fontFamily: roofiTypography.fontFamily.ui,
                           },
                         ]}>
                         {link.title}
@@ -380,26 +417,18 @@ export default function AboutScreen() {
                           styles.rowSub,
                           {
                             color: theme.mutedText,
-                            fontFamily: roofiTypography.fontFamily.body,
+                            fontFamily: roofiTypography.fontFamily.mono,
                           },
                         ]}>
                         {link.subtitle}
                       </Text>
                     </View>
-                    <ExternalLink size={15} color={theme.mutedText} />
-                  </Pressable>
-                  {idx < OFFICIAL_LINKS.length - 1 ? (
-                    <View
-                      style={[
-                        styles.divider,
-                        { backgroundColor: theme.divider },
-                      ]}
-                    />
-                  ) : null}
-                </View>
+                    <ArrowUpRight size={17} color={theme.mutedText} strokeWidth={1.9} />
+                  </View>
+                </Pressable>
               );
             })}
-          </View>
+          </GroupedCard>
         </View>
 
         {/* Governance & Legal Quick Access */}
@@ -409,49 +438,60 @@ export default function AboutScreen() {
               styles.sectionLabel,
               {
                 color: theme.mutedText,
-                fontFamily: roofiTypography.fontFamily.bodyBold,
+                fontFamily: roofiTypography.fontFamily.mono,
               },
             ]}>
             GOVERNANCE &amp; PRIVACY
           </Text>
-          <View style={styles.listCard}>
+          <GroupedCard>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Read SRC Constitution and Handbooks"
               onPress={() => router.push('/(app)/(resources)/legal')}
               style={({ pressed }) => [
                 styles.infoRow,
                 pressed && styles.pressed,
               ]}>
-              <View style={[styles.rowIcon, { backgroundColor: subtleBg }]}>
-                <Scale size={16} color={theme.secondary} strokeWidth={1.8} />
+              <View style={styles.iconSlot}>
+                <Scale size={19} color={theme.secondary} strokeWidth={1.85} />
               </View>
-              <View style={styles.rowBody}>
-                <Text
-                  style={[
-                    styles.rowTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  SRC Constitution &amp; Handbooks
-                </Text>
-                <Text
-                  style={[
-                    styles.rowSub,
-                    {
-                      color: theme.mutedText,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  Read official legal documents in-app
-                </Text>
+              <View
+                style={[
+                  styles.rowBodyWrap,
+                  {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: theme.divider,
+                  },
+                ]}>
+                <View style={styles.rowBody}>
+                  <Text
+                    style={[
+                      styles.rowTitle,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.ui,
+                      },
+                    ]}>
+                    SRC Constitution &amp; Handbooks
+                  </Text>
+                  <Text
+                    style={[
+                      styles.rowSub,
+                      {
+                        color: theme.mutedText,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}>
+                    Read official legal documents in-app
+                  </Text>
+                </View>
+                <ChevronRight size={17} color={theme.mutedText} strokeWidth={1.9} />
               </View>
-              <ExternalLink size={15} color={theme.mutedText} />
             </Pressable>
 
-            <View style={[styles.divider, { backgroundColor: theme.divider }]} />
-
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open Privacy Policy and Data Protection"
               onPress={() =>
                 void WebBrowser.openBrowserAsync('https://src-kstu.com/privacy')
               }
@@ -459,34 +499,36 @@ export default function AboutScreen() {
                 styles.infoRow,
                 pressed && styles.pressed,
               ]}>
-              <View style={[styles.rowIcon, { backgroundColor: subtleBg }]}>
-                <FileText size={16} color={theme.secondary} strokeWidth={1.8} />
+              <View style={styles.iconSlot}>
+                <FileText size={19} color={theme.secondary} strokeWidth={1.85} />
               </View>
-              <View style={styles.rowBody}>
-                <Text
-                  style={[
-                    styles.rowTitle,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.bodyBold,
-                    },
-                  ]}>
-                  Privacy Policy &amp; Data Protection
-                </Text>
-                <Text
-                  style={[
-                    styles.rowSub,
-                    {
-                      color: theme.mutedText,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  How student records and applications are protected
-                </Text>
+              <View style={styles.rowBodyWrap}>
+                <View style={styles.rowBody}>
+                  <Text
+                    style={[
+                      styles.rowTitle,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.ui,
+                      },
+                    ]}>
+                    Privacy Policy &amp; Data Protection
+                  </Text>
+                  <Text
+                    style={[
+                      styles.rowSub,
+                      {
+                        color: theme.mutedText,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}>
+                    How student records and applications are protected
+                  </Text>
+                </View>
+                <ArrowUpRight size={17} color={theme.mutedText} strokeWidth={1.9} />
               </View>
-              <ExternalLink size={15} color={theme.mutedText} />
             </Pressable>
-          </View>
+          </GroupedCard>
         </View>
 
         {/* Official Social Channels */}
@@ -501,7 +543,7 @@ export default function AboutScreen() {
               styles.footerText,
               {
                 color: theme.mutedText,
-                fontFamily: roofiTypography.fontFamily.body,
+                fontFamily: roofiTypography.fontFamily.ui,
               },
             ]}>
             © {new Date().getFullYear()} Kumasi Technical University SRC
@@ -522,17 +564,32 @@ export default function AboutScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+  },
+  android: {
+    elevation: 1,
+  },
+  default: {},
+});
+
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: {
     paddingHorizontal: roofiSpacing[5],
-    paddingTop: roofiSpacing[3],
+    paddingTop: roofiSpacing[4],
     paddingBottom: roofiSpacing[10],
-    gap: roofiSpacing[6],
+    gap: roofiSpacing[5],
   },
   identityCard: {
-    paddingTop: roofiSpacing[2],
-    gap: roofiSpacing[5],
+    borderRadius: 24,
+    borderCurve: 'continuous',
+    padding: 20,
+    gap: roofiSpacing[4],
   },
   identityTop: {
     flexDirection: 'row',
@@ -543,15 +600,16 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   identityMeta: {
     flex: 1,
     gap: 4,
   },
   appName: {
-    fontSize: 20,
-    lineHeight: 24,
+    fontSize: 21,
+    lineHeight: 26,
+    letterSpacing: -0.2,
   },
   metaPillRow: {
     flexDirection: 'row',
@@ -561,17 +619,20 @@ const styles = StyleSheet.create({
   },
   versionChip: {
     paddingHorizontal: roofiSpacing[2],
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: roofiRadii.md,
   },
   versionChipText: {
     fontSize: 11,
+    lineHeight: 15,
+    fontVariant: ['tabular-nums'],
   },
   motto: {
-    fontSize: 12,
+    fontSize: 13,
+    lineHeight: 18,
   },
   mission: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 22,
   },
   sectionBlock: {
@@ -579,8 +640,9 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 11,
-    letterSpacing: 0.9,
-    paddingHorizontal: roofiSpacing[1],
+    lineHeight: 15,
+    letterSpacing: 0.7,
+    paddingHorizontal: 4,
   },
   capGrid: {
     flexDirection: 'row',
@@ -590,57 +652,60 @@ const styles = StyleSheet.create({
   capCard: {
     width: '48%',
     flexGrow: 1,
-    borderRadius: roofiRadii.xl,
+    borderRadius: 20,
+    borderCurve: 'continuous',
     padding: roofiSpacing[4],
-    gap: roofiSpacing[2],
-  },
-  capIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: roofiRadii.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
+    gap: 8,
   },
   capTitle: {
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 20,
+    marginTop: 2,
   },
   capCaption: {
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
   },
-  listCard: {
-    paddingHorizontal: roofiSpacing[1],
+  groupedCard: {
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
   infoRow: {
+    minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: roofiSpacing[3],
-    paddingVertical: roofiSpacing[3],
+    paddingLeft: 16,
   },
-  rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: roofiRadii.lg,
+  iconSlot: {
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  rowBodyWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: roofiSpacing[2],
+    paddingVertical: 13,
+    paddingRight: 16,
+    marginLeft: 12,
   },
   rowBody: {
     flex: 1,
     gap: 2,
   },
   rowTitle: {
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 20,
   },
   rowSub: {
     fontSize: 12,
     lineHeight: 17,
   },
-  divider: {
-    height: 1,
-  },
   socialCard: {
-    paddingTop: roofiSpacing[2],
+    paddingTop: roofiSpacing[1],
   },
   footer: {
     alignItems: 'center',
@@ -650,9 +715,11 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 12,
+    lineHeight: 16,
   },
   footerSub: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 17,
     textAlign: 'center',
   },
   pressed: {
