@@ -72,6 +72,13 @@
       "expo-sharing",
       "expo-secure-store",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "onesignal-expo-plugin",
         {
           "mode": "production",
@@ -79,7 +86,8 @@
         }
       ],
       "expo-web-browser",
-      "./plugins/withAndroidBuildOptimizations"
+      "./plugins/withAndroidBuildOptimizations",
+      "./plugins/withAndroidDeviceCompatibility"
     ],
     "experiments": {
       "typedRoutes": true,
