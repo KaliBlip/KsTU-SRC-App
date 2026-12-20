@@ -6,8 +6,9 @@ const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugin
  * `react-native-nitro-modules`, `react-native-mmkv`, `react-native-worklets`)
  * alongside release R8 minification:
  *
- * 1. Limits `reactNativeArchitectures` to `arm64-v8a` (64-bit ARM devices), skipping
- *    `armeabi-v7a`, `x86`, and `x86_64`.
+ * 1. Builds both ARM architectures used by Android phones and tablets. Keeping
+ *    `armeabi-v7a` alongside `arm64-v8a` preserves support for 32-bit ARM devices.
+ *    x86 targets are omitted because this is a mobile production app.
  * 2. Caps `org.gradle.workers.max=1` (in addition to `org.gradle.parallel=false`) so
  *    even when CI/EAS `GRADLE_OPTS` sets `-Dorg.gradle.parallel=true`, Gradle executes
  *    only one task at a time across subprojects.
@@ -19,7 +20,7 @@ const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugin
 module.exports = function withAndroidBuildOptimizations(config) {
   config = withGradleProperties(config, (modConfig) => {
     const overrides = {
-      reactNativeArchitectures: 'arm64-v8a',
+      reactNativeArchitectures: 'armeabi-v7a,arm64-v8a',
       'org.gradle.parallel': 'false',
       'org.gradle.workers.max': '1',
       'org.gradle.jvmargs':
