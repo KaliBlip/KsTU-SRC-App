@@ -30,7 +30,7 @@ Built with **Expo SDK 58**, **React Native 0.88**, **Expo Router**, **TanStack R
 - **Hardware-Backed Session Storage (`lib/storage.ts`):** Supabase sessions and the API token use `expo-secure-store` on native platforms.
 - **Session Hydration Verification (`stores/auth-store.ts`):** Revalidates the profile on startup and clears local sessions that cannot be verified or belong to inactive accounts.
 - **Account Deletion:** The in-app delete action removes account data and user-owned private documents through an authenticated Edge Function.
-- **Android NDK / CMake Optimization (`plugins/withAndroidBuildOptimizations.js`):** Custom Expo Config Plugin that scopes `reactNativeArchitectures` to `arm64-v8a` and caps Gradle/CMake concurrency (`org.gradle.parallel=false`, `org.gradle.workers.max=2`) so heavy C++20/JSI modules (`@shopify/react-native-skia`, `react-native-reanimated`, `react-native-mmkv`, `react-native-nitro-modules`) compile cleanly on EAS Build workers without OOM errors.
+- **Android NDK / CMake Optimization (`plugins/withAndroidBuildOptimizations.js`):** Custom Expo Config Plugin that builds `armeabi-v7a` and `arm64-v8a` to support both 32-bit and 64-bit ARM phones and tablets. Gradle and CMake concurrency are capped so heavy C++20/JSI modules compile within EAS Build worker memory limits; x86 targets are omitted because this is a mobile production app.
 
 ---
 
