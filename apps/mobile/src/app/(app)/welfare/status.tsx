@@ -123,7 +123,7 @@ export default function WelfareStatusScreen() {
     if (normalized.includes('reject') || normalized.includes('declin')) {
       return { bg: theme.errorSurface, text: theme.error, label: raw ?? 'Rejected' };
     }
-    return { bg: theme.gold.surface, text: theme.gold.ink, label: raw ?? 'Pending' };
+    return { bg: 'transparent', text: theme.gold.ink, label: raw ?? 'Pending' };
   };
 
   return (
@@ -201,17 +201,10 @@ export default function WelfareStatusScreen() {
         }
         renderItem={({ item }) => {
           const badge = badgeStyleFor(item.status);
-          const isScholarship = item.kind === 'scholarship';
-          const tone = isScholarship ? theme.personal : theme.sage;
           return (
             <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
               <View style={styles.topRow}>
                 <View style={styles.titleCol}>
-                  <View style={[styles.kindPill, { backgroundColor: tone.surface }]}>
-                    <Text style={[styles.kindText, { color: tone.ink }]}>
-                      {isScholarship ? 'Scholarship' : 'Insurance claim'}
-                    </Text>
-                  </View>
                   <Text style={[styles.itemTitle, { color: theme.foreground }]}>
                     {item.title}
                   </Text>
@@ -358,15 +351,6 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 6,
     alignItems: 'flex-start',
-  },
-  kindPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: roofiRadii.pill,
-  },
-  kindText: {
-    fontSize: 11,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   itemTitle: {
     fontSize: 16,
