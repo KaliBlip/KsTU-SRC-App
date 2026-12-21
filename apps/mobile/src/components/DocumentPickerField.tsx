@@ -8,6 +8,7 @@ import {
   type PickedDocument,
 } from '@/lib/files';
 import { useTheme } from '@/theme/useTheme';
+import { toast } from '@/lib/toast';
 
 export function DocumentPickerField({
   documentType,
@@ -23,8 +24,15 @@ export function DocumentPickerField({
   const theme = useTheme();
 
   const handlePick = async () => {
-    const picked = await pickApplicationDocument();
-    if (picked) onChange(picked);
+    try {
+      const picked = await pickApplicationDocument();
+      if (picked) onChange(picked);
+    } catch (error) {
+      toast.error(
+        'Could not attach document',
+        error instanceof Error ? error.message : 'Please try selecting the file again.',
+      );
+    }
   };
 
   return (

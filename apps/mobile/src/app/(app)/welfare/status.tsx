@@ -13,8 +13,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { generateFilledApplicationPdf } from '@/api/services';
+import {
+  generateFilledApplicationPdf,
+  getPrivateDocumentSignedUrl,
+} from '@/api/services';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import {
   BottomTabInset,
   roofiRadii,
@@ -41,6 +45,7 @@ type UnifiedStatusItem = {
   status: string | null;
   rejectionReason?: string | null;
   createdAt: string;
+  generatedPdfPath?: string | null;
 };
 
 export default function WelfareStatusScreen() {
@@ -66,8 +71,17 @@ export default function WelfareStatusScreen() {
   const handleDownloadFilledPdf = async (item: UnifiedStatusItem) => {
     try {
       setDownloadingKey(item.key);
-      const res = await generateFilledApplicationPdf(item.kind, item.id);
-      await downloadAndSharePdf(res.signedUrl, res.fileName);
+      const storagePath = item.generatedPdfPath;
+      const signedUrl = storagePath
+        ? await getPrivateDocumentSignedUrl(
+            item.kind === 'scholarship'
+              ? 'scholarship_documents'
+              : 'claim_documents',
+            storagePath,
+          )
+        : (await generateFilledApplicationPdf(item.kind, item.id)).signedUrl;
+      const fileName = storagePath?.split('/').pop() || `${item.title}_filled_form`;
+      await downloadAndSharePdf(signedUrl, fileName);
       toast.success(
         'Filled PDF Ready',
         'Print or sign this completed form for submission to the Dean of Students.',
@@ -94,6 +108,7 @@ export default function WelfareStatusScreen() {
       status: a.application_status,
       rejectionReason: a.rejection_reason,
       createdAt: a.created_at,
+      generatedPdfPath: a.generated_pdf_path,
     }));
 
     const clm: UnifiedStatusItem[] = (claimApps.data ?? []).map((c) => ({
@@ -105,6 +120,7 @@ export default function WelfareStatusScreen() {
       status: c.application_status,
       rejectionReason: c.rejection_reason,
       createdAt: c.created_at,
+      generatedPdfPath: c.generated_pdf_path,
     }));
 
     const merged = [...sch, ...clm].sort((a, b) =>
@@ -197,6 +213,12 @@ export default function WelfareStatusScreen() {
                 );
               })}
             </View>
+            {scholarshipApps.isError || claimApps.isError ? (
+              <ErrorRetryState
+                message="Some application statuses could not be loaded."
+                onRetry={() => void Promise.all([scholarshipApps.refetch(), claimApps.refetch()])}
+              />
+            ) : null}
           </View>
         }
         renderItem={({ item }) => {
@@ -285,6 +307,11 @@ export default function WelfareStatusScreen() {
             <View style={styles.center}>
               <ActivityIndicator size="large" color={theme.primary} />
             </View>
+          ) : scholarshipApps.isError || claimApps.isError ? (
+            <ErrorRetryState
+              message="Could not load application status."
+              onRetry={() => void Promise.all([scholarshipApps.refetch(), claimApps.refetch()])}
+            />
           ) : (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <EmptyState
