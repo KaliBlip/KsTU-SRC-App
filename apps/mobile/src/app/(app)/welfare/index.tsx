@@ -29,6 +29,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { SeeAllButton } from '@/components/ui/SeeAllButton';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import {
   useClaimApplications,
@@ -268,6 +269,11 @@ export default function WelfareHomeScreen() {
             <View style={[styles.loadingCard, { backgroundColor: cardBg }, cardBorder]}>
               <ActivityIndicator color={theme.primary} />
             </View>
+          ) : scholarshipApps.isError || claimApps.isError ? (
+            <ErrorRetryState
+              message="Could not load recent submissions."
+              onRetry={() => void Promise.all([scholarshipApps.refetch(), claimApps.refetch()])}
+            />
           ) : recentSubmissions.length === 0 ? (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <View
