@@ -11,7 +11,6 @@ import {
   Home,
   Info,
   LogOut,
-  MapPin,
   User as UserIcon,
   Users,
 } from 'lucide-react-native';
@@ -54,7 +53,6 @@ type DrawerItemConfig = {
 const CAMPUS_ITEMS: DrawerItemConfig[] = [
   { label: 'Home', href: '/(app)/(hub)', icon: Home },
   { label: 'Resources', href: '/(app)/(resources)', icon: BookOpen },
-  { label: 'Campus Map', href: '/(app)/(hub)/map', icon: MapPin },
   {
     label: 'Scholarship & Claims',
     href: '/(app)/welfare',
