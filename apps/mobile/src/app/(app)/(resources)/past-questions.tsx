@@ -46,9 +46,7 @@ export default function PastQuestionsScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
 
   const [myProgramOnly, setMyProgramOnly] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState<string>('All');
@@ -151,7 +149,6 @@ export default function PastQuestionsScreen() {
                     {
                       backgroundColor: myProgramOnly ? '#1E45FB' : cardBg,
                     },
-                    !myProgramOnly && cardBorder,
                   ]}>
                   <GraduationCap
                     size={14}
@@ -222,7 +219,6 @@ export default function PastQuestionsScreen() {
                             : '#141416'
                           : cardBg,
                       },
-                      !active && cardBorder,
                     ]}>
                     <Text
                       style={[

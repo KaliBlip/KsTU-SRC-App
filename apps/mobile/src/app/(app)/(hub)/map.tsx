@@ -92,9 +92,7 @@ function LandmarkCard({
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
 
   const imgUrl = landmarkImageUrl(item.img);
   const placesQuery = useLandmarkPlaces(expanded ? item.id : null);
@@ -236,9 +234,7 @@ export default function CampusMapScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const surfaceBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const surfaceBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : FLOATING_SHADOW;
+  const surfaceBorder = FLOATING_SHADOW;
 
   const landmarksQuery = useCampusLandmarks(campus);
 

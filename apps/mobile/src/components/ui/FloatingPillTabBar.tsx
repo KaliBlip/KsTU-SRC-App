@@ -2,10 +2,6 @@ import { DrawerActions } from '@react-navigation/native';
 import { router, useNavigation, type Tabs } from 'expo-router';
 import { Home, Menu, type LucideIcon } from 'lucide-react-native';
 import React, { useEffect, useRef } from 'react';
-
-type BottomTabBarProps = Parameters<
-  NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
->[0];
 import { Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -26,6 +22,10 @@ import {
 } from '@/constants/theme';
 import { hapticSelection } from '@/lib/haptics';
 import { useTheme } from '@/theme/useTheme';
+
+type BottomTabBarProps = Parameters<
+  NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
+>[0];
 
 export type TabIconMap = Record<string, LucideIcon>;
 

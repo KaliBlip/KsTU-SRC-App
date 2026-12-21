@@ -161,7 +161,7 @@ export async function fetchScholarshipTypes(): Promise<ApplicationType[]> {
     throw new Error(error.message || 'Could not load scholarship programmes.');
   }
 
-  return ((data ?? []) as Array<Omit<ApplicationType, 'pdf_file_url'>>).map(
+  return ((data ?? []) as Omit<ApplicationType, 'pdf_file_url'>[]).map(
     (row) => ({
       ...row,
       required_document_types: row.required_document_types ?? [],
@@ -307,7 +307,7 @@ export async function fetchClaimTypes(): Promise<ApplicationType[]> {
     throw new Error(error.message || 'Could not load insurance claim types.');
   }
 
-  return ((data ?? []) as Array<Omit<ApplicationType, 'pdf_file_url'>>).map(
+  return ((data ?? []) as Omit<ApplicationType, 'pdf_file_url'>[]).map(
     (row) => ({
       ...row,
       required_document_types: row.required_document_types ?? [],

@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { type Href, Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowRight, Bell, ChevronsRight } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   Dimensions,
   FlatList,
@@ -58,6 +58,7 @@ const SLIDES: OnboardingSlide[] = [
 ];
 
 const WAVEFORM_BARS = [6, 11, 16, 9, 18, 13, 7, 15, 19, 11, 8, 14, 10, 6];
+const ONBOARDING_VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 60 };
 
 function SlideHeadline({ slide }: { slide: OnboardingSlide }) {
   if (slide.key === 'notices') {
@@ -113,6 +114,13 @@ export default function OnboardingScreen() {
   const status = useAuthStore((s) => s.status);
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
+      const index = viewableItems[0]?.index;
+      if (index !== null && index !== undefined) setActiveIndex(index);
+    },
+    [],
+  );
 
   if (status === 'needsProfile') {
     return <Redirect href={'/(auth)/complete-profile' as Href} />;
@@ -141,17 +149,6 @@ export default function OnboardingScreen() {
     }
   };
 
-  const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: Array<{ index?: number | null }> }) => {
-      if (
-        viewableItems[0]?.index !== null &&
-        viewableItems[0]?.index !== undefined
-      ) {
-        setActiveIndex(viewableItems[0].index);
-      }
-    },
-  ).current;
-
   const activeSlide = SLIDES[activeIndex] ?? SLIDES[0];
 
   return (
@@ -168,7 +165,7 @@ export default function OnboardingScreen() {
         bounces={false}
         showsHorizontalScrollIndicator={false}
         onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
+        viewabilityConfig={ONBOARDING_VIEWABILITY_CONFIG}
         renderItem={({ item, index }) => (
           <View
             style={[

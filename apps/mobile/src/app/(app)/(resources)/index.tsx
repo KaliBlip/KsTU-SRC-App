@@ -46,9 +46,7 @@ export default function ResourcesHomeScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
 
   const resourcesQuery = useCampusResources({
     search: search.trim() || undefined,
@@ -168,7 +166,6 @@ export default function ResourcesHomeScreen() {
                 style={({ pressed }) => [
                   styles.heroTile,
                   { backgroundColor: isDark ? '#252730' : '#141416' },
-                  isDark && { borderWidth: 1, borderColor: '#343746' },
                   pressed && styles.pressed,
                 ]}>
                 <View style={styles.heroTileTop}>

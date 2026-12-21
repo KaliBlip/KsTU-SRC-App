@@ -46,9 +46,7 @@ export default function WelfareHomeScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
 
   const scholarshipTypes = useScholarshipTypes();
   const claimTypes = useClaimTypes();
@@ -102,7 +100,7 @@ export default function WelfareHomeScreen() {
     if (normalized.includes('reject') || normalized.includes('declin')) {
       return { bg: theme.errorSurface, text: theme.error, label: raw ?? 'Rejected' };
     }
-    return { bg: theme.gold.surface, text: theme.gold.ink, label: raw ?? 'Pending' };
+    return { bg: 'transparent', text: theme.gold.ink, label: raw ?? 'Pending' };
   };
 
   return (
@@ -176,7 +174,6 @@ export default function WelfareHomeScreen() {
             style={({ pressed }) => [
               styles.heroTile,
               { backgroundColor: isDark ? '#252730' : '#141416' },
-              isDark && { borderWidth: 1, borderColor: '#343746' },
               pressed && styles.pressed,
             ]}>
             <View style={styles.heroTileTop}>
@@ -309,9 +306,6 @@ export default function WelfareHomeScreen() {
                       pressed && { backgroundColor: theme.surfaceSubtle },
                     ]}>
                     <View style={styles.listRowCopy}>
-                      <Text style={[styles.listKind, { color: theme.mutedText }]}>
-                        {item.kind}
-                      </Text>
                       <Text
                         numberOfLines={1}
                         style={[styles.listTitle, { color: theme.foreground }]}>
@@ -512,12 +506,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   listRowCopy: { flex: 1, gap: 2 },
-  listKind: {
-    fontSize: 11,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-  },
   listTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: roofiTypography.fontFamily.display,
   },
   statusPill: {
@@ -526,7 +516,7 @@ const styles = StyleSheet.create({
     borderRadius: roofiRadii.pill,
   },
   statusText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   pressed: { opacity: 0.85 },

@@ -8,6 +8,7 @@ export function useColorScheme() {
   const [hasHydrated, setHasHydrated] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Re-render after mount to switch from the server-safe light snapshot to the browser scheme.
     setHasHydrated(true);
   }, []);
 

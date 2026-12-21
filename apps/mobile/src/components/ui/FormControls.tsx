@@ -88,7 +88,6 @@ export function BooleanPillSelector({
                 styles.pill,
                 {
                   backgroundColor: active ? theme.primary : theme.surfaceSubtle,
-                  borderColor: active ? theme.primary : theme.border,
                 },
               ]}>
               <Text
@@ -136,7 +135,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 10,
     borderRadius: roofiRadii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
   },
   pillText: { fontSize: 14, lineHeight: 18 },

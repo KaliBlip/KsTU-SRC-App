@@ -1,7 +1,6 @@
-import { Image, type ImageProps } from 'expo-image';
+import { Image, type ImageProps , ImageStyle } from 'expo-image';
 import { useState } from 'react';
 import type { StyleProp } from 'react-native';
-import type { ImageStyle } from 'expo-image';
 
 /**
  * Full-width image whose height adapts to the loaded image's natural aspect

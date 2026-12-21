@@ -21,7 +21,6 @@ export function SurfaceCard({
         styles.card,
         {
           backgroundColor: subtle ? theme.surfaceSubtle : theme.surface,
-          borderColor: theme.border,
         },
         !subtle && CardShadow,
         style,
@@ -35,7 +34,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: roofiRadii['2xl'],
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
     padding: roofiSpacing[5],
   },
 });

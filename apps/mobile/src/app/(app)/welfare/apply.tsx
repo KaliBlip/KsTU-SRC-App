@@ -60,9 +60,7 @@ export default function WelfareApplyScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
 
   const segment: ApplySegment = params.tab === 'claim' ? 'claim' : 'scholarship';
   const [selectedScholarship, setSelectedScholarship] =

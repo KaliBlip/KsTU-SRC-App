@@ -1,3 +1,4 @@
+/* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -12,7 +13,7 @@ import {
   User,
   X,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
@@ -190,12 +191,6 @@ export default function CompleteProfileScreen() {
         placeholder: 'Search faculties...',
         items: faculties as PickerItem[],
         selectedId: selectedFacultyId,
-        onSelect: (id: number) => {
-          setSelectedFacultyId(id);
-          setSelectedDeptId(null);
-          setSelectedProgramId(null);
-          requestClose();
-        },
       };
     }
     if (activePicker === 'department') {
@@ -204,11 +199,6 @@ export default function CompleteProfileScreen() {
         placeholder: 'Search departments...',
         items: departments as PickerItem[],
         selectedId: selectedDeptId,
-        onSelect: (id: number) => {
-          setSelectedDeptId(id);
-          setSelectedProgramId(null);
-          requestClose();
-        },
       };
     }
     if (activePicker === 'program') {
@@ -217,10 +207,6 @@ export default function CompleteProfileScreen() {
         placeholder: 'Search programmes...',
         items: programs as PickerItem[],
         selectedId: selectedProgramId,
-        onSelect: (id: number) => {
-          setSelectedProgramId(id);
-          requestClose();
-        },
       };
     }
     return null;
@@ -232,7 +218,6 @@ export default function CompleteProfileScreen() {
     selectedFacultyId,
     selectedDeptId,
     selectedProgramId,
-    requestClose,
   ]);
 
   const filteredPickerItems = useMemo(() => {
@@ -243,6 +228,20 @@ export default function CompleteProfileScreen() {
       item.name.toLowerCase().includes(q),
     );
   }, [pickerConfig, pickerSearch]);
+
+  const handlePickerSelect = (id: number) => {
+    if (activePicker === 'faculty') {
+      setSelectedFacultyId(id);
+      setSelectedDeptId(null);
+      setSelectedProgramId(null);
+    } else if (activePicker === 'department') {
+      setSelectedDeptId(id);
+      setSelectedProgramId(null);
+    } else if (activePicker === 'program') {
+      setSelectedProgramId(id);
+    }
+    requestClose();
+  };
 
   const openPicker = (kind: Exclude<ActivePicker, null>) => {
     setPickerSearch('');
@@ -289,6 +288,7 @@ export default function CompleteProfileScreen() {
         sheetTranslateY.value = e.translationY * 0.2;
       }
     })
+    // eslint-disable-next-line react-hooks/refs -- Gesture worklets intentionally read Reanimated SharedValues.
     .onEnd((e) => {
       'worklet';
       const velocityPxMs = e.velocityY / 1000;
@@ -827,7 +827,7 @@ export default function CompleteProfileScreen() {
                   const active = pickerConfig?.selectedId === item.id;
                   return (
                     <Pressable
-                      onPress={() => pickerConfig?.onSelect(item.id)}
+                      onPress={() => handlePickerSelect(item.id)}
                       style={({ pressed }) => [
                         styles.sheetRow,
                         active && { backgroundColor: theme.personal.surface },
