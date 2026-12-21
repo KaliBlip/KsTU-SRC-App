@@ -101,7 +101,7 @@ export default function WelfareHomeScreen() {
     if (normalized.includes('reject') || normalized.includes('declin')) {
       return { bg: theme.errorSurface, text: theme.error, label: raw ?? 'Rejected' };
     }
-    return { bg: theme.gold.surface, text: theme.gold.ink, label: raw ?? 'Pending' };
+    return { bg: 'transparent', text: theme.gold.ink, label: raw ?? 'Pending' };
   };
 
   return (
