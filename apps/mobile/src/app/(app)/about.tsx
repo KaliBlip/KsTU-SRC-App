@@ -90,7 +90,6 @@ function GroupedCard({ children }: { children: React.ReactNode }) {
           borderColor: isDark ? '#2A2C33' : theme.divider,
         },
         !isDark && CARD_SHADOW,
-        isDark && { borderWidth: StyleSheet.hairlineWidth },
       ]}>
       {children}
     </View>
@@ -125,7 +124,6 @@ export default function AboutScreen() {
             styles.identityCard,
             { backgroundColor: cardBg },
             !isDark && CARD_SHADOW,
-            isDark && { borderWidth: StyleSheet.hairlineWidth, borderColor: '#2A2C33' },
           ]}>
           <View style={styles.identityTop}>
             <Image
@@ -208,7 +206,6 @@ export default function AboutScreen() {
                     styles.capCard,
                     { backgroundColor: cardBg },
                     !isDark && CARD_SHADOW,
-                    isDark && { borderWidth: StyleSheet.hairlineWidth, borderColor: '#2A2C33' },
                   ]}>
                   <Icon size={20} color={theme.primary} strokeWidth={1.85} />
                   <Text

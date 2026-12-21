@@ -44,11 +44,12 @@ import { hapticLight, hapticSelection } from '@/lib/haptics';
 
 type FilterKey = 'all' | ClipAccountKey;
 
-const FILTERS: Array<{ key: FilterKey; label: string }> = [
+const FILTERS: { key: FilterKey; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'src', label: 'KsTU SRC' },
   { key: 'kstu', label: 'KsTU' },
 ];
+const CLIP_VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 65 };
 
 const INITIAL_HEIGHT = Dimensions.get('window').height;
 
@@ -126,13 +127,6 @@ const ReelSlide = memo(function ReelSlide({
   const [playerFailed, setPlayerFailed] = useState(false);
   const isSrc = item.account_key === 'src';
   const account = OFFICIAL_TIKTOK_ACCOUNTS[item.account_key];
-
-  useEffect(() => {
-    if (!isActive) {
-      setPlayerReady(false);
-      setPlayerFailed(false);
-    }
-  }, [isActive]);
 
   return (
     <View style={[styles.slide, { height }]}>
@@ -370,18 +364,15 @@ export default function ClipsScreen() {
     }
   }, []);
 
-  const viewabilityConfig = useRef({
-    itemVisiblePercentThreshold: 65,
-  }).current;
-
-  const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: Array<{ index?: number | null }> }) => {
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
       const first = viewableItems[0];
       if (first && typeof first.index === 'number') {
         setActiveIndex(first.index);
       }
     },
-  ).current;
+    [],
+  );
 
   const bottomOffset = Math.max(insets.bottom, 12) + BottomTabInset + 10;
 
@@ -503,6 +494,7 @@ export default function ClipsScreen() {
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item, index }) => (
             <ReelSlide
+              key={`${item.id}-${isFocused && index === activeIndex ? 'active' : 'idle'}`}
               item={item}
               height={viewportHeight}
               isActive={isFocused && index === activeIndex}
@@ -516,7 +508,7 @@ export default function ClipsScreen() {
           snapToAlignment="start"
           decelerationRate="fast"
           showsVerticalScrollIndicator={false}
-          viewabilityConfig={viewabilityConfig}
+          viewabilityConfig={CLIP_VIEWABILITY_CONFIG}
           onViewableItemsChanged={onViewableItemsChanged}
           getItemLayout={(_data, index) => ({
             length: viewportHeight,

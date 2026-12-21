@@ -1,3 +1,4 @@
+/* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { useCallback } from 'react';
 import {
   Pressable,

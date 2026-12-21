@@ -66,9 +66,7 @@ export default function ResourceLibraryScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
 
   const resourcesQuery = useCampusResources({
     categories: ['timetables', 'other'],

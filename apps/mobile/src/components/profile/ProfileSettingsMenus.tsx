@@ -19,8 +19,9 @@ import {
   Trash2,
   User,
 } from 'lucide-react-native';
-import React from 'react';
-import { Alert, Linking, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Alert, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SHARE_BASE_URL } from '@/config/env';
 import {
@@ -77,7 +78,6 @@ function GroupedCard({ children }: { children: React.ReactNode }) {
           borderColor: isDark ? '#2A2C33' : theme.divider,
         },
         !isDark && GROUP_SHADOW,
-        isDark && { borderWidth: StyleSheet.hairlineWidth },
       ]}>
       {children}
     </View>
@@ -172,10 +172,7 @@ function MenuActionRow({
           <View
             style={[
               styles.valuePill,
-              {
-                backgroundColor: theme.surfaceSubtle,
-                borderColor: theme.border,
-              },
+              { backgroundColor: theme.surfaceSubtle },
             ]}>
             <Text
               style={[
@@ -272,6 +269,19 @@ function MenuToggleRow({
 }
 
 export function ProfileSettingsMenus() {
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const insets = useSafeAreaInsets();
+  const appearancePanResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+        onPanResponderRelease: (_, gesture) => {
+          if (gesture.dy > 56) setAppearanceOpen(false);
+        },
+      }),
+    [],
+  );
   const theme = useTheme();
   const user = useAuthStore((s) => s.user);
   const logoutMutation = useLogout();
@@ -283,7 +293,6 @@ export function ProfileSettingsMenus() {
     passkeyEnabled,
     themePreference,
     setSetting,
-    cycleThemePreference,
   } = useSettingsStore();
 
   const handleTogglePush = (next: boolean) => {
@@ -471,13 +480,7 @@ export function ProfileSettingsMenus() {
             label="Appearance"
             subtitle="Switch between System, Light & Dark"
             rightText={themeLabel}
-            onPress={() => {
-              const next = cycleThemePreference();
-              toast.info(
-                'Theme Updated',
-                `Appearance set to ${next.charAt(0).toUpperCase() + next.slice(1)}.`,
-              );
-            }}
+            onPress={() => setAppearanceOpen(true)}
           />
           <MenuActionRow
             icon={ExternalLink}
@@ -513,6 +516,107 @@ export function ProfileSettingsMenus() {
           />
         </GroupedCard>
       </View>
+      <Modal
+        visible={appearanceOpen}
+        transparent
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={() => setAppearanceOpen(false)}>
+        <View style={styles.appearanceModal}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close appearance settings"
+            style={styles.appearanceScrim}
+            onPress={() => setAppearanceOpen(false)}
+          />
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            style={[
+              styles.appearanceSheet,
+              { backgroundColor: theme.background },
+            ]}
+            contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}>
+            <View
+              {...appearancePanResponder.panHandlers}
+              accessibilityLabel="Swipe down to dismiss appearance settings"
+              style={styles.sheetHandleTouchTarget}>
+              <View style={[styles.sheetHandle, { backgroundColor: theme.border }]} />
+            </View>
+            <Text style={[styles.appearanceTitle, { color: theme.foreground }]}>
+              Appearance
+            </Text>
+            <View style={styles.themeChoices}>
+              {(['system', 'light', 'dark'] as const).map((option) => {
+                const selected = themePreference === option;
+                return (
+                  <Pressable
+                    key={option}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    accessibilityLabel={`${option[0].toUpperCase()}${option.slice(1)} appearance`}
+                    onPress={() => {
+                      setSetting('themePreference', option);
+                      hapticSelection();
+                      toast.info(
+                        'Theme Updated',
+                        `Appearance set to ${option[0].toUpperCase()}${option.slice(1)}.`,
+                      );
+                      setAppearanceOpen(false);
+                    }}
+                    style={styles.themeChoice}>
+                    <View
+                      style={[
+                        styles.themePreviewFrame,
+                        { backgroundColor: theme.surfaceSubtle },
+                        selected && { borderColor: brandPalette.golden, borderWidth: 3 },
+                      ]}>
+                      <ThemePreview mode={option} />
+                    </View>
+                    <Text style={[styles.themeChoiceLabel, { color: theme.foreground }]}>
+                      {option[0].toUpperCase()}{option.slice(1)}
+                    </Text>
+                    <View
+                      style={[
+                        styles.themeRadio,
+                        { borderColor: selected ? brandPalette.golden : theme.border },
+                        selected && { backgroundColor: brandPalette.golden },
+                      ]}>
+                      {selected ? <View style={styles.themeRadioCenter} /> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+function ThemePreview({ mode }: { mode: 'system' | 'light' | 'dark' }) {
+  const split = mode === 'system';
+  const background = mode === 'dark' ? '#1D1D1D' : '#FFFFFF';
+  const block = mode === 'dark' ? '#606060' : '#E5E5E5';
+  return (
+    <View style={[styles.previewPhone, { backgroundColor: background }]}>
+      <View style={styles.previewTopRow}>
+        <View style={[styles.previewDot, { backgroundColor: block }]} />
+        <View style={styles.previewLines}>
+          <View style={[styles.previewLine, { backgroundColor: block }]} />
+          <View style={[styles.previewLine, styles.previewLineShort, { backgroundColor: block }]} />
+        </View>
+        <View style={[styles.previewDot, { backgroundColor: block }]} />
+      </View>
+      {[0, 1].map((item) => (
+        <View key={item} style={[styles.previewBlock, { backgroundColor: block }]} />
+      ))}
+      <View style={styles.previewFooter}>
+        <View style={[styles.previewFooterLine, { backgroundColor: block }]} />
+        <View style={[styles.previewFooterLine, styles.previewLineShort, { backgroundColor: block }]} />
+      </View>
+      {split ? <View style={styles.previewSplit} /> : null}
     </View>
   );
 }
@@ -585,7 +689,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: roofiRadii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   valuePillText: {
     fontSize: 12,
@@ -593,5 +696,134 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.72,
+  },
+  appearanceModal: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  appearanceScrim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0,0,0,0.50)',
+  },
+  appearanceSheet: {
+    maxHeight: '92%',
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
+    paddingTop: 16,
+    paddingHorizontal: 20,
+  },
+  sheetHandle: {
+    width: 82,
+    height: 5,
+    borderRadius: 4,
+    alignSelf: 'center',
+    opacity: 0.45,
+    marginBottom: 25,
+  },
+  sheetHandleTouchTarget: {
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    marginBottom: 10,
+  },
+  appearanceTitle: {
+    fontFamily: roofiTypography.fontFamily.display,
+    fontSize: 26,
+    lineHeight: 32,
+    textAlign: 'center',
+    marginBottom: 27,
+  },
+  themeChoices: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  themeChoice: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  themePreviewFrame: {
+    width: '100%',
+    height: 205,
+    borderRadius: 27,
+    borderColor: 'transparent',
+    borderWidth: 0,
+    padding: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewPhone: {
+    width: '100%',
+    height: 144,
+    borderRadius: 18,
+    paddingHorizontal: 10,
+    paddingTop: 15,
+    paddingBottom: 10,
+    overflow: 'hidden',
+    gap: 10,
+  },
+  previewTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: 4,
+  },
+  previewDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+  },
+  previewLines: {
+    flex: 1,
+    gap: 3,
+  },
+  previewLine: {
+    height: 5,
+    width: '55%',
+    borderRadius: 4,
+  },
+  previewLineShort: {
+    width: '35%',
+  },
+  previewBlock: {
+    width: '100%',
+    flex: 1,
+    borderRadius: 8,
+  },
+  previewFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: 1,
+  },
+  previewFooterLine: {
+    width: 30,
+    height: 6,
+    borderRadius: 3,
+  },
+  previewSplit: {
+    ...StyleSheet.absoluteFill,
+    width: '50%',
+    backgroundColor: 'rgba(0,0,0,0.14)',
+  },
+  themeChoiceLabel: {
+    fontFamily: roofiTypography.fontFamily.ui,
+    fontSize: 16,
+    lineHeight: 22,
+    marginTop: 17,
+    marginBottom: 19,
+  },
+  themeRadio: {
+    width: 34,
+    height: 34,
+    borderRadius: 18,
+    borderWidth: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themeRadioCenter: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#FFFFFF',
   },
 });

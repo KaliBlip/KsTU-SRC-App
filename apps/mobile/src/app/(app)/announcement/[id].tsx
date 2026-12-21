@@ -1,3 +1,4 @@
+/* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Eye, Heart, Share2 } from 'lucide-react-native';
@@ -53,9 +54,7 @@ export default function AnnouncementDetailScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
 
   const detailQuery = useAnnouncementDetail(numericId);
   const likeMutation = useToggleLike(numericId);
@@ -63,7 +62,10 @@ export default function AnnouncementDetailScreen() {
   const item = detailQuery.data;
   const heroUrl = announcementImageUrl(item?.featured_image);
   const isLiked = Boolean(item?.liked_by_auth_user);
-  const moments = item?.get_announcement_key_moments ?? [];
+  const moments = useMemo(
+    () => item?.get_announcement_key_moments ?? [],
+    [item?.get_announcement_key_moments],
+  );
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
 
   const galleryImages = useMemo<GalleryImageItem[]>(() => {

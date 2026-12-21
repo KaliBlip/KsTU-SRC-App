@@ -27,6 +27,7 @@ import {
   useScholarshipApplications,
 } from '@/hooks/use-services';
 import { downloadAndSharePdf } from '@/lib/files';
+import { formatRelativeDate } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
@@ -52,9 +53,7 @@ export default function WelfareStatusScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
 
   const scholarshipApps = useScholarshipApplications();
   const claimApps = useClaimApplications();
@@ -123,7 +122,7 @@ export default function WelfareStatusScreen() {
     if (normalized.includes('reject') || normalized.includes('declin')) {
       return { bg: theme.errorSurface, text: theme.error, label: raw ?? 'Rejected' };
     }
-    return { bg: theme.gold.surface, text: theme.gold.ink, label: raw ?? 'Pending' };
+    return { bg: 'transparent', text: theme.gold.ink, label: raw ?? 'Pending' };
   };
 
   return (
@@ -178,7 +177,6 @@ export default function WelfareStatusScreen() {
                             : '#141416'
                           : cardBg,
                       },
-                      !active && cardBorder,
                     ]}>
                     <Text
                       style={[
@@ -201,21 +199,12 @@ export default function WelfareStatusScreen() {
         }
         renderItem={({ item }) => {
           const badge = badgeStyleFor(item.status);
-          const isScholarship = item.kind === 'scholarship';
-          const tone = isScholarship ? theme.personal : theme.sage;
           return (
             <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
               <View style={styles.topRow}>
-                <View style={styles.titleCol}>
-                  <View style={[styles.kindPill, { backgroundColor: tone.surface }]}>
-                    <Text style={[styles.kindText, { color: tone.ink }]}>
-                      {isScholarship ? 'Scholarship' : 'Insurance claim'}
-                    </Text>
-                  </View>
-                  <Text style={[styles.itemTitle, { color: theme.foreground }]}>
-                    {item.title}
-                  </Text>
-                </View>
+                <Text style={[styles.itemTitle, { color: theme.foreground }]}>
+                  {item.title}
+                </Text>
 
                 <View style={[styles.badge, { backgroundColor: badge.bg }]}>
                   <Text style={[styles.badgeText, { color: badge.text }]}>
@@ -244,17 +233,23 @@ export default function WelfareStatusScreen() {
 
               {item.createdAt ? (
                 <Text style={[styles.dateText, { color: theme.mutedText }]}>
-                  Submitted {new Date(item.createdAt).toLocaleDateString()}
+                  Submitted {formatRelativeDate(item.createdAt)}
                 </Text>
               ) : null}
 
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  downloadingKey === item.key
+                    ? 'Preparing filled PDF'
+                    : 'Download filled PDF'
+                }
                 disabled={downloadingKey === item.key}
                 onPress={() => void handleDownloadFilledPdf(item)}
                 style={({ pressed }) => [
                   styles.downloadBtn,
                   {
-                    backgroundColor: isDark ? '#252830' : '#F1F5F9',
+                    backgroundColor: theme.surfaceSubtle,
                   },
                   (pressed || downloadingKey === item.key) && { opacity: 0.75 },
                 ]}>
@@ -272,7 +267,7 @@ export default function WelfareStatusScreen() {
                         styles.downloadBtnText,
                         { color: theme.foreground },
                       ]}>
-                      Download Filled Form (PDF)
+                      Download filled PDF
                     </Text>
                   </>
                 )}
@@ -340,7 +335,7 @@ const styles = StyleSheet.create({
     borderRadius: roofiRadii.pill,
   },
   filterText: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   card: {
@@ -354,36 +349,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  titleCol: {
-    flex: 1,
-    gap: 6,
-    alignItems: 'flex-start',
-  },
-  kindPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: roofiRadii.pill,
-  },
-  kindText: {
-    fontSize: 11,
-    fontFamily: roofiTypography.fontFamily.bodyBold,
-  },
   itemTitle: {
-    fontSize: 16,
-    lineHeight: 22,
+    flex: 1,
+    fontSize: 17,
+    lineHeight: 23,
     fontFamily: roofiTypography.fontFamily.display,
   },
   badge: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 2,
     paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: 14,
+    lineHeight: 20,
     fontFamily: roofiTypography.fontFamily.body,
   },
   reasonBox: {
@@ -391,8 +373,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   reasonText: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
     fontFamily: roofiTypography.fontFamily.body,
   },
   dateText: {
@@ -401,8 +383,8 @@ const styles = StyleSheet.create({
   },
   downloadBtn: {
     marginTop: 4,
-    height: 40,
-    borderRadius: roofiRadii.pill,
+    minHeight: 48,
+    borderRadius: 14,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -410,7 +392,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   downloadBtnText: {
-    fontSize: 12.5,
+    fontSize: 14,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   center: { paddingVertical: 64, alignItems: 'center' },

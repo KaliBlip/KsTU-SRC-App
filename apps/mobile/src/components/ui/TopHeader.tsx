@@ -67,10 +67,7 @@ export function TopHeader({
             onPress={handleLeftPress}
             style={({ pressed }) => [
               styles.iconButton,
-              {
-                backgroundColor: buttonBg,
-                borderColor: glassBorderColor,
-              },
+              { backgroundColor: buttonBg },
               pressed && styles.pressed,
             ]}>
             {leftMode === 'menu' ? (
@@ -96,7 +93,7 @@ export function TopHeader({
             </Text>
           ) : null}
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             style={[
               styles.title,
               {
@@ -205,7 +202,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -220,7 +216,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    lineHeight: 25,
+    lineHeight: 26,
     letterSpacing: -0.2,
   },
   rightSlot: {

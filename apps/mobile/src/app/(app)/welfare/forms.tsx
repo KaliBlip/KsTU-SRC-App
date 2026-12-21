@@ -43,9 +43,7 @@ export default function WelfareFormsScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
 
   const scholarshipTypes = useScholarshipTypes();
   const claimTypes = useClaimTypes();
@@ -144,7 +142,6 @@ export default function WelfareFormsScreen() {
                             : '#141416'
                           : cardBg,
                       },
-                      !active && cardBorder,
                     ]}>
                     <Text
                       style={[
@@ -208,6 +205,14 @@ export default function WelfareFormsScreen() {
               </View>
 
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isBusy
+                    ? 'Preparing PDF'
+                    : hasPdf
+                      ? `Download ${item.name} PDF`
+                      : 'PDF unavailable'
+                }
                 disabled={!hasPdf || isBusy}
                 onPress={() => void handleDownload(item)}
                 style={({ pressed }) => [
@@ -221,7 +226,7 @@ export default function WelfareFormsScreen() {
                   <>
                     <Download size={16} color={btnFg} strokeWidth={2} />
                     <Text style={[styles.downloadText, { color: btnFg }]}>
-                      {hasPdf ? 'Download PDF Form' : 'No PDF Attached'}
+                      {hasPdf ? 'Download PDF' : 'PDF unavailable'}
                     </Text>
                   </>
                 )}
@@ -289,7 +294,7 @@ const styles = StyleSheet.create({
     borderRadius: roofiRadii.pill,
   },
   filterText: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   card: {
@@ -316,7 +321,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   pdfBadge: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: roofiTypography.fontFamily.mono,
   },
   name: {
@@ -325,20 +330,20 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.display,
   },
   desc: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     fontFamily: roofiTypography.fontFamily.body,
   },
   downloadBtn: {
-    height: 46,
-    borderRadius: roofiRadii.pill,
+    minHeight: 48,
+    borderRadius: roofiRadii.xl,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   downloadText: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   center: { paddingVertical: 64, alignItems: 'center' },

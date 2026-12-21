@@ -85,7 +85,7 @@ export function formatCompactCount(count?: number | null): string {
 export function formatRelativeDate(isoDate?: string | null): string {
   if (!isoDate) return '';
   const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
+  if (Number.isNaN(parsed.getTime())) return 'Date unavailable';
   return parsed.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',

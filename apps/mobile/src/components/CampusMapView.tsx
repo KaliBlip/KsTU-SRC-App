@@ -121,9 +121,7 @@ export function CampusMapView({
   const mapRef = useRef<MapView | null>(null);
 
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : FLOATING_SHADOW;
+  const cardBorder = FLOATING_SHADOW;
 
   const [showPlaces, setShowPlaces] = useState(false);
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
@@ -202,6 +200,7 @@ export function CampusMapView({
   // Fetch walking route when user taps a landmark pin
   useEffect(() => {
     if (!selectedId || !userLocation || !selected) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Clear route presentation when map selection inputs become unavailable.
       setRouteCoords([]);
       setRouteSummary(null);
       setIsFallbackLine(false);

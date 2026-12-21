@@ -1,3 +1,4 @@
+/* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { Share2, X } from 'lucide-react-native';
@@ -115,6 +116,7 @@ function ZoomableSlide({
       savedTranslateX.value = 0;
       savedTranslateY.value = 0;
       dismissY.value = 0;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset local zoom when the parent deactivates this gallery page.
       setZoomed(false);
     }
   }, [
@@ -422,6 +424,7 @@ export function ImageGalleryModal({
 
   useEffect(() => {
     if (!visible) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset modal-local state when visibility is opened externally.
     setIsZoomed(false);
     setShowChrome(true);
     dismissProgress.value = 0;
@@ -445,15 +448,16 @@ export function ImageGalleryModal({
     });
   }, [chromeOpacity]);
 
-  const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: Array<{ index?: number | null }> }) => {
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
       const idx = viewableItems[0]?.index;
       if (idx !== null && idx !== undefined) {
         setActiveIndex(idx);
         setIsZoomed(false);
       }
     },
-  ).current;
+    [],
+  );
 
   const backdropStyle = useAnimatedStyle(() => ({
     backgroundColor: `rgba(8, 8, 10, ${interpolate(

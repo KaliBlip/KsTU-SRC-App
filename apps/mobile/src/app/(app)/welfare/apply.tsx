@@ -5,7 +5,7 @@ import {
   GraduationCap,
   HeartHandshake,
 } from 'lucide-react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -59,9 +59,7 @@ export default function WelfareApplyScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark
-    ? { borderWidth: 1, borderColor: '#2A2C33' }
-    : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
 
   const [segment, setSegment] = useState<ApplySegment>(
     params.tab === 'claim' ? 'claim' : 'scholarship',
@@ -71,11 +69,6 @@ export default function WelfareApplyScreen() {
   const [selectedClaim, setSelectedClaim] = useState<ApplicationType | null>(
     null,
   );
-
-  useEffect(() => {
-    if (params.tab === 'claim') setSegment('claim');
-    else if (params.tab === 'scholarship') setSegment('scholarship');
-  }, [params.tab]);
 
   const scholarshipQuery = useScholarshipTypes();
   const claimQuery = useClaimTypes();

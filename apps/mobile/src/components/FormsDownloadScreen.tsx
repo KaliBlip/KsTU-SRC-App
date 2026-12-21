@@ -81,6 +81,8 @@ export function FormsDownloadScreen({ title, subtitle, query }: Props) {
         renderItem={({ item }) => {
           const isBusy = downloadingId === item.id;
           const hasPdf = Boolean(item.pdf_file_url);
+          const buttonColor = hasPdf ? theme.foreground : theme.surfaceSubtle;
+          const contentColor = hasPdf ? theme.background : theme.mutedText;
 
           return (
             <SurfaceCard style={styles.card}>
@@ -119,35 +121,41 @@ export function FormsDownloadScreen({ title, subtitle, query }: Props) {
               </View>
 
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isBusy
+                    ? 'Preparing PDF'
+                    : hasPdf
+                      ? `Download ${item.name} PDF`
+                      : 'PDF unavailable'
+                }
                 disabled={!hasPdf || isBusy}
                 onPress={() => void handleDownload(item)}
                 style={({ pressed }) => [
                   styles.downloadBtn,
                   {
-                    backgroundColor: hasPdf
-                      ? theme.primary
-                      : theme.surfaceSubtle,
+                    backgroundColor: buttonColor,
                   },
                   (pressed || isBusy) && styles.pressed,
                 ]}>
                 {isBusy ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={contentColor} />
                 ) : (
                   <>
                     <Download
                       size={16}
-                      color={hasPdf ? '#FFFFFF' : theme.mutedText}
+                      color={contentColor}
                       strokeWidth={2}
                     />
                     <Text
                       style={[
                         styles.btnText,
                         {
-                          color: hasPdf ? '#FFFFFF' : theme.mutedText,
+                          color: contentColor,
                           fontFamily: roofiTypography.fontFamily.bodyBold,
                         },
                       ]}>
-                      {hasPdf ? 'Download & Open PDF' : 'No PDF Attached'}
+                      {hasPdf ? 'Download PDF' : 'PDF unavailable'}
                     </Text>
                   </>
                 )}
@@ -199,16 +207,17 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1, gap: 4 },
   name: { fontSize: 17, lineHeight: 22 },
-  desc: { fontSize: 13, lineHeight: 19 },
+  desc: { fontSize: 14, lineHeight: 20 },
   downloadBtn: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 12,
-    borderRadius: roofiRadii.pill,
+    borderRadius: roofiRadii.xl,
   },
-  btnText: { fontSize: 13 },
+  btnText: { fontSize: 14 },
   center: { paddingVertical: 64, alignItems: 'center' },
   emptyText: { fontSize: 14 },
   pressed: { opacity: 0.78 },

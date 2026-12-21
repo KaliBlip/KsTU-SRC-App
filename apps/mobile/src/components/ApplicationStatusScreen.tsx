@@ -20,6 +20,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
+import { formatRelativeDate } from '@/lib/format';
 import { useTheme } from '@/theme/useTheme';
 
 export type StatusListItem = {
@@ -64,7 +65,7 @@ export function ApplicationStatusScreen({
       };
     }
     return {
-      bg: theme.gold.surface,
+      bg: 'transparent',
       text: theme.gold.ink,
       label: raw ?? 'Pending',
     };
@@ -114,7 +115,7 @@ export function ApplicationStatusScreen({
                         fontFamily: roofiTypography.fontFamily.bodyBold,
                       },
                     ]}>
-                    {badge.label.toUpperCase()}
+                    {badge.label}
                   </Text>
                 </View>
               </View>
@@ -159,7 +160,7 @@ export function ApplicationStatusScreen({
                     fontFamily: roofiTypography.fontFamily.mono,
                   },
                 ]}>
-                Submitted {item.createdAt.slice(0, 10)}
+                Submitted {formatRelativeDate(item.createdAt)}
               </Text>
             </SurfaceCard>
           );
@@ -206,14 +207,14 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: roofiRadii.pill,
   },
-  badgeText: { fontSize: 11, lineHeight: 15, letterSpacing: 0.4 },
-  itemSub: { fontSize: 13, lineHeight: 18 },
+  badgeText: { fontSize: 12, lineHeight: 16 },
+  itemSub: { fontSize: 14, lineHeight: 20 },
   reasonBox: {
     padding: roofiSpacing[3],
     borderRadius: roofiRadii.lg,
   },
-  reasonText: { fontSize: 12, lineHeight: 18 },
-  dateText: { fontSize: 11, lineHeight: 15, marginTop: 2 },
+  reasonText: { fontSize: 14, lineHeight: 20 },
+  dateText: { fontSize: 12, lineHeight: 17, marginTop: 2 },
   center: { paddingVertical: 64, alignItems: 'center' },
   emptyText: { fontSize: 14, textAlign: 'center' },
 });

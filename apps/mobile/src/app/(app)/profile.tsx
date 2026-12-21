@@ -41,13 +41,10 @@ export default function ProfileScreen() {
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = isDark ? { borderWidth: 1, borderColor: '#2A2C33' } : CARD_SHADOW;
+  const cardBorder = CARD_SHADOW;
   const headerButtonBg = isDark
     ? 'rgba(255, 255, 255, 0.10)'
     : 'rgba(0, 0, 0, 0.05)';
-  const headerBorder = isDark
-    ? 'rgba(255, 255, 255, 0.14)'
-    : 'rgba(255, 255, 255, 0.55)';
 
   const photoUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
@@ -144,10 +141,7 @@ export default function ProfileScreen() {
             accessibilityLabel="Open menu"
             style={({ pressed }) => [
               styles.topBtn,
-              {
-                backgroundColor: headerButtonBg,
-                borderColor: headerBorder,
-              },
+              { backgroundColor: headerButtonBg },
               pressed && styles.pressed,
             ]}>
             <Menu size={20} color={theme.foreground} strokeWidth={2} />
@@ -283,7 +277,6 @@ export default function ProfileScreen() {
           style={[
             styles.programmeCard,
             { backgroundColor: isDark ? '#252730' : '#141416' },
-            isDark && { borderWidth: 1, borderColor: '#343746' },
           ]}>
           <View style={styles.programmeTop}>
             <View style={styles.programmeIconBox}>
@@ -376,7 +369,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
