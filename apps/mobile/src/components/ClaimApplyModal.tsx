@@ -23,6 +23,7 @@ import {
   buildMultipartSubmission,
   downloadAndSharePdf,
   formatDocumentTypeLabel,
+  isValidOptionalDate,
   type PickedDocument,
 } from '@/lib/files';
 import { formatIndexNumber } from '@/lib/format';
@@ -51,7 +52,6 @@ interface ClaimDraft {
   hasBuried: boolean;
   burialLocation: string;
   burialDate: string;
-  docs: Record<string, PickedDocument>;
   updatedAt: string;
 }
 
@@ -89,7 +89,7 @@ export function ClaimApplyModal({
         initialDraft.religiousBody?.trim() ||
         initialDraft.burialLocation?.trim() ||
         initialDraft.burialDate?.trim() ||
-        Object.keys(initialDraft.docs ?? {}).length > 0),
+        false),
     ),
   );
 
@@ -139,9 +139,8 @@ export function ClaimApplyModal({
     initialDraft?.burialLocation ?? '',
   );
   const [burialDate, setBurialDate] = useState(initialDraft?.burialDate ?? '');
-  const [docs, setDocs] = useState<Record<string, PickedDocument>>(
-    initialDraft?.docs ?? {},
-  );
+  // Picker URIs point into cache and are not durable across app restarts.
+  const [docs, setDocs] = useState<Record<string, PickedDocument>>({});
 
   // Auto-save claim form state to MMKV whenever any field or attachment changes
   useEffect(() => {
@@ -181,7 +180,6 @@ export function ClaimApplyModal({
       hasBuried,
       burialLocation,
       burialDate,
-      docs,
       updatedAt: new Date().toISOString(),
     };
     setJSON(draftKey, draft);
@@ -235,6 +233,7 @@ export function ClaimApplyModal({
   };
 
   const handleSubmit = () => {
+    if (submitMutation.isPending) return;
     if (
       !fullName.trim() ||
       !studentNumber.trim() ||
@@ -245,6 +244,15 @@ export function ClaimApplyModal({
       !placeOfDeath.trim()
     ) {
       toast.warning('Missing Fields', 'Please complete all required fields.');
+      return;
+    }
+
+    if (![dateOfBirth, dateOfDeath, burialDate].every(isValidOptionalDate)) {
+      toast.warning('Check dates', 'Use a valid date in YYYY-MM-DD format.');
+      return;
+    }
+    if (dateOfBirth.trim() && dateOfDeath.trim() && dateOfBirth > dateOfDeath) {
+      toast.warning('Check dates', 'Date of death must be after date of birth.');
       return;
     }
 
@@ -307,7 +315,12 @@ export function ClaimApplyModal({
   };
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible
+      animationType="slide"
+      onRequestClose={() => {
+        if (!submitMutation.isPending) onClose();
+      }}>
       <View style={[styles.modalSafe, { backgroundColor: theme.background }]}>
         <View
           style={[
@@ -342,6 +355,7 @@ export function ClaimApplyModal({
           </View>
           <PressableScale
             onPress={onClose}
+            disabled={submitMutation.isPending}
             style={[styles.closeBtn, { backgroundColor: theme.surfaceSubtle }]}>
             <X size={20} color={theme.foreground} />
           </PressableScale>

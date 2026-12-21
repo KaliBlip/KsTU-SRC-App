@@ -137,6 +137,19 @@ export async function generateFilledApplicationPdf(
   };
 }
 
+async function cleanupPendingSubmission(
+  kind: 'scholarship' | 'claim',
+  applicationId: number,
+): Promise<void> {
+  const { data, error } = await supabase.functions.invoke<{ error?: string }>(
+    'cleanup-pending-submission',
+    { body: { kind, applicationId } },
+  );
+  if (error || data?.error) {
+    throw new Error(data?.error || error?.message || 'Submission cleanup failed.');
+  }
+}
+
 export async function fetchScholarshipTypes(): Promise<ApplicationType[]> {
   const { data, error } = await supabase
     .from('scholarship_types')
@@ -238,30 +251,31 @@ export async function submitScholarshipApplication(
 
   const appId = Number(insertedApp.id);
 
-  for (const doc of meta.documents) {
-    const { storagePath, fileSize } = await uploadToPrivateBucket(
-      'scholarship_documents',
-      user.id,
-      appId,
-      doc.file,
-    );
-
-    const { error: docError } = await supabase
-      .from('application_documents')
-      .insert({
-        application_id: appId,
-        document_type: doc.documentType,
-        storage_path: storagePath,
-        original_filename: doc.file.name,
-        file_size: fileSize,
-        mime_type: doc.file.mimeType || 'application/pdf',
-      });
-
-    if (docError) {
-      throw new Error(
-        docError.message || 'Failed to register uploaded supporting document.',
+  try {
+    for (const doc of meta.documents) {
+      const { storagePath, fileSize } = await uploadToPrivateBucket(
+        'scholarship_documents', user.id, appId, doc.file,
       );
+      const { error: docError } = await supabase
+        .from('application_documents')
+        .insert({
+          application_id: appId,
+          document_type: doc.documentType,
+          storage_path: storagePath,
+          original_filename: doc.file.name,
+          file_size: fileSize,
+          mime_type: doc.file.mimeType || 'application/pdf',
+        });
+      if (docError) throw new Error(docError.message || 'Failed to register uploaded supporting document.');
     }
+  } catch (error) {
+    try {
+      await cleanupPendingSubmission('scholarship', appId);
+    } catch (cleanupError) {
+      const detail = cleanupError instanceof Error ? cleanupError.message : 'Cleanup failed.';
+      throw new Error(`${error instanceof Error ? error.message : 'Submission failed.'} ${detail}`);
+    }
+    throw error;
   }
 
   let generatedPdfUrl: string | null = null;
@@ -387,28 +401,29 @@ export async function submitClaimApplication(
 
   const claimId = Number(insertedClaim.id);
 
-  for (const doc of meta.documents) {
-    const { storagePath, fileSize } = await uploadToPrivateBucket(
-      'claim_documents',
-      user.id,
-      claimId,
-      doc.file,
-    );
-
-    const { error: docError } = await supabase.from('claim_documents').insert({
-      claim_id: claimId,
-      document_type: doc.documentType,
-      storage_path: storagePath,
-      original_filename: doc.file.name,
-      file_size: fileSize,
-      mime_type: doc.file.mimeType || 'application/pdf',
-    });
-
-    if (docError) {
-      throw new Error(
-        docError.message || 'Failed to register uploaded claim document.',
+  try {
+    for (const doc of meta.documents) {
+      const { storagePath, fileSize } = await uploadToPrivateBucket(
+        'claim_documents', user.id, claimId, doc.file,
       );
+      const { error: docError } = await supabase.from('claim_documents').insert({
+        claim_id: claimId,
+        document_type: doc.documentType,
+        storage_path: storagePath,
+        original_filename: doc.file.name,
+        file_size: fileSize,
+        mime_type: doc.file.mimeType || 'application/pdf',
+      });
+      if (docError) throw new Error(docError.message || 'Failed to register uploaded claim document.');
     }
+  } catch (error) {
+    try {
+      await cleanupPendingSubmission('claim', claimId);
+    } catch (cleanupError) {
+      const detail = cleanupError instanceof Error ? cleanupError.message : 'Cleanup failed.';
+      throw new Error(`${error instanceof Error ? error.message : 'Submission failed.'} ${detail}`);
+    }
+    throw error;
   }
 
   let generatedPdfUrl: string | null = null;

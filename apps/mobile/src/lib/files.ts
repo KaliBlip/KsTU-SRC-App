@@ -18,6 +18,16 @@ export type SubmissionFormData = FormData & {
   _submissionMeta?: MultipartSubmissionMeta;
 };
 
+/** Accepts real calendar dates only; empty optional dates are valid. */
+export function isValidOptionalDate(value: string): boolean {
+  const date = value.trim();
+  if (!date) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const [year, month, day] = date.split('-').map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+}
+
 /**
  * Downloads a PDF to the app's cache directory and opens the native share sheet.
  * Avoids Android 10+ scoped-storage failures (Flutter B-14).

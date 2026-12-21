@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   ChevronsRight,
@@ -29,6 +29,7 @@ import type { ApplicationType } from '@/api/types';
 import { ClaimApplyModal } from '@/components/ClaimApplyModal';
 import { ScholarshipApplyModal } from '@/components/ScholarshipApplyModal';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import {
   BottomTabInset,
   roofiMotion,
@@ -61,9 +62,7 @@ export default function WelfareApplyScreen() {
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
   const cardBorder = CARD_SHADOW;
 
-  const [segment, setSegment] = useState<ApplySegment>(
-    params.tab === 'claim' ? 'claim' : 'scholarship',
-  );
+  const segment: ApplySegment = params.tab === 'claim' ? 'claim' : 'scholarship';
   const [selectedScholarship, setSelectedScholarship] =
     useState<ApplicationType | null>(null);
   const [selectedClaim, setSelectedClaim] = useState<ApplicationType | null>(
@@ -164,7 +163,7 @@ export default function WelfareApplyScreen() {
                     key={opt.key}
                     onLayout={handleSegLayout}
                     onPress={() => {
-                      setSegment(opt.key);
+                      router.setParams({ tab: opt.key });
                       const frame = segmentLayoutsRef.current[opt.key];
                       if (frame) {
                         if (reduceMotion) {
@@ -260,6 +259,11 @@ export default function WelfareApplyScreen() {
             <View style={styles.center}>
               <ActivityIndicator size="large" color={theme.primary} />
             </View>
+          ) : activeQuery.isError ? (
+            <ErrorRetryState
+              message={activeQuery.error.message}
+              onRetry={() => void activeQuery.refetch()}
+            />
           ) : (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <EmptyState

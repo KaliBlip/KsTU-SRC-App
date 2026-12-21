@@ -44,7 +44,6 @@ interface ScholarshipDraft {
   needyReason: string;
   isParentAlive: boolean;
   benefitedBefore: boolean;
-  docs: Record<string, PickedDocument>;
   updatedAt: string;
 }
 
@@ -74,8 +73,7 @@ export function ScholarshipApplyModal({
         (initialDraft.guardianName?.trim() ||
           initialDraft.occupation?.trim() ||
           initialDraft.siblings?.trim() ||
-          initialDraft.needyReason?.trim() ||
-          Object.keys(initialDraft.docs ?? {}).length > 0),
+          initialDraft.needyReason?.trim()),
     ),
   );
 
@@ -108,9 +106,8 @@ export function ScholarshipApplyModal({
   const [benefitedBefore, setBenefitedBefore] = useState(
     initialDraft?.benefitedBefore ?? false,
   );
-  const [docs, setDocs] = useState<Record<string, PickedDocument>>(
-    initialDraft?.docs ?? {},
-  );
+  // Picker URIs point into cache and are not durable across app restarts.
+  const [docs, setDocs] = useState<Record<string, PickedDocument>>({});
 
   // Auto-save form state to MMKV whenever any field or attachment changes
   useEffect(() => {
@@ -136,7 +133,6 @@ export function ScholarshipApplyModal({
       needyReason,
       isParentAlive,
       benefitedBefore,
-      docs,
       updatedAt: new Date().toISOString(),
     };
     setJSON(draftKey, draft);
@@ -176,6 +172,7 @@ export function ScholarshipApplyModal({
   };
 
   const handleSubmit = () => {
+    if (submitMutation.isPending) return;
     if (
       !fullName.trim() ||
       !studentNumber.trim() ||
@@ -185,6 +182,12 @@ export function ScholarshipApplyModal({
       !needyReason.trim()
     ) {
       toast.warning('Missing Fields', 'Please complete all required fields.');
+      return;
+    }
+
+    const siblingCount = siblings.trim() === '' ? 0 : Number(siblings);
+    if (!Number.isInteger(siblingCount) || siblingCount < 0 || siblingCount > 50) {
+      toast.warning('Check sibling count', 'Enter a whole number from 0 to 50.');
       return;
     }
 
@@ -240,7 +243,12 @@ export function ScholarshipApplyModal({
   };
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible
+      animationType="slide"
+      onRequestClose={() => {
+        if (!submitMutation.isPending) onClose();
+      }}>
       <View style={[styles.modalSafe, { backgroundColor: theme.background }]}>
         <View
           style={[
@@ -275,6 +283,7 @@ export function ScholarshipApplyModal({
           </View>
           <PressableScale
             onPress={onClose}
+            disabled={submitMutation.isPending}
             style={[styles.closeBtn, { backgroundColor: theme.surfaceSubtle }]}>
             <X size={20} color={theme.foreground} />
           </PressableScale>
