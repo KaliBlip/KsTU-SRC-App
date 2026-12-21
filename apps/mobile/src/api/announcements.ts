@@ -65,7 +65,21 @@ async function fetchAnnouncementsFeedByCategory(
   const rows = ((data ?? []) as FeedRpcRow[]);
   const total = rows.length > 0 ? Number(rows[0].total_count ?? rows.length) : 0;
   const lastPage = Math.max(1, Math.ceil(total / FEED_PAGE_SIZE));
-  const items = rows.map((row) => mapRowToAnnouncement(row));
+  const announcementIds = rows.map((row) => row.id);
+  const momentsByAnnouncement = new Map<number, AnnouncementKeyMoment[]>();
+  if (announcementIds.length > 0) {
+    const { data: moments } = await supabase
+      .from('announcement_key_moments')
+      .select('*')
+      .in('announcement_id', announcementIds)
+      .order('sort_order', { ascending: true });
+    for (const moment of (moments ?? []) as AnnouncementKeyMoment[]) {
+      const current = momentsByAnnouncement.get(moment.announcement_id) ?? [];
+      current.push(moment);
+      momentsByAnnouncement.set(moment.announcement_id, current);
+    }
+  }
+  const items = rows.map((row) => mapRowToAnnouncement(row, momentsByAnnouncement.get(row.id)));
   const from = items.length > 0 ? (page - 1) * FEED_PAGE_SIZE + 1 : null;
   const to = items.length > 0 ? (page - 1) * FEED_PAGE_SIZE + items.length : null;
 
