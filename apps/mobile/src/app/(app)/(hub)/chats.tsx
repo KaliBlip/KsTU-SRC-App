@@ -29,6 +29,7 @@ import type { ChatChannel, ChatScope } from '@/api/chat';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { PressableScale } from '@/components/ui/PressableScale';
+import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
 import {
   BottomTabInset,
   brandPalette,
@@ -257,7 +258,9 @@ export default function ChatsScreen() {
           paddingTop: insets.top,
         },
       ]}>
-      {/* Autis-style Editorial Header */}
+      <TopScrollEdgeBlur height={insets.top + 36} zIndex={10} />
+
+      {/* Sovra iOS 26 + Autis Editorial Header */}
       <View style={styles.header}>
         <View style={styles.headerTextWrap}>
           <Text
@@ -401,9 +404,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.1,
   },
   pageTitle: {
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: -0.6,
+    fontSize: 32,
+    lineHeight: 36,
+    letterSpacing: -0.7,
   },
   searchBar: {
     marginHorizontal: 20,

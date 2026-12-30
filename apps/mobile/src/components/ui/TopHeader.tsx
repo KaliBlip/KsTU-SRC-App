@@ -1,6 +1,4 @@
 import { DrawerActions } from '@react-navigation/native';
-import { BlurView } from 'expo-blur';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { router, useNavigation } from 'expo-router';
 import { ChevronLeft, Menu } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -8,7 +6,12 @@ import { Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native'
 import Animated, { type AnimatedProps } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { roofiSpacing, roofiTypography } from '@/constants/theme';
+import {
+  LiquidGlassGroup,
+  LiquidGlassSurface,
+} from '@/components/ui/LiquidGlassSurface';
+import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
+import { brandPalette, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
 
 export const TOP_HEADER_HEIGHT = 64;
@@ -19,12 +22,19 @@ type TopHeaderProps = {
   /** 'menu' opens the flyout drawer; 'back' pops the stack; 'none' hides the left button. */
   leftMode?: 'menu' | 'back' | 'none';
   rightSlot?: ReactNode;
-  /** Float transparently over scrolling content so content refracts behind the glass. */
+  /** Float over scrolling content with iOS 26 progressive edge fade. */
   floating?: boolean;
   /** Optional Reanimated style for scroll-driven hide/show transitions. */
   animatedStyle?: AnimatedProps<ViewProps>['style'];
 };
 
+/**
+ * Sovra-inspired iOS 26 Header & Title Section:
+ * - No hard bottom border or boxed chrome bar.
+ * - Progressive faded top edge into the Dynamic Island / safe area.
+ * - Floating Liquid Glass circular orbs for navigation & actions.
+ * - Large editorial display title on top-level screens, crisp compact title on sub-routes.
+ */
 export function TopHeader({
   title,
   subtitle,
@@ -36,8 +46,7 @@ export function TopHeader({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const useLiquidGlass = isLiquidGlassAvailable();
-  const isDark = theme.scheme === 'dark';
+  const isSubRoute = leftMode === 'back';
 
   const handleLeftPress = () => {
     if (leftMode === 'menu') {
@@ -47,35 +56,38 @@ export function TopHeader({
     }
   };
 
-  const glassBorderColor = isDark
-    ? 'rgba(255, 255, 255, 0.14)'
-    : 'rgba(255, 255, 255, 0.55)';
-  const fallbackBg = isDark
-    ? 'rgba(23, 23, 23, 0.68)'
-    : 'rgba(255, 255, 255, 0.68)';
-  const buttonBg = isDark
-    ? 'rgba(255, 255, 255, 0.10)'
-    : 'rgba(0, 0, 0, 0.05)';
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={[
+        floating
+          ? styles.floatingOuter
+          : [styles.inlineOuter, { paddingTop: insets.top + 6 }],
+        floating && { paddingTop: insets.top + 6 },
+        animatedStyle,
+      ]}>
+      {floating ? (
+        <TopScrollEdgeBlur height={insets.top + TOP_HEADER_HEIGHT + 24} zIndex={0} />
+      ) : null}
 
-  const innerContent = (
-    <View style={styles.innerRow}>
-      <View style={styles.leftGroup}>
-        {leftMode !== 'none' ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={leftMode === 'menu' ? 'Open menu' : 'Go back'}
-            onPress={handleLeftPress}
-            style={({ pressed }) => [
-              styles.iconButton,
-              { backgroundColor: buttonBg },
-              pressed && styles.pressed,
-            ]}>
-            {leftMode === 'menu' ? (
-              <Menu size={19} color={theme.foreground} strokeWidth={1.8} />
-            ) : (
-              <ChevronLeft size={20} color={theme.foreground} strokeWidth={1.8} />
-            )}
-          </Pressable>
+      <View style={styles.innerRow}>
+        {isSubRoute ? (
+          <LiquidGlassSurface
+            borderRadius={21}
+            intensity={68}
+            tint={theme.scheme}
+            glassStyle="regular"
+            interactive
+            style={styles.orb}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              onPress={handleLeftPress}
+              hitSlop={8}
+              style={({ pressed }) => [styles.orbInner, pressed && styles.pressed]}>
+              <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.1} />
+            </Pressable>
+          </LiquidGlassSurface>
         ) : null}
 
         <View style={styles.titleStack}>
@@ -85,17 +97,21 @@ export function TopHeader({
               style={[
                 styles.subtitle,
                 {
-                  color: theme.secondary,
-                  fontFamily: roofiTypography.fontFamily.mono,
+                  color: isSubRoute
+                    ? theme.secondary
+                    : brandPalette.ultramarineBlue,
+                  fontFamily: isSubRoute
+                    ? roofiTypography.fontFamily.mono
+                    : roofiTypography.fontFamily.ui,
                 },
               ]}>
-              {subtitle.toUpperCase()}
+              {subtitle}
             </Text>
           ) : null}
           <Text
-            numberOfLines={2}
+            numberOfLines={isSubRoute ? 1 : 2}
             style={[
-              styles.title,
+              isSubRoute ? styles.subTitle : styles.largeTitle,
               {
                 color: theme.foreground,
                 fontFamily: roofiTypography.fontFamily.display,
@@ -104,60 +120,29 @@ export function TopHeader({
             {title}
           </Text>
         </View>
+
+        <LiquidGlassGroup spacing={10} style={styles.rightGroup}>
+          {rightSlot}
+          {leftMode === 'menu' ? (
+            <LiquidGlassSurface
+              borderRadius={21}
+              intensity={68}
+              tint={theme.scheme}
+              glassStyle="regular"
+              interactive
+              style={styles.orb}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open menu"
+                onPress={handleLeftPress}
+                hitSlop={8}
+                style={({ pressed }) => [styles.orbInner, pressed && styles.pressed]}>
+                <Menu size={19} color={theme.foreground} strokeWidth={1.9} />
+              </Pressable>
+            </LiquidGlassSurface>
+          ) : null}
+        </LiquidGlassGroup>
       </View>
-
-      {rightSlot ? <View style={styles.rightSlot}>{rightSlot}</View> : null}
-    </View>
-  );
-
-  return (
-    <Animated.View
-      pointerEvents="box-none"
-      style={[
-        floating
-          ? styles.floatingOuter
-          : [styles.inlineOuter, { marginTop: -insets.top }],
-        animatedStyle,
-      ]}>
-      {useLiquidGlass ? (
-        <GlassView
-          glassEffectStyle="regular"
-          colorScheme={theme.scheme}
-          style={[
-            styles.glassBar,
-            { paddingTop: insets.top, borderColor: glassBorderColor },
-          ]}>
-          <View
-            pointerEvents="none"
-            style={[
-              styles.statusAreaTint,
-              { height: insets.top, backgroundColor: theme.background },
-            ]}
-          />
-          {innerContent}
-        </GlassView>
-      ) : (
-        <BlurView
-          intensity={65}
-          tint={isDark ? 'dark' : 'light'}
-          style={[
-            styles.glassBar,
-            {
-              paddingTop: insets.top,
-              borderColor: glassBorderColor,
-              backgroundColor: fallbackBg,
-            },
-          ]}>
-          <View
-            pointerEvents="none"
-            style={[
-              styles.statusAreaTint,
-              { height: insets.top, backgroundColor: theme.background },
-            ]}
-          />
-          {innerContent}
-        </BlurView>
-      )}
     </Animated.View>
   );
 }
@@ -172,36 +157,23 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 20,
-  },
-  glassBar: {
-    borderRadius: 0,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  statusAreaTint: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
+    paddingBottom: 12,
   },
   innerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: roofiSpacing[4],
-    paddingVertical: 10,
-    gap: roofiSpacing[3],
+    paddingHorizontal: 20,
+    paddingVertical: 6,
+    gap: 12,
+    zIndex: 2,
   },
-  leftGroup: {
+  orb: {
+    width: 42,
+    height: 42,
+  },
+  orbInner: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[3],
-  },
-  iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -210,18 +182,25 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   subtitle: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
-    letterSpacing: 0.8,
+    fontWeight: '600',
+    letterSpacing: 0.1,
   },
-  title: {
+  largeTitle: {
+    fontSize: 30,
+    lineHeight: 34,
+    letterSpacing: -0.7,
+  },
+  subTitle: {
     fontSize: 20,
-    lineHeight: 26,
-    letterSpacing: -0.2,
+    lineHeight: 25,
+    letterSpacing: -0.3,
   },
-  rightSlot: {
+  rightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
   },
   pressed: {
     opacity: 0.72,

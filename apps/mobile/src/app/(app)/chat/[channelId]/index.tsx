@@ -43,6 +43,7 @@ import { PollCreatorModal } from '@/components/chat/PollCreatorModal';
 import { VoiceNoteRecorder } from '@/components/chat/VoiceNoteRecorder';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { ImageGalleryModal } from '@/components/ui/ImageGalleryModal';
+import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
@@ -468,31 +469,22 @@ export default function ChatRoomScreen() {
             backgroundColor: theme.background,
           },
         ]}>
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Back to channels"
-          onPress={() => router.back()}
-          pressedScale={0.92}
-          hitSlop={6}
-          style={[
-            styles.backBtnOuter,
-            {
-              borderColor: isDark
-                ? 'rgba(255,255,255,0.16)'
-                : 'rgba(15,23,42,0.12)',
-            },
-          ]}>
-          <View
-            style={[
-              styles.backBtnInner,
-              {
-                backgroundColor: theme.surface,
-              },
-              !isDark && styles.headerShadow,
-            ]}>
-            <ChevronLeft size={19} color={theme.foreground} strokeWidth={2.1} />
-          </View>
-        </PressableScale>
+        <LiquidGlassSurface
+          borderRadius={21}
+          intensity={68}
+          tint={theme.scheme}
+          glassStyle="regular"
+          interactive
+          style={styles.backOrb}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back to channels"
+            onPress={() => router.back()}
+            hitSlop={8}
+            style={({ pressed }) => [styles.backOrbInner, pressed && { opacity: 0.72 }]}>
+            <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.1} />
+          </Pressable>
+        </LiquidGlassSurface>
 
         <Pressable
           accessibilityRole="button"
@@ -1133,18 +1125,12 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     borderBottomWidth: 1,
   },
-  backBtnOuter: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
+  backOrb: {
+    width: 42,
+    height: 42,
   },
-  backBtnInner: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
+  backOrbInner: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
