@@ -4,24 +4,28 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SRC_EXECUTIVES } from '@/constants/executives';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { useTheme } from '@/theme/useTheme';
 
 export default function ExecutivesScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { topInset } = useScrollHeader();
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={['top', 'bottom']}>
-      <TopHeader title="SRC Executives" />
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
+      <TopHeader floating title="SRC Executives" />
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: topInset, paddingBottom: insets.bottom + 32 },
+        ]}
         showsVerticalScrollIndicator={false}>
         {/* Borderless Editorial Header */}
         <View style={styles.intro}>
@@ -139,7 +143,7 @@ export default function ExecutivesScreen() {
           <ArrowRight size={17} color={theme.mutedText} strokeWidth={1.8} />
         </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
