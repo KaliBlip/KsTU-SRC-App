@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type { UseInfiniteQueryResult, InfiniteData } from '@tanstack/react-query';
 import {
   ActivityIndicator,
@@ -16,12 +16,14 @@ import { TopHeader } from '@/components/ui/TopHeader';
 import { BottomTabInset, roofiSpacing } from '@/constants/theme';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useScrollHeader } from '@/hooks/use-scroll-header';
+import { useTabScrollToTop } from '@/lib/tab-scroll-top';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
   title: string;
   subtitle?: string;
   leftMode?: 'menu' | 'back' | 'none';
+  scrollTopTabName?: string;
   query: UseInfiniteQueryResult<InfiniteData<Paginator<Announcement>>, Error>;
 };
 
@@ -29,12 +31,21 @@ export function AnnouncementListScreen({
   title,
   subtitle,
   leftMode = 'menu',
+  scrollTopTabName,
   query,
 }: Props) {
   const theme = useTheme();
+  const listRef = useRef<{ scrollToOffset: (opts: { offset: number; animated?: boolean }) => void } | null>(null);
   const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
   const { topInset, onScroll, animatedStyle: headerAnimatedStyle } =
     useScrollHeader();
+
+  useTabScrollToTop(
+    scrollTopTabName,
+    useCallback(() => {
+      listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    }, []),
+  );
 
   const items = useMemo(() => {
     const raw = query.data?.pages.flatMap((page) => page.data) ?? [];
@@ -63,6 +74,11 @@ export function AnnouncementListScreen({
       />
 
       <Animated.FlatList
+        ref={(node) => {
+          listRef.current = node as unknown as {
+            scrollToOffset: (opts: { offset: number; animated?: boolean }) => void;
+          } | null;
+        }}
         data={items}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => <AnnouncementCard item={item} />}

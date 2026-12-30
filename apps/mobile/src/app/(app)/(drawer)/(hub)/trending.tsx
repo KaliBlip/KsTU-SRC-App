@@ -6,6 +6,8 @@ export default function TrendingScreen() {
   return (
     <AnnouncementListScreen
       title="Trending News"
+      leftMode="none"
+      scrollTopTabName="trending"
       query={query}
     />
   );

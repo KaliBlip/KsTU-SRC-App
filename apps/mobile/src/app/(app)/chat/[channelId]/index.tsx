@@ -1,21 +1,21 @@
-import { useIsFocused } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
+  ChevronLeft,
+  ChevronRight,
   Flag,
   Lock,
   Pin,
   Plus,
   Reply,
   Send,
-  Settings2,
   ShieldAlert,
   Trash2,
   VolumeX,
   X,
 } from 'lucide-react-native';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -43,7 +43,8 @@ import { PollCreatorModal } from '@/components/chat/PollCreatorModal';
 import { VoiceNoteRecorder } from '@/components/chat/VoiceNoteRecorder';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { ImageGalleryModal } from '@/components/ui/ImageGalleryModal';
-import { TopHeader } from '@/components/ui/TopHeader';
+import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
 import {
@@ -59,6 +60,7 @@ import {
   useVotePoll,
 } from '@/hooks/use-chat';
 import { chatMediaUrl } from '@/lib/format';
+import { safeBack } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
@@ -70,6 +72,28 @@ const REPORT_REASONS = [
   'Misinformation',
   'Inappropriate media',
 ];
+
+function isSameCalendarDay(aIso: string, bIso: string): boolean {
+  const a = new Date(aIso);
+  const b = new Date(bIso);
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+function formatDateDivider(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const targetStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diffDays = Math.round((todayStart - targetStart) / 86_400_000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
 
 function ShareableAnnouncementsList({
   onSelect,
@@ -118,7 +142,17 @@ function ShareableAnnouncementsList({
 export default function ChatRoomScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const cid = String(channelId ?? '');
-  const isFocused = useIsFocused();
+  return <ChatRoomScreenContent key={cid} cid={cid} />;
+}
+
+function ChatRoomScreenContent({ cid }: { cid: string }) {
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, []),
+  );
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const userId = String(useAuthStore((s) => s.user?.id ?? ''));
@@ -424,41 +458,89 @@ export default function ChatRoomScreen() {
     );
   };
 
+  const isDark = theme.scheme === 'dark';
+
   return (
     <KeyboardAvoidingView
       style={[styles.safe, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <TopHeader
-        leftMode="back"
-        title={channel?.name || 'Group Chat'}
-        subtitle={
-          channel
-            ? `${channel.member_count.toLocaleString()} members${
-                channel.posting_mode === 'executives_only'
-                  ? ' · Execs Only'
-                  : channel.slow_mode_seconds > 0
-                    ? ` · Slow ${channel.slow_mode_seconds}s`
-                    : ''
-              }`
-            : undefined
-        }
-        rightSlot={
+      {/* Autis Conversation Header */}
+      <View
+        style={[
+          styles.chatHeader,
+          {
+            paddingTop: insets.top + 8,
+            borderBottomColor: theme.divider,
+            backgroundColor: theme.background,
+          },
+        ]}>
+        <LiquidGlassSurface
+          borderRadius={21}
+          intensity={68}
+          tint={theme.scheme}
+          glassStyle="regular"
+          interactive
+          style={styles.backOrb}>
           <Pressable
-            onPress={() =>
-              router.push({
-                pathname: '/(app)/chat/[channelId]/settings',
-                params: { channelId: cid },
-              } as never)
-            }
-            accessibilityLabel="Channel info and settings"
-            style={[
-              styles.headerBtn,
-              { backgroundColor: theme.surfaceSubtle },
-            ]}>
-            <Settings2 size={18} color={theme.foreground} />
+            accessibilityRole="button"
+            accessibilityLabel="Back to channels"
+            onPress={() => safeBack('/chats')}
+            hitSlop={8}
+            style={({ pressed }) => [styles.backOrbInner, pressed && { opacity: 0.72 }]}>
+            <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.1} />
           </Pressable>
-        }
-      />
+        </LiquidGlassSurface>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Channel info and settings"
+          onPress={() =>
+            router.push({
+              pathname: '/chat/[channelId]/settings',
+              params: { channelId: cid },
+            })
+          }
+          style={({ pressed }) => [
+            styles.headerTitleBtn,
+            { opacity: pressed ? 0.72 : 1 },
+          ]}>
+          <View style={styles.headerTitleCol}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.headerTitle,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.display,
+                },
+              ]}>
+              {channel?.name || 'Group Chat'}
+            </Text>
+            {channel ? (
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.headerSubtitle,
+                  {
+                    color: theme.secondary,
+                    fontFamily: roofiTypography.fontFamily.body,
+                  },
+                ]}>
+                {`${channel.member_count.toLocaleString()} members${
+                  channel.posting_mode === 'executives_only'
+                    ? ' · Executives only'
+                    : channel.posting_mode === 'locked'
+                      ? ' · Locked'
+                      : channel.slow_mode_seconds > 0
+                        ? ` · Slow ${channel.slow_mode_seconds}s`
+                        : ''
+                }`}
+              </Text>
+            ) : null}
+          </View>
+          <ChevronRight size={17} color={theme.mutedText} />
+        </Pressable>
+      </View>
 
       {/* Pinned messages banner */}
       {pinnedMessages.length > 0 ? (
@@ -533,26 +615,71 @@ export default function ChatRoomScreen() {
               </Text>
             </View>
           }
-          renderItem={({ item }) => (
-            <ChatMessageBubble
-              message={item}
-              isOwn={item.sender_id === userId}
-              onLongPress={setActionMessage}
-              onToggleReaction={(messageId, emoji) =>
-                reactionMutation.mutate({ messageId, emoji })
-              }
-              onVotePoll={(pollId, optionIds) =>
-                voteMutation.mutate({ pollId, optionIds })
-              }
-              onOpenImage={setGalleryImageUri}
-              onOpenAnnouncement={(id) =>
-                router.push({
-                  pathname: '/announcement/[id]',
-                  params: { id: String(id) },
-                })
-              }
-            />
-          )}
+          renderItem={({ item, index }) => {
+            // In an inverted FlatList, index + 1 is the chronologically previous message.
+            const prevChrono = index < messages.length - 1 ? messages[index + 1] : null;
+            const showDateHeader =
+              !prevChrono || !isSameCalendarDay(prevChrono.created_at, item.created_at);
+            const gapMinutes = prevChrono
+              ? (Date.parse(item.created_at) - Date.parse(prevChrono.created_at)) / 60_000
+              : Infinity;
+            const isFirstInGroup =
+              showDateHeader ||
+              !prevChrono ||
+              prevChrono.sender_id !== item.sender_id ||
+              Boolean(prevChrono.deleted_at) ||
+              Boolean(item.deleted_at) ||
+              gapMinutes > 7;
+
+            return (
+              <View>
+                {showDateHeader ? (
+                  <View style={styles.datePillWrap}>
+                    <View
+                      style={[
+                        styles.datePill,
+                        {
+                          backgroundColor: isDark
+                            ? theme.surfaceSubtle
+                            : theme.surface,
+                        },
+                        !isDark && styles.headerShadow,
+                      ]}>
+                      <Text
+                        style={[
+                          styles.datePillText,
+                          {
+                            color: theme.secondary,
+                            fontFamily: roofiTypography.fontFamily.ui,
+                          },
+                        ]}>
+                        {formatDateDivider(item.created_at)}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
+                <ChatMessageBubble
+                  message={item}
+                  isOwn={item.sender_id === userId}
+                  isFirstInGroup={isFirstInGroup}
+                  onLongPress={setActionMessage}
+                  onToggleReaction={(messageId, emoji) =>
+                    reactionMutation.mutate({ messageId, emoji })
+                  }
+                  onVotePoll={(pollId, optionIds) =>
+                    voteMutation.mutate({ pollId, optionIds })
+                  }
+                  onOpenImage={setGalleryImageUri}
+                  onOpenAnnouncement={(id) =>
+                    router.push({
+                      pathname: '/announcement/[id]',
+                      params: { id: String(id) },
+                    })
+                  }
+                />
+              </View>
+            );
+          }}
         />
       )}
 
@@ -652,47 +779,59 @@ export default function ChatRoomScreen() {
           <View style={styles.composerRow}>
             {!isRecordingVoice ? (
               <>
-                <Pressable
+                <PressableScale
                   disabled={uploadingMedia}
                   onPress={() => setAttachSheetOpen(true)}
                   accessibilityLabel="Attach media or poll"
-                  style={[
-                    styles.iconCircleBtn,
-                    { backgroundColor: theme.surfaceSubtle },
-                  ]}>
+                  pressedScale={0.9}
+                  hitSlop={6}
+                  style={styles.plusBtn}>
                   {uploadingMedia ? (
                     <ActivityIndicator size="small" color={theme.primary} />
                   ) : (
-                    <Plus size={20} color={theme.foreground} />
+                    <Plus size={22} color={theme.foreground} strokeWidth={1.9} />
                   )}
-                </Pressable>
+                </PressableScale>
 
-                <TextInput
-                  value={draft}
-                  onChangeText={setDraft}
-                  placeholder="Message group… (@ to mention)"
-                  placeholderTextColor={theme.mutedText}
-                  multiline
-                  maxLength={2000}
+                <View
                   style={[
-                    styles.textInput,
+                    styles.inputPill,
                     {
                       backgroundColor: theme.surfaceSubtle,
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.body,
+                      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+                      borderColor: 'rgba(255,255,255,0.08)',
                     },
-                  ]}
-                />
+                  ]}>
+                  <TextInput
+                    value={draft}
+                    onChangeText={setDraft}
+                    placeholder="Write a message…"
+                    placeholderTextColor={theme.mutedText}
+                    selectionColor={brandPalette.ultramarineBlue}
+                    keyboardAppearance={isDark ? 'dark' : 'light'}
+                    multiline
+                    maxLength={2000}
+                    style={[
+                      styles.textInput,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}
+                  />
+                </View>
               </>
             ) : null}
 
             {draft.trim().length > 0 ? (
-              <Pressable
+              <PressableScale
                 disabled={sendMutation.isPending}
                 onPress={() => void handleSendText()}
                 accessibilityLabel="Send message"
+                pressedScale={0.9}
+                hitSlop={4}
                 style={[
-                  styles.iconCircleBtn,
+                  styles.sendBtn,
                   { backgroundColor: brandPalette.ultramarineBlue },
                 ]}>
                 {sendMutation.isPending ? (
@@ -700,7 +839,7 @@ export default function ChatRoomScreen() {
                 ) : (
                   <Send size={17} color="#FFFFFF" />
                 )}
-              </Pressable>
+              </PressableScale>
             ) : (
               <VoiceNoteRecorder
                 disabled={uploadingMedia || sendMutation.isPending}
@@ -983,10 +1122,87 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerBtn: {
-    width: 38,
-    height: 38,
+  chatHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+  },
+  backOrb: {
+    width: 42,
+    height: 42,
+  },
+  backOrbInner: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerShadow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.07,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
+  },
+  headerTitleBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 2,
+  },
+  headerTitleCol: {
+    flex: 1,
+    gap: 2,
+  },
+  headerTitle: {
+    fontSize: 17,
+    lineHeight: 21,
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  datePillWrap: {
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  datePill: {
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: roofiRadii.pill,
+  },
+  datePillText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  plusBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inputPill: {
+    flex: 1,
+    minHeight: 38,
+    maxHeight: 110,
     borderRadius: 19,
+    paddingHorizontal: 15,
+    justifyContent: 'center',
+  },
+  sendBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1062,21 +1278,11 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: 8,
   },
-  iconCircleBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   textInput: {
-    flex: 1,
-    minHeight: 40,
-    maxHeight: 110,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14.5,
+    fontSize: 15.5,
+    lineHeight: 20,
+    paddingTop: Platform.OS === 'ios' ? 8 : 6,
+    paddingBottom: Platform.OS === 'ios' ? 8 : 6,
   },
   blockedBar: {
     flexDirection: 'row',

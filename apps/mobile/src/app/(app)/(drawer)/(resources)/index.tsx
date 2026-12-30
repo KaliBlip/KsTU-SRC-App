@@ -136,7 +136,7 @@ export default function ResourcesHomeScreen() {
             <View style={styles.heroGrid}>
               <Pressable
                 onPress={() =>
-                  router.push('/(app)/(resources)/past-questions' as never)
+                  router.navigate('/past-questions')
                 }
                 style={({ pressed }) => [
                   styles.heroTile,
@@ -162,7 +162,7 @@ export default function ResourcesHomeScreen() {
               </Pressable>
 
               <Pressable
-                onPress={() => router.push('/(app)/(resources)/legal' as never)}
+                onPress={() => router.navigate('/legal')}
                 style={({ pressed }) => [
                   styles.heroTile,
                   { backgroundColor: isDark ? '#252730' : '#141416' },
@@ -189,7 +189,7 @@ export default function ResourcesHomeScreen() {
             <View style={styles.metricsRow}>
               <Pressable
                 onPress={() =>
-                  router.push('/(app)/(resources)/library' as never)
+                  router.navigate('/library')
                 }
                 style={({ pressed }) => [
                   styles.metricCard,
@@ -214,7 +214,7 @@ export default function ResourcesHomeScreen() {
 
               <Pressable
                 onPress={() =>
-                  router.push('/(app)/(resources)/library' as never)
+                  router.navigate('/library')
                 }
                 style={({ pressed }) => [
                   styles.metricCard,

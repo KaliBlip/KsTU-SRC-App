@@ -1,21 +1,26 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import {
+  ArrowRight,
   BookOpen,
+  Flame,
   GraduationCap,
   HeartHandshake,
   MapPin,
 } from 'lucide-react-native';
+import { useCallback, useRef } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
 
 import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { ExecutivesCarousel } from '@/components/ExecutivesCarousel';
@@ -34,31 +39,33 @@ import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { firstName, userImageUrl } from '@/lib/format';
+import { hapticSelection } from '@/lib/haptics';
+import { useTabScrollToTop } from '@/lib/tab-scroll-top';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
 const QUICK_ACTIONS = [
   {
     label: 'Campus Map',
-    href: '/(app)/(hub)/map',
+    href: '/map',
     icon: MapPin,
     tone: 'sage' as const,
   },
   {
     label: 'Scholarships',
-    href: '/(app)/welfare/apply?tab=scholarship',
+    href: '/welfare/apply?tab=scholarship',
     icon: GraduationCap,
     tone: 'personal' as const,
   },
   {
     label: 'Claims',
-    href: '/(app)/welfare/apply?tab=claim',
+    href: '/welfare/apply?tab=claim',
     icon: HeartHandshake,
     tone: 'company' as const,
   },
   {
     label: 'Library',
-    href: '/(app)/(resources)/library',
+    href: '/library',
     icon: BookOpen,
     tone: 'personal' as const,
   },
@@ -79,18 +86,57 @@ export default function HubHomeScreen() {
     Promise.all([noticesQuery.refetch(), trendingQuery.refetch()]),
   );
 
-  const { topInset, onScroll, animatedStyle: headerAnimatedStyle } =
-    useScrollHeader();
+  const { topInset, animatedStyle: headerAnimatedStyle } = useScrollHeader();
+  const scrollRef = useRef<{ scrollTo: (opts: { y: number; animated?: boolean }) => void } | null>(null);
+  const transitionedRef = useRef(false);
+
+  useTabScrollToTop(
+    'index',
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }, []),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      transitionedRef.current = false;
+    }, []),
+  );
+
+  const triggerTrendingTransition = useCallback(() => {
+    if (transitionedRef.current) return;
+    if (trendingQuery.isLoading || latestTrending.length === 0) return;
+    transitionedRef.current = true;
+    hapticSelection();
+    router.navigate('/trending');
+  }, [latestTrending.length, trendingQuery.isLoading]);
+
+  const checkBottomTransition = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+      if (contentSize.height <= layoutMeasurement.height + 120) return;
+      const distanceFromBottom =
+        contentSize.height - (contentOffset.y + layoutMeasurement.height);
+
+      // Apple HIG: require a deliberate pull past the bottom edge (56pt) so
+      // casually reading the last card never hijacks the screen.
+      if (Platform.OS === 'ios' && distanceFromBottom <= -56) {
+        triggerTrendingTransition();
+      }
+    },
+    [triggerTrendingTransition],
+  );
 
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <TopHeader
         floating
+        leftMode="none"
         animatedStyle={headerAnimatedStyle}
         title={`Hi, ${firstName(user?.name) || 'Student'}`}
         rightSlot={
           <Pressable
-            onPress={() => router.push('/(app)/profile')}
+            onPress={() => router.navigate('/profile')}
             accessibilityRole="button"
             accessibilityLabel="Open profile"
             style={({ pressed }) => [
@@ -123,8 +169,11 @@ export default function HubHomeScreen() {
         }
       />
 
-      <Animated.ScrollView
-        onScroll={onScroll}
+      <ScrollView
+        ref={(node) => {
+          scrollRef.current = node;
+        }}
+        onScroll={checkBottomTransition}
         scrollEventThrottle={16}
         contentContainerStyle={[
           styles.content,
@@ -202,7 +251,7 @@ export default function HubHomeScreen() {
               Trending News
             </Text>
             <SeeAllButton
-              onPress={() => router.push('/(app)/(hub)/trending')}
+              onPress={() => router.navigate('/trending')}
               accessibilityLabel="See all trending news"
             />
           </View>
@@ -210,12 +259,38 @@ export default function HubHomeScreen() {
           {trendingQuery.isLoading ? (
             <ActivityIndicator color={theme.primary} />
           ) : (
-            latestTrending.map((item) => (
-              <AnnouncementCard key={item.id} item={item} />
-            ))
+            <>
+              {latestTrending.map((item) => (
+                <AnnouncementCard key={item.id} item={item} />
+              ))}
+              {latestTrending.length > 0 ? (
+                <Pressable
+                  onPress={triggerTrendingTransition}
+                  accessibilityRole="button"
+                  accessibilityLabel="Continue to Trending News"
+                  style={({ pressed }) => [
+                    styles.endCue,
+                    { backgroundColor: theme.surfaceSubtle },
+                    pressed && styles.pressed,
+                  ]}>
+                  <Flame size={16} color={theme.primary} strokeWidth={2} />
+                  <Text
+                    style={[
+                      styles.endCueText,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.ui,
+                      },
+                    ]}>
+                    Continue to Trending News
+                  </Text>
+                  <ArrowRight size={15} color={theme.mutedText} strokeWidth={2} />
+                </Pressable>
+              ) : null}
+            </>
           )}
         </View>
-      </Animated.ScrollView>
+      </ScrollView>
     </View>
   );
 }
@@ -281,5 +356,20 @@ const styles = StyleSheet.create({
     paddingVertical: roofiSpacing[2],
   },
   sectionTitle: { fontSize: 20 },
+  endCue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginHorizontal: roofiSpacing[5],
+    marginTop: roofiSpacing[3],
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: roofiRadii.pill,
+  },
+  endCueText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
   pressed: { opacity: 0.78 },
 });

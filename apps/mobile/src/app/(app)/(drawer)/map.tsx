@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import {
   ChevronDown,
+  ChevronLeft,
   ChevronUp,
   LayoutList,
   Map as MapIcon,
@@ -36,8 +37,9 @@ import type { CampusType } from '@/api/campus-map';
 import type { CampusLandmark } from '@/api/types';
 import { CampusMapView } from '@/components/CampusMapView';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
+import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
 import {
-  BottomTabInset,
   roofiMotion,
   roofiRadii,
   roofiSpacing,
@@ -45,6 +47,7 @@ import {
 } from '@/constants/theme';
 import { useCampusLandmarks, useLandmarkPlaces } from '@/hooks/use-campus-map';
 import { landmarkImageUrl } from '@/lib/format';
+import { safeBack } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
@@ -247,8 +250,25 @@ export default function CampusMapScreen() {
 
   const topOverlay = (
     <View style={styles.controlsStack}>
-      {/* Search + Map/List Toggle */}
+      {/* Back Orb + Search + Map/List Toggle */}
       <View style={styles.searchRow}>
+        <LiquidGlassSurface
+          borderRadius={22}
+          intensity={68}
+          tint={theme.scheme}
+          glassStyle="regular"
+          interactive
+          style={styles.backOrb}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => safeBack('/')}
+            hitSlop={8}
+            style={({ pressed }) => [styles.backOrbInner, pressed && styles.pressed]}>
+            <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.1} />
+          </Pressable>
+        </LiquidGlassSurface>
+
         <View
           style={[
             styles.searchPill,
@@ -419,6 +439,8 @@ export default function CampusMapScreen() {
     );
   }
 
+  const fixedListHeaderHeight = Math.max(insets.top, 16) + 158;
+
   return (
     <View style={[styles.root, { backgroundColor: canvasBg }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
@@ -427,16 +449,6 @@ export default function CampusMapScreen() {
         data={filtered}
         keyExtractor={(item) => String(item.id)}
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <View style={styles.listHeader}>
-            <View style={styles.headerText}>
-              <Text style={[styles.title, { color: theme.foreground }]}>
-                Campus Map
-              </Text>
-            </View>
-            {topOverlay}
-          </View>
-        }
         renderItem={({ item }) => (
           <LandmarkCard
             item={item}
@@ -453,8 +465,8 @@ export default function CampusMapScreen() {
         contentContainerStyle={[
           styles.listContent,
           {
-            paddingTop: Math.max(insets.top, 16) + 12,
-            paddingBottom: BottomTabInset + insets.bottom + 28,
+            paddingTop: fixedListHeaderHeight + 12,
+            paddingBottom: insets.bottom + 28,
           },
         ]}
         refreshControl={
@@ -462,6 +474,7 @@ export default function CampusMapScreen() {
             refreshing={landmarksQuery.isRefetching}
             onRefresh={() => void landmarksQuery.refetch()}
             tintColor={theme.primary}
+            progressViewOffset={fixedListHeaderHeight}
           />
         }
         ListEmptyComponent={
@@ -485,6 +498,24 @@ export default function CampusMapScreen() {
           )
         }
       />
+
+      {/* Sticky Top Header + Search + Campus Switcher */}
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.fixedListHeader,
+          { paddingTop: Math.max(insets.top, 16) + 8 },
+        ]}>
+        <TopScrollEdgeBlur height={fixedListHeaderHeight + 24} zIndex={0} />
+        <View style={styles.listHeader}>
+          <View style={styles.headerText}>
+            <Text style={[styles.title, { color: theme.foreground }]}>
+              Campus Map
+            </Text>
+          </View>
+          {topOverlay}
+        </View>
+      </View>
     </View>
   );
 }
@@ -526,6 +557,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  backOrb: {
+    width: 44,
+    height: 44,
+  },
+  backOrbInner: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   searchPill: {
     flex: 1,
@@ -581,9 +621,18 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
+  fixedListHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: roofiSpacing[4],
+    paddingBottom: 12,
+    zIndex: 20,
+  },
   listHeader: {
     gap: 14,
-    marginBottom: 4,
+    zIndex: 2,
   },
   headerText: {
     gap: 4,

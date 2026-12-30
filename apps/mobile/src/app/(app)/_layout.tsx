@@ -1,16 +1,15 @@
-import { Drawer } from 'expo-router/drawer';
+import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 
-import { DrawerContent } from '@/components/DrawerContent';
 import { useMe } from '@/hooks/use-auth';
 import { useChatChannelsRealtime } from '@/hooks/use-chat';
 import { markNavigationNotReady, markNavigationReady } from '@/services/push';
 
 export const unstable_settings = {
-  anchor: '(hub)',
+  anchor: '(drawer)',
 };
 
-export default function AppLayout() {
+export default function AppStackLayout() {
   // Refresh profile in the background on every launch (token is never touched).
   useMe();
   // Single app-wide realtime subscription for chat channel updates & unread counts.
@@ -22,53 +21,12 @@ export default function AppLayout() {
   }, []);
 
   return (
-    <Drawer
-      drawerContent={(props) => <DrawerContent {...props} />}
-      screenOptions={{
-        headerShown: false,
-        drawerType: 'front',
-        drawerStyle: {
-          width: 300,
-          borderTopRightRadius: 28,
-          borderBottomRightRadius: 28,
-          overflow: 'hidden',
-          backgroundColor: 'transparent',
-        },
-      }}>
-      <Drawer.Screen name="(hub)" options={{ title: 'Campus Social' }} />
-      <Drawer.Screen name="(resources)" options={{ title: 'Resources' }} />
-      <Drawer.Screen name="welfare" options={{ title: 'Scholarship and Insurance' }} />
-      <Drawer.Screen name="profile" options={{ title: 'My Profile' }} />
-      <Drawer.Screen
-        name="edit-profile"
-        options={{
-          title: 'Edit Profile',
-          drawerItemStyle: { display: 'none' },
-        }}
-      />
-      <Drawer.Screen name="executives" options={{ title: 'SRC Executives' }} />
-      <Drawer.Screen name="about" options={{ title: 'About KsTU SRC' }} />
-      <Drawer.Screen
-        name="announcement/[id]"
-        options={{
-          title: 'Announcement',
-          drawerItemStyle: { display: 'none' },
-        }}
-      />
-      <Drawer.Screen
-        name="chat/[channelId]/index"
-        options={{
-          title: 'Group Chat',
-          drawerItemStyle: { display: 'none' },
-        }}
-      />
-      <Drawer.Screen
-        name="chat/[channelId]/settings"
-        options={{
-          title: 'Channel Settings',
-          drawerItemStyle: { display: 'none' },
-        }}
-      />
-    </Drawer>
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(drawer)" />
+      <Stack.Screen name="announcement/[id]" />
+      <Stack.Screen name="chat/[channelId]/index" />
+      <Stack.Screen name="chat/[channelId]/settings" />
+      <Stack.Screen name="edit-profile" />
+    </Stack>
   );
 }

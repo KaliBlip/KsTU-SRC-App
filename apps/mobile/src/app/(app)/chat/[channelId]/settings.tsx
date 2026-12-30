@@ -26,7 +26,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   fetchMyExecRoleRequests,
@@ -75,6 +75,10 @@ const SLOW_MODES = [
 export default function ChatChannelSettingsScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const cid = String(channelId ?? '');
+  return <ChatChannelSettingsContent key={cid} cid={cid} />;
+}
+
+function ChatChannelSettingsContent({ cid }: { cid: string }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -122,7 +126,7 @@ export default function ChatChannelSettingsScreen() {
 
   if (!channel) {
     return (
-      <View style={[styles.safe, { backgroundColor: theme.background }]}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
         <TopHeader leftMode="back" title="Channel Settings" />
         {channelsQuery.isLoading ? (
           <View style={styles.center}>
@@ -138,7 +142,7 @@ export default function ChatChannelSettingsScreen() {
             onRetry={() => void channelsQuery.refetch()}
           />
         )}
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -187,8 +191,13 @@ export default function ChatChannelSettingsScreen() {
   };
 
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <TopHeader leftMode="back" title="Group Settings" subtitle={channel.name} />
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+      <TopHeader
+        leftMode="back"
+        fallbackHref={{ pathname: '/chat/[channelId]', params: { channelId: cid } }}
+        title="Group Settings"
+        subtitle={channel.name}
+      />
 
       <ScrollView
         contentContainerStyle={[
@@ -833,7 +842,7 @@ export default function ChatChannelSettingsScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 

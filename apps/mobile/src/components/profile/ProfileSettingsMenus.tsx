@@ -503,7 +503,7 @@ export function ProfileSettingsMenus() {
             tone="sage"
             label="About KsTU SRC"
             subtitle="App version, team & SRC info"
-            onPress={() => router.push('/(app)/about')}
+            onPress={() => router.navigate('/about')}
           />
           <MenuActionRow
             icon={LogOut}

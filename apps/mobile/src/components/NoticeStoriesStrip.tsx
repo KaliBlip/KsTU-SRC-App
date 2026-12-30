@@ -41,7 +41,7 @@ export function NoticeStoriesStrip({
           Notices
         </Text>
         <SeeAllButton
-          onPress={() => router.push('/(app)/(hub)/notices')}
+          onPress={() => router.navigate('/notices')}
           accessibilityLabel="See all notices"
         />
       </View>

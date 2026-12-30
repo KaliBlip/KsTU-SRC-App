@@ -4,7 +4,9 @@ import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import {
-  CheckCircle2,
+  BarChart3,
+  Check,
+  ChevronRight,
   Download,
   FileText,
   Megaphone,
@@ -18,6 +20,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -26,19 +29,22 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ChatAttachment, ChatMessage } from '@/api/chat';
-import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { PressableScale } from '@/components/ui/PressableScale';
+import { brandPalette, roofiRadii, roofiTypography } from '@/constants/theme';
 import {
   getActiveChatAudioKey,
   setActiveChatAudioKey,
   subscribeActiveChatAudio,
 } from '@/lib/chat-audio-coordinator';
 import { chatMediaUrl, userImageUrl } from '@/lib/format';
+import { hapticSelection } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
   message: ChatMessage;
   isOwn: boolean;
+  isFirstInGroup?: boolean;
   onLongPress: (message: ChatMessage) => void;
   onToggleReaction: (messageId: number, emoji: string) => void;
   onVotePoll: (pollId: number, optionIds: string[]) => void;
@@ -51,48 +57,83 @@ function roleBadgeLabel(message: ChatMessage): string | null {
   if (message.sender_invite_role === 'speaker') return 'Invited Speaker';
   switch (message.sender_role) {
     case 'admin':
-      return 'Admin';
+      return 'Super Admin';
     case 'exec':
-      return 'SRC Exec';
+      return 'SRC Executive';
     case 'faculty_exec':
-      return 'Faculty Exec';
+      return 'Faculty Executive';
     case 'dept_exec':
-      return 'Dept Exec';
+      return 'Dept Executive';
     case 'program_exec':
-      return 'Program Exec';
+      return 'Program Executive';
     default:
       return null;
   }
 }
 
-function formatMs(ms?: number | null): string {
-  const sec = Math.max(0, Math.floor((ms ?? 0) / 1000));
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
+function formatTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
-function formatBytes(bytes: number): string {
-  if (!bytes || bytes <= 0) return 'File';
+function formatFileSize(bytes: number): string {
+  if (!bytes || bytes <= 0) return '';
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+function formatMs(ms?: number | null): string {
+  if (!ms || ms <= 0) return '0:00';
+  const totalSec = Math.round(ms / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
+function renderFormattedBody(
+  body: string,
+  textColor: string,
+  mentionColor: string,
+) {
+  const parts = body.split(/(@[A-Za-z0-9_]+(?:\s[A-Za-z0-9_]+)?)/g);
+  return (
+    <Text
+      style={[
+        styles.bodyText,
+        {
+          color: textColor,
+          fontFamily: roofiTypography.fontFamily.body,
+        },
+      ]}>
+      {parts.map((part, idx) =>
+        part.startsWith('@') ? (
+          <Text
+            key={idx}
+            style={{
+              color: mentionColor,
+              fontWeight: '600',
+            }}>
+            {part}
+          </Text>
+        ) : (
+          <React.Fragment key={idx}>{part}</React.Fragment>
+        ),
+      )}
+    </Text>
+  );
 }
 
 function ActiveAudioAttachmentRow({
   uri,
   attachment,
-  isOwn,
 }: {
   uri: string;
   attachment: ChatAttachment;
-  isOwn: boolean;
 }) {
   const theme = useTheme();
   const pendingPlayRef = useRef(true);
@@ -111,7 +152,10 @@ function ActiveAudioAttachmentRow({
       player.pause();
       return;
     }
-    if (status.didJustFinish || (status.duration > 0 && status.currentTime >= status.duration - 0.1)) {
+    if (
+      status.didJustFinish ||
+      (status.duration > 0 && status.currentTime >= status.duration - 0.1)
+    ) {
       await player.seekTo(0);
     }
     player.play();
@@ -127,11 +171,7 @@ function ActiveAudioAttachmentRow({
         accessibilityLabel={status.playing ? 'Pause voice note' : 'Play voice note'}
         style={[
           styles.audioPlayBtn,
-          {
-            backgroundColor: isOwn
-              ? 'rgba(255,255,255,0.22)'
-              : brandPalette.ultramarineBlue,
-          },
+          { backgroundColor: brandPalette.ultramarineBlue },
         ]}>
         {!status.isLoaded ? (
           <ActivityIndicator size="small" color="#FFFFFF" />
@@ -143,23 +183,13 @@ function ActiveAudioAttachmentRow({
       </Pressable>
 
       <View style={styles.audioTrackWrap}>
-        <View
-          style={[
-            styles.audioTrackBg,
-            {
-              backgroundColor: isOwn
-                ? 'rgba(255,255,255,0.25)'
-                : theme.border,
-            },
-          ]}>
+        <View style={[styles.audioTrackBg, { backgroundColor: theme.border }]}>
           <View
             style={[
               styles.audioTrackFill,
               {
                 width: `${Math.round(progress * 100)}%`,
-                backgroundColor: isOwn
-                  ? '#FFFFFF'
-                  : brandPalette.ultramarineBlue,
+                backgroundColor: brandPalette.ultramarineBlue,
               },
             ]}
           />
@@ -168,7 +198,7 @@ function ActiveAudioAttachmentRow({
           style={[
             styles.audioDuration,
             {
-              color: isOwn ? 'rgba(255,255,255,0.85)' : theme.mutedText,
+              color: theme.mutedText,
               fontFamily: roofiTypography.fontFamily.mono,
             },
           ]}>
@@ -181,14 +211,9 @@ function ActiveAudioAttachmentRow({
   );
 }
 
-function AudioAttachmentRow({
-  attachment,
-  isOwn,
-}: {
-  attachment: ChatAttachment;
-  isOwn: boolean;
-}) {
+function AudioAttachmentRow({ attachment }: { attachment: ChatAttachment }) {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const uri = chatMediaUrl(attachment.r2_key) ?? '';
   const audioKey = attachment.r2_key;
   const [activeKey, setActiveKey] = useState<string | null>(getActiveChatAudioKey);
@@ -197,51 +222,55 @@ function AudioAttachmentRow({
     return subscribeActiveChatAudio(setActiveKey);
   }, []);
 
+  const cardStyle = [
+    styles.surfaceCard,
+    {
+      backgroundColor: theme.surface,
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: 'rgba(255,255,255,0.08)',
+    },
+    !isDark && styles.cardShadow,
+  ];
+
   if (activeKey === audioKey && uri) {
-    return <ActiveAudioAttachmentRow uri={uri} attachment={attachment} isOwn={isOwn} />;
+    return (
+      <View style={cardStyle}>
+        <ActiveAudioAttachmentRow uri={uri} attachment={attachment} />
+      </View>
+    );
   }
 
   return (
-    <View style={styles.audioRow}>
-      <Pressable
-        onPress={() => {
-          if (!uri) return;
-          setActiveChatAudioKey(audioKey);
-        }}
-        accessibilityLabel="Play voice note"
-        style={[
-          styles.audioPlayBtn,
-          {
-            backgroundColor: isOwn
-              ? 'rgba(255,255,255,0.22)'
-              : brandPalette.ultramarineBlue,
-          },
-        ]}>
-        <Play size={16} color="#FFFFFF" />
-      </Pressable>
+    <View style={cardStyle}>
+      <View style={styles.audioRow}>
+        <Pressable
+          onPress={() => {
+            if (!uri) return;
+            setActiveChatAudioKey(audioKey);
+          }}
+          accessibilityLabel="Play voice note"
+          style={[
+            styles.audioPlayBtn,
+            { backgroundColor: brandPalette.ultramarineBlue },
+          ]}>
+          <Play size={16} color="#FFFFFF" />
+        </Pressable>
 
-      <View style={styles.audioTrackWrap}>
-        <View
-          style={[
-            styles.audioTrackBg,
-            {
-              backgroundColor: isOwn
-                ? 'rgba(255,255,255,0.25)'
-                : theme.border,
-            },
-          ]}>
-          <View style={[styles.audioTrackFill, { width: '0%' }]} />
+        <View style={styles.audioTrackWrap}>
+          <View style={[styles.audioTrackBg, { backgroundColor: theme.border }]}>
+            <View style={[styles.audioTrackFill, { width: '0%' }]} />
+          </View>
+          <Text
+            style={[
+              styles.audioDuration,
+              {
+                color: theme.mutedText,
+                fontFamily: roofiTypography.fontFamily.mono,
+              },
+            ]}>
+            {formatMs(attachment.duration_ms ?? 0)}
+          </Text>
         </View>
-        <Text
-          style={[
-            styles.audioDuration,
-            {
-              color: isOwn ? 'rgba(255,255,255,0.85)' : theme.mutedText,
-              fontFamily: roofiTypography.fontFamily.mono,
-            },
-          ]}>
-          {formatMs(attachment.duration_ms ?? 0)}
-        </Text>
       </View>
     </View>
   );
@@ -285,6 +314,7 @@ function VideoModal({
 export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   message,
   isOwn,
+  isFirstInGroup = true,
   onLongPress,
   onToggleReaction,
   onVotePoll,
@@ -292,6 +322,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   onOpenAnnouncement,
 }: Props) {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const [activeVideoUri, setActiveVideoUri] = useState<string | null>(null);
   const badge = roleBadgeLabel(message);
   const avatarUrl = userImageUrl(message.sender_avatar);
@@ -300,7 +331,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
     const url = chatMediaUrl(att.r2_key);
     if (!url) return;
     try {
-      const safeName = att.file_name.replace(/[^a-zA-Z0-9._-]/g, '_') || 'attachment';
+      const safeName =
+        att.file_name.replace(/[^a-zA-Z0-9._-]/g, '_') || 'attachment';
       const destination = new File(Paths.cache, `${message.id}_${safeName}`);
       const downloaded = await File.downloadFileAsync(url, destination, {
         idempotent: true,
@@ -316,21 +348,105 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
     }
   };
 
-  const bubbleBg = isOwn ? brandPalette.ultramarineBlue : theme.surface;
-  const textColor = isOwn ? '#FFFFFF' : theme.foreground;
-  const subtleTextColor = isOwn ? 'rgba(255,255,255,0.78)' : theme.mutedText;
+  const cardSurfaceStyle = [
+    styles.surfaceCard,
+    {
+      backgroundColor: theme.surface,
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: 'rgba(255,255,255,0.08)',
+    },
+    !isDark && styles.cardShadow,
+  ];
 
-  if (message.deleted_at) {
-    return (
-      <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowOther]}>
+  return (
+    <Pressable
+      onLongPress={() => onLongPress(message)}
+      delayLongPress={320}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          paddingTop: isFirstInGroup ? 10 : 2,
+          paddingBottom: 3,
+          backgroundColor: pressed ? theme.surfaceSubtle : 'transparent',
+        },
+      ]}>
+      {/* Left 38px Avatar Column */}
+      {isFirstInGroup ? (
         <View
           style={[
-            styles.deletedBubble,
-            {
-              backgroundColor: theme.surfaceSubtle,
-              borderColor: theme.border,
-            },
+            styles.avatar,
+            { backgroundColor: theme.surfaceSubtle },
           ]}>
+          {avatarUrl ? (
+            <Image
+              source={{ uri: avatarUrl }}
+              style={styles.avatarImg}
+              contentFit="cover"
+            />
+          ) : (
+            <Text
+              style={[
+                styles.avatarInitial,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.display,
+                },
+              ]}>
+              {(message.sender_name || 'S').charAt(0).toUpperCase()}
+            </Text>
+          )}
+        </View>
+      ) : (
+        <View style={styles.avatarSpacer} />
+      )}
+
+      {/* Right Content Column (Slack / Autis style) */}
+      <View style={styles.contentCol}>
+        {/* Sender Name + Role + Timestamp Header */}
+        {isFirstInGroup ? (
+          <View style={styles.headerRow}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.senderName,
+                {
+                  color: isOwn ? theme.primary : theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.ui,
+                },
+              ]}>
+              {message.sender_name}
+            </Text>
+            {badge ? (
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.roleInline,
+                  {
+                    color: brandPalette.ultramarineBlue,
+                    fontFamily: roofiTypography.fontFamily.body,
+                  },
+                ]}>
+                {badge}
+              </Text>
+            ) : null}
+            <Text
+              style={[
+                styles.timeStamp,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
+              ]}>
+              {formatTime(message.created_at)}
+            </Text>
+            {message.is_pinned ? (
+              <Pin size={11} color={theme.mutedText} />
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* Soft-deleted Tombstone */}
+        {message.deleted_at ? (
           <Text
             style={[
               styles.deletedText,
@@ -339,411 +455,414 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                 fontFamily: roofiTypography.fontFamily.body,
               },
             ]}>
-            {message.delete_reason || 'Message deleted'}
+            {message.delete_reason || 'This message was deleted'}
           </Text>
-        </View>
-      </View>
-    );
-  }
-
-  return (
-    <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowOther]}>
-      {!isOwn ? (
-        avatarUrl ? (
-          <Image source={{ uri: avatarUrl }} style={styles.avatar} contentFit="cover" />
         ) : (
-          <View
-            style={[
-              styles.avatarFallback,
-              { backgroundColor: brandPalette.chineseBlack },
-            ]}>
-            <Text style={styles.avatarInitial}>
-              {(message.sender_name || 'S').charAt(0).toUpperCase()}
-            </Text>
-          </View>
-        )
-      ) : null}
-
-      <Pressable
-        onLongPress={() => onLongPress(message)}
-        style={[
-          styles.bubble,
-          {
-            backgroundColor: bubbleBg,
-            borderColor: isOwn ? 'transparent' : theme.border,
-            borderWidth: isOwn ? 0 : StyleSheet.hairlineWidth,
-          },
-        ]}>
-        {/* Sender header */}
-        {!isOwn || message.is_pinned ? (
-          <View style={styles.senderHeader}>
-            {!isOwn ? (
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.senderName,
-                  {
-                    color: theme.primary,
-                    fontFamily: roofiTypography.fontFamily.ui,
-                  },
-                ]}>
-                {message.sender_name}
-              </Text>
-            ) : null}
-            {badge ? (
+          <>
+            {/* Reply Preview */}
+            {message.reply_to_preview ? (
               <View
                 style={[
-                  styles.rolePill,
+                  styles.replyBox,
                   {
-                    backgroundColor: isOwn
-                      ? 'rgba(255,255,255,0.2)'
-                      : theme.personal.surface,
+                    backgroundColor: theme.surfaceSubtle,
+                    borderLeftColor: brandPalette.ultramarineBlue,
                   },
                 ]}>
-                <Text
-                  style={[
-                    styles.rolePillText,
-                    {
-                      color: isOwn ? '#FFFFFF' : theme.personal.ink,
-                      fontFamily: roofiTypography.fontFamily.mono,
-                    },
-                  ]}>
-                  {badge}
-                </Text>
-              </View>
-            ) : null}
-            {message.is_pinned ? (
-              <Pin
-                size={12}
-                color={isOwn ? '#F9D601' : theme.warning}
-                strokeWidth={2.2}
-              />
-            ) : null}
-          </View>
-        ) : null}
-
-        {/* Reply preview */}
-        {message.reply_to_preview ? (
-          <View
-            style={[
-              styles.replyBox,
-              {
-                backgroundColor: isOwn
-                  ? 'rgba(255,255,255,0.14)'
-                  : theme.surfaceSubtle,
-                borderLeftColor: isOwn ? '#F9D601' : brandPalette.ultramarineBlue,
-              },
-            ]}>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.replyAuthor,
-                {
-                  color: isOwn ? '#F9D601' : theme.primary,
-                  fontFamily: roofiTypography.fontFamily.ui,
-                },
-              ]}>
-              {message.reply_to_preview.sender_name}
-            </Text>
-            <Text
-              numberOfLines={2}
-              style={[
-                styles.replyBody,
-                {
-                  color: isOwn ? 'rgba(255,255,255,0.85)' : theme.secondary,
-                  fontFamily: roofiTypography.fontFamily.body,
-                },
-              ]}>
-              {message.reply_to_preview.body || message.reply_to_preview.message_type}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* Attachments */}
-        {message.attachments.map((att, idx) => {
-          const uri = chatMediaUrl(att.r2_key);
-          if (!uri) return null;
-
-          if (message.message_type === 'image' || att.mime_type.startsWith('image/')) {
-            return (
-              <Pressable
-                key={`${att.r2_key}-${idx}`}
-                onPress={() => onOpenImage(uri)}
-                style={styles.imageWrap}>
-                <Image
-                  source={{ uri }}
-                  style={styles.imagePreview}
-                  contentFit="cover"
-                />
-              </Pressable>
-            );
-          }
-
-          if (message.message_type === 'video' || att.mime_type.startsWith('video/')) {
-            return (
-              <Pressable
-                key={`${att.r2_key}-${idx}`}
-                onPress={() => setActiveVideoUri(uri)}
-                style={[
-                  styles.videoCard,
-                  {
-                    backgroundColor: isOwn
-                      ? 'rgba(0,0,0,0.28)'
-                      : theme.surfaceSubtle,
-                  },
-                ]}>
-                <VideoIcon size={22} color={textColor} />
-                <View style={styles.fileMeta}>
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.fileName,
-                      { color: textColor, fontFamily: roofiTypography.fontFamily.ui },
-                    ]}>
-                    {att.file_name || 'Video clip'}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.fileSize,
-                      { color: subtleTextColor, fontFamily: roofiTypography.fontFamily.mono },
-                    ]}>
-                    Tap to play · {formatBytes(att.file_size)}
-                  </Text>
-                </View>
-                <Play size={18} color={textColor} />
-              </Pressable>
-            );
-          }
-
-          if (message.message_type === 'audio' || att.mime_type.startsWith('audio/')) {
-            return (
-              <AudioAttachmentRow
-                key={`${att.r2_key}-${idx}`}
-                attachment={att}
-                isOwn={isOwn}
-              />
-            );
-          }
-
-          return (
-            <Pressable
-              key={`${att.r2_key}-${idx}`}
-              onPress={() => void handleOpenDocument(att)}
-              style={[
-                styles.fileCard,
-                {
-                  backgroundColor: isOwn
-                    ? 'rgba(255,255,255,0.16)'
-                    : theme.surfaceSubtle,
-                },
-              ]}>
-              <FileText size={20} color={textColor} />
-              <View style={styles.fileMeta}>
                 <Text
                   numberOfLines={1}
                   style={[
-                    styles.fileName,
-                    { color: textColor, fontFamily: roofiTypography.fontFamily.ui },
+                    styles.replySender,
+                    {
+                      color: brandPalette.ultramarineBlue,
+                      fontFamily: roofiTypography.fontFamily.ui,
+                    },
                   ]}>
-                  {att.file_name}
+                  {message.reply_to_preview.sender_name || 'Reply'}
                 </Text>
                 <Text
+                  numberOfLines={1}
                   style={[
-                    styles.fileSize,
-                    { color: subtleTextColor, fontFamily: roofiTypography.fontFamily.mono },
+                    styles.replySnippet,
+                    {
+                      color: theme.secondary,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
                   ]}>
-                  {formatBytes(att.file_size)}
+                  {message.reply_to_preview.body || message.reply_to_preview.message_type}
                 </Text>
               </View>
-              <Download size={16} color={subtleTextColor} />
-            </Pressable>
-          );
-        })}
+            ) : null}
 
-        {/* Shared Announcement */}
-        {message.shared_announcement ? (
-          <Pressable
-            onPress={() => onOpenAnnouncement(message.shared_announcement!.id)}
-            style={[
-              styles.sharedCard,
-              {
-                backgroundColor: isOwn
-                  ? 'rgba(255,255,255,0.15)'
-                  : theme.personal.surface,
-              },
-            ]}>
-            <View style={styles.sharedHeader}>
-              <Megaphone
-                size={14}
-                color={isOwn ? '#F9D601' : theme.personal.ink}
-              />
-              <Text
-                style={[
-                  styles.sharedTag,
-                  {
-                    color: isOwn ? '#F9D601' : theme.personal.ink,
-                    fontFamily: roofiTypography.fontFamily.mono,
-                  },
-                ]}>
-                SRC ANNOUNCEMENT
-              </Text>
-            </View>
-            <Text
-              numberOfLines={2}
-              style={[
-                styles.sharedTitle,
-                { color: textColor, fontFamily: roofiTypography.fontFamily.ui },
-              ]}>
-              {message.shared_announcement.title}
-            </Text>
-          </Pressable>
-        ) : null}
+            {/* Message Text Body (direct on canvas, with @mention highlighting) */}
+            {message.body && message.message_type !== 'poll'
+              ? renderFormattedBody(
+                  message.body,
+                  theme.foreground,
+                  brandPalette.ultramarineBlue,
+                )
+              : null}
 
-        {/* Poll */}
-        {message.poll ? (
-          <View style={styles.pollContainer}>
-            <Text
-              style={[
-                styles.pollQuestion,
-                { color: textColor, fontFamily: roofiTypography.fontFamily.ui },
-              ]}>
-              {message.poll.question}
-            </Text>
-            {message.poll.options.map((opt) => {
-              const count = Number(message.poll?.counts?.[opt.id] ?? 0);
-              const total = Number(message.poll?.total_votes ?? 0);
-              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-              const voted = message.poll?.my_votes?.includes(opt.id) ?? false;
-
-              const handleVote = () => {
-                if (!message.poll) return;
-                if (message.poll.allow_multiple) {
-                  const current = new Set(message.poll.my_votes ?? []);
-                  if (current.has(opt.id)) current.delete(opt.id);
-                  else current.add(opt.id);
-                  onVotePoll(message.poll.id, Array.from(current));
-                } else {
-                  onVotePoll(message.poll.id, voted ? [] : [opt.id]);
-                }
-              };
-
-              return (
-                <Pressable
-                  key={opt.id}
-                  onPress={handleVote}
-                  style={[
-                    styles.pollOption,
-                    {
-                      borderColor: voted
-                        ? isOwn
-                          ? '#F9D601'
-                          : brandPalette.ultramarineBlue
-                        : isOwn
-                          ? 'rgba(255,255,255,0.28)'
-                          : theme.border,
-                      backgroundColor: isOwn
-                        ? 'rgba(255,255,255,0.08)'
-                        : theme.surfaceSubtle,
-                    },
-                  ]}>
-                  <View
-                    style={[
-                      styles.pollProgress,
-                      {
-                        width: `${pct}%`,
-                        backgroundColor: isOwn
-                          ? 'rgba(255,255,255,0.18)'
-                          : theme.personal.surface,
-                      },
-                    ]}
-                  />
-                  <View style={styles.pollOptionContent}>
-                    <View style={styles.pollOptionLeft}>
-                      {voted ? (
-                        <CheckCircle2
-                          size={15}
-                          color={isOwn ? '#F9D601' : brandPalette.ultramarineBlue}
-                        />
-                      ) : null}
+            {/* Shared SRC Announcement Card (Autis Event/Card style) */}
+            {message.message_type === 'announcement_share' &&
+            message.shared_announcement_id ? (
+              <PressableScale
+                pressedScale={0.985}
+                onPress={() => onOpenAnnouncement(message.shared_announcement_id!)}
+                style={styles.fullWidth}>
+                <View style={cardSurfaceStyle}>
+                  <View style={styles.cardTagRow}>
+                    <View
+                      style={[
+                        styles.cardTagPill,
+                        { backgroundColor: theme.personal.surface },
+                      ]}>
+                      <Megaphone size={12} color={theme.personal.ink} />
                       <Text
                         style={[
-                          styles.pollOptionLabel,
-                          { color: textColor, fontFamily: roofiTypography.fontFamily.body },
+                          styles.cardTagText,
+                          {
+                            color: theme.personal.ink,
+                            fontFamily: roofiTypography.fontFamily.ui,
+                          },
                         ]}>
-                        {opt.label}
+                        SRC Notice
                       </Text>
                     </View>
-                    <Text
-                      style={[
-                        styles.pollPct,
-                        { color: subtleTextColor, fontFamily: roofiTypography.fontFamily.mono },
-                      ]}>
-                      {pct}%
-                    </Text>
+                    <ChevronRight size={16} color={theme.mutedText} />
                   </View>
-                </Pressable>
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      styles.cardTitle,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.display,
+                      },
+                    ]}>
+                    {message.shared_announcement?.title || 'View Announcement'}
+                  </Text>
+                </View>
+              </PressableScale>
+            ) : null}
+
+            {/* Attachments (Images, Videos, Audio, Documents) */}
+            {message.attachments.map((att, idx) => {
+              const url = chatMediaUrl(att.r2_key);
+              if (!url) return null;
+
+              if (att.mime_type.startsWith('image/')) {
+                return (
+                  <PressableScale
+                    key={`${att.r2_key}-${idx}`}
+                    pressedScale={0.985}
+                    onPress={() => onOpenImage(url)}
+                    style={[
+                      styles.mediaCardWrap,
+                      !isDark && styles.cardShadow,
+                    ]}>
+                    <Image
+                      source={{ uri: url }}
+                      style={styles.imagePreview}
+                      contentFit="cover"
+                    />
+                  </PressableScale>
+                );
+              }
+
+              if (att.mime_type.startsWith('video/')) {
+                return (
+                  <PressableScale
+                    key={`${att.r2_key}-${idx}`}
+                    pressedScale={0.985}
+                    onPress={() => setActiveVideoUri(url)}
+                    style={styles.fullWidth}>
+                    <View style={[styles.videoCard, !isDark && styles.cardShadow]}>
+                      <View style={styles.videoPlayBadge}>
+                        <Play size={22} color="#FFFFFF" />
+                      </View>
+                      <View style={styles.videoMetaRow}>
+                        <VideoIcon size={13} color="#FFFFFF" />
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.videoTitle,
+                            { fontFamily: roofiTypography.fontFamily.ui },
+                          ]}>
+                          {att.file_name || 'Video clip'}
+                        </Text>
+                      </View>
+                    </View>
+                  </PressableScale>
+                );
+              }
+
+              if (att.mime_type.startsWith('audio/')) {
+                return (
+                  <View key={`${att.r2_key}-${idx}`} style={styles.fullWidth}>
+                    <AudioAttachmentRow attachment={att} />
+                  </View>
+                );
+              }
+
+              return (
+                <PressableScale
+                  key={`${att.r2_key}-${idx}`}
+                  pressedScale={0.985}
+                  onPress={() => void handleOpenDocument(att)}
+                  style={styles.fullWidth}>
+                  <View style={[...cardSurfaceStyle, styles.docRow]}>
+                    <View
+                      style={[
+                        styles.docIconBox,
+                        { backgroundColor: theme.personal.surface },
+                      ]}>
+                      <FileText size={18} color={theme.personal.ink} />
+                    </View>
+                    <View style={styles.docInfo}>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.docName,
+                          {
+                            color: theme.foreground,
+                            fontFamily: roofiTypography.fontFamily.ui,
+                          },
+                        ]}>
+                        {att.file_name}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.docSize,
+                          {
+                            color: theme.mutedText,
+                            fontFamily: roofiTypography.fontFamily.mono,
+                          },
+                        ]}>
+                        {formatFileSize(att.file_size)}
+                      </Text>
+                    </View>
+                    <Download size={17} color={theme.secondary} />
+                  </View>
+                </PressableScale>
               );
             })}
-            <Text
-              style={[
-                styles.pollMeta,
-                { color: subtleTextColor, fontFamily: roofiTypography.fontFamily.mono },
-              ]}>
-              {message.poll.total_votes} vote{message.poll.total_votes === 1 ? '' : 's'}
-              {message.poll.is_anonymous ? ' · Anonymous' : ''}
-            </Text>
-          </View>
-        ) : null}
 
-        {/* Text body */}
-        {message.body && message.message_type !== 'poll' ? (
-          <Text
-            style={[
-              styles.bodyText,
-              { color: textColor, fontFamily: roofiTypography.fontFamily.body },
-            ]}>
-            {message.body}
-          </Text>
-        ) : null}
+            {/* Autis Interactive Poll Card */}
+            {message.poll ? (
+              <View style={[...cardSurfaceStyle, styles.pollCard]}>
+                <View style={styles.pollHeader}>
+                  <View style={styles.pollHeaderLeft}>
+                    <View
+                      style={[
+                        styles.pollPillTag,
+                        { backgroundColor: theme.personal.surface },
+                      ]}>
+                      <BarChart3 size={13} color={brandPalette.ultramarineBlue} />
+                      <Text
+                        style={[
+                          styles.pollTagText,
+                          {
+                            color: brandPalette.ultramarineBlue,
+                            fontFamily: roofiTypography.fontFamily.ui,
+                          },
+                        ]}>
+                        Poll
+                      </Text>
+                    </View>
+                  </View>
+                  <Text
+                    style={[
+                      styles.pollVoteCount,
+                      {
+                        color: theme.mutedText,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}>
+                    {message.poll.total_votes}{' '}
+                    {message.poll.total_votes === 1 ? 'vote' : 'votes'}
+                  </Text>
+                </View>
 
-        {/* Reactions + timestamp footer */}
-        <View style={styles.footerRow}>
-          {message.reactions.length > 0 ? (
-            <View style={styles.reactionsRow}>
-              {message.reactions.map((r) => (
-                <Pressable
-                  key={r.emoji}
-                  onPress={() => onToggleReaction(message.id, r.emoji)}
+                <Text
                   style={[
-                    styles.reactionPill,
+                    styles.pollQuestion,
                     {
-                      backgroundColor: r.reacted_by_me
-                        ? isOwn
-                          ? 'rgba(255,255,255,0.28)'
-                          : theme.personal.surface
-                        : isOwn
-                          ? 'rgba(255,255,255,0.12)'
-                          : theme.surfaceSubtle,
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.ui,
                     },
                   ]}>
-                  <Text style={styles.reactionText}>
-                    {r.emoji} {r.count}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : (
-            <View />
-          )}
-          <Text
-            style={[
-              styles.timeText,
-              { color: subtleTextColor, fontFamily: roofiTypography.fontFamily.mono },
-            ]}>
-            {formatTime(message.created_at)}
-          </Text>
-        </View>
-      </Pressable>
+                  {message.poll.question}
+                </Text>
+
+                <View style={styles.pollOptionsList}>
+                  {message.poll.options.map((opt) => {
+                    const count = message.poll?.counts?.[opt.id] ?? 0;
+                    const total = message.poll?.total_votes ?? 0;
+                    const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+                    const selected =
+                      message.poll?.my_votes?.includes(opt.id) ?? false;
+
+                    return (
+                      <PressableScale
+                        key={opt.id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        accessibilityLabel={`${opt.label}${total > 0 ? `, ${pct}% (${count})` : ''}`}
+                        pressedScale={0.985}
+                        onPress={() => {
+                          hapticSelection();
+                          const current = message.poll?.my_votes ?? [];
+                          const next = message.poll?.allow_multiple
+                            ? selected
+                              ? current.filter((v) => v !== opt.id)
+                              : [...current, opt.id]
+                            : [opt.id];
+                          onVotePoll(message.poll!.id, next);
+                        }}
+                        style={[
+                          styles.pollOption,
+                          {
+                            backgroundColor: theme.surfaceSubtle,
+                            borderColor: selected
+                              ? brandPalette.ultramarineBlue
+                              : 'transparent',
+                            borderWidth: selected ? 1.5 : 0,
+                          },
+                        ]}>
+                        {pct > 0 ? (
+                          <View
+                            style={[
+                              styles.pollOptionFill,
+                              {
+                                width: `${pct}%`,
+                                backgroundColor: selected
+                                  ? isDark
+                                    ? 'rgba(30,69,251,0.28)'
+                                    : 'rgba(30,69,251,0.12)'
+                                  : isDark
+                                    ? 'rgba(255,255,255,0.08)'
+                                    : 'rgba(15,23,42,0.06)',
+                              },
+                            ]}
+                          />
+                        ) : null}
+
+                        <View style={styles.pollOptionInner}>
+                          <View style={styles.pollOptionLeft}>
+                            {selected ? (
+                              <View
+                                style={[
+                                  styles.pollCheckCircle,
+                                  { backgroundColor: brandPalette.ultramarineBlue },
+                                ]}>
+                                <Check size={11} color="#FFFFFF" strokeWidth={2.6} />
+                              </View>
+                            ) : (
+                              <View
+                                style={[
+                                  styles.pollRadioCircle,
+                                  { borderColor: theme.border },
+                                ]}
+                              />
+                            )}
+                            <Text
+                              style={[
+                                styles.pollOptionLabel,
+                                {
+                                  color: selected
+                                    ? brandPalette.ultramarineBlue
+                                    : theme.foreground,
+                                  fontFamily: roofiTypography.fontFamily.body,
+                                  fontWeight: selected ? '600' : '400',
+                                },
+                              ]}>
+                              {opt.label}
+                            </Text>
+                          </View>
+
+                          {total > 0 ? (
+                            <Text
+                              style={[
+                                styles.pollOptionPct,
+                                {
+                                  color: selected
+                                    ? brandPalette.ultramarineBlue
+                                    : theme.secondary,
+                                  fontFamily: roofiTypography.fontFamily.body,
+                                  fontWeight: selected ? '600' : '400',
+                                },
+                              ]}>
+                              {pct}% · {count}
+                            </Text>
+                          ) : null}
+                        </View>
+                      </PressableScale>
+                    );
+                  })}
+                </View>
+
+                <Text
+                  style={[
+                    styles.pollFooter,
+                    {
+                      color: theme.mutedText,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}>
+                  {(message.poll.my_votes?.length ?? 0) > 0
+                    ? 'You voted · Tap another option to change'
+                    : message.poll.is_anonymous
+                      ? 'Anonymous poll · Tap an option to vote'
+                      : 'Tap an option to vote'}
+                </Text>
+              </View>
+            ) : null}
+          </>
+        )}
+
+        {/* Autis Reaction Pills */}
+        {!message.deleted_at && message.reactions.length > 0 ? (
+          <View style={styles.reactionsRow}>
+            {message.reactions.map((rx) => (
+              <PressableScale
+                key={rx.emoji}
+                accessibilityRole="button"
+                accessibilityState={{ selected: rx.reacted_by_me }}
+                accessibilityLabel={`${rx.emoji} ${rx.count}`}
+                pressedScale={0.9}
+                hitSlop={7}
+                onPress={() => {
+                  hapticSelection();
+                  onToggleReaction(message.id, rx.emoji);
+                }}
+                style={[
+                  styles.reactionPill,
+                  {
+                    backgroundColor: rx.reacted_by_me
+                      ? brandPalette.ultramarineBlue
+                      : theme.surface,
+                    borderWidth: !rx.reacted_by_me && isDark ? 1 : 0,
+                    borderColor: theme.border,
+                  },
+                  !isDark && !rx.reacted_by_me && styles.reactionShadow,
+                ]}>
+                <Text style={styles.reactionEmoji}>{rx.emoji}</Text>
+                <Text
+                  style={[
+                    styles.reactionCount,
+                    {
+                      color: rx.reacted_by_me ? '#FFFFFF' : theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}>
+                  {rx.count}
+                </Text>
+              </PressableScale>
+            ))}
+          </View>
+        ) : null}
+      </View>
 
       {activeVideoUri ? (
         <VideoModal
@@ -752,247 +871,345 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
           onClose={() => setActiveVideoUri(null)}
         />
       ) : null}
-    </View>
+    </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    marginBottom: 10,
-    paddingHorizontal: roofiSpacing[3],
-    gap: 8,
-  },
-  rowOwn: {
-    justifyContent: 'flex-end',
-  },
-  rowOther: {
-    justifyContent: 'flex-start',
+    alignItems: 'flex-start',
+    paddingHorizontal: 16,
+    gap: 12,
   },
   avatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-  },
-  avatarFallback: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    marginTop: 2,
+  },
+  avatarSpacer: {
+    width: 38,
+  },
+  avatarImg: {
+    width: 38,
+    height: 38,
   },
   avatarInitial: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 15,
   },
-  bubble: {
-    maxWidth: '80%',
-    borderRadius: roofiRadii.xl,
-    borderCurve: 'continuous',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 6,
+  contentCol: {
+    flex: 1,
+    alignItems: 'flex-start',
+    gap: 4,
   },
-  deletedBubble: {
-    borderRadius: roofiRadii.xl,
-    borderWidth: 1,
-    paddingHorizontal: roofiSpacing[3],
-    paddingVertical: roofiSpacing[2],
-  },
-  deletedText: {
-    fontSize: 13,
-    fontStyle: 'italic',
-  },
-  senderHeader: {
+  headerRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 8,
   },
   senderName: {
-    fontSize: 12.5,
+    fontSize: 15,
     fontWeight: '600',
-    flexShrink: 1,
+    lineHeight: 20,
   },
-  rolePill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: roofiRadii.pill,
+  roleInline: {
+    fontSize: 11.5,
+    opacity: 0.85,
   },
-  rolePillText: {
-    fontSize: 10,
-    fontWeight: '600',
+  timeStamp: {
+    fontSize: 11.5,
+    fontVariant: ['tabular-nums'],
+  },
+  bodyText: {
+    fontSize: 15,
+    lineHeight: 21.5,
+  },
+  deletedText: {
+    fontSize: 13.5,
+    fontStyle: 'italic',
+  },
+  fullWidth: {
+    width: '100%',
+  },
+  surfaceCard: {
+    width: '100%',
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    padding: 14,
+    gap: 8,
+    marginTop: 3,
+  },
+  cardShadow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.06,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 3 },
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
   },
   replyBox: {
+    width: '100%',
     borderLeftWidth: 3,
-    borderRadius: roofiRadii.md,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginBottom: 2,
   },
-  replyAuthor: {
+  replySender: {
     fontSize: 11.5,
     fontWeight: '600',
   },
-  replyBody: {
-    fontSize: 12,
+  replySnippet: {
+    fontSize: 12.5,
+    marginTop: 1,
   },
-  imageWrap: {
-    borderRadius: roofiRadii.lg,
+  cardTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cardTagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: roofiRadii.pill,
+  },
+  cardTagText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  cardTitle: {
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  mediaCardWrap: {
+    width: '100%',
+    borderRadius: 18,
     overflow: 'hidden',
+    marginTop: 3,
   },
   imagePreview: {
-    width: 220,
-    height: 180,
-    borderRadius: roofiRadii.lg,
+    width: '100%',
+    height: 220,
+    borderRadius: 18,
   },
   videoCard: {
+    width: '100%',
+    height: 180,
+    borderRadius: 18,
+    backgroundColor: '#0F172A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 3,
+    gap: 10,
+  },
+  videoPlayBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  videoMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: 10,
-    borderRadius: roofiRadii.lg,
-    minWidth: 210,
+    gap: 6,
+    paddingHorizontal: 14,
   },
-  fileCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 10,
-    borderRadius: roofiRadii.lg,
-    minWidth: 210,
-  },
-  fileMeta: {
-    flex: 1,
-    gap: 2,
-  },
-  fileName: {
-    fontSize: 13,
-  },
-  fileSize: {
-    fontSize: 11,
+  videoTitle: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
   },
   audioRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    minWidth: 200,
-    paddingVertical: 2,
+    gap: 12,
   },
   audioPlayBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   audioTrackWrap: {
     flex: 1,
-    gap: 4,
+    gap: 5,
   },
   audioTrackBg: {
-    height: 4,
-    borderRadius: 2,
+    height: 5,
+    borderRadius: 3,
     overflow: 'hidden',
   },
   audioTrackFill: {
-    height: '100%',
-    borderRadius: 2,
+    height: 5,
+    borderRadius: 3,
   },
   audioDuration: {
     fontSize: 11,
   },
-  sharedCard: {
-    borderRadius: roofiRadii.lg,
-    padding: 10,
-    gap: 4,
-    minWidth: 210,
+  docRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  sharedHeader: {
+  docIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  docInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  docName: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  docSize: {
+    fontSize: 11,
+  },
+  pollCard: {
+    padding: 15,
+    gap: 12,
+  },
+  pollHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  pollHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  pollPillTag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: roofiRadii.pill,
   },
-  sharedTag: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  sharedTitle: {
-    fontSize: 13.5,
-  },
-  pollContainer: {
-    minWidth: 225,
-    gap: 6,
-  },
-  pollQuestion: {
-    fontSize: 14.5,
+  pollTagText: {
+    fontSize: 12.5,
     fontWeight: '600',
   },
+  pollVoteCount: {
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  pollQuestion: {
+    fontSize: 16,
+    fontWeight: '600',
+    lineHeight: 22,
+    letterSpacing: -0.2,
+  },
+  pollOptionsList: {
+    gap: 8,
+  },
   pollOption: {
-    position: 'relative',
+    minHeight: 44,
+    borderRadius: 13,
+    borderCurve: 'continuous',
     overflow: 'hidden',
-    borderRadius: roofiRadii.md,
-    borderWidth: 1,
-    minHeight: 36,
     justifyContent: 'center',
   },
-  pollProgress: {
+  pollOptionFill: {
     position: 'absolute',
     left: 0,
     top: 0,
     bottom: 0,
   },
-  pollOptionContent: {
+  pollOptionInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 10,
   },
   pollOptionLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    flex: 1,
+    gap: 9,
+  },
+  pollCheckCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pollRadioCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
   },
   pollOptionLabel: {
-    fontSize: 13,
-    flexShrink: 1,
+    flex: 1,
+    fontSize: 14,
   },
-  pollPct: {
+  pollOptionPct: {
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  pollFooter: {
     fontSize: 11.5,
-  },
-  pollMeta: {
-    fontSize: 11,
-  },
-  bodyText: {
-    fontSize: 14.5,
-    lineHeight: 20,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
   },
   reactionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 4,
-    flex: 1,
+    gap: 6,
+    marginTop: 4,
   },
   reactionPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    minHeight: 30,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: roofiRadii.pill,
   },
-  reactionText: {
-    fontSize: 12,
+  reactionShadow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.06,
+        shadowRadius: 6,
+        shadowOffset: { width: 0, height: 2 },
+      },
+      android: {
+        elevation: 1,
+      },
+    }),
   },
-  timeText: {
-    fontSize: 10.5,
+  reactionEmoji: {
+    fontSize: 13.5,
+  },
+  reactionCount: {
+    fontSize: 12,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   videoModalBackdrop: {
     flex: 1,

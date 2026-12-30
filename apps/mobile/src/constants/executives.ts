@@ -16,7 +16,7 @@ export const SRC_EXECUTIVES: SrcExecutive[] = [
   },
   {
     name: 'RT. HON. EMPRESS SHADDAI MOLSON GATTOR',
-    role: 'First female Speaker of Parliament of KsTU',
+    role: 'Speaker of Parliament',
     image: require('@/assets/images/executives/empress.jpeg'),
     imagePosition: 'center',
   },

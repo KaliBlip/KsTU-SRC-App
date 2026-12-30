@@ -1,7 +1,6 @@
 /* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { router } from 'expo-router';
 import {
   BookOpen,
   Building2,
@@ -60,6 +59,7 @@ import {
 } from '@/hooks/use-auth';
 import { formatIndexNumber } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { safeBack } from '@/lib/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
@@ -425,7 +425,7 @@ export default function EditProfileScreen() {
               </View>
 
               <Pressable
-                onPress={() => router.back()}
+                onPress={() => safeBack('/profile')}
                 hitSlop={8}
                 style={({ pressed }) => [
                   styles.backBtn,

@@ -4,50 +4,29 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopHeader } from '@/components/ui/TopHeader';
 import { SRC_EXECUTIVES } from '@/constants/executives';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { useTheme } from '@/theme/useTheme';
 
 export default function ExecutivesScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { topInset } = useScrollHeader();
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={['top', 'bottom']}>
-      <TopHeader title="SRC Executives" />
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
+      <TopHeader floating title="SRC Executives" />
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: topInset, paddingBottom: insets.bottom + 32 },
+        ]}
         showsVerticalScrollIndicator={false}>
-        {/* Borderless Editorial Header */}
-        <View style={styles.intro}>
-          <Text
-            style={[
-              styles.heading,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.display,
-              },
-            ]}>
-            Meet Your Leadership
-          </Text>
-          <Text
-            style={[
-              styles.subtitle,
-              {
-                color: theme.secondary,
-                fontFamily: roofiTypography.fontFamily.body,
-              },
-            ]}>
-            Elected student leaders championing welfare, representation, and
-            campus life across Amakom and Adako Jachie.
-          </Text>
-        </View>
-
         {/* Borderless Full-Bleed Executives Grid */}
         <View style={styles.grid}>
           {SRC_EXECUTIVES.map((exec) => (
@@ -108,7 +87,7 @@ export default function ExecutivesScreen() {
 
         {/* Borderless About Link */}
         <Pressable
-          onPress={() => router.push('/(app)/about')}
+          onPress={() => router.navigate('/about')}
           style={({ pressed }) => [
             styles.aboutCta,
             { backgroundColor: theme.surfaceSubtle },
@@ -139,7 +118,7 @@ export default function ExecutivesScreen() {
           <ArrowRight size={17} color={theme.mutedText} strokeWidth={1.8} />
         </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -150,19 +129,6 @@ const styles = StyleSheet.create({
     paddingTop: roofiSpacing[3],
     paddingBottom: roofiSpacing[10],
     gap: roofiSpacing[5],
-  },
-  intro: {
-    gap: roofiSpacing[1],
-    paddingTop: roofiSpacing[1],
-  },
-  heading: {
-    fontSize: 28,
-    lineHeight: 33,
-  },
-  subtitle: {
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 2,
   },
   grid: {
     flexDirection: 'row',

@@ -19,11 +19,12 @@ import {
   ShieldCheck,
 } from 'lucide-react-native';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SocialLinksGrid } from '@/components/SocialLinksGrid';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { useTheme } from '@/theme/useTheme';
 
 const SRC_AVATAR = require('@/assets/images/src-avatar.jpg');
@@ -99,6 +100,8 @@ function GroupedCard({ children }: { children: React.ReactNode }) {
 export default function AboutScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { topInset } = useScrollHeader();
   const version = Constants.expoConfig?.version ?? '1.3.0';
   const buildNumber =
     Constants.expoConfig?.ios?.buildNumber ??
@@ -110,13 +113,14 @@ export default function AboutScreen() {
   const chipBg = isDark ? '#27292E' : '#EFEFEF';
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: canvasBg }]}
-      edges={['top', 'bottom']}>
-      <TopHeader title="About KsTU SRC" />
+    <View style={[styles.safe, { backgroundColor: canvasBg }]}>
+      <TopHeader floating title="About KsTU SRC" />
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: topInset, paddingBottom: insets.bottom + 32 },
+        ]}
         showsVerticalScrollIndicator={false}>
         {/* Calm Editorial Identity Header */}
         <View
@@ -444,7 +448,7 @@ export default function AboutScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Read SRC Constitution and Handbooks"
-              onPress={() => router.push('/(app)/(resources)/legal')}
+              onPress={() => router.navigate('/legal')}
               style={({ pressed }) => [
                 styles.infoRow,
                 pressed && styles.pressed,
@@ -557,7 +561,7 @@ export default function AboutScreen() {
           </Text>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
