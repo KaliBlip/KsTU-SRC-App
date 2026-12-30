@@ -28,6 +28,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ChatChannel, ChatScope } from '@/api/chat';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
+import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
 import {
@@ -90,7 +91,15 @@ export default function ChatsScreen() {
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
+  const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
+
+  const toggleSearch = () => {
+    setSearchOpen((prev) => {
+      if (prev) setSearch('');
+      return !prev;
+    });
+  };
 
   const channelsQuery = useChatChannels();
   const { refreshing, onRefresh } = useManualRefresh(() =>
@@ -249,7 +258,7 @@ export default function ChatsScreen() {
     );
   };
 
-  const headerOverlayHeight = insets.top + 132;
+  const headerOverlayHeight = insets.top + (searchOpen ? 132 : 76);
 
   return (
     <View
@@ -265,7 +274,7 @@ export default function ChatsScreen() {
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingTop: headerOverlayHeight + 14,
+            paddingTop: headerOverlayHeight + 8,
             paddingBottom: BottomTabInset + roofiSpacing[6],
           },
         ]}
@@ -318,7 +327,7 @@ export default function ChatsScreen() {
         )}
       </ScrollView>
 
-      {/* Fixed iOS 26 Progressive Fade + Header & Floating Search Bar */}
+      {/* Fixed iOS 26 Progressive Fade + Header & Collapsible Search Bar */}
       <View
         pointerEvents="box-none"
         style={[styles.fixedHeaderWrap, { paddingTop: insets.top }]}>
@@ -348,45 +357,72 @@ export default function ChatsScreen() {
               Your Channels
             </Text>
           </View>
+
+          <LiquidGlassSurface
+            borderRadius={21}
+            intensity={68}
+            tint={theme.scheme}
+            glassStyle="regular"
+            interactive
+            style={styles.searchOrb}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={searchOpen ? 'Close search' : 'Search channels'}
+              onPress={toggleSearch}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.searchOrbInner,
+                pressed && { opacity: 0.72 },
+              ]}>
+              {searchOpen ? (
+                <X size={18} color={theme.foreground} strokeWidth={2} />
+              ) : (
+                <Search size={18} color={theme.foreground} strokeWidth={1.9} />
+              )}
+            </Pressable>
+          </LiquidGlassSurface>
         </View>
 
-        {/* Floating Pill Search Bar */}
-        <View
-          style={[
-            styles.searchBar,
-            {
-              backgroundColor: theme.surface,
-              borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'transparent',
-              borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-            },
-            !isDark && styles.searchShadow,
-          ]}>
-          <Search size={18} color={theme.mutedText} strokeWidth={1.9} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search messages"
-            placeholderTextColor={theme.mutedText}
-            selectionColor={brandPalette.ultramarineBlue}
-            keyboardAppearance={isDark ? 'dark' : 'light'}
-            accessibilityLabel="Search messages"
+        {/* Collapsible Floating Pill Search Bar */}
+        {searchOpen ? (
+          <View
             style={[
-              styles.searchInput,
+              styles.searchBar,
               {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.body,
+                backgroundColor: theme.surface,
+                borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'transparent',
+                borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
               },
-            ]}
-          />
-          {search.length > 0 ? (
-            <Pressable
-              onPress={() => setSearch('')}
-              hitSlop={10}
-              accessibilityLabel="Clear search">
-              <X size={16} color={theme.mutedText} />
-            </Pressable>
-          ) : null}
-        </View>
+              !isDark && styles.searchShadow,
+            ]}>
+            <Search size={18} color={theme.mutedText} strokeWidth={1.9} />
+            <TextInput
+              autoFocus
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search channels…"
+              placeholderTextColor={theme.mutedText}
+              selectionColor={brandPalette.ultramarineBlue}
+              keyboardAppearance={isDark ? 'dark' : 'light'}
+              accessibilityLabel="Search channels"
+              style={[
+                styles.searchInput,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
+              ]}
+            />
+            {search.length > 0 ? (
+              <Pressable
+                onPress={() => setSearch('')}
+                hitSlop={10}
+                accessibilityLabel="Clear search">
+                <X size={16} color={theme.mutedText} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -416,6 +452,15 @@ const styles = StyleSheet.create({
   headerTextWrap: {
     flex: 1,
     gap: 1,
+  },
+  searchOrb: {
+    width: 42,
+    height: 42,
+  },
+  searchOrbInner: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   eyebrow: {
     fontSize: 12,
