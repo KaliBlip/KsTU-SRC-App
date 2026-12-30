@@ -150,3 +150,23 @@ export async function deleteR2Prefix(
     continuationToken = token ? xmlValue(token[1]) : undefined;
   } while (continuationToken);
 }
+
+/** Deletes a specific list of R2 object keys in small parallel batches. */
+export async function deleteR2Keys(
+  credentials: R2Credentials,
+  bucket: string,
+  keys: string[],
+): Promise<void> {
+  const uniqueKeys = Array.from(
+    new Set(keys.map((k) => k.replace(/^\/+/, '').trim()).filter(Boolean)),
+  );
+  for (let index = 0; index < uniqueKeys.length; index += 8) {
+    const responses = await Promise.all(
+      uniqueKeys.slice(index, index + 8).map((key) =>
+        signedRequest(credentials, 'DELETE', bucket, key),
+      ),
+    );
+    const failed = responses.find((response) => !response.ok && response.status !== 404);
+    if (failed) throw new Error(`Could not remove a media file (${failed.status}).`);
+  }
+}

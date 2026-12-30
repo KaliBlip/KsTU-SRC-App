@@ -19,7 +19,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
 import { jsonResponse as baseJsonResponse, getCorsHeaders } from '../_shared/cors.ts';
 
-type StaffRole = 'dept_exec' | 'faculty_exec' | 'exec' | 'admin';
+type StaffRole = 'program_exec' | 'dept_exec' | 'faculty_exec' | 'exec' | 'admin';
 
 type HandoverAction =
   | 'invite_exec'
@@ -27,11 +27,15 @@ type HandoverAction =
   | 'update_role'
   | 'revoke_exec'
   | 'restore_exec'
-  | 'send_password_reset';
+  | 'send_password_reset'
+  | 'approve_program_exec_request'
+  | 'reject_program_exec_request';
 
 interface ManageExecRequestBody {
   action?: HandoverAction;
   user_id?: string;
+  request_id?: number;
+  rejection_reason?: string;
   email?: string;
   full_name?: string;
   portfolio?: string;
@@ -39,11 +43,13 @@ interface ManageExecRequestBody {
   role?: StaffRole;
   faculty_id?: number | null;
   dept_id?: number | null;
+  program_id?: number | null;
   permissions?: string[] | null;
   redirect_to?: string;
 }
 
 const VALID_STAFF_ROLES = new Set<StaffRole>([
+  'program_exec',
   'dept_exec',
   'faculty_exec',
   'exec',
@@ -65,6 +71,8 @@ function defaultPortfolioForRole(role: StaffRole): string {
       return 'Faculty Executive';
     case 'dept_exec':
       return 'Department Executive';
+    case 'program_exec':
+      return 'Program Executive';
     case 'exec':
     default:
       return 'SRC Executive Officer';
@@ -161,6 +169,7 @@ Deno.serve(async (req: Request) => {
     role: StaffRole,
     facultyId?: number | null,
     deptId?: number | null,
+    programId?: number | null,
   ): string | null {
     if (role === 'faculty_exec' && !facultyId) {
       return 'Faculty Executive requires a faculty_id assignment.';
@@ -168,7 +177,127 @@ Deno.serve(async (req: Request) => {
     if (role === 'dept_exec' && (!facultyId || !deptId)) {
       return 'Department Executive requires both faculty_id and dept_id assignments.';
     }
+    if (role === 'program_exec' && (!facultyId || !deptId || !programId)) {
+      return 'Program Executive requires faculty_id, dept_id, and program_id assignments.';
+    }
     return null;
+  }
+
+  if (action === 'approve_program_exec_request' || action === 'reject_program_exec_request') {
+    const requestId = Number(body.request_id);
+    if (!Number.isFinite(requestId) || requestId <= 0) {
+      return jsonResponse({ error: 'Valid request_id is required' }, 400);
+    }
+
+    const { data: reqRow, error: reqErr } = await adminClient
+      .from('exec_role_requests')
+      .select('*')
+      .eq('id', requestId)
+      .single();
+
+    if (reqErr || !reqRow) {
+      return jsonResponse({ error: 'Nomination request not found' }, 404);
+    }
+
+    if (reqRow.status !== 'pending') {
+      return jsonResponse({ error: `Nomination is already ${reqRow.status}` }, 409);
+    }
+
+    const nowIso = new Date().toISOString();
+
+    if (action === 'reject_program_exec_request') {
+      const { error: rejectErr } = await callerClient
+        .from('exec_role_requests')
+        .update({
+          status: 'rejected',
+          reviewed_by: caller.id,
+          reviewed_at: nowIso,
+          rejection_reason: (body.rejection_reason || '').trim() || 'Declined by administrator',
+          updated_at: nowIso,
+        })
+        .eq('id', requestId);
+
+      if (rejectErr) {
+        return jsonResponse({ error: rejectErr.message }, 500);
+      }
+
+      return jsonResponse({
+        success: true,
+        request_id: requestId,
+        status: 'rejected',
+        message: 'Program Executive nomination rejected.',
+      });
+    }
+
+    // Approve & promote target student to program_exec
+    const { data: targetUser, error: targetUserErr } = await adminClient
+      .from('profiles')
+      .select('id, name, email, status')
+      .eq('id', reqRow.target_user_id)
+      .single();
+
+    if (targetUserErr || !targetUser || targetUser.status !== 1) {
+      return jsonResponse({ error: 'Target student account is inactive or missing' }, 400);
+    }
+
+    const permissions = ['chat_moderation'];
+    await adminClient.auth.admin.updateUserById(reqRow.target_user_id, {
+      app_metadata: {
+        role: 'program_exec',
+        portfolio: reqRow.portfolio,
+        academic_year: reqRow.academic_year,
+        faculty_id: reqRow.faculty_id,
+        dept_id: reqRow.dept_id,
+        program_id: reqRow.program_id,
+        permissions,
+        revoked_exec: false,
+      },
+    });
+
+    const { error: promoteErr } = await callerClient
+      .from('profiles')
+      .update({
+        role: 'program_exec',
+        portfolio: reqRow.portfolio,
+        academic_year: reqRow.academic_year,
+        faculty_id: reqRow.faculty_id,
+        dept_id: reqRow.dept_id,
+        program_id: reqRow.program_id,
+        permissions,
+        status: 1,
+        revoked_at: null,
+        previous_role: null,
+        profile_completed: true,
+        updated_at: nowIso,
+      })
+      .eq('id', reqRow.target_user_id);
+
+    if (promoteErr) {
+      return jsonResponse({ error: promoteErr.message }, 500);
+    }
+
+    const { error: approveErr } = await callerClient
+      .from('exec_role_requests')
+      .update({
+        status: 'approved',
+        reviewed_by: caller.id,
+        reviewed_at: nowIso,
+        rejection_reason: null,
+        updated_at: nowIso,
+      })
+      .eq('id', requestId);
+
+    if (approveErr) {
+      return jsonResponse({ error: approveErr.message }, 500);
+    }
+
+    return jsonResponse({
+      success: true,
+      request_id: requestId,
+      user_id: reqRow.target_user_id,
+      status: 'approved',
+      message: `Approved ${targetUser.name} as Program Executive.`,
+    });
   }
 
   if (action === 'invite_exec') {
@@ -176,14 +305,21 @@ Deno.serve(async (req: Request) => {
     const fullName = (body.full_name || '').trim();
     const targetRole = normalizeStaffRole(body.role);
     const facultyId =
-      targetRole === 'faculty_exec' || targetRole === 'dept_exec'
+      targetRole === 'faculty_exec' || targetRole === 'dept_exec' || targetRole === 'program_exec'
         ? body.faculty_id ?? null
         : null;
-    const deptId = targetRole === 'dept_exec' ? body.dept_id ?? null : null;
+    const deptId =
+      targetRole === 'dept_exec' || targetRole === 'program_exec'
+        ? body.dept_id ?? null
+        : null;
+    const programId =
+      targetRole === 'program_exec' ? body.program_id ?? null : null;
     const permissions =
       targetRole === 'exec' && Array.isArray(body.permissions)
         ? body.permissions
-        : null;
+        : targetRole === 'program_exec'
+          ? ['chat_moderation']
+          : null;
     const portfolio = (body.portfolio || '').trim() || defaultPortfolioForRole(targetRole);
     const academicYear = (body.academic_year || '').trim() || '2025/2026';
 
@@ -194,7 +330,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const scopeErr = validateScope(targetRole, facultyId, deptId);
+    const scopeErr = validateScope(targetRole, facultyId, deptId, programId);
     if (scopeErr) return jsonResponse({ error: scopeErr }, 400);
 
     const nowIso = new Date().toISOString();
@@ -214,6 +350,7 @@ Deno.serve(async (req: Request) => {
           academic_year: academicYear,
           faculty_id: facultyId,
           dept_id: deptId,
+          program_id: programId,
           permissions,
           revoked_exec: false,
         },
@@ -228,6 +365,7 @@ Deno.serve(async (req: Request) => {
           academic_year: academicYear,
           faculty_id: facultyId,
           dept_id: deptId,
+          program_id: programId,
           permissions,
           status: 1,
           revoked_at: null,
@@ -282,6 +420,7 @@ Deno.serve(async (req: Request) => {
         academic_year: academicYear,
         faculty_id: facultyId,
         dept_id: deptId,
+        program_id: programId,
         permissions,
         revoked_exec: false,
       },
@@ -297,6 +436,7 @@ Deno.serve(async (req: Request) => {
         academic_year: academicYear,
         faculty_id: facultyId,
         dept_id: deptId,
+        program_id: programId,
         permissions,
         profile_completed: true,
         status: 1,
@@ -322,7 +462,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: targetProfile, error: targetError } = await adminClient
     .from('profiles')
-    .select('id, email, name, role, status, previous_role, faculty_id, dept_id, portfolio, academic_year, permissions')
+    .select('id, email, name, role, status, previous_role, faculty_id, dept_id, program_id, portfolio, academic_year, permissions')
     .eq('id', targetUserId)
     .single();
 
@@ -354,21 +494,27 @@ Deno.serve(async (req: Request) => {
     }
 
     const facultyId =
-      newRole === 'faculty_exec' || newRole === 'dept_exec'
+      newRole === 'faculty_exec' || newRole === 'dept_exec' || newRole === 'program_exec'
         ? (body.faculty_id !== undefined ? body.faculty_id : targetProfile.faculty_id)
         : null;
     const deptId =
-      newRole === 'dept_exec'
+      newRole === 'dept_exec' || newRole === 'program_exec'
         ? (body.dept_id !== undefined ? body.dept_id : targetProfile.dept_id)
         : null;
+    const programId =
+      newRole === 'program_exec'
+        ? (body.program_id !== undefined ? body.program_id : targetProfile.program_id)
+        : null;
 
-    const scopeErr = validateScope(newRole, facultyId, deptId);
+    const scopeErr = validateScope(newRole, facultyId, deptId, programId);
     if (scopeErr) return jsonResponse({ error: scopeErr }, 400);
 
     const permissions =
       newRole === 'exec'
         ? (body.permissions !== undefined ? body.permissions : targetProfile.permissions)
-        : null;
+        : newRole === 'program_exec'
+          ? ['chat_moderation']
+          : null;
     const portfolio =
       body.portfolio !== undefined
         ? body.portfolio.trim() || defaultPortfolioForRole(newRole)
@@ -388,6 +534,7 @@ Deno.serve(async (req: Request) => {
         academic_year: academicYear,
         faculty_id: facultyId,
         dept_id: deptId,
+        program_id: programId,
         permissions,
         updated_at: new Date().toISOString(),
       })
@@ -404,6 +551,7 @@ Deno.serve(async (req: Request) => {
         academic_year: academicYear,
         faculty_id: facultyId,
         dept_id: deptId,
+        program_id: programId,
         permissions,
       },
     });
