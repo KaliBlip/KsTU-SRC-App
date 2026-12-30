@@ -1018,3 +1018,15 @@ export interface ChatModerationReport {
   created_at: string;
 }
 
+export interface InvitableExecOption {
+  user_id: string;
+  name: string;
+  user_img: string | null;
+  role: UserRole;
+  portfolio: string | null;
+  faculty_id: number | null;
+  dept_id: number | null;
+  already_invited: boolean;
+  invite_role: ChatInviteRole | null;
+}
+

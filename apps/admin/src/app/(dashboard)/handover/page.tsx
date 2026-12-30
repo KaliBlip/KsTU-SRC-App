@@ -86,6 +86,11 @@ export default function UsersAndRolesPage() {
   const [selectedModules, setSelectedModules] = useState<AdminModuleKey[]>(DEFAULT_EXEC_MODULES);
   const [submitting, setSubmitting] = useState(false);
 
+  // Nomination Rejection Dialog State
+  const [rejectTarget, setRejectTarget] = useState<ExecRoleRequest | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const rejectDialogRef = useRef<HTMLDialogElement>(null);
+
   const showToast = (type: 'success' | 'error', text: string) => {
     if (type === 'success') {
       toast.success('Users & Roles', text);
@@ -307,19 +312,23 @@ export default function UsersAndRolesPage() {
     return true;
   });
 
-  const handleReviewNomination = async (
+  const openRejectDialog = (req: ExecRoleRequest) => {
+    setRejectTarget(req);
+    setRejectReason('');
+    rejectDialogRef.current?.showModal();
+  };
+
+  const closeRejectDialog = () => {
+    rejectDialogRef.current?.close();
+    setRejectTarget(null);
+    setRejectReason('');
+  };
+
+  const executeReviewNomination = async (
     req: ExecRoleRequest,
     decision: 'approve' | 'reject',
+    rejectionReason?: string,
   ) => {
-    let rejectionReason: string | undefined;
-    if (decision === 'reject') {
-      const input = window.prompt(
-        `Optional reason for declining ${req.target_name}'s nomination:`,
-      );
-      if (input === null) return;
-      rejectionReason = input.trim() || undefined;
-    }
-
     setBusyId(`nom-${req.id}`);
     const res = await reviewProgramExecRequest({
       request_id: req.id,
@@ -333,7 +342,19 @@ export default function UsersAndRolesPage() {
     setRoster(updatedRoster);
     setPendingRequests(updatedReqs);
     setBusyId(null);
+    closeRejectDialog();
     showToast(res.success ? 'success' : 'error', res.message);
+  };
+
+  const handleReviewNomination = async (
+    req: ExecRoleRequest,
+    decision: 'approve' | 'reject',
+  ) => {
+    if (decision === 'reject') {
+      openRejectDialog(req);
+      return;
+    }
+    await executeReviewNomination(req, 'approve');
   };
 
   const describeScope = (exec: ExecutiveStaffRecord) => {
@@ -891,6 +912,63 @@ export default function UsersAndRolesPage() {
             </PillButton>
           </div>
         </form>
+      </dialog>
+
+      <dialog
+        ref={rejectDialogRef}
+        onCancel={(e) => {
+          e.preventDefault();
+          closeRejectDialog();
+        }}
+        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl backdrop:bg-slate-900/40"
+      >
+        {rejectTarget ? (
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-lg font-display text-slate-900">
+                Decline nomination?
+              </h3>
+              <p className="text-sm text-slate-600 mt-1">
+                Decline {rejectTarget.target_name}&apos;s Program Executive nomination for{' '}
+                {rejectTarget.program_name}.
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="reject-nomination-reason"
+                className="block text-sm font-semibold text-slate-800"
+              >
+                Reason (optional)
+              </label>
+              <textarea
+                id="reject-nomination-reason"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Add a brief reason for the nominator…"
+                className="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 min-h-[84px]"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <PillButton type="button" variant="subtle" onClick={closeRejectDialog}>
+                Cancel
+              </PillButton>
+              <PillButton
+                type="button"
+                variant="danger"
+                disabled={busyId === `nom-${rejectTarget.id}`}
+                onClick={() =>
+                  void executeReviewNomination(
+                    rejectTarget,
+                    'reject',
+                    rejectReason.trim() || undefined,
+                  )
+                }
+              >
+                Decline nomination
+              </PillButton>
+            </div>
+          </div>
+        ) : null}
       </dialog>
     </div>
   );

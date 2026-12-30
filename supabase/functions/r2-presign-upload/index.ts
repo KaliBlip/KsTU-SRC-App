@@ -243,7 +243,7 @@ Deno.serve(async (req: Request) => {
         400,
       );
     }
-    ext = ext || mappedExt;
+    ext = mappedExt;
   } else {
     const mappedExt = IMAGE_MIME_TO_EXT[contentType];
     if (!mappedExt) {

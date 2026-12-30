@@ -4,7 +4,8 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 
 import {
   deleteChatMessage,
@@ -32,6 +33,7 @@ import {
   type SendMessageInput,
 } from '@/api/chat';
 import { supabase } from '@/lib/supabase';
+import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
 
 export const CHAT_KEYS = {
@@ -58,9 +60,44 @@ export function broadcastChatEvent(channelId: string, event: string) {
   });
 }
 
-export function useChatChannels() {
+/**
+ * Mount ONCE at the app root (`(app)/_layout.tsx`) to keep channel summaries
+ * and unread counts live without channel-name collisions across screens.
+ */
+export function useChatChannelsRealtime() {
   const userId = useAuthStore((s) => s.user?.id);
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!userId) return;
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.channels });
+      }, 250);
+    };
+
+    const channel = supabase
+      .channel('chat_channels_live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'chat_channels' },
+        scheduleRefresh,
+      )
+      .subscribe();
+
+    return () => {
+      if (timer) clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [queryClient, userId]);
+}
+
+export function useChatChannels() {
+  const userId = useAuthStore((s) => s.user?.id);
 
   const query = useQuery({
     queryKey: CHAT_KEYS.channels,
@@ -68,25 +105,6 @@ export function useChatChannels() {
     enabled: Boolean(userId),
     staleTime: 15_000,
   });
-
-  useEffect(() => {
-    if (!userId) return;
-
-    const channel = supabase
-      .channel('chat_channels_live')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'chat_channels' },
-        () => {
-          void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.channels });
-        },
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [queryClient, userId]);
 
   const totalUnread = useMemo(
     () =>
@@ -103,9 +121,19 @@ export function useChatChannels() {
   };
 }
 
-export function useChannelMessages(channelId: string) {
+export function useChannelMessages(channelId: string, isFocused = true) {
   const queryClient = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id);
+  const [appActive, setAppActive] = useState(
+    () => AppState.currentState === 'active',
+  );
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      setAppActive(state === 'active');
+    });
+    return () => sub.remove();
+  }, []);
 
   const query = useInfiniteQuery({
     queryKey: CHAT_KEYS.messages(channelId),
@@ -119,14 +147,21 @@ export function useChannelMessages(channelId: string) {
     enabled: Boolean(channelId && userId),
   });
 
-  useEffect(() => {
-    if (!channelId || !userId) return;
+  const isLive = Boolean(channelId && userId && isFocused && appActive);
 
+  useEffect(() => {
+    if (!isLive) return;
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const refresh = () => {
-      void queryClient.invalidateQueries({
-        queryKey: CHAT_KEYS.messages(channelId),
-      });
-      void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.channels });
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        void queryClient.invalidateQueries({
+          queryKey: CHAT_KEYS.messages(channelId),
+        });
+        void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.channels });
+      }, 250);
     };
 
     const rt = supabase
@@ -142,24 +177,6 @@ export function useChannelMessages(channelId: string) {
         },
         refresh,
       )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'chat_message_reactions' },
-        () => {
-          void queryClient.invalidateQueries({
-            queryKey: CHAT_KEYS.messages(channelId),
-          });
-        },
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'chat_poll_votes' },
-        () => {
-          void queryClient.invalidateQueries({
-            queryKey: CHAT_KEYS.messages(channelId),
-          });
-        },
-      )
       .subscribe();
 
     const heartbeat = setInterval(() => {
@@ -168,10 +185,11 @@ export function useChannelMessages(channelId: string) {
     void touchChannelPresence(channelId);
 
     return () => {
+      if (timer) clearTimeout(timer);
       clearInterval(heartbeat);
       void supabase.removeChannel(rt);
     };
-  }, [channelId, queryClient, userId]);
+  }, [channelId, isLive, queryClient]);
 
   return query;
 }
@@ -213,6 +231,9 @@ export function useToggleReaction(channelId: string) {
         queryKey: CHAT_KEYS.messages(channelId),
       });
     },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : 'Could not update reaction.');
+    },
   });
 }
 
@@ -227,6 +248,9 @@ export function useVotePoll(channelId: string) {
         queryKey: CHAT_KEYS.messages(channelId),
       });
     },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : 'Could not submit vote.');
+    },
   });
 }
 
@@ -240,6 +264,9 @@ export function usePinMessage(channelId: string) {
       void queryClient.invalidateQueries({
         queryKey: CHAT_KEYS.messages(channelId),
       });
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : 'Could not update pin.');
     },
   });
 }
@@ -256,14 +283,17 @@ export function useDeleteMessage(channelId: string) {
       });
       void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.channels });
     },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : 'Could not delete message.');
+    },
   });
 }
 
-export function useChannelMembers(channelId: string, search = '') {
+export function useChannelMembers(channelId: string, search = '', enabled = true) {
   return useQuery({
     queryKey: CHAT_KEYS.members(channelId, search),
     queryFn: () => fetchChannelMembers(channelId, search, 60, 0),
-    enabled: Boolean(channelId),
+    enabled: Boolean(channelId) && enabled,
   });
 }
 

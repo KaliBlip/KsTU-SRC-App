@@ -206,19 +206,18 @@ Deno.serve(async (req: Request) => {
     const nowIso = new Date().toISOString();
 
     if (action === 'reject_program_exec_request') {
-      const { error: rejectErr } = await callerClient
-        .from('exec_role_requests')
-        .update({
-          status: 'rejected',
-          reviewed_by: caller.id,
-          reviewed_at: nowIso,
-          rejection_reason: (body.rejection_reason || '').trim() || 'Declined by administrator',
-          updated_at: nowIso,
-        })
-        .eq('id', requestId);
+      const { error: rejectErr } = await callerClient.rpc(
+        'review_exec_role_request',
+        {
+          p_request_id: requestId,
+          p_status: 'rejected',
+          p_rejection_reason:
+            (body.rejection_reason || '').trim() || 'Declined by administrator',
+        },
+      );
 
       if (rejectErr) {
-        return jsonResponse({ error: rejectErr.message }, 500);
+        return jsonResponse({ error: rejectErr.message }, 400);
       }
 
       return jsonResponse({
@@ -229,67 +228,54 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Approve & promote target student to program_exec
-    const { data: targetUser, error: targetUserErr } = await adminClient
-      .from('profiles')
-      .select('id, name, email, status')
-      .eq('id', reqRow.target_user_id)
-      .single();
+    // Approve & promote target student to program_exec atomically via RPC
+    const { data: reviewRows, error: approveErr } = await callerClient.rpc(
+      'review_exec_role_request',
+      {
+        p_request_id: requestId,
+        p_status: 'approved',
+        p_rejection_reason: null,
+      },
+    );
 
-    if (targetUserErr || !targetUser || targetUser.status !== 1) {
-      return jsonResponse({ error: 'Target student account is inactive or missing' }, 400);
+    if (approveErr) {
+      return jsonResponse({ error: approveErr.message }, 400);
     }
 
+    const reviewed = Array.isArray(reviewRows) ? reviewRows[0] : reviewRows;
     const permissions = ['chat_moderation'];
-    await adminClient.auth.admin.updateUserById(reqRow.target_user_id, {
-      app_metadata: {
-        role: 'program_exec',
-        portfolio: reqRow.portfolio,
-        academic_year: reqRow.academic_year,
-        faculty_id: reqRow.faculty_id,
-        dept_id: reqRow.dept_id,
-        program_id: reqRow.program_id,
-        permissions,
-        revoked_exec: false,
-      },
-    });
 
-    const { error: promoteErr } = await callerClient
+    const { error: authPromoteErr } = await adminClient.auth.admin.updateUserById(
+      reqRow.target_user_id,
+      {
+        app_metadata: {
+          role: 'program_exec',
+          portfolio: reviewed?.portfolio ?? reqRow.portfolio,
+          academic_year: reviewed?.academic_year ?? reqRow.academic_year,
+          faculty_id: reviewed?.faculty_id ?? reqRow.faculty_id,
+          dept_id: reviewed?.dept_id ?? reqRow.dept_id,
+          program_id: reviewed?.program_id ?? reqRow.program_id,
+          permissions,
+          revoked_exec: false,
+        },
+      },
+    );
+
+    if (authPromoteErr) {
+      console.error('[manage-exec-role] Failed to sync auth metadata after approval:', authPromoteErr);
+      return jsonResponse({ error: authPromoteErr.message }, 500);
+    }
+
+    // Sync permissions & reset any prior revocation flags on profile
+    await adminClient
       .from('profiles')
       .update({
-        role: 'program_exec',
-        portfolio: reqRow.portfolio,
-        academic_year: reqRow.academic_year,
-        faculty_id: reqRow.faculty_id,
-        dept_id: reqRow.dept_id,
-        program_id: reqRow.program_id,
         permissions,
-        status: 1,
         revoked_at: null,
         previous_role: null,
         profile_completed: true,
-        updated_at: nowIso,
       })
       .eq('id', reqRow.target_user_id);
-
-    if (promoteErr) {
-      return jsonResponse({ error: promoteErr.message }, 500);
-    }
-
-    const { error: approveErr } = await callerClient
-      .from('exec_role_requests')
-      .update({
-        status: 'approved',
-        reviewed_by: caller.id,
-        reviewed_at: nowIso,
-        rejection_reason: null,
-        updated_at: nowIso,
-      })
-      .eq('id', requestId);
-
-    if (approveErr) {
-      return jsonResponse({ error: approveErr.message }, 500);
-    }
 
     return jsonResponse({
       success: true,
@@ -581,6 +567,7 @@ Deno.serve(async (req: Request) => {
     const priorRole = VALID_STAFF_ROLES.has(targetProfile.role as StaffRole)
       ? targetProfile.role
       : 'exec';
+    const isProgramExec = priorRole === 'program_exec';
     const nowIso = new Date().toISOString();
 
     const { error: revokeErr } = await callerClient
@@ -589,7 +576,9 @@ Deno.serve(async (req: Request) => {
         role: 'student',
         previous_role: priorRole,
         revoked_at: nowIso,
-        status: 0,
+        // Keep program_exec student accounts active in the mobile app when
+        // stepping down from their representative role.
+        status: isProgramExec ? 1 : 0,
         updated_at: nowIso,
       })
       .eq('id', targetUserId);
@@ -610,7 +599,9 @@ Deno.serve(async (req: Request) => {
       success: true,
       user_id: targetUserId,
       status: 'revoked',
-      message: `Revoked dashboard access for ${targetProfile.name}.`,
+      message: isProgramExec
+        ? `Stepped down ${targetProfile.name} from Program Executive back to Student.`
+        : `Revoked dashboard access for ${targetProfile.name}.`,
     });
   }
 
@@ -634,9 +625,13 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: restoreErr.message }, 500);
     }
 
-    await adminClient.auth.admin.updateUserById(targetUserId, {
+    const { error: authRestoreErr } = await adminClient.auth.admin.updateUserById(targetUserId, {
       app_metadata: { role: restoredRole, revoked_exec: false },
     });
+
+    if (authRestoreErr) {
+      return jsonResponse({ error: authRestoreErr.message }, 500);
+    }
 
     return jsonResponse({
       success: true,

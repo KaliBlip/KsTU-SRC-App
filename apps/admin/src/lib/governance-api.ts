@@ -467,7 +467,7 @@ export async function updateExecutiveRoleOrStatus(
     return {
       success: false,
       message:
-        'LOCKOUT PROTECTION: Cannot demote or revoke the last remaining active Super Admin. Promote an incoming admin first.',
+        'Cannot demote or revoke the last remaining active Super Admin. Promote an incoming admin first.',
     };
   }
 
@@ -501,7 +501,7 @@ export async function updateExecutiveRoleOrStatus(
       success: true,
       message:
         data?.message ||
-        `Updated ${target.full_name} (${(updates.role ?? target.role).toUpperCase()} • ${(updates.status ?? target.status).toUpperCase()}).`,
+        `Updated ${target.full_name}.`,
     };
   } catch (err: unknown) {
     return {

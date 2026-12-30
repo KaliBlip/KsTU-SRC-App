@@ -51,6 +51,14 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
     setOptions((prev) => prev.filter((_, idx) => idx !== index));
   };
 
+  const resetAndClose = () => {
+    setQuestion('');
+    setOptions(['', '']);
+    setAllowMultiple(false);
+    setIsAnonymous(false);
+    onClose();
+  };
+
   const handleCreate = () => {
     const cleanQ = question.trim();
     const cleanOpts = options
@@ -73,17 +81,13 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
       allow_multiple: allowMultiple,
       is_anonymous: isAnonymous,
     });
-    setQuestion('');
-    setOptions(['', '']);
-    setAllowMultiple(false);
-    setIsAnonymous(false);
-    onClose();
+    resetAndClose();
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={resetAndClose}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.backdrop}>
         <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
           <View style={styles.header}>
@@ -94,7 +98,11 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
               ]}>
               Create Group Poll
             </Text>
-            <Pressable onPress={onClose} style={styles.closeBtn}>
+            <Pressable
+              onPress={resetAndClose}
+              accessibilityLabel="Close"
+              hitSlop={10}
+              style={styles.closeBtn}>
               <X size={20} color={theme.secondary} />
             </Pressable>
           </View>
@@ -110,6 +118,7 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
             <TextInput
               value={question}
               onChangeText={setQuestion}
+              maxLength={200}
               placeholder="Ask your group a question…"
               placeholderTextColor={theme.mutedText}
               style={[

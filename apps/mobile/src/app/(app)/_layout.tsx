@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { DrawerContent } from '@/components/DrawerContent';
 import { useMe } from '@/hooks/use-auth';
+import { useChatChannelsRealtime } from '@/hooks/use-chat';
 import { markNavigationNotReady, markNavigationReady } from '@/services/push';
 
 export const unstable_settings = {
@@ -12,6 +13,8 @@ export const unstable_settings = {
 export default function AppLayout() {
   // Refresh profile in the background on every launch (token is never touched).
   useMe();
+  // Single app-wide realtime subscription for chat channel updates & unread counts.
+  useChatChannelsRealtime();
 
   useEffect(() => {
     markNavigationReady();

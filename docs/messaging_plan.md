@@ -83,11 +83,11 @@ All new `public` tables will enable RLS, include the restrictive `active_account
 
 ### A. Realtime Strategy (15,000+ Students Scale)
 - **History & Pagination:** Cursor-based RPC (`get_channel_messages`) and unread-count RPC (`get_my_chat_channels`) so opening the Chats tab loads all 4 user channels + unread counts + latest previews in a single query.
-- **Live Messaging:** Use **Supabase Realtime Broadcast** on private/authorized topics (`chat:<channel_id>`) combined with `realtime.send(...)` from a Postgres trigger on `chat_messages` / `chat_message_reactions` / `chat_polls` (or Supabase Realtime Authorization via `realtime.messages` RLS tied to `can_read_chat_channel`). This avoids running per-subscriber Postgres RLS fan-out on 15,000 sockets when a message hits General.
+- **Live Messaging:** Combine **Supabase Realtime Broadcast** on channel topics (`chat:<channel_id>`) with `supabase_realtime` Postgres Changes on `chat_channels` and channel-filtered `chat_messages`, debounced on the client to coalesce events.
 - **Presence / Typing Indicators:** Ephemeral Realtime Broadcast/Presence on `chat:<channel_id>` (throttled typing indicator; disabled or capped on `executives_only` channels).
 
 ### B. Media Uploads (`r2-presign-upload` & Cleanup)
-- Extend [r2-presign-upload](file:///c:/Users/Admin/Github/KsTU-SRC-App/supabase/functions/r2-presign-upload/index.ts) to allow authenticated students/execs to request presigned URLs for folder `chat_media`:
+- Extend [r2-presign-upload](../supabase/functions/r2-presign-upload/index.ts) to allow authenticated students/execs to request presigned URLs for folder `chat_media`:
   - Require `channelId`, verify `can_post_in_channel(channelId)` before issuing URL.
   - Force object key: `chat_media/<channel_id>/<user_id>_<timestamp>_<sanitized_name>`.
   - Validate allowed MIME types (images: `webp/jpeg/png/gif`, video: `mp4/mov`, audio: `m4a/aac/mp3/ogg`, docs: `pdf/doc/docx/xls/xlsx/ppt/pptx/txt/zip`) and max sizes.
@@ -104,7 +104,7 @@ All new `public` tables will enable RLS, include the restrictive `active_account
    - **Active-Screen Suppression:** Exclude users whose `chat_member_states.last_active_at` on that channel is within the last 30 seconds.
 3. **OneSignal Threading & Deep Linking:**
    - Send with `thread_id: "chat_<channel_id>"` (iOS), `android_group: "chat_<channel_id>"` (Android), and `collapse_id` for bursty student chatter.
-   - Extend [push.ts](file:///c:/Users/Admin/Github/KsTU-SRC-App/apps/mobile/src/services/push.ts) to handle `chat_channel_id` + `message_id` and navigate directly to `/(app)/chat/[channelId]`.
+   - Extend [push.ts](../apps/mobile/src/services/push.ts) to handle `chat_channel_id` + `message_id` and navigate directly to `/(app)/chat/[channelId]`.
 
 ---
 
@@ -113,14 +113,14 @@ All new `public` tables will enable RLS, include the restrictive `active_account
 > **Expo SDK 58 Verification:** Before installing audio/video dependencies, inspect `https://docs.expo.dev/versions/v58.0.0/` and install SDK-compatible packages (such as `expo-audio` / `expo-video`) using `npx expo install`.
 
 ### Navigation Updates
-- Update [(hub)/_layout.tsx](file:///c:/Users/Admin/Github/KsTU-SRC-App/apps/mobile/src/app/(app)/(hub)/_layout.tsx):
+- Update [(hub)/_layout.tsx](../apps/mobile/src/app/(app)/(hub)/_layout.tsx):
   - Replace `map` in the 4-tab `FloatingPillTabBar` with `chats` (`MessageCircle` icon + unread count badge).
   - Keep `map` registered with `href: null` so `/(app)/(hub)/map` continues working seamlessly from Home's `QUICK_ACTIONS` and the Drawer.
-- Update [DrawerContent.tsx](file:///c:/Users/Admin/Github/KsTU-SRC-App/apps/mobile/src/components/DrawerContent.tsx):
+- Update [DrawerContent.tsx](../apps/mobile/src/components/DrawerContent.tsx):
   - Add `Chats` and `Campus Map` to `CAMPUS_ITEMS`.
 - Add stack routes under `(app)/chat/`:
   - `apps/mobile/src/app/(app)/(hub)/chats.tsx` — Channel list showing the student's 4 auto-joined groups (`General`, `Faculty`, `Department`, `Program`) + any groups they are invited to as an executive, with unread badges, posting mode pills (`Execs Only`, `Slow Mode`), and last message previews.
-  - `apps/mobile/src/app/(app)/chat/[channelId].tsx` — Chat room (inverted `FlashList`/`FlatList`, pinned messages banner, date dividers, message bubbles with role/invite badges, reply swipe/tap, reactions bar, `@mention` autocomplete, attachment tray for Camera/Gallery/Video/File/Poll, hold-to-record Voice Note bar, real-time typing/connection indicator, and mute/report actions).
+  - `apps/mobile/src/app/(app)/chat/[channelId]/index.tsx` — Chat room (inverted `FlatList`, pinned messages banner, message bubbles with role/invite badges, reply tap, reactions bar, `@mention` autocomplete, attachment tray for Camera/Gallery/Video/File/Poll/Announcement, Voice Note recorder bar, and mute/report actions).
   - `apps/mobile/src/app/(app)/chat/[channelId]/settings.tsx` — Channel info, notification preference toggle (`All` / `Mentions & Execs` / `Muted`), members directory, and **Manager Controls** (toggle `open` / `executives_only` / `locked`, slow-mode selector, invite/remove upper-tier execs, view muted users, and `dept_exec` -> nominate `program_exec`).
 
 ---
@@ -130,15 +130,15 @@ All new `public` tables will enable RLS, include the restrictive `active_account
 1. **`packages/shared/src/index.ts`:**
    - Add `'program_exec'` to `UserRole`, `STAFF_ROLES`, `ROLE_LABELS`.
    - Add `'chat_moderation'` to `AdminModuleKey` & `EXEC_TOGGLEABLE_MODULES`.
-   - Update `canAccessModule`: `program_exec` returns `true` **only** for `'overview'` (or straight redirect to `/moderation`) and `'chat_moderation'`.
+   - Update `canAccessModule`: `program_exec` returns `true` **only** for `'chat_moderation'` (landing on `/` redirects straight to `/moderation`).
    - Add `'chat_media'` to `MEDIA_FOLDERS` and export shared chat & moderation interfaces.
 2. **Moderation Console (`apps/admin/src/app/(dashboard)/moderation/page.tsx`):**
    - Light-only calm design matching `packages/shared/styles/theme.css` (header, tabs with counts, borderless `shadow-card` surfaces, plain tables, quiet actions).
    - **No message sending UI** on web.
    - Tabs:
-     1. **Channels & Modes:** Scoped list of channels managed by (or accessible to) the signed-in executive; toggle `posting_mode`, `slow_mode_seconds`, manage hierarchy invites/removals, view/unpin pinned messages.
-     2. **Flagged Reports:** Queue of student-reported messages with actions to *Delete Message & Warn/Mute User* or *Dismiss Report*.
-     3. **Muted Users:** Active channel mutes/bans with lift/unmute action.
+     1. **Channels & Modes:** Scoped list of channels managed by (or accessible to) the signed-in executive; toggle `posting_mode` and `slow_mode_seconds`, with search/scope filtering.
+     2. **Flagged Reports:** Queue of student-reported messages with actions to *Delete Message*, *Delete & Mute 24h* (with confirmation dialog & moderation note), or *Dismiss Report*.
+     3. **Invites & Mutes:** Manage invited senior executives and channel mutes/sanctions per channel.
 3. **Users & Roles (`/handover`) + `manage-exec-role` Edge Function:**
    - Support assigning/revoking `program_exec` (with `program_id` selector filtered by faculty -> department -> program).
    - Add a **Pending Program Exec Nominations** tab/section in `/handover` so `admin` can approve or reject `program_exec` nominations submitted by `dept_exec` (or `program_exec` handovers).

@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -14,7 +15,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react-native';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -40,6 +41,7 @@ import { AttachmentSheet } from '@/components/chat/AttachmentSheet';
 import { ChatMessageBubble } from '@/components/chat/ChatMessageBubble';
 import { PollCreatorModal } from '@/components/chat/PollCreatorModal';
 import { VoiceNoteRecorder } from '@/components/chat/VoiceNoteRecorder';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { ImageGalleryModal } from '@/components/ui/ImageGalleryModal';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
@@ -69,9 +71,54 @@ const REPORT_REASONS = [
   'Inappropriate media',
 ];
 
+function ShareableAnnouncementsList({
+  onSelect,
+}: {
+  onSelect: (id: number, title: string) => void;
+}) {
+  const theme = useTheme();
+  const noticesQuery = useNoticeBoard();
+  const trendingQuery = useTrendingNews();
+
+  const items = useMemo(() => {
+    const notices = noticesQuery.data?.pages[0]?.data ?? [];
+    const trending = trendingQuery.data?.pages[0]?.data ?? [];
+    return [...notices.slice(0, 6), ...trending.slice(0, 6)];
+  }, [noticesQuery.data, trendingQuery.data]);
+
+  if (noticesQuery.isLoading && trendingQuery.isLoading) {
+    return (
+      <View style={{ paddingVertical: 24, alignItems: 'center' }}>
+        <ActivityIndicator size="small" color={theme.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={{ maxHeight: 340 }}>
+      {items.map((item) => (
+        <Pressable
+          key={item.id}
+          onPress={() => onSelect(item.id, item.title)}
+          style={[styles.annRow, { borderBottomColor: theme.divider }]}>
+          <Text
+            numberOfLines={2}
+            style={[
+              styles.annTitle,
+              { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
+            ]}>
+            {item.title}
+          </Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
 export default function ChatRoomScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const cid = String(channelId ?? '');
+  const isFocused = useIsFocused();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const userId = String(useAuthStore((s) => s.user?.id ?? ''));
@@ -82,7 +129,7 @@ export default function ChatRoomScreen() {
     [channelsQuery.data, cid],
   );
 
-  const messagesQuery = useChannelMessages(cid);
+  const messagesQuery = useChannelMessages(cid, isFocused);
   const sendMutation = useSendMessage(cid);
   const markReadMutation = useMarkChannelRead(cid);
   const reactionMutation = useToggleReaction(cid);
@@ -90,9 +137,6 @@ export default function ChatRoomScreen() {
   const pinMutation = usePinMessage(cid);
   const deleteMutation = useDeleteMessage(cid);
   const settingsMutations = useChannelSettingsMutations(cid);
-
-  const noticesQuery = useNoticeBoard();
-  const trendingQuery = useTrendingNews();
 
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -111,7 +155,7 @@ export default function ChatRoomScreen() {
 
   const mentionMatch = draft.match(/@([A-Za-z0-9_ ]{1,24})$/);
   const mentionQuery = mentionMatch ? mentionMatch[1].trim() : '';
-  const membersQuery = useChannelMembers(cid, mentionQuery);
+  const membersQuery = useChannelMembers(cid, mentionQuery, Boolean(mentionMatch));
 
   const messages = useMemo(
     () => messagesQuery.data?.pages.flatMap((page) => page) ?? [],
@@ -124,12 +168,19 @@ export default function ChatRoomScreen() {
   );
 
   const latestMessageId = messages[0]?.id ?? null;
+  const lastMarkedIdRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!cid || !latestMessageId) return;
+    lastMarkedIdRef.current = 0;
+  }, [cid]);
+
+  useEffect(() => {
+    if (!cid || !isFocused || !latestMessageId) return;
+    if (latestMessageId <= lastMarkedIdRef.current) return;
+    lastMarkedIdRef.current = latestMessageId;
     markReadMutation.mutate(latestMessageId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cid, latestMessageId]);
+  }, [cid, isFocused, latestMessageId]);
 
   const isPrivileged = Boolean(channel?.is_manager || channel?.my_invite_role);
   const postingBlockedReason = useMemo(() => {
@@ -318,24 +369,39 @@ export default function ChatRoomScreen() {
     }
   };
 
-  const shareableAnnouncements = useMemo(() => {
-    const notices = noticesQuery.data?.pages[0]?.data ?? [];
-    const trending = trendingQuery.data?.pages[0]?.data ?? [];
-    return [...notices.slice(0, 6), ...trending.slice(0, 6)];
-  }, [noticesQuery.data, trendingQuery.data]);
-
-  const galleryImages = useMemo(() => {
-    if (!galleryImageUri) return [];
+  const { galleryImages, galleryInitialIndex } = useMemo(() => {
+    if (!galleryImageUri) {
+      return { galleryImages: [] as { uri: string }[], galleryInitialIndex: 0 };
+    }
     const allImageUrls = messages
       .flatMap((m) => m.attachments)
       .filter((a) => a.mime_type.startsWith('image/'))
       .map((a) => chatMediaUrl(a.r2_key))
       .filter((u): u is string => Boolean(u));
-    const unique = Array.from(new Set([galleryImageUri, ...allImageUrls]));
-    return unique.map((uri) => ({ uri }));
+    const unique = Array.from(new Set(allImageUrls));
+    const idx = unique.indexOf(galleryImageUri);
+    if (idx === -1) {
+      return {
+        galleryImages: [{ uri: galleryImageUri }, ...unique.map((uri) => ({ uri }))],
+        galleryInitialIndex: 0,
+      };
+    }
+    return {
+      galleryImages: unique.map((uri) => ({ uri })),
+      galleryInitialIndex: idx,
+    };
   }, [galleryImageUri, messages]);
 
   const confirmMuteSender = (msg: ChatMessage) => {
+    const runMute = (reason: string, durationHours: number | null) => {
+      void settingsMutations.muteUser
+        .mutateAsync({ userId: msg.sender_id, reason, durationHours })
+        .then(() => toast.success(`Muted ${msg.sender_name}.`))
+        .catch((e) =>
+          toast.error(e instanceof Error ? e.message : 'Could not mute member.'),
+        );
+    };
+
     Alert.alert(
       `Mute ${msg.sender_name}?`,
       'Choose how long to mute this member from posting in this group.',
@@ -343,31 +409,16 @@ export default function ChatRoomScreen() {
         { text: 'Cancel', style: 'cancel' },
         {
           text: '1 hour',
-          onPress: () =>
-            void settingsMutations.muteUser.mutateAsync({
-              userId: msg.sender_id,
-              reason: 'Muted by channel moderator',
-              durationHours: 1,
-            }),
+          onPress: () => runMute('Muted by channel moderator', 1),
         },
         {
           text: '24 hours',
-          onPress: () =>
-            void settingsMutations.muteUser.mutateAsync({
-              userId: msg.sender_id,
-              reason: 'Muted by channel moderator',
-              durationHours: 24,
-            }),
+          onPress: () => runMute('Muted by channel moderator', 24),
         },
         {
           text: 'Permanent',
           style: 'destructive',
-          onPress: () =>
-            void settingsMutations.muteUser.mutateAsync({
-              userId: msg.sender_id,
-              reason: 'Permanently muted by moderator',
-              durationHours: null,
-            }),
+          onPress: () => runMute('Permanently muted by moderator', null),
         },
       ],
     );
@@ -376,7 +427,7 @@ export default function ChatRoomScreen() {
   return (
     <KeyboardAvoidingView
       style={[styles.safe, { backgroundColor: theme.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <TopHeader
         leftMode="back"
         title={channel?.name || 'Group Chat'}
@@ -445,6 +496,11 @@ export default function ChatRoomScreen() {
         <View style={styles.center}>
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
+      ) : messagesQuery.isError ? (
+        <ErrorRetryState
+          message="Could not load messages. Check your connection and try again."
+          onRetry={() => void messagesQuery.refetch()}
+        />
       ) : (
         <FlatList
           data={messages}
@@ -695,27 +751,18 @@ export default function ChatRoomScreen() {
                 ]}>
                 Share Announcement
               </Text>
-              <Pressable onPress={() => setAnnouncementModalOpen(false)}>
+              <Pressable
+                onPress={() => setAnnouncementModalOpen(false)}
+                accessibilityLabel="Close"
+                hitSlop={10}>
                 <X size={20} color={theme.secondary} />
               </Pressable>
             </View>
-            <ScrollView style={{ maxHeight: 340 }}>
-              {shareableAnnouncements.map((item) => (
-                <Pressable
-                  key={item.id}
-                  onPress={() => void handleShareAnnouncement(item.id, item.title)}
-                  style={[styles.annRow, { borderBottomColor: theme.divider }]}>
-                  <Text
-                    numberOfLines={2}
-                    style={[
-                      styles.annTitle,
-                      { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
-                    ]}>
-                    {item.title}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+            {announcementModalOpen ? (
+              <ShareableAnnouncementsList
+                onSelect={(id, title) => void handleShareAnnouncement(id, title)}
+              />
+            ) : null}
           </Pressable>
         </Pressable>
       </Modal>
@@ -813,8 +860,20 @@ export default function ChatRoomScreen() {
                 {actionMessage.sender_id === userId || channel?.is_manager ? (
                   <Pressable
                     onPress={() => {
-                      deleteMutation.mutate({ messageId: actionMessage.id });
+                      const targetId = actionMessage.id;
                       setActionMessage(null);
+                      Alert.alert(
+                        'Delete message?',
+                        'This message and any attached media will be permanently removed.',
+                        [
+                          { text: 'Cancel', style: 'cancel' },
+                          {
+                            text: 'Delete',
+                            style: 'destructive',
+                            onPress: () => deleteMutation.mutate({ messageId: targetId }),
+                          },
+                        ],
+                      );
                     }}
                     style={styles.actionRow}>
                     <Trash2 size={18} color={theme.error} />
@@ -871,7 +930,10 @@ export default function ChatRoomScreen() {
                 ]}>
                 Report Message
               </Text>
-              <Pressable onPress={() => setReportTarget(null)}>
+              <Pressable
+                onPress={() => setReportTarget(null)}
+                accessibilityLabel="Close"
+                hitSlop={10}>
                 <X size={20} color={theme.secondary} />
               </Pressable>
             </View>
@@ -905,7 +967,7 @@ export default function ChatRoomScreen() {
       <ImageGalleryModal
         visible={Boolean(galleryImageUri)}
         images={galleryImages}
-        initialIndex={0}
+        initialIndex={galleryInitialIndex}
         onClose={() => setGalleryImageUri(null)}
       />
     </KeyboardAvoidingView>

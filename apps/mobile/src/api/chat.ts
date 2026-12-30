@@ -133,6 +133,11 @@ export async function uploadChatMedia(
   const localRes = await fetch(file.uri);
   const buffer = await localRes.arrayBuffer();
 
+  if (buffer.byteLength > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
+    throw new Error(`Attachment exceeds the ${maxMb} MB limit.`);
+  }
+
   const putRes = await fetch(presignData.uploadUrl, {
     method: 'PUT',
     headers: { 'Content-Type': contentType },

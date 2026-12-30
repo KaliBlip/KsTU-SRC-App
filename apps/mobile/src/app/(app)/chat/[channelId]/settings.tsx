@@ -16,7 +16,9 @@ import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -35,6 +37,7 @@ import {
   type ChatNotificationLevel,
   type ChatPostingMode,
 } from '@/api/chat';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
@@ -100,9 +103,10 @@ export default function ChatChannelSettingsScreen() {
 
   const canNominateProgramExec =
     Boolean(channel?.scope === 'program' && channel?.program_id) &&
-    (currentUser?.role === 'dept_exec' ||
-      currentUser?.role === 'program_exec' ||
-      currentUser?.role === 'admin');
+    (currentUser?.role === 'admin' ||
+      (currentUser?.role === 'dept_exec' &&
+        Number(currentUser.dept_id) === Number(channel?.dept_id)) ||
+      (currentUser?.role === 'program_exec' && Boolean(channel?.is_native_manager)));
 
   const invitableQuery = useQuery({
     queryKey: ['chat', 'invitable', cid, execSearch],
@@ -120,9 +124,20 @@ export default function ChatChannelSettingsScreen() {
     return (
       <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <TopHeader leftMode="back" title="Channel Settings" />
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.primary} />
-        </View>
+        {channelsQuery.isLoading ? (
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color={theme.primary} />
+          </View>
+        ) : (
+          <ErrorRetryState
+            message={
+              channelsQuery.isError
+                ? 'Could not load channel settings. Check your connection and try again.'
+                : 'You no longer have access to this channel.'
+            }
+            onRetry={() => void channelsQuery.refetch()}
+          />
+        )}
       </View>
     );
   }
@@ -229,6 +244,11 @@ export default function ChatChannelSettingsScreen() {
                     void mutations.updateNotifications
                       .mutateAsync(opt.value)
                       .then(() => toast.success(`Notifications: ${opt.label}`))
+                      .catch((e) =>
+                        toast.error(
+                          e instanceof Error ? e.message : 'Could not update notifications.',
+                        ),
+                      )
                   }
                   style={[
                     styles.choicePill,
@@ -420,7 +440,12 @@ export default function ChatChannelSettingsScreen() {
                             onPress: () =>
                               void mutations.removeInvite
                                 .mutateAsync(inv.user_id)
-                                .then(() => toast.success('Executive removed from channel.')),
+                                .then(() => toast.success('Executive removed from channel.'))
+                                .catch((e) =>
+                                  toast.error(
+                                    e instanceof Error ? e.message : 'Could not remove executive.',
+                                  ),
+                                ),
                           },
                         ],
                       )
@@ -472,6 +497,9 @@ export default function ChatChannelSettingsScreen() {
                     void mutations.unmuteUser
                       .mutateAsync(mute.user_id)
                       .then(() => toast.success(`Unmuted ${mute.user_name}.`))
+                      .catch((e) =>
+                        toast.error(e instanceof Error ? e.message : 'Could not unmute member.'),
+                      )
                   }
                   style={[styles.smallBtn, { backgroundColor: theme.company.surface }]}>
                   <Text
@@ -612,7 +640,9 @@ export default function ChatChannelSettingsScreen() {
         animationType="slide"
         transparent
         onRequestClose={() => setInviteModalOpen(false)}>
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalBackdrop}>
           <View style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
             <View style={styles.rowBetween}>
               <Text
@@ -622,7 +652,10 @@ export default function ChatChannelSettingsScreen() {
                 ]}>
                 Invite Executive Up Hierarchy
               </Text>
-              <Pressable onPress={() => setInviteModalOpen(false)}>
+              <Pressable
+                onPress={() => setInviteModalOpen(false)}
+                accessibilityLabel="Close"
+                hitSlop={10}>
                 <X size={20} color={theme.secondary} />
               </Pressable>
             </View>
@@ -719,7 +752,7 @@ export default function ChatChannelSettingsScreen() {
               ))}
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Nominate Program Exec Modal */}
@@ -728,7 +761,9 @@ export default function ChatChannelSettingsScreen() {
         animationType="slide"
         transparent
         onRequestClose={() => setNominateModalOpen(false)}>
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalBackdrop}>
           <View style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
             <View style={styles.rowBetween}>
               <Text
@@ -738,7 +773,10 @@ export default function ChatChannelSettingsScreen() {
                 ]}>
                 Nominate Program Executive
               </Text>
-              <Pressable onPress={() => setNominateModalOpen(false)}>
+              <Pressable
+                onPress={() => setNominateModalOpen(false)}
+                accessibilityLabel="Close"
+                hitSlop={10}>
                 <X size={20} color={theme.secondary} />
               </Pressable>
             </View>
@@ -793,7 +831,7 @@ export default function ChatChannelSettingsScreen() {
               </Text>
             </Pressable>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

@@ -1,16 +1,20 @@
 import {
   AudioModule,
   RecordingPresets,
+  setAudioModeAsync,
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
 import { Mic, Send, Trash2 } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { stopActiveChatAudio } from '@/lib/chat-audio-coordinator';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
+
+const MAX_RECORDING_MS = 5 * 60 * 1000; // 5 minutes
 
 type RecordedAudio = {
   uri: string;
@@ -41,10 +45,34 @@ export function VoiceNoteRecorder({
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(audioRecorder);
   const [startedAt, setStartedAt] = useState<number>(0);
+  const isRecordingRef = useRef(false);
+  const stoppingRef = useRef(false);
+
+  const restorePlaybackAudioMode = useCallback(async () => {
+    try {
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+      });
+    } catch {
+      // Ignore audio mode reset errors on teardown
+    }
+  }, []);
 
   useEffect(() => {
+    isRecordingRef.current = recorderState.isRecording;
     onRecordingStateChange?.(recorderState.isRecording);
   }, [onRecordingStateChange, recorderState.isRecording]);
+
+  // Clean up any active native recording if the component unmounts
+  useEffect(() => {
+    return () => {
+      if (isRecordingRef.current) {
+        void audioRecorder.stop().catch(() => {});
+        void restorePlaybackAudioMode();
+      }
+    };
+  }, [audioRecorder, restorePlaybackAudioMode]);
 
   const startRecording = async () => {
     if (disabled) return;
@@ -54,23 +82,36 @@ export function VoiceNoteRecorder({
         toast.error('Microphone permission is required to record voice notes.');
         return;
       }
+      stopActiveChatAudio();
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true,
+      });
       await audioRecorder.prepareToRecordAsync();
       audioRecorder.record();
       setStartedAt(Date.now());
     } catch {
+      await restorePlaybackAudioMode();
       toast.error('Could not start voice recording.');
     }
   };
 
   const cancelRecording = async () => {
+    if (stoppingRef.current) return;
+    stoppingRef.current = true;
     try {
       await audioRecorder.stop();
     } catch {
       // Ignore stop error on cancel
+    } finally {
+      await restorePlaybackAudioMode();
+      stoppingRef.current = false;
     }
   };
 
-  const finishAndSend = async () => {
+  const finishAndSend = useCallback(async () => {
+    if (stoppingRef.current) return;
+    stoppingRef.current = true;
     try {
       const elapsed = recorderState.durationMillis || Math.max(500, Date.now() - startedAt);
       await audioRecorder.stop();
@@ -87,8 +128,19 @@ export function VoiceNoteRecorder({
       });
     } catch {
       toast.error('Failed to save voice note.');
+    } finally {
+      await restorePlaybackAudioMode();
+      stoppingRef.current = false;
     }
-  };
+  }, [audioRecorder, onRecorded, recorderState.durationMillis, restorePlaybackAudioMode, startedAt]);
+
+  // Auto-stop and send if the user hits the 5-minute voice note cap
+  useEffect(() => {
+    if (recorderState.isRecording && recorderState.durationMillis >= MAX_RECORDING_MS) {
+      toast.info('Maximum voice note length (5 minutes) reached.');
+      void finishAndSend();
+    }
+  }, [finishAndSend, recorderState.durationMillis, recorderState.isRecording]);
 
   if (recorderState.isRecording) {
     return (

@@ -52,19 +52,11 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Unauthorized' }, 401);
   }
 
-  let body: { r2_keys?: string[]; message_id?: number };
+  let body: { message_id?: number };
   try {
-    body = (await req.json()) as { r2_keys?: string[]; message_id?: number };
+    body = (await req.json()) as { message_id?: number };
   } catch {
     return jsonResponse({ error: 'Invalid JSON request body' }, 400);
-  }
-
-  const keys = Array.isArray(body.r2_keys)
-    ? body.r2_keys.filter((k) => typeof k === 'string' && k.startsWith('chat_media/'))
-    : [];
-
-  if (keys.length === 0) {
-    return jsonResponse({ deleted: 0 });
   }
 
   const messageId = Number(body.message_id);
@@ -92,6 +84,36 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Forbidden' }, 403);
   }
 
+  // Always derive R2 keys strictly from the database attachments for this message
+  // (never trust client-supplied r2_keys).
+  const { data: attachments, error: attErr } = await adminClient
+    .from('chat_message_attachments')
+    .select('id, r2_key, thumbnail_r2_key')
+    .eq('message_id', messageId);
+
+  if (attErr) {
+    return jsonResponse({ error: attErr.message }, 500);
+  }
+
+  const expectedPrefix = `chat_media/${msg.channel_id}/`;
+  const keySet = new Set<string>();
+  for (const att of attachments ?? []) {
+    for (const candidate of [att.r2_key, att.thumbnail_r2_key]) {
+      if (
+        typeof candidate === 'string' &&
+        candidate.startsWith(expectedPrefix) &&
+        !candidate.includes('..')
+      ) {
+        keySet.add(candidate);
+      }
+    }
+  }
+
+  const keys = Array.from(keySet);
+  if (keys.length === 0) {
+    return jsonResponse({ deleted: 0 });
+  }
+
   if (!r2AccountId || !r2AccessKeyId || !r2SecretAccessKey) {
     return jsonResponse({ deleted: 0, skipped: true });
   }
@@ -105,6 +127,12 @@ Deno.serve(async (req: Request) => {
     r2BucketName,
     keys,
   );
+
+  // Clear attachment rows so repeated invocations are idempotent
+  await adminClient
+    .from('chat_message_attachments')
+    .delete()
+    .eq('message_id', messageId);
 
   return jsonResponse({ deleted: keys.length });
 });

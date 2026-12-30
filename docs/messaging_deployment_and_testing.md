@@ -6,13 +6,13 @@ This guide covers deploying and verifying the 4-tier scoped messaging system (`G
 
 ## 1. Apply the Database Migration
 
-Apply [20261230160000_scoped_group_messaging.sql](../supabase/migrations/20261230160000_scoped_group_messaging.sql) and [20261230170000_chat_security_and_scale_hardening.sql](../supabase/migrations/20261230170000_chat_security_and_scale_hardening.sql) to your Supabase project:
+Apply [20261230160000_scoped_group_messaging.sql](../supabase/migrations/20261230160000_scoped_group_messaging.sql), [20261230170000_chat_security_and_scale_hardening.sql](../supabase/migrations/20261230170000_chat_security_and_scale_hardening.sql), and [20261230180000_chat_review_fixes.sql](../supabase/migrations/20261230180000_chat_review_fixes.sql) to your Supabase project:
 
 ```bash
 supabase db push
 ```
 
-*(If running SQL manually in the Supabase SQL Editor, execute `20261230160000_scoped_group_messaging.sql` first, followed by `20261230170000_chat_security_and_scale_hardening.sql`.)*
+*(If running SQL manually in the Supabase SQL Editor, execute `20261230160000_scoped_group_messaging.sql`, then `20261230170000_chat_security_and_scale_hardening.sql`, then `20261230180000_chat_review_fixes.sql` in order.)*
 
 ### Verify Database State
 Run these quick sanity checks in the Supabase SQL Editor:

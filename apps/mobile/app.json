@@ -18,7 +18,7 @@
       ],
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Used to show your location on the KsTU campus map and draw walking routes to landmarks.",
-        "NSPhotoLibraryUsageDescription": "Used to update your student profile photo and attach supporting documents to applications.",
+        "NSPhotoLibraryUsageDescription": "Allow KsTU SRC to access your photos and videos for profile pictures and group chats.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },

@@ -16,15 +16,22 @@ import {
 } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ChatAttachment, ChatMessage } from '@/api/chat';
 import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import {
+  getActiveChatAudioKey,
+  setActiveChatAudioKey,
+  subscribeActiveChatAudio,
+} from '@/lib/chat-audio-coordinator';
 import { chatMediaUrl, userImageUrl } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
@@ -78,42 +85,36 @@ function formatTime(iso: string): string {
   return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
-function AudioAttachmentRow({
+function ActiveAudioAttachmentRow({
+  uri,
   attachment,
   isOwn,
 }: {
+  uri: string;
   attachment: ChatAttachment;
   isOwn: boolean;
 }) {
   const theme = useTheme();
-  const uri = chatMediaUrl(attachment.r2_key) ?? '';
-  const [activated, setActivated] = useState(false);
-  const pendingPlayRef = useRef(false);
-  const player = useAudioPlayer(activated && uri ? uri : null);
+  const pendingPlayRef = useRef(true);
+  const player = useAudioPlayer(uri);
   const status = useAudioPlayerStatus(player);
 
   useEffect(() => {
-    if (activated && pendingPlayRef.current && status.isLoaded) {
+    if (pendingPlayRef.current && status.isLoaded) {
       player.play();
       pendingPlayRef.current = false;
     }
-  }, [activated, status.isLoaded, player]);
+  }, [status.isLoaded, player]);
 
-  const togglePlay = () => {
-    if (!uri) return;
-    if (!activated) {
-      pendingPlayRef.current = true;
-      setActivated(true);
-      return;
-    }
+  const togglePlay = async () => {
     if (status.playing) {
       player.pause();
-    } else {
-      if (status.duration > 0 && status.currentTime >= status.duration) {
-        void player.seekTo(0);
-      }
-      player.play();
+      return;
     }
+    if (status.didJustFinish || (status.duration > 0 && status.currentTime >= status.duration - 0.1)) {
+      await player.seekTo(0);
+    }
+    player.play();
   };
 
   const progress =
@@ -122,7 +123,8 @@ function AudioAttachmentRow({
   return (
     <View style={styles.audioRow}>
       <Pressable
-        onPress={togglePlay}
+        onPress={() => void togglePlay()}
+        accessibilityLabel={status.playing ? 'Pause voice note' : 'Play voice note'}
         style={[
           styles.audioPlayBtn,
           {
@@ -131,7 +133,9 @@ function AudioAttachmentRow({
               : brandPalette.ultramarineBlue,
           },
         ]}>
-        {status.playing ? (
+        {!status.isLoaded ? (
+          <ActivityIndicator size="small" color="#FFFFFF" />
+        ) : status.playing ? (
           <Pause size={16} color="#FFFFFF" />
         ) : (
           <Play size={16} color="#FFFFFF" />
@@ -177,6 +181,72 @@ function AudioAttachmentRow({
   );
 }
 
+function AudioAttachmentRow({
+  attachment,
+  isOwn,
+}: {
+  attachment: ChatAttachment;
+  isOwn: boolean;
+}) {
+  const theme = useTheme();
+  const uri = chatMediaUrl(attachment.r2_key) ?? '';
+  const audioKey = attachment.r2_key;
+  const [activeKey, setActiveKey] = useState<string | null>(getActiveChatAudioKey);
+
+  useEffect(() => {
+    return subscribeActiveChatAudio(setActiveKey);
+  }, []);
+
+  if (activeKey === audioKey && uri) {
+    return <ActiveAudioAttachmentRow uri={uri} attachment={attachment} isOwn={isOwn} />;
+  }
+
+  return (
+    <View style={styles.audioRow}>
+      <Pressable
+        onPress={() => {
+          if (!uri) return;
+          setActiveChatAudioKey(audioKey);
+        }}
+        accessibilityLabel="Play voice note"
+        style={[
+          styles.audioPlayBtn,
+          {
+            backgroundColor: isOwn
+              ? 'rgba(255,255,255,0.22)'
+              : brandPalette.ultramarineBlue,
+          },
+        ]}>
+        <Play size={16} color="#FFFFFF" />
+      </Pressable>
+
+      <View style={styles.audioTrackWrap}>
+        <View
+          style={[
+            styles.audioTrackBg,
+            {
+              backgroundColor: isOwn
+                ? 'rgba(255,255,255,0.25)'
+                : theme.border,
+            },
+          ]}>
+          <View style={[styles.audioTrackFill, { width: '0%' }]} />
+        </View>
+        <Text
+          style={[
+            styles.audioDuration,
+            {
+              color: isOwn ? 'rgba(255,255,255,0.85)' : theme.mutedText,
+              fontFamily: roofiTypography.fontFamily.mono,
+            },
+          ]}>
+          {formatMs(attachment.duration_ms ?? 0)}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function VideoModal({
   uri,
   visible,
@@ -186,6 +256,7 @@ function VideoModal({
   visible: boolean;
   onClose: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const player = useVideoPlayer(visible ? uri : null, (p) => {
     p.play();
   });
@@ -193,7 +264,11 @@ function VideoModal({
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <View style={styles.videoModalBackdrop}>
-        <Pressable onPress={onClose} style={styles.videoCloseBtn}>
+        <Pressable
+          onPress={onClose}
+          accessibilityLabel="Close video"
+          hitSlop={10}
+          style={[styles.videoCloseBtn, { top: insets.top + 12 }]}>
           <X size={22} color="#FFFFFF" />
         </Pressable>
         <VideoView
@@ -207,7 +282,7 @@ function VideoModal({
   );
 }
 
-export function ChatMessageBubble({
+export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   message,
   isOwn,
   onLongPress,
@@ -225,8 +300,8 @@ export function ChatMessageBubble({
     const url = chatMediaUrl(att.r2_key);
     if (!url) return;
     try {
-      const safeName = att.file_name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const destination = new File(Paths.cache, safeName);
+      const safeName = att.file_name.replace(/[^a-zA-Z0-9._-]/g, '_') || 'attachment';
+      const destination = new File(Paths.cache, `${message.id}_${safeName}`);
       const downloaded = await File.downloadFileAsync(url, destination, {
         idempotent: true,
       });
@@ -679,7 +754,7 @@ export function ChatMessageBubble({
       ) : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {

@@ -6,20 +6,11 @@ import type {
   ChatInviteRole,
   ChatModerationReport,
   ChatPostingMode,
+  InvitableExecOption,
   ModerationChannelSummary,
 } from '@kstu-src/shared';
 
-export interface InvitableExecOption {
-  user_id: string;
-  name: string;
-  user_img: string | null;
-  role: string;
-  portfolio: string | null;
-  faculty_id: number | null;
-  dept_id: number | null;
-  already_invited: boolean;
-  invite_role: ChatInviteRole | null;
-}
+export type { InvitableExecOption };
 
 export async function getModerationChannels(): Promise<ModerationChannelSummary[]> {
   const { data, error } = await supabase.rpc('get_moderation_channels');
@@ -62,9 +53,18 @@ export async function resolveChatReport(input: {
 
   const r2Keys = Array.isArray(data) ? (data as string[]) : [];
   if (r2Keys.length > 0) {
-    void supabase.functions.invoke('delete-chat-media', {
-      body: { message_id: input.messageId, r2_keys: r2Keys },
-    });
+    supabase.functions
+      .invoke('delete-chat-media', {
+        body: { message_id: input.messageId },
+      })
+      .then(({ error: fnErr }) => {
+        if (fnErr) {
+          console.error('[moderation] Failed to delete chat media from R2:', fnErr.message);
+        }
+      })
+      .catch((err) => {
+        console.error('[moderation] Failed to invoke delete-chat-media:', err);
+      });
   }
 }
 
@@ -89,8 +89,11 @@ export async function getChannelInvites(channelId: string): Promise<ChatChannelI
   const { data, error } = await supabase.rpc('get_channel_invites', {
     p_channel_id: channelId,
   });
-  if (error || !data) return [];
-  return data as ChatChannelInvite[];
+  if (error) {
+    console.error('[moderation] Failed to load channel invites:', error.message);
+    throw new Error(error.message || 'Could not load channel invites.');
+  }
+  return (data ?? []) as ChatChannelInvite[];
 }
 
 export async function searchInvitableExecutives(
@@ -101,8 +104,11 @@ export async function searchInvitableExecutives(
     p_channel_id: channelId,
     p_search: search ?? null,
   });
-  if (error || !data) return [];
-  return data as InvitableExecOption[];
+  if (error) {
+    console.error('[moderation] Failed to search invitable executives:', error.message);
+    throw new Error(error.message || 'Could not search executives.');
+  }
+  return (data ?? []) as InvitableExecOption[];
 }
 
 export async function inviteExecToChannel(input: {
@@ -135,8 +141,11 @@ export async function getChannelMutes(channelId: string): Promise<ChatChannelMut
   const { data, error } = await supabase.rpc('get_channel_mutes', {
     p_channel_id: channelId,
   });
-  if (error || !data) return [];
-  return data as ChatChannelMute[];
+  if (error) {
+    console.error('[moderation] Failed to load channel mutes:', error.message);
+    throw new Error(error.message || 'Could not load muted members.');
+  }
+  return (data ?? []) as ChatChannelMute[];
 }
 
 export async function getChannelMembers(
@@ -149,8 +158,11 @@ export async function getChannelMembers(
     p_limit: 50,
     p_offset: 0,
   });
-  if (error || !data) return [];
-  return data as ChatChannelMember[];
+  if (error) {
+    console.error('[moderation] Failed to load channel members:', error.message);
+    throw new Error(error.message || 'Could not load channel members.');
+  }
+  return (data ?? []) as ChatChannelMember[];
 }
 
 export async function muteChannelUser(input: {
