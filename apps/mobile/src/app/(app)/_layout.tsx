@@ -52,6 +52,20 @@ export default function AppLayout() {
           drawerItemStyle: { display: 'none' },
         }}
       />
+      <Drawer.Screen
+        name="chat/[channelId]/index"
+        options={{
+          title: 'Group Chat',
+          drawerItemStyle: { display: 'none' },
+        }}
+      />
+      <Drawer.Screen
+        name="chat/[channelId]/settings"
+        options={{
+          title: 'Channel Settings',
+          drawerItemStyle: { display: 'none' },
+        }}
+      />
     </Drawer>
   );
 }

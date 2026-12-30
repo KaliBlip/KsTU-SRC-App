@@ -1,0 +1,307 @@
+import { Plus, Trash2, X } from 'lucide-react-native';
+import React, { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { toast } from '@/lib/toast';
+import { useTheme } from '@/theme/useTheme';
+
+type PollDraft = {
+  question: string;
+  options: { id: string; label: string }[];
+  allow_multiple: boolean;
+  is_anonymous: boolean;
+};
+
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  onSubmit: (poll: PollDraft) => void;
+};
+
+export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
+  const theme = useTheme();
+  const [question, setQuestion] = useState('');
+  const [options, setOptions] = useState(['', '']);
+  const [allowMultiple, setAllowMultiple] = useState(false);
+  const [isAnonymous, setIsAnonymous] = useState(false);
+
+  const handleAddOption = () => {
+    if (options.length >= 6) return;
+    setOptions((prev) => [...prev, '']);
+  };
+
+  const handleChangeOption = (index: number, value: string) => {
+    setOptions((prev) => prev.map((opt, idx) => (idx === index ? value : opt)));
+  };
+
+  const handleRemoveOption = (index: number) => {
+    if (options.length <= 2) return;
+    setOptions((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleCreate = () => {
+    const cleanQ = question.trim();
+    const cleanOpts = options
+      .map((o) => o.trim())
+      .filter(Boolean)
+      .map((label, idx) => ({ id: `opt_${idx + 1}`, label }));
+
+    if (!cleanQ) {
+      toast.error('Please enter a poll question.');
+      return;
+    }
+    if (cleanOpts.length < 2) {
+      toast.error('Please provide at least two poll options.');
+      return;
+    }
+
+    onSubmit({
+      question: cleanQ,
+      options: cleanOpts,
+      allow_multiple: allowMultiple,
+      is_anonymous: isAnonymous,
+    });
+    setQuestion('');
+    setOptions(['', '']);
+    setAllowMultiple(false);
+    setIsAnonymous(false);
+    onClose();
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.backdrop}>
+        <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
+          <View style={styles.header}>
+            <Text
+              style={[
+                styles.title,
+                { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
+              ]}>
+              Create Group Poll
+            </Text>
+            <Pressable onPress={onClose} style={styles.closeBtn}>
+              <X size={20} color={theme.secondary} />
+            </Pressable>
+          </View>
+
+          <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+            <Text
+              style={[
+                styles.label,
+                { color: theme.secondary, fontFamily: roofiTypography.fontFamily.ui },
+              ]}>
+              Question
+            </Text>
+            <TextInput
+              value={question}
+              onChangeText={setQuestion}
+              placeholder="Ask your group a question…"
+              placeholderTextColor={theme.mutedText}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.surfaceSubtle,
+                  color: theme.foreground,
+                  borderColor: theme.border,
+                },
+              ]}
+            />
+
+            <Text
+              style={[
+                styles.label,
+                { color: theme.secondary, fontFamily: roofiTypography.fontFamily.ui },
+              ]}>
+              Options
+            </Text>
+            {options.map((opt, idx) => (
+              <View key={idx} style={styles.optionRow}>
+                <TextInput
+                  value={opt}
+                  onChangeText={(val) => handleChangeOption(idx, val)}
+                  placeholder={`Option ${idx + 1}`}
+                  placeholderTextColor={theme.mutedText}
+                  style={[
+                    styles.input,
+                    styles.optionInput,
+                    {
+                      backgroundColor: theme.surfaceSubtle,
+                      color: theme.foreground,
+                      borderColor: theme.border,
+                    },
+                  ]}
+                />
+                {options.length > 2 ? (
+                  <Pressable
+                    onPress={() => handleRemoveOption(idx)}
+                    style={styles.removeOptBtn}>
+                    <Trash2 size={17} color={theme.error} />
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+
+            {options.length < 6 ? (
+              <Pressable
+                onPress={handleAddOption}
+                style={[styles.addOptBtn, { borderColor: theme.border }]}>
+                <Plus size={16} color={theme.primary} />
+                <Text
+                  style={[
+                    styles.addOptText,
+                    { color: theme.primary, fontFamily: roofiTypography.fontFamily.ui },
+                  ]}>
+                  Add option
+                </Text>
+              </Pressable>
+            ) : null}
+
+            <View style={styles.toggleRow}>
+              <Text
+                style={[
+                  styles.toggleLabel,
+                  { color: theme.foreground, fontFamily: roofiTypography.fontFamily.body },
+                ]}>
+                Allow multiple answers
+              </Text>
+              <Switch value={allowMultiple} onValueChange={setAllowMultiple} />
+            </View>
+
+            <View style={styles.toggleRow}>
+              <Text
+                style={[
+                  styles.toggleLabel,
+                  { color: theme.foreground, fontFamily: roofiTypography.fontFamily.body },
+                ]}>
+                Anonymous voting
+              </Text>
+              <Switch value={isAnonymous} onValueChange={setIsAnonymous} />
+            </View>
+          </ScrollView>
+
+          <Pressable
+            onPress={handleCreate}
+            style={[
+              styles.submitBtn,
+              { backgroundColor: brandPalette.ultramarineBlue },
+            ]}>
+            <Text
+              style={[
+                styles.submitText,
+                { fontFamily: roofiTypography.fontFamily.ui },
+              ]}>
+              Post Poll
+            </Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: roofiSpacing[5],
+    maxHeight: '85%',
+    gap: 12,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  title: {
+    fontSize: 18,
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: {
+    flexGrow: 0,
+  },
+  bodyContent: {
+    gap: 10,
+    paddingBottom: 12,
+  },
+  label: {
+    fontSize: 13,
+  },
+  input: {
+    height: 44,
+    borderRadius: roofiRadii.lg,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    fontSize: 14,
+  },
+  optionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  optionInput: {
+    flex: 1,
+  },
+  removeOptBtn: {
+    width: 36,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addOptBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 40,
+    borderRadius: roofiRadii.lg,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  addOptText: {
+    fontSize: 13.5,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+  },
+  toggleLabel: {
+    fontSize: 14,
+  },
+  submitBtn: {
+    height: 46,
+    borderRadius: roofiRadii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  submitText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+  },
+});

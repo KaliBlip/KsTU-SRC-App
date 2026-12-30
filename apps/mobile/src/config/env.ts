@@ -40,6 +40,7 @@ export const StoragePaths = {
   momentImages: `${MEDIA_BASE_URL}/moment_imgs/`,
   userImages: `${MEDIA_BASE_URL}/user_imgs/`,
   landmarkImages: `${MEDIA_BASE_URL}/landmark_imgs/`,
+  chatMedia: `${MEDIA_BASE_URL}/chat_media/`,
   forms: `${MEDIA_BASE_URL}/forms/`,
 } as const;
 

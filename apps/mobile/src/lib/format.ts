@@ -55,6 +55,11 @@ export function landmarkImageUrl(fileName?: string | null): string | null {
   );
 }
 
+/** Full URL for a chat attachment stored under `chat_media/`. */
+export function chatMediaUrl(key?: string | null): string | null {
+  return resolveMediaPath(StoragePaths.chatMedia, 'chat_media', key);
+}
+
 /** Full URL for a downloadable PDF form under `forms/`, `scholarship_pdfs/`, or `claim_pdfs/`. */
 export function formPdfUrl(fileName?: string | null): string | null {
   if (!fileName || fileName === '1') return null;

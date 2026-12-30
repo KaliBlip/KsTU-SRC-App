@@ -1,0 +1,1072 @@
+import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
+import { router, useLocalSearchParams } from 'expo-router';
+import {
+  Flag,
+  Lock,
+  Pin,
+  Plus,
+  Reply,
+  Send,
+  Settings2,
+  ShieldAlert,
+  Trash2,
+  VolumeX,
+  X,
+} from 'lucide-react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import {
+  uploadChatMedia,
+  type ChatChannelMember,
+  type ChatMessage,
+} from '@/api/chat';
+import { AttachmentSheet } from '@/components/chat/AttachmentSheet';
+import { ChatMessageBubble } from '@/components/chat/ChatMessageBubble';
+import { PollCreatorModal } from '@/components/chat/PollCreatorModal';
+import { VoiceNoteRecorder } from '@/components/chat/VoiceNoteRecorder';
+import { ImageGalleryModal } from '@/components/ui/ImageGalleryModal';
+import { TopHeader } from '@/components/ui/TopHeader';
+import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
+import {
+  useChannelMembers,
+  useChannelMessages,
+  useChannelSettingsMutations,
+  useChatChannels,
+  useDeleteMessage,
+  useMarkChannelRead,
+  usePinMessage,
+  useSendMessage,
+  useToggleReaction,
+  useVotePoll,
+} from '@/hooks/use-chat';
+import { chatMediaUrl } from '@/lib/format';
+import { toast } from '@/lib/toast';
+import { useAuthStore } from '@/stores/auth-store';
+import { useTheme } from '@/theme/useTheme';
+
+const QUICK_REACTIONS = ['👍', '❤️', '😂', '👏', '🔥', '🙏'];
+const REPORT_REASONS = [
+  'Spam or unsolicited promotion',
+  'Harassment or hate speech',
+  'Misinformation',
+  'Inappropriate media',
+];
+
+export default function ChatRoomScreen() {
+  const { channelId } = useLocalSearchParams<{ channelId: string }>();
+  const cid = String(channelId ?? '');
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const userId = String(useAuthStore((s) => s.user?.id ?? ''));
+
+  const channelsQuery = useChatChannels();
+  const channel = useMemo(
+    () => (channelsQuery.data ?? []).find((c) => c.id === cid) ?? null,
+    [channelsQuery.data, cid],
+  );
+
+  const messagesQuery = useChannelMessages(cid);
+  const sendMutation = useSendMessage(cid);
+  const markReadMutation = useMarkChannelRead(cid);
+  const reactionMutation = useToggleReaction(cid);
+  const voteMutation = useVotePoll(cid);
+  const pinMutation = usePinMessage(cid);
+  const deleteMutation = useDeleteMessage(cid);
+  const settingsMutations = useChannelSettingsMutations(cid);
+
+  const noticesQuery = useNoticeBoard();
+  const trendingQuery = useTrendingNews();
+
+  const [draft, setDraft] = useState('');
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [mentionedIds, setMentionedIds] = useState<string[]>([]);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+
+  const [attachSheetOpen, setAttachSheetOpen] = useState(false);
+  const [pollModalOpen, setPollModalOpen] = useState(false);
+  const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
+  const [galleryImageUri, setGalleryImageUri] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<ChatMessage | null>(null);
+  const [reportTarget, setReportTarget] = useState<ChatMessage | null>(null);
+
+  const mentionMatch = draft.match(/@([A-Za-z0-9_ ]{1,24})$/);
+  const mentionQuery = mentionMatch ? mentionMatch[1].trim() : '';
+  const membersQuery = useChannelMembers(cid, mentionQuery);
+
+  const messages = useMemo(
+    () => messagesQuery.data?.pages.flatMap((page) => page) ?? [],
+    [messagesQuery.data],
+  );
+
+  const pinnedMessages = useMemo(
+    () => messages.filter((m) => m.is_pinned && !m.deleted_at),
+    [messages],
+  );
+
+  const latestMessageId = messages[0]?.id ?? null;
+
+  useEffect(() => {
+    if (!cid || !latestMessageId) return;
+    markReadMutation.mutate(latestMessageId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cid, latestMessageId]);
+
+  const isPrivileged = Boolean(channel?.is_manager || channel?.my_invite_role);
+  const postingBlockedReason = useMemo(() => {
+    if (!channel) return null;
+    if (channel.is_muted) return 'You are muted in this channel.';
+    if (channel.is_archived || channel.posting_mode === 'locked') {
+      return 'This channel is locked (read-only).';
+    }
+    if (channel.posting_mode === 'executives_only' && !isPrivileged) {
+      return 'Only executives can send messages right now.';
+    }
+    return null;
+  }, [channel, isPrivileged]);
+
+  const handleInsertMention = (member: ChatChannelMember) => {
+    const replaced = draft.replace(/@([A-Za-z0-9_ ]{1,24})$/, `@${member.name} `);
+    setDraft(replaced);
+    setMentionedIds((prev) =>
+      prev.includes(member.user_id) ? prev : [...prev, member.user_id],
+    );
+  };
+
+  const handleSendText = async () => {
+    const clean = draft.trim();
+    if (!clean || sendMutation.isPending) return;
+    try {
+      await sendMutation.mutateAsync({
+        messageType: 'text',
+        body: clean,
+        replyToId: replyTo?.id ?? null,
+        mentionedUserIds: mentionedIds,
+      });
+      setDraft('');
+      setReplyTo(null);
+      setMentionedIds([]);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to send message.');
+    }
+  };
+
+  const handleUploadAndSend = async (
+    type: 'image' | 'video' | 'audio' | 'file',
+    file: {
+      uri: string;
+      name: string;
+      mimeType: string;
+      size?: number;
+      durationMs?: number;
+      width?: number;
+      height?: number;
+    },
+  ) => {
+    if (!cid) return;
+    setUploadingMedia(true);
+    try {
+      const attachment = await uploadChatMedia(cid, file);
+      await sendMutation.mutateAsync({
+        messageType: type,
+        body: '',
+        replyToId: replyTo?.id ?? null,
+        attachments: [attachment],
+      });
+      setReplyTo(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Upload failed.');
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handlePickCamera = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      toast.error('Camera permission is required.');
+      return;
+    }
+    const res = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+    const asset = res.assets?.[0];
+    if (res.canceled || !asset) return;
+    await handleUploadAndSend('image', {
+      uri: asset.uri,
+      name: asset.fileName || `photo_${Date.now()}.jpg`,
+      mimeType: asset.mimeType || 'image/jpeg',
+      size: asset.fileSize,
+      width: asset.width,
+      height: asset.height,
+    });
+  };
+
+  const handlePickImage = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+    const asset = res.assets?.[0];
+    if (res.canceled || !asset) return;
+    await handleUploadAndSend('image', {
+      uri: asset.uri,
+      name: asset.fileName || `image_${Date.now()}.jpg`,
+      mimeType: asset.mimeType || 'image/jpeg',
+      size: asset.fileSize,
+      width: asset.width,
+      height: asset.height,
+    });
+  };
+
+  const handlePickVideo = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['videos'],
+      videoMaxDuration: 60,
+      quality: 0.7,
+    });
+    const asset = res.assets?.[0];
+    if (res.canceled || !asset) return;
+    await handleUploadAndSend('video', {
+      uri: asset.uri,
+      name: asset.fileName || `clip_${Date.now()}.mp4`,
+      mimeType: asset.mimeType || 'video/mp4',
+      size: asset.fileSize,
+      durationMs: asset.duration ?? undefined,
+      width: asset.width,
+      height: asset.height,
+    });
+  };
+
+  const handlePickDocument = async () => {
+    const res = await DocumentPicker.getDocumentAsync({
+      type: [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'text/plain',
+        'application/zip',
+      ],
+      copyToCacheDirectory: true,
+    });
+    const asset = res.assets?.[0];
+    if (res.canceled || !asset) return;
+    await handleUploadAndSend('file', {
+      uri: asset.uri,
+      name: asset.name,
+      mimeType: asset.mimeType || 'application/pdf',
+      size: asset.size,
+    });
+  };
+
+  const handleSubmitPoll = async (poll: {
+    question: string;
+    options: { id: string; label: string }[];
+    allow_multiple: boolean;
+    is_anonymous: boolean;
+  }) => {
+    try {
+      await sendMutation.mutateAsync({
+        messageType: 'poll',
+        body: poll.question,
+        poll,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not post poll.');
+    }
+  };
+
+  const handleShareAnnouncement = async (announcementId: number, title: string) => {
+    setAnnouncementModalOpen(false);
+    try {
+      await sendMutation.mutateAsync({
+        messageType: 'announcement_share',
+        body: title,
+        sharedAnnouncementId: announcementId,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not share notice.');
+    }
+  };
+
+  const shareableAnnouncements = useMemo(() => {
+    const notices = noticesQuery.data?.pages[0]?.data ?? [];
+    const trending = trendingQuery.data?.pages[0]?.data ?? [];
+    return [...notices.slice(0, 6), ...trending.slice(0, 6)];
+  }, [noticesQuery.data, trendingQuery.data]);
+
+  const galleryImages = useMemo(() => {
+    if (!galleryImageUri) return [];
+    const allImageUrls = messages
+      .flatMap((m) => m.attachments)
+      .filter((a) => a.mime_type.startsWith('image/'))
+      .map((a) => chatMediaUrl(a.r2_key))
+      .filter((u): u is string => Boolean(u));
+    const unique = Array.from(new Set([galleryImageUri, ...allImageUrls]));
+    return unique.map((uri) => ({ uri }));
+  }, [galleryImageUri, messages]);
+
+  const confirmMuteSender = (msg: ChatMessage) => {
+    Alert.alert(
+      `Mute ${msg.sender_name}?`,
+      'Choose how long to mute this member from posting in this group.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: '1 hour',
+          onPress: () =>
+            void settingsMutations.muteUser.mutateAsync({
+              userId: msg.sender_id,
+              reason: 'Muted by channel moderator',
+              durationHours: 1,
+            }),
+        },
+        {
+          text: '24 hours',
+          onPress: () =>
+            void settingsMutations.muteUser.mutateAsync({
+              userId: msg.sender_id,
+              reason: 'Muted by channel moderator',
+              durationHours: 24,
+            }),
+        },
+        {
+          text: 'Permanent',
+          style: 'destructive',
+          onPress: () =>
+            void settingsMutations.muteUser.mutateAsync({
+              userId: msg.sender_id,
+              reason: 'Permanently muted by moderator',
+              durationHours: null,
+            }),
+        },
+      ],
+    );
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={[styles.safe, { backgroundColor: theme.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <TopHeader
+        leftMode="back"
+        title={channel?.name || 'Group Chat'}
+        subtitle={
+          channel
+            ? `${channel.member_count.toLocaleString()} members${
+                channel.posting_mode === 'executives_only'
+                  ? ' · Execs Only'
+                  : channel.slow_mode_seconds > 0
+                    ? ` · Slow ${channel.slow_mode_seconds}s`
+                    : ''
+              }`
+            : undefined
+        }
+        rightSlot={
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: '/(app)/chat/[channelId]/settings',
+                params: { channelId: cid },
+              } as never)
+            }
+            accessibilityLabel="Channel info and settings"
+            style={[
+              styles.headerBtn,
+              { backgroundColor: theme.surfaceSubtle },
+            ]}>
+            <Settings2 size={18} color={theme.foreground} />
+          </Pressable>
+        }
+      />
+
+      {/* Pinned messages banner */}
+      {pinnedMessages.length > 0 ? (
+        <View
+          style={[
+            styles.pinnedBanner,
+            {
+              backgroundColor: theme.personal.surface,
+              borderBottomColor: theme.border,
+            },
+          ]}>
+          <Pin size={14} color={theme.personal.ink} />
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.pinnedText,
+              { color: theme.personal.ink, fontFamily: roofiTypography.fontFamily.ui },
+            ]}>
+            Pinned: {pinnedMessages[0].body || pinnedMessages[0].message_type}
+          </Text>
+          {pinnedMessages.length > 1 ? (
+            <Text
+              style={[
+                styles.pinnedCount,
+                { color: theme.personal.ink, fontFamily: roofiTypography.fontFamily.mono },
+              ]}>
+              +{pinnedMessages.length - 1}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* Messages feed */}
+      {messagesQuery.isLoading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={theme.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={messages}
+          inverted
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.listContent}
+          onEndReachedThreshold={0.35}
+          onEndReached={() => {
+            if (messagesQuery.hasNextPage && !messagesQuery.isFetchingNextPage) {
+              void messagesQuery.fetchNextPage();
+            }
+          }}
+          ListFooterComponent={
+            messagesQuery.isFetchingNextPage ? (
+              <ActivityIndicator
+                size="small"
+                color={theme.primary}
+                style={{ marginVertical: 12 }}
+              />
+            ) : undefined
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyWrap}>
+              <Text
+                style={[
+                  styles.emptyText,
+                  { color: theme.mutedText, fontFamily: roofiTypography.fontFamily.body },
+                ]}>
+                No messages here yet. Start the conversation!
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <ChatMessageBubble
+              message={item}
+              isOwn={item.sender_id === userId}
+              onLongPress={setActionMessage}
+              onToggleReaction={(messageId, emoji) =>
+                reactionMutation.mutate({ messageId, emoji })
+              }
+              onVotePoll={(pollId, optionIds) =>
+                voteMutation.mutate({ pollId, optionIds })
+              }
+              onOpenImage={setGalleryImageUri}
+              onOpenAnnouncement={(id) =>
+                router.push({
+                  pathname: '/announcement/[id]',
+                  params: { id: String(id) },
+                })
+              }
+            />
+          )}
+        />
+      )}
+
+      {/* @mention suggestions */}
+      {mentionMatch && (membersQuery.data?.length ?? 0) > 0 ? (
+        <View
+          style={[
+            styles.mentionTray,
+            { backgroundColor: theme.surface, borderTopColor: theme.border },
+          ]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mentionScroll}>
+            {(membersQuery.data ?? []).slice(0, 8).map((member) => (
+              <Pressable
+                key={member.user_id}
+                onPress={() => handleInsertMention(member)}
+                style={[
+                  styles.mentionChip,
+                  { backgroundColor: theme.personal.surface },
+                ]}>
+                <Text
+                  style={[
+                    styles.mentionChipText,
+                    { color: theme.personal.ink, fontFamily: roofiTypography.fontFamily.ui },
+                  ]}>
+                  @{member.name}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {/* Reply preview strip */}
+      {replyTo ? (
+        <View
+          style={[
+            styles.replyStrip,
+            { backgroundColor: theme.surfaceSubtle, borderTopColor: theme.border },
+          ]}>
+          <Reply size={15} color={theme.primary} />
+          <View style={styles.replyStripBody}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.replyStripTitle,
+                { color: theme.primary, fontFamily: roofiTypography.fontFamily.ui },
+              ]}>
+              Replying to {replyTo.sender_name}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.replyStripText,
+                { color: theme.secondary, fontFamily: roofiTypography.fontFamily.body },
+              ]}>
+              {replyTo.body || replyTo.message_type}
+            </Text>
+          </View>
+          <Pressable onPress={() => setReplyTo(null)}>
+            <X size={17} color={theme.mutedText} />
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Composer / Read-only notice */}
+      <View
+        style={[
+          styles.composerWrap,
+          {
+            backgroundColor: theme.surface,
+            borderTopColor: theme.border,
+            paddingBottom: Math.max(insets.bottom, 10),
+          },
+        ]}>
+        {postingBlockedReason ? (
+          <View
+            style={[
+              styles.blockedBar,
+              { backgroundColor: theme.surfaceSubtle },
+            ]}>
+            {channel?.is_muted ? (
+              <VolumeX size={16} color={theme.error} />
+            ) : channel?.posting_mode === 'locked' ? (
+              <Lock size={16} color={theme.error} />
+            ) : (
+              <ShieldAlert size={16} color={theme.warning} />
+            )}
+            <Text
+              style={[
+                styles.blockedText,
+                { color: theme.secondary, fontFamily: roofiTypography.fontFamily.ui },
+              ]}>
+              {postingBlockedReason}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.composerRow}>
+            {!isRecordingVoice ? (
+              <>
+                <Pressable
+                  disabled={uploadingMedia}
+                  onPress={() => setAttachSheetOpen(true)}
+                  accessibilityLabel="Attach media or poll"
+                  style={[
+                    styles.iconCircleBtn,
+                    { backgroundColor: theme.surfaceSubtle },
+                  ]}>
+                  {uploadingMedia ? (
+                    <ActivityIndicator size="small" color={theme.primary} />
+                  ) : (
+                    <Plus size={20} color={theme.foreground} />
+                  )}
+                </Pressable>
+
+                <TextInput
+                  value={draft}
+                  onChangeText={setDraft}
+                  placeholder="Message group… (@ to mention)"
+                  placeholderTextColor={theme.mutedText}
+                  multiline
+                  maxLength={2000}
+                  style={[
+                    styles.textInput,
+                    {
+                      backgroundColor: theme.surfaceSubtle,
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}
+                />
+              </>
+            ) : null}
+
+            {draft.trim().length > 0 ? (
+              <Pressable
+                disabled={sendMutation.isPending}
+                onPress={() => void handleSendText()}
+                accessibilityLabel="Send message"
+                style={[
+                  styles.iconCircleBtn,
+                  { backgroundColor: brandPalette.ultramarineBlue },
+                ]}>
+                {sendMutation.isPending ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Send size={17} color="#FFFFFF" />
+                )}
+              </Pressable>
+            ) : (
+              <VoiceNoteRecorder
+                disabled={uploadingMedia || sendMutation.isPending}
+                onRecordingStateChange={setIsRecordingVoice}
+                onRecorded={(audio) =>
+                  void handleUploadAndSend('audio', audio)
+                }
+              />
+            )}
+          </View>
+        )}
+      </View>
+
+      <AttachmentSheet
+        visible={attachSheetOpen}
+        onClose={() => setAttachSheetOpen(false)}
+        onPickCamera={() => void handlePickCamera()}
+        onPickImage={() => void handlePickImage()}
+        onPickVideo={() => void handlePickVideo()}
+        onPickDocument={() => void handlePickDocument()}
+        onCreatePoll={() => setPollModalOpen(true)}
+        onShareAnnouncement={() => setAnnouncementModalOpen(true)}
+      />
+
+      <PollCreatorModal
+        visible={pollModalOpen}
+        onClose={() => setPollModalOpen(false)}
+        onSubmit={(poll) => void handleSubmitPoll(poll)}
+      />
+
+      {/* Share Announcement Picker Modal */}
+      <Modal
+        visible={announcementModalOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setAnnouncementModalOpen(false)}>
+        <Pressable
+          onPress={() => setAnnouncementModalOpen(false)}
+          style={styles.modalBackdrop}>
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text
+                style={[
+                  styles.modalTitle,
+                  { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
+                ]}>
+                Share Announcement
+              </Text>
+              <Pressable onPress={() => setAnnouncementModalOpen(false)}>
+                <X size={20} color={theme.secondary} />
+              </Pressable>
+            </View>
+            <ScrollView style={{ maxHeight: 340 }}>
+              {shareableAnnouncements.map((item) => (
+                <Pressable
+                  key={item.id}
+                  onPress={() => void handleShareAnnouncement(item.id, item.title)}
+                  style={[styles.annRow, { borderBottomColor: theme.divider }]}>
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      styles.annTitle,
+                      { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
+                    ]}>
+                    {item.title}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Long-press Message Action Modal */}
+      <Modal
+        visible={Boolean(actionMessage)}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setActionMessage(null)}>
+        <Pressable
+          onPress={() => setActionMessage(null)}
+          style={styles.modalBackdrop}>
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
+            {actionMessage ? (
+              <>
+                <View style={styles.quickEmojiRow}>
+                  {QUICK_REACTIONS.map((emoji) => (
+                    <Pressable
+                      key={emoji}
+                      onPress={() => {
+                        reactionMutation.mutate({
+                          messageId: actionMessage.id,
+                          emoji,
+                        });
+                        setActionMessage(null);
+                      }}
+                      style={[
+                        styles.emojiBtn,
+                        { backgroundColor: theme.surfaceSubtle },
+                      ]}>
+                      <Text style={{ fontSize: 22 }}>{emoji}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                <Pressable
+                  onPress={() => {
+                    setReplyTo(actionMessage);
+                    setActionMessage(null);
+                  }}
+                  style={styles.actionRow}>
+                  <Reply size={18} color={theme.foreground} />
+                  <Text
+                    style={[
+                      styles.actionText,
+                      { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
+                    ]}>
+                    Reply
+                  </Text>
+                </Pressable>
+
+                {channel?.is_manager ? (
+                  <Pressable
+                    onPress={() => {
+                      pinMutation.mutate({
+                        messageId: actionMessage.id,
+                        pinned: !actionMessage.is_pinned,
+                      });
+                      setActionMessage(null);
+                    }}
+                    style={styles.actionRow}>
+                    <Pin size={18} color={theme.foreground} />
+                    <Text
+                      style={[
+                        styles.actionText,
+                        { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
+                      ]}>
+                      {actionMessage.is_pinned ? 'Unpin message' : 'Pin message'}
+                    </Text>
+                  </Pressable>
+                ) : null}
+
+                {channel?.is_manager && actionMessage.sender_id !== userId ? (
+                  <Pressable
+                    onPress={() => {
+                      const target = actionMessage;
+                      setActionMessage(null);
+                      confirmMuteSender(target);
+                    }}
+                    style={styles.actionRow}>
+                    <VolumeX size={18} color={theme.warning} />
+                    <Text
+                      style={[
+                        styles.actionText,
+                        { color: theme.warning, fontFamily: roofiTypography.fontFamily.ui },
+                      ]}>
+                      Mute {actionMessage.sender_name}
+                    </Text>
+                  </Pressable>
+                ) : null}
+
+                {actionMessage.sender_id === userId || channel?.is_manager ? (
+                  <Pressable
+                    onPress={() => {
+                      deleteMutation.mutate({ messageId: actionMessage.id });
+                      setActionMessage(null);
+                    }}
+                    style={styles.actionRow}>
+                    <Trash2 size={18} color={theme.error} />
+                    <Text
+                      style={[
+                        styles.actionText,
+                        { color: theme.error, fontFamily: roofiTypography.fontFamily.ui },
+                      ]}>
+                      Delete message
+                    </Text>
+                  </Pressable>
+                ) : null}
+
+                {actionMessage.sender_id !== userId ? (
+                  <Pressable
+                    onPress={() => {
+                      setReportTarget(actionMessage);
+                      setActionMessage(null);
+                    }}
+                    style={styles.actionRow}>
+                    <Flag size={18} color={theme.error} />
+                    <Text
+                      style={[
+                        styles.actionText,
+                        { color: theme.error, fontFamily: roofiTypography.fontFamily.ui },
+                      ]}>
+                      Report message
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Report Reason Modal */}
+      <Modal
+        visible={Boolean(reportTarget)}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setReportTarget(null)}>
+        <Pressable
+          onPress={() => setReportTarget(null)}
+          style={styles.modalBackdrop}>
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text
+                style={[
+                  styles.modalTitle,
+                  { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
+                ]}>
+                Report Message
+              </Text>
+              <Pressable onPress={() => setReportTarget(null)}>
+                <X size={20} color={theme.secondary} />
+              </Pressable>
+            </View>
+            {REPORT_REASONS.map((reason) => (
+              <Pressable
+                key={reason}
+                onPress={() => {
+                  if (!reportTarget) return;
+                  void settingsMutations.reportMessage
+                    .mutateAsync({ messageId: reportTarget.id, reason })
+                    .then(() => toast.success('Report submitted to moderators.'))
+                    .catch((e) =>
+                      toast.error(e instanceof Error ? e.message : 'Report failed.'),
+                    );
+                  setReportTarget(null);
+                }}
+                style={[styles.annRow, { borderBottomColor: theme.divider }]}>
+                <Text
+                  style={[
+                    styles.annTitle,
+                    { color: theme.foreground, fontFamily: roofiTypography.fontFamily.body },
+                  ]}>
+                  {reason}
+                </Text>
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <ImageGalleryModal
+        visible={Boolean(galleryImageUri)}
+        images={galleryImages}
+        initialIndex={0}
+        onClose={() => setGalleryImageUri(null)}
+      />
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pinnedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: roofiSpacing[4],
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  pinnedText: {
+    flex: 1,
+    fontSize: 12.5,
+  },
+  pinnedCount: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  listContent: {
+    paddingVertical: roofiSpacing[3],
+  },
+  emptyWrap: {
+    padding: roofiSpacing[8],
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  mentionTray: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 8,
+  },
+  mentionScroll: {
+    paddingHorizontal: roofiSpacing[3],
+    gap: 8,
+  },
+  mentionChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: roofiRadii.pill,
+  },
+  mentionChipText: {
+    fontSize: 12.5,
+  },
+  replyStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: roofiSpacing[4],
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  replyStripBody: {
+    flex: 1,
+    gap: 2,
+  },
+  replyStripTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  replyStripText: {
+    fontSize: 12,
+  },
+  composerWrap: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: roofiSpacing[3],
+    paddingTop: 8,
+  },
+  composerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+  },
+  iconCircleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textInput: {
+    flex: 1,
+    minHeight: 40,
+    maxHeight: 110,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14.5,
+  },
+  blockedBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 42,
+    borderRadius: roofiRadii.pill,
+    paddingHorizontal: 14,
+  },
+  blockedText: {
+    fontSize: 13,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: roofiSpacing[5],
+    paddingBottom: roofiSpacing[8],
+    gap: 12,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  modalTitle: {
+    fontSize: 17,
+  },
+  annRow: {
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  annTitle: {
+    fontSize: 14,
+  },
+  quickEmojiRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  emojiBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+  },
+  actionText: {
+    fontSize: 15,
+  },
+});
