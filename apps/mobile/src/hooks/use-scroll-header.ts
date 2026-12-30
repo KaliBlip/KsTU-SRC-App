@@ -14,7 +14,7 @@ import { roofiSpacing } from '@/constants/theme';
  */
 export function useScrollHeader() {
   const insets = useSafeAreaInsets();
-  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 16;
+  const topInset = Math.max(insets.top, roofiSpacing[2]) + TOP_HEADER_HEIGHT + 4;
   const scrollY = useSharedValue(0);
 
   const onScroll = useAnimatedScrollHandler({

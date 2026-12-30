@@ -14,7 +14,7 @@ import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
 import { brandPalette, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
 
-export const TOP_HEADER_HEIGHT = 64;
+export const TOP_HEADER_HEIGHT = 56;
 
 type TopHeaderProps = {
   title: string;
@@ -69,7 +69,7 @@ export function TopHeader({
         animatedStyle,
       ]}>
       {floating ? (
-        <TopScrollEdgeBlur height={insets.top + TOP_HEADER_HEIGHT + 40} zIndex={0} />
+        <TopScrollEdgeBlur height={insets.top + TOP_HEADER_HEIGHT + 24} zIndex={0} />
       ) : null}
 
       <View style={styles.innerRow}>
