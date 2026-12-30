@@ -13,7 +13,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -25,6 +25,7 @@ import Animated, {
 
 import { AutoHeightImage } from '@/components/ui/AutoHeightImage';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
+import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { TopHeader } from '@/components/ui/TopHeader';
 import {
   ImageGalleryModal,
@@ -38,6 +39,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { useAnnouncementDetail, useToggleLike } from '@/hooks/use-announcements';
+import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { announcementImageUrl, momentImageUrl } from '@/lib/format';
 import { hapticLight } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
@@ -55,6 +57,7 @@ function AnnouncementDetailContent({ numericId }: { numericId: number }) {
   const reduceMotion = useReducedMotion();
   const heartScale = useSharedValue(1);
   const insets = useSafeAreaInsets();
+  const { topInset } = useScrollHeader();
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
@@ -132,30 +135,34 @@ function AnnouncementDetailContent({ numericId }: { numericId: number }) {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: canvasBg }]} edges={['top']}>
+    <View style={[styles.safe, { backgroundColor: canvasBg }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <TopHeader
+        floating
         title="Notice"
         leftMode="back"
         rightSlot={
           item ? (
-            <Pressable
-              onPress={() => void handleShare()}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Share announcement"
-              style={({ pressed }) => [
-                styles.topAction,
-                {
-                  backgroundColor: isDark
-                    ? 'rgba(255, 255, 255, 0.10)'
-                    : 'rgba(0, 0, 0, 0.05)',
-                },
-                pressed && styles.pressed,
-              ]}>
-              <Share2 size={18} color={theme.foreground} strokeWidth={2} />
-            </Pressable>
+            <LiquidGlassSurface
+              borderRadius={21}
+              intensity={68}
+              tint={theme.scheme}
+              glassStyle="regular"
+              interactive
+              style={styles.topAction}>
+              <Pressable
+                onPress={() => void handleShare()}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Share announcement"
+                style={({ pressed }) => [
+                  styles.topActionInner,
+                  pressed && styles.pressed,
+                ]}>
+                <Share2 size={18} color={theme.foreground} strokeWidth={2} />
+              </Pressable>
+            </LiquidGlassSurface>
           ) : (
             <View style={styles.topActionSpacer} />
           )
@@ -163,19 +170,24 @@ function AnnouncementDetailContent({ numericId }: { numericId: number }) {
       />
 
       {detailQuery.isLoading ? (
-        <View style={styles.center}>
+        <View style={[styles.center, { paddingTop: topInset }]}>
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
       ) : detailQuery.isError || !item ? (
-        <ErrorRetryState
-          message={detailQuery.error?.message ?? 'Could not load announcement.'}
-          onRetry={() => void detailQuery.refetch()}
-        />
+        <View style={[styles.center, { paddingTop: topInset }]}>
+          <ErrorRetryState
+            message={detailQuery.error?.message ?? 'Could not load announcement.'}
+            onRetry={() => void detailQuery.refetch()}
+          />
+        </View>
       ) : (
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: Math.max(insets.bottom, 24) + 20 },
+            {
+              paddingTop: topInset,
+              paddingBottom: Math.max(insets.bottom, 24) + 20,
+            },
           ]}
           showsVerticalScrollIndicator={false}>
           {/* Rounded Editorial Hero Poster */}
@@ -350,7 +362,7 @@ function AnnouncementDetailContent({ numericId }: { numericId: number }) {
         initialIndex={galleryIndex ?? 0}
         onClose={() => setGalleryIndex(null)}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -368,15 +380,17 @@ const CARD_SHADOW = Platform.select({
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   topAction: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 42,
+    height: 42,
+  },
+  topActionInner: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   topActionSpacer: {
-    width: 44,
-    height: 44,
+    width: 42,
+    height: 42,
   },
   center: {
     flex: 1,
