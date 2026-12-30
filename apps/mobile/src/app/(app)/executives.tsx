@@ -27,31 +27,6 @@ export default function ExecutivesScreen() {
           { paddingTop: topInset, paddingBottom: insets.bottom + 32 },
         ]}
         showsVerticalScrollIndicator={false}>
-        {/* Borderless Editorial Header */}
-        <View style={styles.intro}>
-          <Text
-            style={[
-              styles.heading,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.display,
-              },
-            ]}>
-            Meet Your Leadership
-          </Text>
-          <Text
-            style={[
-              styles.subtitle,
-              {
-                color: theme.secondary,
-                fontFamily: roofiTypography.fontFamily.body,
-              },
-            ]}>
-            Elected student leaders championing welfare, representation, and
-            campus life across Amakom and Adako Jachie.
-          </Text>
-        </View>
-
         {/* Borderless Full-Bleed Executives Grid */}
         <View style={styles.grid}>
           {SRC_EXECUTIVES.map((exec) => (
@@ -154,19 +129,6 @@ const styles = StyleSheet.create({
     paddingTop: roofiSpacing[3],
     paddingBottom: roofiSpacing[10],
     gap: roofiSpacing[5],
-  },
-  intro: {
-    gap: roofiSpacing[1],
-    paddingTop: roofiSpacing[1],
-  },
-  heading: {
-    fontSize: 28,
-    lineHeight: 33,
-  },
-  subtitle: {
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 2,
   },
   grid: {
     flexDirection: 'row',
