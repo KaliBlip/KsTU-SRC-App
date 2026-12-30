@@ -79,9 +79,15 @@ export function FloatingPillTabBar({
   const focusedKey = state.routes[state.index]?.key;
 
   const syncPillToKey = (key: string | undefined) => {
-    if (!key) return;
+    if (!key) {
+      pillOpacity.value = 0;
+      return;
+    }
     const frame = layoutsRef.current[key];
-    if (!frame) return;
+    if (!frame) {
+      pillOpacity.value = 0;
+      return;
+    }
     if (!hasInitializedRef.current || reduceMotion) {
       pillX.value = frame.x;
       pillWidth.value = frame.width;

@@ -97,7 +97,19 @@ export function DrawerContent(props: DrawerContentProps) {
 
   const navigateTo = (href: string) => {
     props.navigation.dispatch(DrawerActions.closeDrawer());
-    router.push(href as never);
+    if (href === '/(app)/(hub)') {
+      props.navigation.navigate('(hub)', { screen: 'index' });
+      return;
+    }
+    if (href === '/(app)/(hub)/chats') {
+      props.navigation.navigate('(hub)', { screen: 'chats' });
+      return;
+    }
+    if (href === '/(app)/(hub)/map') {
+      props.navigation.navigate('(hub)', { screen: 'map' });
+      return;
+    }
+    router.navigate(href as never);
   };
 
   const openExternal = async (url: string) => {
