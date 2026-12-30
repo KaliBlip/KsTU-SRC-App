@@ -98,7 +98,7 @@ export function DrawerContent(props: DrawerContentProps) {
   const navigateTo = (href: string) => {
     props.navigation.dispatch(DrawerActions.closeDrawer());
     if (href === '/(app)/(drawer)/(resources)') {
-      props.navigation.navigate('(resources)');
+      props.navigation.navigate('(resources)', { screen: 'index' });
       return;
     }
     router.navigate(href as never);
