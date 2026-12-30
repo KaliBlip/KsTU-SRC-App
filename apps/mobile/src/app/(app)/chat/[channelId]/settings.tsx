@@ -26,7 +26,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   fetchMyExecRoleRequests,
@@ -122,7 +122,7 @@ export default function ChatChannelSettingsScreen() {
 
   if (!channel) {
     return (
-      <View style={[styles.safe, { backgroundColor: theme.background }]}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
         <TopHeader leftMode="back" title="Channel Settings" />
         {channelsQuery.isLoading ? (
           <View style={styles.center}>
@@ -138,7 +138,7 @@ export default function ChatChannelSettingsScreen() {
             onRetry={() => void channelsQuery.refetch()}
           />
         )}
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -187,7 +187,7 @@ export default function ChatChannelSettingsScreen() {
   };
 
   return (
-    <View style={[styles.safe, { backgroundColor: theme.background }]}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
       <TopHeader leftMode="back" title="Group Settings" subtitle={channel.name} />
 
       <ScrollView
@@ -833,7 +833,7 @@ export default function ChatChannelSettingsScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 

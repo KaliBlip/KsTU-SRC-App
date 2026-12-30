@@ -61,9 +61,11 @@ export function TopHeader({
       pointerEvents="box-none"
       style={[
         floating
-          ? styles.floatingOuter
-          : [styles.inlineOuter, { paddingTop: insets.top + 6 }],
-        floating && { paddingTop: insets.top + 6 },
+          ? [styles.floatingOuter, { paddingTop: insets.top + 6 }]
+          : [
+              styles.inlineOuter,
+              { marginTop: -insets.top, paddingTop: insets.top + 6 },
+            ],
         animatedStyle,
       ]}>
       {floating ? (

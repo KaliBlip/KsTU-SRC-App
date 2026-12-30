@@ -21,12 +21,13 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProfileSettingsMenus } from '@/components/profile/ProfileSettingsMenus';
+import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useUpdateProfilePhoto } from '@/hooks/use-auth';
+import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { formatIndexNumber, userImageUrl } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
@@ -38,13 +39,11 @@ export default function ProfileScreen() {
   const navigation = useNavigation();
   const user = useAuthStore((s) => s.user);
   const photoMutation = useUpdateProfilePhoto();
+  const { topInset } = useScrollHeader();
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
   const cardBorder = CARD_SHADOW;
-  const headerButtonBg = isDark
-    ? 'rgba(255, 255, 255, 0.10)'
-    : 'rgba(0, 0, 0, 0.05)';
 
   const photoUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
@@ -127,30 +126,38 @@ export default function ProfileScreen() {
   ];
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: canvasBg }]} edges={['top']}>
+    <View style={[styles.safe, { backgroundColor: canvasBg }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <TopHeader
+        floating
         title="Profile"
         leftMode="back"
         rightSlot={
-          <Pressable
-            onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Open menu"
-            style={({ pressed }) => [
-              styles.topBtn,
-              { backgroundColor: headerButtonBg },
-              pressed && styles.pressed,
-            ]}>
-            <Menu size={20} color={theme.foreground} strokeWidth={2} />
-          </Pressable>
+          <LiquidGlassSurface
+            borderRadius={21}
+            intensity={68}
+            tint={theme.scheme}
+            glassStyle="regular"
+            interactive
+            style={styles.topBtn}>
+            <Pressable
+              onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Open menu"
+              style={({ pressed }) => [
+                styles.topBtnInner,
+                pressed && styles.pressed,
+              ]}>
+              <Menu size={19} color={theme.foreground} strokeWidth={1.9} />
+            </Pressable>
+          </LiquidGlassSurface>
         }
       />
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingTop: topInset }]}
         showsVerticalScrollIndicator={false}>
         {/* Identity Card */}
         <View style={[styles.identityCard, { backgroundColor: cardBg }, cardBorder]}>
@@ -344,7 +351,7 @@ export default function ProfileScreen() {
         {/* Settings & Account Menus */}
         <ProfileSettingsMenus />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -366,9 +373,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   topBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 42,
+    height: 42,
+  },
+  topBtnInner: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
