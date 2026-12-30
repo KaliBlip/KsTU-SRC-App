@@ -97,36 +97,8 @@ export function DrawerContent(props: DrawerContentProps) {
 
   const navigateTo = (href: string) => {
     props.navigation.dispatch(DrawerActions.closeDrawer());
-    if (href === '/') {
-      props.navigation.navigate('(hub)', { screen: 'index' });
-      return;
-    }
-    if (href === '/chats') {
-      props.navigation.navigate('(hub)', { screen: 'chats' });
-      return;
-    }
-    if (href === '/map') {
-      props.navigation.navigate('map');
-      return;
-    }
     if (href === '/(app)/(drawer)/(resources)') {
       props.navigation.navigate('(resources)');
-      return;
-    }
-    if (href === '/welfare') {
-      props.navigation.navigate('welfare');
-      return;
-    }
-    if (href === '/profile') {
-      props.navigation.navigate('profile');
-      return;
-    }
-    if (href === '/executives') {
-      props.navigation.navigate('executives');
-      return;
-    }
-    if (href === '/about') {
-      props.navigation.navigate('about');
       return;
     }
     router.navigate(href as never);
