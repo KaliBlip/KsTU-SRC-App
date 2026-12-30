@@ -1,7 +1,6 @@
+import { ArrowRight, UserRound } from 'lucide-react';
 import type { Metadata } from 'next';
-import React from 'react';
 import Link from 'next/link';
-import { UserRound, ArrowRight } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'About & SRC Executives — KsTU SRC Connect (src-kstu.com/about)',
@@ -28,7 +27,7 @@ const SRC_EXECUTIVES: Executive[] = [
   },
   {
     name: 'RT. HON. EMPRESS SHADDAI MOLSON GATTOR',
-    role: 'First female Speaker of Parliament of KsTU',
+    role: 'Speaker of Parliament',
     initials: 'EG',
     imageUrl: '/empress.jpeg',
   },

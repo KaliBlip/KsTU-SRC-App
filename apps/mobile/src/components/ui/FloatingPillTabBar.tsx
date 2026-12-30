@@ -20,6 +20,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { hapticSelection } from '@/lib/haptics';
+import { emitTabScrollToTop } from '@/lib/tab-scroll-top';
 import { useTheme } from '@/theme/useTheme';
 
 type BottomTabBarProps = Parameters<
@@ -229,6 +230,9 @@ export function FloatingPillTabBar({
             if (!isFocused && !event.defaultPrevented) {
               hapticSelection();
               navigateToTab(route.key);
+            } else if (isFocused) {
+              hapticSelection();
+              emitTabScrollToTop(route.name);
             }
           };
 
@@ -306,8 +310,8 @@ export function FloatingPillTabBar({
                 style={{
                   color: isFocused ? activeFg : inactiveFg,
                   fontFamily: roofiTypography.fontFamily.ui,
-                  fontSize: 10.5,
-                  lineHeight: 13,
+                  fontSize: 11,
+                  lineHeight: 14,
                 }}>
                 {label}
               </Text>

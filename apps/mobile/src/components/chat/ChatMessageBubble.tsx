@@ -37,6 +37,7 @@ import {
   subscribeActiveChatAudio,
 } from '@/lib/chat-audio-coordinator';
 import { chatMediaUrl, userImageUrl } from '@/lib/format';
+import { hapticSelection } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
@@ -705,8 +706,12 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     return (
                       <PressableScale
                         key={opt.id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        accessibilityLabel={`${opt.label}${total > 0 ? `, ${pct}% (${count})` : ''}`}
                         pressedScale={0.985}
                         onPress={() => {
+                          hapticSelection();
                           const current = message.poll?.my_votes ?? [];
                           const next = message.poll?.allow_multiple
                             ? selected
@@ -822,9 +827,15 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
             {message.reactions.map((rx) => (
               <PressableScale
                 key={rx.emoji}
+                accessibilityRole="button"
+                accessibilityState={{ selected: rx.reacted_by_me }}
+                accessibilityLabel={`${rx.emoji} ${rx.count}`}
                 pressedScale={0.9}
-                hitSlop={4}
-                onPress={() => onToggleReaction(message.id, rx.emoji)}
+                hitSlop={7}
+                onPress={() => {
+                  hapticSelection();
+                  onToggleReaction(message.id, rx.emoji);
+                }}
                 style={[
                   styles.reactionPill,
                   {

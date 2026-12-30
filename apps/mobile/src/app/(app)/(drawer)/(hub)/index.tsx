@@ -40,6 +40,7 @@ import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { firstName, userImageUrl } from '@/lib/format';
 import { hapticSelection } from '@/lib/haptics';
+import { useTabScrollToTop } from '@/lib/tab-scroll-top';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
@@ -86,7 +87,15 @@ export default function HubHomeScreen() {
   );
 
   const { topInset, animatedStyle: headerAnimatedStyle } = useScrollHeader();
+  const scrollRef = useRef<{ scrollTo: (opts: { y: number; animated?: boolean }) => void } | null>(null);
   const transitionedRef = useRef(false);
+
+  useTabScrollToTop(
+    'index',
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }, []),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -103,23 +112,15 @@ export default function HubHomeScreen() {
   }, [latestTrending.length, trendingQuery.isLoading]);
 
   const checkBottomTransition = useCallback(
-    (
-      e: NativeSyntheticEvent<NativeScrollEvent>,
-      mode: 'live' | 'settled',
-    ) => {
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
       if (contentSize.height <= layoutMeasurement.height + 120) return;
       const distanceFromBottom =
         contentSize.height - (contentOffset.y + layoutMeasurement.height);
 
-      // On iOS, fire smoothly as soon as the user pulls slightly past the end
-      if (mode === 'live' && Platform.OS === 'ios' && distanceFromBottom <= -28) {
-        triggerTrendingTransition();
-        return;
-      }
-
-      // On drag/momentum end (both iOS & Android), transition when resting at the bottom
-      if (mode === 'settled' && distanceFromBottom <= 8) {
+      // Apple HIG: require a deliberate pull past the bottom edge (56pt) so
+      // casually reading the last card never hijacks the screen.
+      if (Platform.OS === 'ios' && distanceFromBottom <= -56) {
         triggerTrendingTransition();
       }
     },
@@ -130,6 +131,7 @@ export default function HubHomeScreen() {
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <TopHeader
         floating
+        leftMode="none"
         animatedStyle={headerAnimatedStyle}
         title={`Hi, ${firstName(user?.name) || 'Student'}`}
         rightSlot={
@@ -168,9 +170,10 @@ export default function HubHomeScreen() {
       />
 
       <ScrollView
-        onScroll={(e) => checkBottomTransition(e, 'live')}
-        onScrollEndDrag={(e) => checkBottomTransition(e, 'settled')}
-        onMomentumScrollEnd={(e) => checkBottomTransition(e, 'settled')}
+        ref={(node) => {
+          scrollRef.current = node;
+        }}
+        onScroll={checkBottomTransition}
         scrollEventThrottle={16}
         contentContainerStyle={[
           styles.content,

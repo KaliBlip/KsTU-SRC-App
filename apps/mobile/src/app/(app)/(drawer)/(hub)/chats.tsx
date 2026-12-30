@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -40,6 +40,7 @@ import {
 } from '@/constants/theme';
 import { useChatChannels } from '@/hooks/use-chat';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
+import { useTabScrollToTop } from '@/lib/tab-scroll-top';
 import { useTheme } from '@/theme/useTheme';
 
 function scopeVisual(scope: ChatScope, isDark: boolean) {
@@ -91,8 +92,16 @@ export default function ChatsScreen() {
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<{ scrollTo: (opts: { y: number; animated?: boolean }) => void } | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
+
+  useTabScrollToTop(
+    'chats',
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }, []),
+  );
 
   const toggleSearch = () => {
     setSearchOpen((prev) => {
@@ -270,6 +279,9 @@ export default function ChatsScreen() {
       ]}>
       {/* Grouped Channel Collection scrolls smoothly underneath fixed header */}
       <ScrollView
+        ref={(node) => {
+          scrollRef.current = node;
+        }}
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
@@ -416,7 +428,7 @@ export default function ChatsScreen() {
             {search.length > 0 ? (
               <Pressable
                 onPress={() => setSearch('')}
-                hitSlop={10}
+                hitSlop={14}
                 accessibilityLabel="Clear search">
                 <X size={16} color={theme.mutedText} />
               </Pressable>
