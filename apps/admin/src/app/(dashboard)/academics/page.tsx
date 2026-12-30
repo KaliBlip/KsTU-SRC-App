@@ -9,6 +9,7 @@ import {
   getPrograms,
   saveProgram,
   getStudentDirectory,
+  submitProgramExecNomination,
 } from '@/lib/governance-api';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/lib/toast';
@@ -54,7 +55,42 @@ export default function AcademicsRegistryPage() {
   const [degreeType, setDegreeType] = useState<'BTech' | 'HND' | 'MTech' | 'Diploma'>('BTech');
   const [durationYears, setDurationYears] = useState<number>(4);
   const [saving, setSaving] = useState(false);
+  const [nominatingId, setNominatingId] = useState<string | null>(null);
+  const [nomineeConfirm, setNomineeConfirm] = useState<StudentProfileRecord | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const nominateDialogRef = useRef<HTMLDialogElement>(null);
+
+  const handleNominateStudent = (s: StudentProfileRecord) => {
+    if (!s.program_id) {
+      toast.error('Nomination unavailable', 'Student has not completed their programme selection.');
+      return;
+    }
+    setNomineeConfirm(s);
+    nominateDialogRef.current?.showModal();
+  };
+
+  const closeNominateDialog = () => {
+    nominateDialogRef.current?.close();
+    setNomineeConfirm(null);
+  };
+
+  const confirmNominateStudent = async () => {
+    if (!nomineeConfirm || nomineeConfirm.program_id == null) return;
+    const s = nomineeConfirm;
+    const programId = nomineeConfirm.program_id;
+    setNominatingId(s.id);
+    const res = await submitProgramExecNomination({
+      target_user_id: s.id,
+      program_id: programId,
+    });
+    setNominatingId(null);
+    closeNominateDialog();
+    if (res.success) {
+      toast.success('Nomination submitted', res.message);
+    } else {
+      toast.error('Nomination failed', res.message);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -287,6 +323,11 @@ export default function AcademicsRegistryPage() {
                             {h}
                           </th>
                         ))}
+                        {role === 'dept_exec' ? (
+                          <th scope="col" className={`${th} text-right pr-6`}>
+                            Action
+                          </th>
+                        ) : null}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -302,6 +343,18 @@ export default function AcademicsRegistryPage() {
                             <p className="mt-1 text-slate-500 truncate">{s.department_name}</p>
                           </td>
                           <td className={`${td} text-slate-700`}>{s.current_level || '—'}</td>
+                          {role === 'dept_exec' ? (
+                            <td className={`${td} pr-6 text-right whitespace-nowrap`}>
+                              <PillButton
+                                type="button"
+                                variant="subtle"
+                                disabled={!s.program_id || nominatingId === s.id}
+                                onClick={() => void handleNominateStudent(s)}
+                              >
+                                {nominatingId === s.id ? 'Submitting…' : 'Nominate rep'}
+                              </PillButton>
+                            </td>
+                          ) : null}
                         </tr>
                       ))}
                     </tbody>
@@ -445,6 +498,43 @@ export default function AcademicsRegistryPage() {
               </PillButton>
             </div>
           </form>
+        ) : null}
+      </dialog>
+
+      <dialog
+        ref={nominateDialogRef}
+        onCancel={(e) => {
+          e.preventDefault();
+          closeNominateDialog();
+        }}
+        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl backdrop:bg-slate-900/40"
+      >
+        {nomineeConfirm ? (
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-lg font-display text-slate-900">
+                Nominate Program Executive?
+              </h3>
+              <p className="text-sm text-slate-600 mt-1">
+                Nominate {nomineeConfirm.full_name} as Program Executive for{' '}
+                {nomineeConfirm.program_name}. A Super Admin must approve before access is
+                activated.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <PillButton type="button" variant="subtle" onClick={closeNominateDialog}>
+                Cancel
+              </PillButton>
+              <PillButton
+                type="button"
+                variant="primary"
+                disabled={nominatingId === nomineeConfirm.id}
+                onClick={() => void confirmNominateStudent()}
+              >
+                {nominatingId === nomineeConfirm.id ? 'Submitting…' : 'Submit nomination'}
+              </PillButton>
+            </div>
+          </div>
         ) : null}
       </dialog>
     </div>

@@ -10,6 +10,7 @@ export interface AdminProfile {
   academic_year?: string | null;
   faculty_id?: number | null;
   dept_id?: number | null;
+  program_id?: number | null;
   permissions?: AdminModuleKey[] | null;
   department?: string | null;
   avatar_url?: string | null;

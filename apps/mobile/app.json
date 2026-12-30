@@ -18,7 +18,7 @@
       ],
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Used to show your location on the KsTU campus map and draw walking routes to landmarks.",
-        "NSPhotoLibraryUsageDescription": "Used to update your student profile photo and attach supporting documents to applications.",
+        "NSPhotoLibraryUsageDescription": "Allow KsTU SRC to access your photos and videos for profile pictures and group chats.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -74,8 +74,9 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": false,
-          "microphonePermission": false
+          "cameraPermission": "Allow KsTU SRC to take photos and videos to share in your student group chats.",
+          "photosPermission": "Allow KsTU SRC to access your photos and videos for profile pictures and group chats.",
+          "microphonePermission": "Allow KsTU SRC to record audio for video messages."
         }
       ],
       [
@@ -87,7 +88,15 @@
       ],
       "expo-web-browser",
       "./plugins/withAndroidBuildOptimizations",
-      "./plugins/withAndroidDeviceCompatibility"
+      "./plugins/withAndroidDeviceCompatibility",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow KsTU SRC to record voice notes in student group chats.",
+          "recordAudioAndroid": true
+        }
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

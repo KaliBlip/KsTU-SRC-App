@@ -7,6 +7,7 @@ import type {
   StaffRole,
   StudentProfileRecord,
   ExecutiveStaffRecord,
+  ExecRoleRequest,
   AuditLogEntry,
 } from '@kstu-src/shared';
 
@@ -204,14 +205,26 @@ export async function saveProgram(input: {
 
 export async function getStudentDirectory(query?: string): Promise<StudentProfileRecord[]> {
   try {
-    const { data, error } = await supabase
+    let builder = supabase
       .from('profiles')
       .select(
-        'id, name, email, index_no, phone, current_level, role, microsoft_oid, created_at, faculties(name), departments(name), programs(name)',
+        'id, name, email, index_no, phone, current_level, role, microsoft_oid, program_id, created_at, faculties(name), departments(name), programs(name)',
       )
       .eq('role', 'student')
       .order('created_at', { ascending: false })
       .limit(200);
+
+    const trimmed = query?.trim();
+    if (trimmed) {
+      const escaped = trimmed.replace(/[%_,]/g, '');
+      if (escaped) {
+        builder = builder.or(
+          `name.ilike.%${escaped}%,index_no.ilike.%${escaped}%,email.ilike.%${escaped}%`,
+        );
+      }
+    }
+
+    const { data, error } = await builder;
 
     if (error || !data) {
       if (error) console.error('Failed to load student directory:', error.message);
@@ -236,9 +249,10 @@ export async function getStudentDirectory(query?: string): Promise<StudentProfil
         contact: String(row.phone || '—'),
         faculty_name: fac?.name || 'Unassigned Faculty',
         department_name: dept?.name || 'Unassigned Department',
+        program_id: row.program_id ? Number(row.program_id) : null,
         program_name: prog?.name || 'Unassigned Programme',
         current_level: normalizedLvl,
-        role: (row.role as 'student' | 'exec' | 'admin') || 'student',
+        role: (row.role as StudentProfileRecord['role']) || 'student',
         microsoft_oid: (row.microsoft_oid as string | null) ?? null,
         created_at: String(row.created_at || ''),
       };
@@ -271,6 +285,7 @@ const VALID_STAFF_ROLES = new Set<StaffRole>([
   'exec',
   'faculty_exec',
   'dept_exec',
+  'program_exec',
 ]);
 
 // KsTU academic years start in August.
@@ -284,9 +299,9 @@ export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
     const { data, error } = await supabase
       .from('profiles')
       .select(
-        'id, name, email, role, previous_role, portfolio, academic_year, faculty_id, dept_id, permissions, status, revoked_at, last_seen, created_at, faculty:faculties(name), department:departments(name)',
+        'id, name, email, role, previous_role, portfolio, academic_year, faculty_id, dept_id, program_id, permissions, status, revoked_at, last_seen, created_at, faculty:faculties(name), department:departments(name), program:programs(name)',
       )
-      .or('role.in.(admin,exec,faculty_exec,dept_exec),revoked_at.not.is.null')
+      .or('role.in.(admin,exec,faculty_exec,dept_exec,program_exec),revoked_at.not.is.null')
       .order('created_at', { ascending: false });
 
     if (error || !data) {
@@ -297,6 +312,7 @@ export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
     return data.map((row: Record<string, unknown>) => {
       const fac = row.faculty as { name?: string } | null;
       const dept = row.department as { name?: string } | null;
+      const prog = row.program as { name?: string } | null;
       const rawRole = String(row.role || 'exec');
       const prevRole = row.previous_role ? String(row.previous_role) : null;
       const isRevoked =
@@ -322,7 +338,9 @@ export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
               ? 'Faculty Executive'
               : displayRole === 'dept_exec'
                 ? 'Department Executive'
-                : 'SRC Executive Officer'),
+                : displayRole === 'program_exec'
+                  ? 'Program Executive'
+                  : 'SRC Executive Officer'),
         academic_year: String(row.academic_year || currentAcademicYear()),
         role: displayRole,
         previous_role:
@@ -333,6 +351,8 @@ export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
         faculty_name: fac?.name ?? null,
         dept_id: row.dept_id ? Number(row.dept_id) : null,
         dept_name: dept?.name ?? null,
+        program_id: row.program_id ? Number(row.program_id) : null,
+        program_name: prog?.name ?? null,
         permissions: Array.isArray(row.permissions)
           ? (row.permissions as AdminModuleKey[])
           : null,
@@ -356,6 +376,7 @@ export interface SaveExecutiveInput {
   academic_year: string;
   faculty_id?: number | null;
   dept_id?: number | null;
+  program_id?: number | null;
   permissions?: AdminModuleKey[] | null;
 }
 
@@ -446,7 +467,7 @@ export async function updateExecutiveRoleOrStatus(
     return {
       success: false,
       message:
-        'LOCKOUT PROTECTION: Cannot demote or revoke the last remaining active Super Admin. Promote an incoming admin first.',
+        'Cannot demote or revoke the last remaining active Super Admin. Promote an incoming admin first.',
     };
   }
 
@@ -480,7 +501,7 @@ export async function updateExecutiveRoleOrStatus(
       success: true,
       message:
         data?.message ||
-        `Updated ${target.full_name} (${(updates.role ?? target.role).toUpperCase()} • ${(updates.status ?? target.status).toUpperCase()}).`,
+        `Updated ${target.full_name}.`,
     };
   } catch (err: unknown) {
     return {
@@ -517,6 +538,92 @@ export async function sendExecutivePasswordReset(
     return {
       success: false,
       message: err instanceof Error ? err.message : 'Failed to send password reset email.',
+    };
+  }
+}
+
+export async function getExecRoleRequests(
+  status: 'all' | 'pending' | 'approved' | 'rejected' | 'cancelled' = 'all',
+): Promise<ExecRoleRequest[]> {
+  try {
+    const { data, error } = await supabase.rpc('get_exec_role_requests', {
+      p_status: status,
+    });
+    if (error || !data) {
+      if (error) console.error('Failed to load program exec requests:', error.message);
+      return [];
+    }
+    return data as ExecRoleRequest[];
+  } catch (err) {
+    console.error('Failed to load program exec requests:', err);
+    return [];
+  }
+}
+
+export async function submitProgramExecNomination(input: {
+  target_user_id: string;
+  program_id: number;
+  portfolio?: string;
+  academic_year?: string;
+  notes?: string;
+}): Promise<{ success: boolean; message: string }> {
+  try {
+    const { error } = await supabase.rpc('submit_program_exec_nomination', {
+      p_target_user_id: input.target_user_id,
+      p_program_id: input.program_id,
+      p_portfolio: input.portfolio?.trim() || 'Program Executive',
+      p_academic_year: input.academic_year?.trim() || currentAcademicYear(),
+      p_notes: input.notes?.trim() || null,
+    });
+    if (error) {
+      return { success: false, message: error.message };
+    }
+    return {
+      success: true,
+      message: 'Nomination submitted for Super Admin approval.',
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Failed to submit nomination.',
+    };
+  }
+}
+
+export async function reviewProgramExecRequest(input: {
+  request_id: number;
+  decision: 'approve' | 'reject';
+  rejection_reason?: string;
+}): Promise<{ success: boolean; message: string }> {
+  try {
+    const action =
+      input.decision === 'approve'
+        ? 'approve_program_exec_request'
+        : 'reject_program_exec_request';
+    const { data, error } = await supabase.functions.invoke<{
+      error?: string;
+      message?: string;
+    }>('manage-exec-role', {
+      body: {
+        action,
+        request_id: input.request_id,
+        rejection_reason: input.rejection_reason,
+      },
+    });
+    if (error || data?.error) {
+      return {
+        success: false,
+        message: data?.error || error?.message || 'Failed to process request.',
+      };
+    }
+    return {
+      success: true,
+      message: data?.message || 'Program executive nomination updated.',
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Failed to process request.',
     };
   }
 }

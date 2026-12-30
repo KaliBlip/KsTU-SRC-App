@@ -3,7 +3,13 @@
  * compatible with the Supabase PostgreSQL schema and offline MMKV cache.
  */
 
-export type UserRole = 'student' | 'exec' | 'admin';
+export type UserRole =
+  | 'student'
+  | 'program_exec'
+  | 'dept_exec'
+  | 'faculty_exec'
+  | 'exec'
+  | 'admin';
 
 export type User = {
   id: string | number;

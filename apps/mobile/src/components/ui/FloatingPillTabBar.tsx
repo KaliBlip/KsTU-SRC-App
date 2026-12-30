@@ -36,7 +36,12 @@ export function FloatingPillTabBar({
   navigateToTab,
   icons,
   showHomeTab = false,
-}: BottomTabBarProps & { icons: TabIconMap; showHomeTab?: boolean }) {
+  badges,
+}: BottomTabBarProps & {
+  icons: TabIconMap;
+  showHomeTab?: boolean;
+  badges?: Record<string, number>;
+}) {
   const { scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const drawerNav = useNavigation();
@@ -205,6 +210,7 @@ export function FloatingPillTabBar({
                 : route.name;
 
           const Icon = icons[route.name];
+          const badgeCount = badges?.[route.name] ?? 0;
 
           const onPress = () => {
             const event = emitter.emit({
@@ -252,11 +258,38 @@ export function FloatingPillTabBar({
                 borderRadius: roofiRadii.pill,
               }}>
               {Icon ? (
-                <Icon
-                  size={18}
-                  color={isFocused ? activeFg : inactiveFg}
-                  strokeWidth={isFocused ? 2.1 : 1.7}
-                />
+                <View style={{ position: 'relative' }}>
+                  <Icon
+                    size={18}
+                    color={isFocused ? activeFg : inactiveFg}
+                    strokeWidth={isFocused ? 2.1 : 1.7}
+                  />
+                  {badgeCount > 0 ? (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        top: -5,
+                        right: -7,
+                        minWidth: 15,
+                        height: 15,
+                        borderRadius: 8,
+                        paddingHorizontal: 3,
+                        backgroundColor: brandPalette.golden,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <Text
+                        style={{
+                          color: brandPalette.chineseBlack,
+                          fontSize: 9,
+                          fontWeight: '700',
+                          fontFamily: roofiTypography.fontFamily.mono,
+                        }}>
+                        {badgeCount > 99 ? '99+' : badgeCount}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
               ) : null}
               <Text
                 numberOfLines={1}

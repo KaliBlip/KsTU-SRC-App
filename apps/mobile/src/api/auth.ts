@@ -12,7 +12,7 @@ interface ProfileJoinRow {
   microsoft_tid: string | null;
   email: string;
   name: string;
-  role: 'student' | 'exec' | 'admin';
+  role: 'student' | 'program_exec' | 'dept_exec' | 'faculty_exec' | 'exec' | 'admin';
   profile_completed: boolean;
   index_no: string | null;
   gender: string | null;

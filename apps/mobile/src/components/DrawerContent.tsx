@@ -11,6 +11,8 @@ import {
   Home,
   Info,
   LogOut,
+  MapPin,
+  MessageCircle,
   User as UserIcon,
   Users,
 } from 'lucide-react-native';
@@ -52,6 +54,8 @@ type DrawerItemConfig = {
 
 const CAMPUS_ITEMS: DrawerItemConfig[] = [
   { label: 'Home', href: '/(app)/(hub)', icon: Home },
+  { label: 'Group Chats', href: '/(app)/(hub)/chats', icon: MessageCircle },
+  { label: 'Campus Map', href: '/(app)/(hub)/map', icon: MapPin },
   { label: 'Resources', href: '/(app)/(resources)', icon: BookOpen },
   {
     label: 'Scholarship & Claims',
@@ -103,7 +107,19 @@ export function DrawerContent(props: DrawerContentProps) {
 
   const isRouteActive = (href: string) => {
     if (href === '/(app)/(hub)') {
-      return segments.includes('(hub)') && !segments.includes('map');
+      return (
+        segments.includes('(hub)') &&
+        !segments.includes('map') &&
+        !segments.includes('chats') &&
+        pathname !== '/map' &&
+        pathname !== '/chats'
+      );
+    }
+    if (href === '/(app)/(hub)/chats') {
+      return pathname === '/chats' || pathname.startsWith('/chat/');
+    }
+    if (href === '/(app)/(hub)/map') {
+      return pathname === '/map';
     }
     if (href === '/(app)/(resources)') {
       return segments.includes('(resources)');

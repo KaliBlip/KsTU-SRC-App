@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import type { AdminModuleKey } from '@kstu-src/shared';
 import { AdminGuard } from '@/components/AdminGuard';
 import { ModuleAccessGuard } from '@/components/ui/ModuleAccessGuard';
+import { useAuth } from '@/context/AuthContext';
 import { Sidebar } from '@/components/Sidebar';
 import { SrcPortalLogo } from '@/components/SrcPortalLogo';
 import { NotificationsDropdown } from '@/components/NotificationsDropdown';
@@ -29,6 +30,7 @@ function resolveModuleForPath(pathname: string): AdminModuleKey {
   if (pathname.startsWith('/claims')) return 'claims';
   if (pathname.startsWith('/campus-map')) return 'campus_map';
   if (pathname.startsWith('/academics')) return 'academics';
+  if (pathname.startsWith('/moderation')) return 'chat_moderation';
   if (pathname.startsWith('/handover')) return 'handover';
   if (pathname.startsWith('/audit-logs')) return 'audit_logs';
   return 'overview';
@@ -40,7 +42,15 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { role } = useAuth();
   const activeModule = resolveModuleForPath(pathname);
+
+  useEffect(() => {
+    if (role === 'program_exec' && pathname === '/') {
+      router.replace('/moderation');
+    }
+  }, [role, pathname, router]);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -66,6 +76,7 @@ export default function DashboardLayout({
   });
 
   useEffect(() => {
+    if (role === 'program_exec') return;
     let active = true;
     getShellCounts().then((c) => {
       if (active) setCounts(c);
@@ -73,7 +84,7 @@ export default function DashboardLayout({
     return () => {
       active = false;
     };
-  }, []);
+  }, [role]);
 
   const studentLabel = `${counts.studentCount.toLocaleString()} Registered Students`;
 
@@ -121,7 +132,7 @@ export default function DashboardLayout({
 
             {/* Brand Logo */}
             <Link
-              href="/"
+              href={role === 'program_exec' ? '/moderation' : '/'}
               className="cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E45FB] rounded-xl"
               aria-label="KsTU SRC Dashboard"
             >
@@ -133,18 +144,22 @@ export default function DashboardLayout({
 
           
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <div
-              title={studentLabel}
-              aria-label={studentLabel}
-              className="hidden md:flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 px-2 h-9 cursor-default shrink-0"
-            >
-              <Users className="h-4 w-4 text-slate-500" />
-              <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
-                {counts.studentCount.toLocaleString()}
-              </span>
-            </div>
+            {role !== 'program_exec' ? (
+              <>
+                <div
+                  title={studentLabel}
+                  aria-label={studentLabel}
+                  className="hidden md:flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 px-2 h-9 cursor-default shrink-0"
+                >
+                  <Users className="h-4 w-4 text-slate-500" />
+                  <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
+                    {counts.studentCount.toLocaleString()}
+                  </span>
+                </div>
 
-            <NotificationsDropdown />
+                <NotificationsDropdown />
+              </>
+            ) : null}
 
             <ProfileDropdown />
           </div>
@@ -162,7 +177,9 @@ export default function DashboardLayout({
           />
 
           <ScrollArea>
-            <ModuleAccessGuard moduleKey={activeModule}>{children}</ModuleAccessGuard>
+            {role === 'program_exec' && pathname === '/' ? null : (
+              <ModuleAccessGuard moduleKey={activeModule}>{children}</ModuleAccessGuard>
+            )}
           </ScrollArea>
         </div>
       </div>

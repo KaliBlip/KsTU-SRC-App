@@ -148,10 +148,10 @@ export function StatusBadge({ status }: { status?: string | null }) {
   if (/reject|declin|inactive|revoked/.test(s)) {
     tone = 'bg-rose-50 text-rose-700';
     dot = 'bg-rose-500';
-  } else if (/closed|paused|hidden/.test(s)) {
+  } else if (/closed|paused|hidden|dismiss/.test(s)) {
     tone = 'bg-slate-100 text-slate-600';
     dot = 'bg-slate-400';
-  } else if (/approv|publish|active|open|visible/.test(s)) {
+  } else if (/approv|publish|active|open|visible|action/.test(s)) {
     tone = 'bg-emerald-50 text-emerald-700';
     dot = 'bg-emerald-500';
   }

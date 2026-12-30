@@ -16,6 +16,7 @@ import { getCorsHeaders, jsonResponse as baseJsonResponse } from '../_shared/cor
 
 const STUDENT_ALLOWED_FOLDERS = new Set([
   'user_imgs',
+  'chat_media',
   'scholarship_documents',
   'claim_documents',
 ]);
@@ -52,6 +53,32 @@ const RESOURCE_MIME_TO_EXT: Record<string, string> = {
   ...IMAGE_MIME_TO_EXT,
 };
 
+const CHAT_MEDIA_MIME_TO_EXT: Record<string, string> = {
+  ...IMAGE_MIME_TO_EXT,
+  'image/gif': 'gif',
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'audio/m4a': 'm4a',
+  'audio/mp4': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/mp4a-latm': 'm4a',
+  'audio/aac': 'aac',
+  'audio/mpeg': 'mp3',
+  'audio/ogg': 'ogg',
+  'audio/webm': 'webm',
+  'audio/3gpp': '3gp',
+  'audio/amr': 'amr',
+  'application/pdf': 'pdf',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.ms-excel': 'xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.ms-powerpoint': 'ppt',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+  'text/plain': 'txt',
+  'application/zip': 'zip',
+};
+
 const PDF_FOLDERS = new Set(['forms', 'scholarship_pdfs', 'claim_pdfs']);
 
 interface PresignRequestBody {
@@ -60,6 +87,7 @@ interface PresignRequestBody {
   contentType?: string;
   extension?: string;
   applicationId?: number | string;
+  channelId?: string;
 }
 
 function sanitizeFileName(raw: string, fallbackExt: string): string {
@@ -204,6 +232,18 @@ Deno.serve(async (req: Request) => {
       );
     }
     ext = ext || mappedExt;
+  } else if (folder === 'chat_media') {
+    const mappedExt = CHAT_MEDIA_MIME_TO_EXT[contentType];
+    if (!mappedExt) {
+      return jsonResponse(
+        {
+          error:
+            'Unsupported chat attachment file type',
+        },
+        400,
+      );
+    }
+    ext = mappedExt;
   } else {
     const mappedExt = IMAGE_MIME_TO_EXT[contentType];
     if (!mappedExt) {
@@ -249,6 +289,29 @@ Deno.serve(async (req: Request) => {
     bareFileName = `${Date.now()}_${safeName}`;
     // Enforces <student_uuid>/<application_id>/<filename> ownership prefix
     objectKey = `${user.id}/${rawAppId}/${bareFileName}`;
+  } else if (folder === 'chat_media') {
+    const channelId = (body.channelId || '').trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(channelId)) {
+      return jsonResponse(
+        { error: 'Valid channelId is required for chat media uploads' },
+        400,
+      );
+    }
+    const { data: canPost, error: permErr } = await supabase.rpc('can_post_in_channel', {
+      p_channel_id: channelId,
+    });
+    if (permErr || !canPost) {
+      return jsonResponse(
+        { error: 'You do not have permission to post media in this channel' },
+        403,
+      );
+    }
+    const safeName = sanitizeFileName(
+      body.fileName || `${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`,
+      ext,
+    );
+    bareFileName = `${user.id}_${Date.now()}_${safeName}`;
+    objectKey = `${folder}/${channelId}/${bareFileName}`;
   } else if (folder === 'user_imgs') {
     bareFileName = `${user.id}_${Date.now()}.${ext}`;
     objectKey = `${folder}/${bareFileName}`;

@@ -7,7 +7,10 @@ import { ONESIGNAL_APP_ID } from '@/config/env';
 type OneSignalModule = typeof import('react-native-onesignal');
 
 let initialized = false;
-let pendingAnnouncementId: number | null = null;
+let pendingDeepLink:
+  | { type: 'announcement'; id: number }
+  | { type: 'chat'; channelId: string }
+  | null = null;
 let navigationReady = false;
 
 /**
@@ -34,8 +37,19 @@ function parseAnnouncementId(data: unknown): number | null {
   return Number.isFinite(id) ? id : null;
 }
 
+function parseChatChannelId(data: unknown): string | null {
+  if (!data || typeof data !== 'object') return null;
+  const record = data as Record<string, unknown>;
+  const raw = record.chat_channel_id;
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
+}
+
 function openAnnouncement(id: number) {
   router.push({ pathname: '/announcement/[id]', params: { id: String(id) } });
+}
+
+function openChatChannel(channelId: string) {
+  router.push({ pathname: '/(app)/chat/[channelId]', params: { channelId } } as never);
 }
 
 export function initPush() {
@@ -55,19 +69,30 @@ export function initPush() {
   OneSignal.initialize(ONESIGNAL_APP_ID);
 
   OneSignal.Notifications.addEventListener('click', (event: NotificationClickEvent) => {
+    const channelId = parseChatChannelId(event.notification.additionalData);
+    if (channelId) {
+      if (navigationReady) openChatChannel(channelId);
+      else pendingDeepLink = { type: 'chat', channelId };
+      return;
+    }
+
     const id = parseAnnouncementId(event.notification.additionalData);
     if (id === null) return;
     if (navigationReady) openAnnouncement(id);
-    else pendingAnnouncementId = id;
+    else pendingDeepLink = { type: 'announcement', id };
   });
 }
 
 export function markNavigationReady() {
   navigationReady = true;
-  if (pendingAnnouncementId !== null) {
-    const id = pendingAnnouncementId;
-    pendingAnnouncementId = null;
-    openAnnouncement(id);
+  if (pendingDeepLink !== null) {
+    const target = pendingDeepLink;
+    pendingDeepLink = null;
+    if (target.type === 'chat') {
+      openChatChannel(target.channelId);
+    } else {
+      openAnnouncement(target.id);
+    }
   }
 }
 
