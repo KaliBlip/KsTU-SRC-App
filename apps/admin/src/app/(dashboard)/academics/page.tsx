@@ -9,6 +9,7 @@ import {
   getPrograms,
   saveProgram,
   getStudentDirectory,
+  submitProgramExecNomination,
 } from '@/lib/governance-api';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/lib/toast';
@@ -54,7 +55,33 @@ export default function AcademicsRegistryPage() {
   const [degreeType, setDegreeType] = useState<'BTech' | 'HND' | 'MTech' | 'Diploma'>('BTech');
   const [durationYears, setDurationYears] = useState<number>(4);
   const [saving, setSaving] = useState(false);
+  const [nominatingId, setNominatingId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  const handleNominateStudent = async (s: StudentProfileRecord) => {
+    if (!s.program_id) {
+      toast.error('Nomination unavailable', 'Student has not completed their programme selection.');
+      return;
+    }
+    if (
+      !window.confirm(
+        `Nominate ${s.full_name} as Program Executive for ${s.program_name}? A Super Admin must approve before access is activated.`,
+      )
+    ) {
+      return;
+    }
+    setNominatingId(s.id);
+    const res = await submitProgramExecNomination({
+      target_user_id: s.id,
+      program_id: s.program_id,
+    });
+    setNominatingId(null);
+    if (res.success) {
+      toast.success('Nomination submitted', res.message);
+    } else {
+      toast.error('Nomination failed', res.message);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -287,6 +314,11 @@ export default function AcademicsRegistryPage() {
                             {h}
                           </th>
                         ))}
+                        {role === 'dept_exec' ? (
+                          <th scope="col" className={`${th} text-right pr-6`}>
+                            Action
+                          </th>
+                        ) : null}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -302,6 +334,18 @@ export default function AcademicsRegistryPage() {
                             <p className="mt-1 text-slate-500 truncate">{s.department_name}</p>
                           </td>
                           <td className={`${td} text-slate-700`}>{s.current_level || '—'}</td>
+                          {role === 'dept_exec' ? (
+                            <td className={`${td} pr-6 text-right whitespace-nowrap`}>
+                              <PillButton
+                                type="button"
+                                variant="subtle"
+                                disabled={!s.program_id || nominatingId === s.id}
+                                onClick={() => void handleNominateStudent(s)}
+                              >
+                                {nominatingId === s.id ? 'Submitting…' : 'Nominate rep'}
+                              </PillButton>
+                            </td>
+                          ) : null}
                         </tr>
                       ))}
                     </tbody>

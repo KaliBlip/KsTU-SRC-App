@@ -54,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           academic_year: data.academic_year || null,
           faculty_id: data.faculty_id ? Number(data.faculty_id) : null,
           dept_id: data.dept_id ? Number(data.dept_id) : null,
+          program_id: data.program_id ? Number(data.program_id) : null,
           permissions: Array.isArray(data.permissions)
             ? (data.permissions as AdminModuleKey[])
             : null,

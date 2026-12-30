@@ -4,9 +4,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   currentAcademicYear,
   getDepartments,
+  getExecRoleRequests,
   getExecutiveRoster,
   getFaculties,
+  getPrograms,
   inviteExecutiveOfficer,
+  reviewProgramExecRequest,
   sendExecutivePasswordReset,
   updateExecutiveOfficer,
   updateExecutiveRoleOrStatus,
@@ -18,8 +21,10 @@ import {
   EXEC_TOGGLEABLE_MODULES,
   ROLE_LABELS,
   STAFF_ROLES,
+  type AcademicProgram,
   type AdminModuleKey,
   type Department,
+  type ExecRoleRequest,
   type ExecutiveStaffRecord,
   type Faculty,
   type StaffRole,
@@ -50,6 +55,7 @@ const ROLE_BADGE_STYLES: Record<StaffRole, string> = {
   exec: 'bg-emerald-50 text-emerald-700',
   faculty_exec: 'bg-amber-50 text-amber-800',
   dept_exec: 'bg-purple-50 text-purple-700',
+  program_exec: 'bg-sky-50 text-sky-700',
 };
 
 export default function UsersAndRolesPage() {
@@ -57,6 +63,8 @@ export default function UsersAndRolesPage() {
   const [roster, setRoster] = useState<ExecutiveStaffRecord[]>([]);
   const [faculties, setFaculties] = useState<Faculty[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [programs, setPrograms] = useState<AcademicProgram[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<ExecRoleRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterRole, setFilterRole] = useState<'all' | StaffRole>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'revoked'>('all');
@@ -74,6 +82,7 @@ export default function UsersAndRolesPage() {
   const [academicYear, setAcademicYear] = useState(currentAcademicYear());
   const [facultyId, setFacultyId] = useState<string>('');
   const [deptId, setDeptId] = useState<string>('');
+  const [programId, setProgramId] = useState<string>('');
   const [selectedModules, setSelectedModules] = useState<AdminModuleKey[]>(DEFAULT_EXEC_MODULES);
   const [submitting, setSubmitting] = useState(false);
 
@@ -87,15 +96,21 @@ export default function UsersAndRolesPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getExecutiveRoster(), getFaculties(), getDepartments()]).then(
-      ([staff, facs, depts]) => {
-        if (!active) return;
-        setRoster(staff);
-        setFaculties(facs);
-        setDepartments(depts);
-        setLoading(false);
-      },
-    );
+    Promise.all([
+      getExecutiveRoster(),
+      getFaculties(),
+      getDepartments(),
+      getPrograms(),
+      getExecRoleRequests('pending'),
+    ]).then(([staff, facs, depts, progs, reqs]) => {
+      if (!active) return;
+      setRoster(staff);
+      setFaculties(facs);
+      setDepartments(depts);
+      setPrograms(progs);
+      setPendingRequests(reqs);
+      setLoading(false);
+    });
     return () => {
       active = false;
     };
@@ -105,6 +120,11 @@ export default function UsersAndRolesPage() {
     if (!facultyId) return departments;
     return departments.filter((d) => String(d.faculty_id) === facultyId);
   }, [departments, facultyId]);
+
+  const filteredPrograms = useMemo(() => {
+    if (!deptId) return programs;
+    return programs.filter((p) => String(p.department_id) === deptId);
+  }, [programs, deptId]);
 
   const openModal = (existing?: ExecutiveStaffRecord) => {
     if (existing) {
@@ -116,6 +136,7 @@ export default function UsersAndRolesPage() {
       setAcademicYear(existing.academic_year || currentAcademicYear());
       setFacultyId(existing.faculty_id ? String(existing.faculty_id) : '');
       setDeptId(existing.dept_id ? String(existing.dept_id) : '');
+      setProgramId(existing.program_id ? String(existing.program_id) : '');
       setSelectedModules(
         existing.permissions && existing.permissions.length > 0
           ? existing.permissions
@@ -130,6 +151,7 @@ export default function UsersAndRolesPage() {
       setAcademicYear(currentAcademicYear());
       setFacultyId('');
       setDeptId('');
+      setProgramId('');
       setSelectedModules(DEFAULT_EXEC_MODULES);
     }
     setTimeout(() => dialogRef.current?.showModal(), 0);
@@ -160,6 +182,10 @@ export default function UsersAndRolesPage() {
       showToast('error', 'Please select both a faculty and a department.');
       return;
     }
+    if (selectedRole === 'program_exec' && (!facultyId || !deptId || !programId)) {
+      showToast('error', 'Please select faculty, department, and programme.');
+      return;
+    }
     if (selectedRole === 'exec' && selectedModules.length === 0) {
       showToast('error', 'Select at least one module for this SRC Executive.');
       return;
@@ -171,17 +197,27 @@ export default function UsersAndRolesPage() {
     const payloadPermissions =
       selectedRole === 'exec' ? (allModulesSelected ? null : selectedModules) : null;
 
+    const scopedFacultyId =
+      selectedRole === 'faculty_exec' ||
+      selectedRole === 'dept_exec' ||
+      selectedRole === 'program_exec'
+        ? Number(facultyId)
+        : null;
+    const scopedDeptId =
+      selectedRole === 'dept_exec' || selectedRole === 'program_exec'
+        ? Number(deptId)
+        : null;
+    const scopedProgramId = selectedRole === 'program_exec' ? Number(programId) : null;
+
     const res = editingExec
       ? await updateExecutiveOfficer(editingExec.id, {
           full_name: fullName.trim(),
           portfolio: portfolio.trim(),
           role: selectedRole,
           academic_year: academicYear.trim(),
-          faculty_id:
-            selectedRole === 'faculty_exec' || selectedRole === 'dept_exec'
-              ? Number(facultyId)
-              : null,
-          dept_id: selectedRole === 'dept_exec' ? Number(deptId) : null,
+          faculty_id: scopedFacultyId,
+          dept_id: scopedDeptId,
+          program_id: scopedProgramId,
           permissions: payloadPermissions,
         })
       : await inviteExecutiveOfficer({
@@ -190,11 +226,9 @@ export default function UsersAndRolesPage() {
           portfolio: portfolio.trim() || ROLE_LABELS[selectedRole],
           role: selectedRole,
           academic_year: academicYear.trim(),
-          faculty_id:
-            selectedRole === 'faculty_exec' || selectedRole === 'dept_exec'
-              ? Number(facultyId)
-              : null,
-          dept_id: selectedRole === 'dept_exec' ? Number(deptId) : null,
+          faculty_id: scopedFacultyId,
+          dept_id: scopedDeptId,
+          program_id: scopedProgramId,
           permissions: payloadPermissions,
         });
 
@@ -272,6 +306,25 @@ export default function UsersAndRolesPage() {
     return true;
   });
 
+  const handleReviewNomination = async (
+    req: ExecRoleRequest,
+    decision: 'approve' | 'reject',
+  ) => {
+    setBusyId(`nom-${req.id}`);
+    const res = await reviewProgramExecRequest({
+      request_id: req.id,
+      decision,
+    });
+    const [updatedRoster, updatedReqs] = await Promise.all([
+      getExecutiveRoster(),
+      getExecRoleRequests('pending'),
+    ]);
+    setRoster(updatedRoster);
+    setPendingRequests(updatedReqs);
+    setBusyId(null);
+    showToast(res.success ? 'success' : 'error', res.message);
+  };
+
   const describeScope = (exec: ExecutiveStaffRecord) => {
     if (exec.role === 'admin') return 'Full portal & governance';
     if (exec.role === 'faculty_exec') return exec.faculty_name || 'Assigned faculty';
@@ -279,6 +332,11 @@ export default function UsersAndRolesPage() {
       return exec.dept_name
         ? `${exec.dept_name}${exec.faculty_name ? ` · ${exec.faculty_name}` : ''}`
         : 'Assigned department';
+    }
+    if (exec.role === 'program_exec') {
+      return exec.program_name
+        ? `${exec.program_name}${exec.dept_name ? ` · ${exec.dept_name}` : ''}`
+        : 'Assigned programme (chat moderation only)';
     }
     if (!exec.permissions || exec.permissions.length === 0) {
       return 'All operational modules';
@@ -303,6 +361,57 @@ export default function UsersAndRolesPage() {
           </PillButton>
         }
       />
+
+      {pendingRequests.length > 0 ? (
+        <SurfaceCard className="p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-display text-slate-900">
+                Pending Program Executive nominations ({pendingRequests.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                Submitted by Department or Program Executives for your approval.
+              </p>
+            </div>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {pendingRequests.map((req) => (
+              <div
+                key={req.id}
+                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="space-y-0.5">
+                  <div className="text-sm font-semibold text-slate-900">
+                    {req.target_name} · {req.program_name}
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    {req.portfolio} ({req.academic_year}) · Requested by {req.requested_by_name}
+                    {req.notes ? ` · "${req.notes}"` : ''}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <PillButton
+                    type="button"
+                    variant="subtle"
+                    disabled={busyId === `nom-${req.id}`}
+                    onClick={() => void handleReviewNomination(req, 'reject')}
+                  >
+                    Reject
+                  </PillButton>
+                  <PillButton
+                    type="button"
+                    variant="primary"
+                    disabled={busyId === `nom-${req.id}`}
+                    onClick={() => void handleReviewNomination(req, 'approve')}
+                  >
+                    Approve
+                  </PillButton>
+                </div>
+              </div>
+            ))}
+          </div>
+        </SurfaceCard>
+      ) : null}
 
       {/* Filter Bar */}
       <div className="flex flex-col xl:flex-row xl:items-center gap-3">
@@ -644,7 +753,9 @@ export default function UsersAndRolesPage() {
               />
             </div>
 
-            {(selectedRole === 'faculty_exec' || selectedRole === 'dept_exec') ? (
+            {(selectedRole === 'faculty_exec' ||
+              selectedRole === 'dept_exec' ||
+              selectedRole === 'program_exec') ? (
               <div className="rounded-xl bg-amber-50/70 p-4 space-y-3">
                 <p className="text-xs font-semibold text-amber-900">Academic scope</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -656,6 +767,7 @@ export default function UsersAndRolesPage() {
                     onChange={(e) => {
                       setFacultyId(e.target.value);
                       setDeptId('');
+                      setProgramId('');
                     }}
                   >
                     <option value="">Select faculty...</option>
@@ -666,13 +778,16 @@ export default function UsersAndRolesPage() {
                     ))}
                   </FormSelect>
 
-                  {selectedRole === 'dept_exec' ? (
+                  {(selectedRole === 'dept_exec' || selectedRole === 'program_exec') ? (
                     <FormSelect
                       id="exec-dept"
                       label="Department"
                       required
                       value={deptId}
-                      onChange={(e) => setDeptId(e.target.value)}
+                      onChange={(e) => {
+                        setDeptId(e.target.value);
+                        setProgramId('');
+                      }}
                     >
                       <option value="">Select department...</option>
                       {filteredDepartments.map((d) => (
@@ -682,11 +797,28 @@ export default function UsersAndRolesPage() {
                       ))}
                     </FormSelect>
                   ) : null}
+
+                  {selectedRole === 'program_exec' ? (
+                    <FormSelect
+                      id="exec-program"
+                      label="Programme"
+                      required
+                      value={programId}
+                      onChange={(e) => setProgramId(e.target.value)}
+                    >
+                      <option value="">Select programme...</option>
+                      {filteredPrograms.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </FormSelect>
+                  ) : null}
                 </div>
                 <p className="text-xs text-slate-600">
-                  Access includes Overview, targeted Announcements, Campus Resources, and the
-                  Student Directory strictly for this{' '}
-                  {selectedRole === 'faculty_exec' ? 'faculty' : 'department'}.
+                  {selectedRole === 'program_exec'
+                    ? 'Program Executives manage their Programme group chat in-app and get web access strictly for Chat Moderation.'
+                    : `Access includes Overview, targeted Announcements, Campus Resources, Chat Moderation, and the Student Directory strictly for this ${selectedRole === 'faculty_exec' ? 'faculty' : 'department'}.`}
                 </p>
               </div>
             ) : null}
