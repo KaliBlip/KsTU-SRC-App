@@ -39,8 +39,8 @@ import type { CampusLandmark } from '@/api/types';
 import { CampusMapView } from '@/components/CampusMapView';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
+import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
 import {
-  BottomTabInset,
   roofiMotion,
   roofiRadii,
   roofiSpacing,
@@ -439,6 +439,8 @@ export default function CampusMapScreen() {
     );
   }
 
+  const fixedListHeaderHeight = Math.max(insets.top, 16) + 158;
+
   return (
     <View style={[styles.root, { backgroundColor: canvasBg }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
@@ -447,16 +449,6 @@ export default function CampusMapScreen() {
         data={filtered}
         keyExtractor={(item) => String(item.id)}
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <View style={styles.listHeader}>
-            <View style={styles.headerText}>
-              <Text style={[styles.title, { color: theme.foreground }]}>
-                Campus Map
-              </Text>
-            </View>
-            {topOverlay}
-          </View>
-        }
         renderItem={({ item }) => (
           <LandmarkCard
             item={item}
@@ -473,8 +465,8 @@ export default function CampusMapScreen() {
         contentContainerStyle={[
           styles.listContent,
           {
-            paddingTop: Math.max(insets.top, 16) + 12,
-            paddingBottom: BottomTabInset + insets.bottom + 28,
+            paddingTop: fixedListHeaderHeight + 12,
+            paddingBottom: insets.bottom + 28,
           },
         ]}
         refreshControl={
@@ -482,6 +474,7 @@ export default function CampusMapScreen() {
             refreshing={landmarksQuery.isRefetching}
             onRefresh={() => void landmarksQuery.refetch()}
             tintColor={theme.primary}
+            progressViewOffset={fixedListHeaderHeight}
           />
         }
         ListEmptyComponent={
@@ -505,6 +498,24 @@ export default function CampusMapScreen() {
           )
         }
       />
+
+      {/* Sticky Top Header + Search + Campus Switcher */}
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.fixedListHeader,
+          { paddingTop: Math.max(insets.top, 16) + 8 },
+        ]}>
+        <TopScrollEdgeBlur height={fixedListHeaderHeight + 24} zIndex={0} />
+        <View style={styles.listHeader}>
+          <View style={styles.headerText}>
+            <Text style={[styles.title, { color: theme.foreground }]}>
+              Campus Map
+            </Text>
+          </View>
+          {topOverlay}
+        </View>
+      </View>
     </View>
   );
 }
@@ -610,9 +621,18 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
+  fixedListHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: roofiSpacing[4],
+    paddingBottom: 12,
+    zIndex: 20,
+  },
   listHeader: {
     gap: 14,
-    marginBottom: 4,
+    zIndex: 2,
   },
   headerText: {
     gap: 4,
