@@ -1,15 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import {
   Bell,
-  Clock,
-  Crown,
+  BellOff,
+  BellRing,
+  Building2,
+  Check,
+  GraduationCap,
+  Layers,
+  Megaphone,
   Search,
-  ShieldCheck,
   UserMinus,
   UserPlus,
-  Users,
-  Volume2,
   X,
 } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
@@ -26,7 +29,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   fetchMyExecRoleRequests,
@@ -36,11 +39,17 @@ import {
   type ChatInviteRole,
   type ChatNotificationLevel,
   type ChatPostingMode,
+  type ChatScope,
 } from '@/api/chat';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { TopHeader } from '@/components/ui/TopHeader';
-import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import {
+  brandPalette,
+  roofiRadii,
+  roofiSpacing,
+  roofiTypography,
+} from '@/constants/theme';
 import {
   useChannelInvites,
   useChannelMembers,
@@ -48,14 +57,37 @@ import {
   useChannelSettingsMutations,
   useChatChannels,
 } from '@/hooks/use-chat';
+import { useScrollHeader } from '@/hooks/use-scroll-header';
+import { userImageUrl } from '@/lib/format';
+import { hapticSelection } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
-const NOTIF_OPTIONS: { value: ChatNotificationLevel; label: string }[] = [
-  { value: 'all', label: 'All Messages' },
-  { value: 'mentions_and_execs', label: 'Mentions & Execs' },
-  { value: 'muted', label: 'Muted' },
+const NOTIF_OPTIONS: {
+  value: ChatNotificationLevel;
+  label: string;
+  description: string;
+  Icon: typeof Bell;
+}[] = [
+  {
+    value: 'all',
+    label: 'All Messages',
+    description: 'Notify for every new message in this group',
+    Icon: BellRing,
+  },
+  {
+    value: 'mentions_and_execs',
+    label: 'Mentions & Executives',
+    description: 'Only @mentions, replies, and executive broadcasts',
+    Icon: Bell,
+  },
+  {
+    value: 'muted',
+    label: 'Muted',
+    description: 'Silence push alerts from this group',
+    Icon: BellOff,
+  },
 ];
 
 const POSTING_MODES: { value: ChatPostingMode; label: string }[] = [
@@ -72,6 +104,103 @@ const SLOW_MODES = [
   { value: 300, label: '5m' },
 ];
 
+function formatRoleLabel(role: string): string {
+  switch (role) {
+    case 'admin':
+      return 'Super Admin';
+    case 'exec':
+      return 'SRC Executive';
+    case 'faculty_exec':
+      return 'Faculty Executive';
+    case 'dept_exec':
+      return 'Dept Executive';
+    case 'program_exec':
+      return 'Program Executive';
+    case 'student':
+      return 'Student';
+    default:
+      return role;
+  }
+}
+
+function scopeVisual(scope: ChatScope, isDark: boolean) {
+  switch (scope) {
+    case 'general':
+      return {
+        label: 'Campus-Wide',
+        Icon: Megaphone,
+        bg: brandPalette.ultramarineBlue,
+      };
+    case 'faculty':
+      return {
+        label: 'Faculty',
+        Icon: Building2,
+        bg: isDark ? '#1D2B4A' : '#0F2557',
+      };
+    case 'department':
+      return {
+        label: 'Department',
+        Icon: Layers,
+        bg: isDark ? '#1E3A2F' : '#0F766E',
+      };
+    case 'program':
+    default:
+      return {
+        label: 'Programme',
+        Icon: GraduationCap,
+        bg: isDark ? '#3B2C16' : '#B45309',
+      };
+  }
+}
+
+function formatPostingModeLabel(mode: ChatPostingMode): string {
+  if (mode === 'executives_only') return 'Executives only';
+  if (mode === 'locked') return 'Locked';
+  return 'Open';
+}
+
+function AvatarCircle({
+  name,
+  avatarPath,
+  size = 38,
+}: {
+  name: string;
+  avatarPath?: string | null;
+  size?: number;
+}) {
+  const theme = useTheme();
+  const uri = userImageUrl(avatarPath);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: theme.surfaceSubtle,
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+      }}>
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={{ width: size, height: size }}
+          contentFit="cover"
+        />
+      ) : (
+        <Text
+          style={{
+            color: theme.foreground,
+            fontFamily: roofiTypography.fontFamily.display,
+            fontSize: Math.round(size * 0.4),
+          }}>
+          {(name || 'S').trim().charAt(0).toUpperCase()}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 export default function ChatChannelSettingsScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const cid = String(channelId ?? '');
@@ -80,7 +209,9 @@ export default function ChatChannelSettingsScreen() {
 
 function ChatChannelSettingsContent({ cid }: { cid: string }) {
   const theme = useTheme();
+  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
+  const { topInset } = useScrollHeader();
   const queryClient = useQueryClient();
   const currentUser = useAuthStore((s) => s.user);
 
@@ -105,6 +236,10 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
   const mutesQuery = useChannelMutes(cid, Boolean(channel?.is_manager));
   const mutations = useChannelSettingsMutations(cid);
 
+  const canManageInvites = Boolean(
+    channel?.is_native_manager || currentUser?.role === 'admin',
+  );
+
   const canNominateProgramExec =
     Boolean(channel?.scope === 'program' && channel?.program_id) &&
     (currentUser?.role === 'admin' ||
@@ -115,7 +250,7 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
   const invitableQuery = useQuery({
     queryKey: ['chat', 'invitable', cid, execSearch],
     queryFn: () => searchInvitableExecutives(cid, execSearch),
-    enabled: inviteModalOpen && Boolean(channel?.is_native_manager || currentUser?.role === 'admin'),
+    enabled: inviteModalOpen && canManageInvites,
   });
 
   const requestsQuery = useQuery({
@@ -124,48 +259,80 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
     enabled: canNominateProgramExec,
   });
 
+  const cardSurfaceStyle = [
+    styles.groupedCard,
+    {
+      backgroundColor: theme.surface,
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: 'rgba(255,255,255,0.08)',
+    },
+    !isDark && styles.cardShadow,
+  ];
+
   if (!channel) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
-        <TopHeader leftMode="back" title="Channel Settings" />
-        {channelsQuery.isLoading ? (
-          <View style={styles.center}>
+      <View style={[styles.safe, { backgroundColor: theme.background }]}>
+        <TopHeader
+          floating
+          leftMode="back"
+          fallbackHref="/chats"
+          title="Group Info"
+        />
+        <View style={[styles.center, { paddingTop: topInset }]}>
+          {channelsQuery.isLoading ? (
             <ActivityIndicator size="large" color={theme.primary} />
-          </View>
-        ) : (
-          <ErrorRetryState
-            message={
-              channelsQuery.isError
-                ? 'Could not load channel settings. Check your connection and try again.'
-                : 'You no longer have access to this channel.'
-            }
-            onRetry={() => void channelsQuery.refetch()}
-          />
-        )}
-      </SafeAreaView>
+          ) : (
+            <ErrorRetryState
+              message={
+                channelsQuery.isError
+                  ? 'Could not load group info. Check your connection and try again.'
+                  : 'You no longer have access to this group.'
+              }
+              onRetry={() => void channelsQuery.refetch()}
+            />
+          )}
+        </View>
+      </View>
     );
   }
 
+  const { label: scopeLabel, Icon: ScopeIcon, bg: scopeBg } = scopeVisual(
+    channel.scope,
+    isDark,
+  );
+
   const handleModeChange = (mode: ChatPostingMode) => {
+    if (channel.posting_mode === mode) return;
+    hapticSelection();
     void mutations.updateSettings
       .mutateAsync({
         postingMode: mode,
         slowModeSeconds: channel.slow_mode_seconds,
       })
-      .then(() => toast.success(`Posting mode updated to ${mode.replace('_', ' ')}.`))
-      .catch((e) => toast.error(e instanceof Error ? e.message : 'Update failed.'));
+      .then(() =>
+        toast.success(`Posting mode set to ${formatPostingModeLabel(mode)}.`),
+      )
+      .catch((e) =>
+        toast.error(e instanceof Error ? e.message : 'Update failed.'),
+      );
   };
 
   const handleSlowModeChange = (seconds: number) => {
+    if (channel.slow_mode_seconds === seconds) return;
+    hapticSelection();
     void mutations.updateSettings
       .mutateAsync({
         postingMode: channel.posting_mode,
         slowModeSeconds: seconds,
       })
       .then(() =>
-        toast.success(seconds === 0 ? 'Slow mode turned off.' : `Slow mode set to ${seconds}s.`),
+        toast.success(
+          seconds === 0 ? 'Slow mode turned off.' : `Slow mode set to ${seconds}s.`,
+        ),
       )
-      .catch((e) => toast.error(e instanceof Error ? e.message : 'Update failed.'));
+      .catch((e) =>
+        toast.error(e instanceof Error ? e.message : 'Update failed.'),
+      );
   };
 
   const handleSubmitNomination = async () => {
@@ -191,459 +358,777 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <TopHeader
+        floating
         leftMode="back"
         fallbackHref={{ pathname: '/chat/[channelId]', params: { channelId: cid } }}
-        title="Group Settings"
-        subtitle={channel.name}
+        title="Group Info"
       />
 
       <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Math.max(insets.bottom, 24) + 16 },
+          {
+            paddingTop: topInset + 8,
+            paddingBottom: Math.max(insets.bottom, 24) + 24,
+          },
         ]}>
-        {/* Group Overview */}
-        <SurfaceCard style={styles.card}>
+        {/* Centered Apple HIG Group Identity Hero */}
+        <View style={styles.hero}>
+          <View
+            style={[
+              styles.heroBadge,
+              { backgroundColor: scopeBg },
+              !isDark && styles.heroShadow,
+            ]}>
+            <ScopeIcon size={34} color="#FFFFFF" strokeWidth={1.8} />
+          </View>
+
           <Text
             style={[
-              styles.cardTitle,
-              { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
+              styles.heroTitle,
+              {
+                color: theme.foreground,
+                fontFamily: roofiTypography.fontFamily.display,
+              },
             ]}>
             {channel.name}
           </Text>
+
+          <Text
+            style={[
+              styles.heroMeta,
+              {
+                color: theme.secondary,
+                fontFamily: roofiTypography.fontFamily.body,
+              },
+            ]}>
+            {scopeLabel} · {channel.member_count.toLocaleString()} members ·{' '}
+            {formatPostingModeLabel(channel.posting_mode)}
+          </Text>
+
           {channel.description ? (
             <Text
               style={[
-                styles.description,
-                { color: theme.secondary, fontFamily: roofiTypography.fontFamily.body },
+                styles.heroDesc,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
               ]}>
               {channel.description}
             </Text>
           ) : null}
+        </View>
+
+        {/* Notifications (Inset Grouped Radio List) */}
+        <View style={styles.sectionBlock}>
           <Text
             style={[
-              styles.metaMono,
-              { color: theme.mutedText, fontFamily: roofiTypography.fontFamily.mono },
+              styles.sectionLabel,
+              {
+                color: theme.mutedText,
+                fontFamily: roofiTypography.fontFamily.mono,
+              },
             ]}>
-            {channel.member_count.toLocaleString()} members · {channel.scope.toUpperCase()}
+            NOTIFICATIONS
           </Text>
-        </SurfaceCard>
 
-        {/* Notifications */}
-        <SurfaceCard style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <Bell size={16} color={theme.primary} />
-            <Text
-              style={[
-                styles.sectionTitle,
-                { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
-              ]}>
-              Notifications
-            </Text>
-          </View>
-          <View style={styles.pillGroup}>
-            {NOTIF_OPTIONS.map((opt) => {
+          <View style={cardSurfaceStyle}>
+            {NOTIF_OPTIONS.map((opt, idx) => {
               const active = channel.notification_level === opt.value;
+              const Icon = opt.Icon;
               return (
                 <Pressable
                   key={opt.value}
-                  onPress={() =>
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${opt.label}. ${opt.description}`}
+                  onPress={() => {
+                    if (active) return;
+                    hapticSelection();
                     void mutations.updateNotifications
                       .mutateAsync(opt.value)
                       .then(() => toast.success(`Notifications: ${opt.label}`))
                       .catch((e) =>
                         toast.error(
-                          e instanceof Error ? e.message : 'Could not update notifications.',
+                          e instanceof Error
+                            ? e.message
+                            : 'Could not update notifications.',
                         ),
-                      )
-                  }
-                  style={[
-                    styles.choicePill,
-                    {
-                      backgroundColor: active
-                        ? brandPalette.ultramarineBlue
-                        : theme.surfaceSubtle,
+                      );
+                  }}
+                  style={({ pressed }) => [
+                    styles.insetRow,
+                    idx > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: theme.divider,
                     },
+                    pressed && { backgroundColor: theme.surfaceSubtle },
                   ]}>
-                  <Text
+                  <View
                     style={[
-                      styles.choicePillText,
+                      styles.rowIconWrap,
                       {
-                        color: active ? '#FFFFFF' : theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.ui,
+                        backgroundColor: active
+                          ? theme.personal.surface
+                          : theme.surfaceSubtle,
                       },
                     ]}>
-                    {opt.label}
-                  </Text>
+                    <Icon
+                      size={17}
+                      color={
+                        active ? brandPalette.ultramarineBlue : theme.secondary
+                      }
+                      strokeWidth={1.9}
+                    />
+                  </View>
+                  <View style={styles.rowTextCol}>
+                    <Text
+                      style={[
+                        styles.rowTitle,
+                        {
+                          color: theme.foreground,
+                          fontFamily: roofiTypography.fontFamily.ui,
+                        },
+                      ]}>
+                      {opt.label}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.rowSubtitle,
+                        {
+                          color: theme.mutedText,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
+                      ]}>
+                      {opt.description}
+                    </Text>
+                  </View>
+                  {active ? (
+                    <Check
+                      size={18}
+                      color={brandPalette.ultramarineBlue}
+                      strokeWidth={2.4}
+                    />
+                  ) : null}
                 </Pressable>
               );
             })}
           </View>
-        </SurfaceCard>
+        </View>
 
-        {/* Manager Controls */}
+        {/* Manager Controls (Segmented Controls) */}
         {channel.is_manager ? (
-          <SurfaceCard style={styles.card}>
-            <View style={styles.sectionHeader}>
-              <ShieldCheck size={16} color={theme.primary} />
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
-                ]}>
-                Manager Controls
-              </Text>
+          <View style={styles.sectionBlock}>
+            <Text
+              style={[
+                styles.sectionLabel,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.mono,
+                },
+              ]}>
+              MODERATION & POSTING
+            </Text>
+
+            <View style={[...cardSurfaceStyle, styles.controlsCard]}>
+              <View style={styles.controlGroup}>
+                <Text
+                  style={[
+                    styles.controlLabel,
+                    {
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.ui,
+                    },
+                  ]}>
+                  Who can post
+                </Text>
+                <View
+                  style={[
+                    styles.segmentedTrack,
+                    { backgroundColor: theme.surfaceSubtle },
+                  ]}>
+                  {POSTING_MODES.map((m) => {
+                    const active = channel.posting_mode === m.value;
+                    return (
+                      <Pressable
+                        key={m.value}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => handleModeChange(m.value)}
+                        style={[
+                          styles.segmentedThumb,
+                          active && [
+                            styles.segmentedThumbActive,
+                            {
+                              backgroundColor: isDark
+                                ? brandPalette.ultramarineBlue
+                                : '#FFFFFF',
+                            },
+                          ],
+                        ]}>
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.segmentedText,
+                            {
+                              color: active
+                                ? isDark
+                                  ? '#FFFFFF'
+                                  : theme.foreground
+                                : theme.secondary,
+                              fontFamily: roofiTypography.fontFamily.ui,
+                              fontWeight: active ? '600' : '500',
+                            },
+                          ]}>
+                          {m.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View
+                style={[styles.innerDivider, { backgroundColor: theme.divider }]}
+              />
+
+              <View style={styles.controlGroup}>
+                <Text
+                  style={[
+                    styles.controlLabel,
+                    {
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.ui,
+                    },
+                  ]}>
+                  Slow mode
+                </Text>
+                <View
+                  style={[
+                    styles.segmentedTrack,
+                    { backgroundColor: theme.surfaceSubtle },
+                  ]}>
+                  {SLOW_MODES.map((s) => {
+                    const active = channel.slow_mode_seconds === s.value;
+                    return (
+                      <Pressable
+                        key={s.value}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => handleSlowModeChange(s.value)}
+                        style={[
+                          styles.segmentedThumb,
+                          active && [
+                            styles.segmentedThumbActive,
+                            {
+                              backgroundColor: isDark
+                                ? brandPalette.ultramarineBlue
+                                : '#FFFFFF',
+                            },
+                          ],
+                        ]}>
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.segmentedText,
+                            {
+                              color: active
+                                ? isDark
+                                  ? '#FFFFFF'
+                                  : theme.foreground
+                                : theme.secondary,
+                              fontFamily: roofiTypography.fontFamily.mono,
+                              fontWeight: active ? '600' : '500',
+                            },
+                          ]}>
+                          {s.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
             </View>
 
             <Text
               style={[
-                styles.subLabel,
-                { color: theme.secondary, fontFamily: roofiTypography.fontFamily.ui },
+                styles.sectionFootnote,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
               ]}>
-              Posting Mode
+              Slow mode limits how often regular members can send messages. Channel executives are exempt.
             </Text>
-            <View style={styles.pillGroup}>
-              {POSTING_MODES.map((m) => {
-                const active = channel.posting_mode === m.value;
-                return (
-                  <Pressable
-                    key={m.value}
-                    onPress={() => handleModeChange(m.value)}
-                    style={[
-                      styles.choicePill,
-                      {
-                        backgroundColor: active
-                          ? brandPalette.chineseBlack
-                          : theme.surfaceSubtle,
-                      },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.choicePillText,
-                        {
-                          color: active ? '#FFFFFF' : theme.foreground,
-                          fontFamily: roofiTypography.fontFamily.ui,
-                        },
-                      ]}>
-                      {m.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <View style={[styles.subRow, { marginTop: 6 }]}>
-              <Clock size={14} color={theme.secondary} />
-              <Text
-                style={[
-                  styles.subLabel,
-                  { color: theme.secondary, fontFamily: roofiTypography.fontFamily.ui },
-                ]}>
-                Slow Mode (students)
-              </Text>
-            </View>
-            <View style={styles.pillGroup}>
-              {SLOW_MODES.map((s) => {
-                const active = channel.slow_mode_seconds === s.value;
-                return (
-                  <Pressable
-                    key={s.value}
-                    onPress={() => handleSlowModeChange(s.value)}
-                    style={[
-                      styles.choicePill,
-                      {
-                        backgroundColor: active
-                          ? brandPalette.ultramarineBlue
-                          : theme.surfaceSubtle,
-                      },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.choicePillText,
-                        {
-                          color: active ? '#FFFFFF' : theme.foreground,
-                          fontFamily: roofiTypography.fontFamily.mono,
-                        },
-                      ]}>
-                      {s.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </SurfaceCard>
+          </View>
         ) : null}
 
-        {/* Controlled Hierarchy Invites */}
-        {channel.is_native_manager || currentUser?.role === 'admin' ? (
-          <SurfaceCard style={styles.card}>
-            <View style={styles.rowBetween}>
-              <View style={styles.sectionHeader}>
-                <Crown size={16} color={theme.primary} />
-                <Text
-                  style={[
-                    styles.sectionTitle,
-                    { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
-                  ]}>
-                  Invited Executives
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => setInviteModalOpen(true)}
+        {/* Invited Executives */}
+        {canManageInvites ? (
+          <View style={styles.sectionBlock}>
+            <View style={styles.sectionHeaderRow}>
+              <Text
                 style={[
-                  styles.smallBtn,
-                  { backgroundColor: theme.personal.surface },
+                  styles.sectionLabel,
+                  {
+                    color: theme.mutedText,
+                    fontFamily: roofiTypography.fontFamily.mono,
+                  },
                 ]}>
-                <UserPlus size={14} color={theme.personal.ink} />
+                INVITED EXECUTIVES
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Invite senior executive"
+                hitSlop={10}
+                onPress={() => {
+                  hapticSelection();
+                  setInviteModalOpen(true);
+                }}
+                style={({ pressed }) => [
+                  styles.sectionActionBtn,
+                  pressed && { opacity: 0.65 },
+                ]}>
+                <UserPlus size={14} color={brandPalette.ultramarineBlue} />
                 <Text
                   style={[
-                    styles.smallBtnText,
-                    { color: theme.personal.ink, fontFamily: roofiTypography.fontFamily.ui },
+                    styles.sectionActionText,
+                    {
+                      color: brandPalette.ultramarineBlue,
+                      fontFamily: roofiTypography.fontFamily.ui,
+                    },
                   ]}>
-                  Invite Up
+                  Invite
                 </Text>
               </Pressable>
             </View>
 
-            {(invitesQuery.data?.length ?? 0) === 0 ? (
-              <Text
-                style={[
-                  styles.emptyHint,
-                  { color: theme.mutedText, fontFamily: roofiTypography.fontFamily.body },
-                ]}>
-                No external executives invited. You can invite higher-tier executives here and remove them anytime.
-              </Text>
-            ) : (
-              invitesQuery.data?.map((inv) => (
-                <View
-                  key={inv.id}
-                  style={[styles.listRow, { borderTopColor: theme.divider }]}>
-                  <View style={styles.listRowBody}>
-                    <Text
-                      style={[
-                        styles.memberName,
-                        { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
-                      ]}>
-                      {inv.user_name}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.memberSub,
-                        { color: theme.mutedText, fontFamily: roofiTypography.fontFamily.mono },
-                      ]}>
-                      {inv.user_role} · {inv.invite_role === 'co_moderator' ? 'Co-Moderator' : 'Speaker'}
-                    </Text>
-                  </View>
-                  <Pressable
-                    onPress={() =>
-                      Alert.alert(
-                        'Remove Executive?',
-                        `Remove ${inv.user_name} from this channel?`,
-                        [
-                          { text: 'Cancel', style: 'cancel' },
+            <View style={cardSurfaceStyle}>
+              {(invitesQuery.data?.length ?? 0) === 0 ? (
+                <View style={styles.emptyCardRow}>
+                  <Text
+                    style={[
+                      styles.emptyHint,
+                      {
+                        color: theme.mutedText,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}>
+                    No senior executives invited. Invite higher-tier executives to speak or co-moderate here.
+                  </Text>
+                </View>
+              ) : (
+                invitesQuery.data?.map((inv, idx) => (
+                  <View
+                    key={inv.id}
+                    style={[
+                      styles.insetRow,
+                      idx > 0 && {
+                        borderTopWidth: StyleSheet.hairlineWidth,
+                        borderTopColor: theme.divider,
+                      },
+                    ]}>
+                    <AvatarCircle name={inv.user_name} avatarPath={inv.user_img} />
+                    <View style={styles.rowTextCol}>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.rowTitle,
                           {
-                            text: 'Remove',
-                            style: 'destructive',
-                            onPress: () =>
-                              void mutations.removeInvite
-                                .mutateAsync(inv.user_id)
-                                .then(() => toast.success('Executive removed from channel.'))
-                                .catch((e) =>
-                                  toast.error(
-                                    e instanceof Error ? e.message : 'Could not remove executive.',
-                                  ),
-                                ),
+                            color: theme.foreground,
+                            fontFamily: roofiTypography.fontFamily.ui,
                           },
-                        ],
-                      )
-                    }
-                    style={[styles.iconChip, { backgroundColor: theme.errorSurface }]}>
-                    <UserMinus size={15} color={theme.error} />
-                  </Pressable>
-                </View>
-              ))
-            )}
-          </SurfaceCard>
-        ) : null}
-
-        {/* Active Mutes */}
-        {channel.is_manager && (mutesQuery.data?.length ?? 0) > 0 ? (
-          <SurfaceCard style={styles.card}>
-            <View style={styles.sectionHeader}>
-              <Volume2 size={16} color={theme.warning} />
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
-                ]}>
-                Muted Members ({mutesQuery.data?.length ?? 0})
-              </Text>
+                        ]}>
+                        {inv.user_name}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.rowSubtitle,
+                          {
+                            color: theme.mutedText,
+                            fontFamily: roofiTypography.fontFamily.body,
+                          },
+                        ]}>
+                        {formatRoleLabel(inv.user_role)} ·{' '}
+                        {inv.invite_role === 'co_moderator'
+                          ? 'Co-Moderator'
+                          : 'Speaker'}
+                      </Text>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${inv.user_name}`}
+                      hitSlop={8}
+                      onPress={() =>
+                        Alert.alert(
+                          'Remove Executive?',
+                          `Remove ${inv.user_name} from ${channel.name}?`,
+                          [
+                            { text: 'Cancel', style: 'cancel' },
+                            {
+                              text: 'Remove',
+                              style: 'destructive',
+                              onPress: () =>
+                                void mutations.removeInvite
+                                  .mutateAsync(inv.user_id)
+                                  .then(() =>
+                                    toast.success('Executive removed from channel.'),
+                                  )
+                                  .catch((e) =>
+                                    toast.error(
+                                      e instanceof Error
+                                        ? e.message
+                                        : 'Could not remove executive.',
+                                    ),
+                                  ),
+                            },
+                          ],
+                        )
+                      }
+                      style={({ pressed }) => [
+                        styles.destructiveIconBtn,
+                        { backgroundColor: theme.errorSurface },
+                        pressed && { opacity: 0.7 },
+                      ]}>
+                      <UserMinus size={15} color={theme.error} />
+                    </Pressable>
+                  </View>
+                ))
+              )}
             </View>
-            {mutesQuery.data?.map((mute) => (
-              <View
-                key={mute.id}
-                style={[styles.listRow, { borderTopColor: theme.divider }]}>
-                <View style={styles.listRowBody}>
-                  <Text
-                    style={[
-                      styles.memberName,
-                      { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
-                    ]}>
-                    {mute.user_name}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.memberSub,
-                      { color: theme.mutedText, fontFamily: roofiTypography.fontFamily.body },
-                    ]}>
-                    {mute.reason}
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() =>
-                    void mutations.unmuteUser
-                      .mutateAsync(mute.user_id)
-                      .then(() => toast.success(`Unmuted ${mute.user_name}.`))
-                      .catch((e) =>
-                        toast.error(e instanceof Error ? e.message : 'Could not unmute member.'),
-                      )
-                  }
-                  style={[styles.smallBtn, { backgroundColor: theme.company.surface }]}>
-                  <Text
-                    style={[
-                      styles.smallBtnText,
-                      { color: theme.company.ink, fontFamily: roofiTypography.fontFamily.ui },
-                    ]}>
-                    Unmute
-                  </Text>
-                </Pressable>
-              </View>
-            ))}
-          </SurfaceCard>
+          </View>
         ) : null}
 
-        {/* Program Executive Nomination Status */}
-        {canNominateProgramExec && (requestsQuery.data?.length ?? 0) > 0 ? (
-          <SurfaceCard style={styles.card}>
+        {/* Muted Members */}
+        {channel.is_manager && (mutesQuery.data?.length ?? 0) > 0 ? (
+          <View style={styles.sectionBlock}>
             <Text
               style={[
-                styles.sectionTitle,
-                { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
+                styles.sectionLabel,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.mono,
+                },
               ]}>
-              Program Exec Nominations
+              MUTED MEMBERS ({mutesQuery.data?.length ?? 0})
             </Text>
-            {requestsQuery.data?.slice(0, 5).map((req) => (
-              <View
-                key={req.id}
-                style={[styles.listRow, { borderTopColor: theme.divider }]}>
-                <View style={styles.listRowBody}>
-                  <Text
+
+            <View style={cardSurfaceStyle}>
+              {mutesQuery.data?.map((mute, idx) => (
+                <View
+                  key={mute.id}
+                  style={[
+                    styles.insetRow,
+                    idx > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: theme.divider,
+                    },
+                  ]}>
+                  <AvatarCircle name={mute.user_name} avatarPath={mute.user_img} />
+                  <View style={styles.rowTextCol}>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.rowTitle,
+                        {
+                          color: theme.foreground,
+                          fontFamily: roofiTypography.fontFamily.ui,
+                        },
+                      ]}>
+                      {mute.user_name}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.rowSubtitle,
+                        {
+                          color: theme.mutedText,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
+                      ]}>
+                      {mute.reason}
+                    </Text>
+                  </View>
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={`Unmute ${mute.user_name}`}
+                    hitSlop={6}
+                    onPress={() => {
+                      hapticSelection();
+                      void mutations.unmuteUser
+                        .mutateAsync(mute.user_id)
+                        .then(() => toast.success(`Unmuted ${mute.user_name}.`))
+                        .catch((e) =>
+                          toast.error(
+                            e instanceof Error
+                              ? e.message
+                              : 'Could not unmute member.',
+                          ),
+                        );
+                    }}
                     style={[
-                      styles.memberName,
-                      { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
+                      styles.pillActionBtn,
+                      { backgroundColor: theme.company.surface },
                     ]}>
-                    {req.target_name} · {req.program_name}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.memberSub,
-                      { color: theme.mutedText, fontFamily: roofiTypography.fontFamily.mono },
-                    ]}>
-                    Status: {req.status}
-                  </Text>
+                    <Text
+                      style={[
+                        styles.pillActionText,
+                        {
+                          color: theme.company.ink,
+                          fontFamily: roofiTypography.fontFamily.ui,
+                        },
+                      ]}>
+                      Unmute
+                    </Text>
+                  </PressableScale>
                 </View>
-              </View>
-            ))}
-          </SurfaceCard>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {/* Program Executive Nominations */}
+        {canNominateProgramExec && (requestsQuery.data?.length ?? 0) > 0 ? (
+          <View style={styles.sectionBlock}>
+            <Text
+              style={[
+                styles.sectionLabel,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.mono,
+                },
+              ]}>
+              PROGRAM EXECUTIVE NOMINATIONS
+            </Text>
+
+            <View style={cardSurfaceStyle}>
+              {requestsQuery.data?.slice(0, 5).map((req, idx) => (
+                <View
+                  key={req.id}
+                  style={[
+                    styles.insetRow,
+                    idx > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: theme.divider,
+                    },
+                  ]}>
+                  <View style={styles.rowTextCol}>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.rowTitle,
+                        {
+                          color: theme.foreground,
+                          fontFamily: roofiTypography.fontFamily.ui,
+                        },
+                      ]}>
+                      {req.target_name}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.rowSubtitle,
+                        {
+                          color: theme.mutedText,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
+                      ]}>
+                      {req.program_name}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      {
+                        backgroundColor:
+                          req.status === 'approved'
+                            ? theme.successSurface
+                            : req.status === 'rejected'
+                              ? theme.errorSurface
+                              : theme.gold.surface,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        styles.statusBadgeText,
+                        {
+                          color:
+                            req.status === 'approved'
+                              ? theme.success
+                              : req.status === 'rejected'
+                                ? theme.error
+                                : theme.gold.ink,
+                          fontFamily: roofiTypography.fontFamily.ui,
+                        },
+                      ]}>
+                      {req.status.charAt(0).toUpperCase() + req.status.slice(1)}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
         ) : null}
 
         {/* Member Directory */}
-        <SurfaceCard style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <Users size={16} color={theme.primary} />
-            <Text
-              style={[
-                styles.sectionTitle,
-                { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
-              ]}>
-              Members
-            </Text>
-          </View>
+        <View style={styles.sectionBlock}>
+          <Text
+            style={[
+              styles.sectionLabel,
+              {
+                color: theme.mutedText,
+                fontFamily: roofiTypography.fontFamily.mono,
+              },
+            ]}>
+            MEMBERS ({channel.member_count.toLocaleString()})
+          </Text>
 
           <View
             style={[
-              styles.searchBox,
-              { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
+              styles.searchPill,
+              {
+                backgroundColor: theme.surface,
+                borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+                borderColor: 'rgba(255,255,255,0.08)',
+              },
+              !isDark && styles.cardShadow,
             ]}>
-            <Search size={16} color={theme.mutedText} />
+            <Search size={17} color={theme.mutedText} strokeWidth={1.9} />
             <TextInput
               value={memberSearch}
               onChangeText={setMemberSearch}
               placeholder="Search members…"
               placeholderTextColor={theme.mutedText}
-              style={[styles.searchInput, { color: theme.foreground }]}
+              selectionColor={brandPalette.ultramarineBlue}
+              keyboardAppearance={isDark ? 'dark' : 'light'}
+              accessibilityLabel="Search members"
+              style={[
+                styles.searchInput,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
+              ]}
             />
+            {memberSearch.length > 0 ? (
+              <Pressable
+                onPress={() => setMemberSearch('')}
+                hitSlop={14}
+                accessibilityLabel="Clear member search">
+                <X size={16} color={theme.mutedText} />
+              </Pressable>
+            ) : null}
           </View>
 
-          {membersQuery.isLoading ? (
-            <ActivityIndicator size="small" color={theme.primary} />
-          ) : (
-            (membersQuery.data ?? []).map((member) => (
-              <View
-                key={member.user_id}
-                style={[styles.listRow, { borderTopColor: theme.divider }]}>
-                <View style={styles.listRowBody}>
-                  <Text
-                    style={[
-                      styles.memberName,
-                      { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
-                    ]}>
-                    {member.name}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.memberSub,
-                      { color: theme.mutedText, fontFamily: roofiTypography.fontFamily.mono },
-                    ]}>
-                    {member.is_native_manager
-                      ? `Manager · ${member.role}`
-                      : member.invite_role
-                        ? `Invited ${member.invite_role}`
-                        : member.current_level
-                          ? `Level ${member.current_level}`
-                          : member.role}
-                    {member.is_muted ? ' · Muted' : ''}
-                  </Text>
-                </View>
-
-                {canNominateProgramExec && member.role === 'student' ? (
-                  <Pressable
-                    onPress={() => {
-                      setNomineeTarget(member);
-                      setNominateModalOpen(true);
-                    }}
-                    style={[
-                      styles.smallBtn,
-                      { backgroundColor: theme.personal.surface },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.smallBtnText,
-                        { color: theme.personal.ink, fontFamily: roofiTypography.fontFamily.ui },
-                      ]}>
-                      Nominate Rep
-                    </Text>
-                  </Pressable>
-                ) : null}
+          <View style={cardSurfaceStyle}>
+            {membersQuery.isLoading ? (
+              <View style={styles.emptyCardRow}>
+                <ActivityIndicator size="small" color={theme.primary} />
               </View>
-            ))
-          )}
-        </SurfaceCard>
+            ) : (membersQuery.data?.length ?? 0) === 0 ? (
+              <View style={styles.emptyCardRow}>
+                <Text
+                  style={[
+                    styles.emptyHint,
+                    {
+                      color: theme.mutedText,
+                      fontFamily: roofiTypography.fontFamily.body,
+                    },
+                  ]}>
+                  No matching members found.
+                </Text>
+              </View>
+            ) : (
+              (membersQuery.data ?? []).map((member, idx) => (
+                <View
+                  key={member.user_id}
+                  style={[
+                    styles.insetRow,
+                    idx > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: theme.divider,
+                    },
+                  ]}>
+                  <AvatarCircle
+                    name={member.name}
+                    avatarPath={member.user_img}
+                  />
+                  <View style={styles.rowTextCol}>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.rowTitle,
+                        {
+                          color: theme.foreground,
+                          fontFamily: roofiTypography.fontFamily.ui,
+                        },
+                      ]}>
+                      {member.name}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.rowSubtitle,
+                        {
+                          color: member.is_native_manager
+                            ? brandPalette.ultramarineBlue
+                            : theme.mutedText,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
+                      ]}>
+                      {member.is_native_manager
+                        ? formatRoleLabel(member.role)
+                        : member.invite_role
+                          ? member.invite_role === 'co_moderator'
+                            ? 'Invited Co-Moderator'
+                            : 'Invited Speaker'
+                          : member.current_level
+                            ? `Level ${member.current_level}`
+                            : formatRoleLabel(member.role)}
+                      {member.is_muted ? ' · Muted' : ''}
+                    </Text>
+                  </View>
+
+                  {canNominateProgramExec && member.role === 'student' ? (
+                    <PressableScale
+                      accessibilityRole="button"
+                      accessibilityLabel={`Nominate ${member.name} as Program Executive`}
+                      hitSlop={6}
+                      onPress={() => {
+                        hapticSelection();
+                        setNomineeTarget(member);
+                        setNominateModalOpen(true);
+                      }}
+                      style={[
+                        styles.pillActionBtn,
+                        { backgroundColor: theme.personal.surface },
+                      ]}>
+                      <Text
+                        style={[
+                          styles.pillActionText,
+                          {
+                            color: theme.personal.ink,
+                            fontFamily: roofiTypography.fontFamily.ui,
+                          },
+                        ]}>
+                        Nominate
+                      </Text>
+                    </PressableScale>
+                  ) : null}
+                </View>
+              ))
+            )}
+          </View>
+        </View>
       </ScrollView>
 
-      {/* Invite Upper-Tier Exec Modal */}
+      {/* Invite Senior Executive Sheet */}
       <Modal
         visible={inviteModalOpen}
         animationType="slide"
@@ -652,89 +1137,154 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalBackdrop}>
-          <View style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
-            <View style={styles.rowBetween}>
+          <View
+            style={[
+              styles.modalSheet,
+              {
+                backgroundColor: theme.surface,
+                paddingBottom: Math.max(insets.bottom, 20) + 8,
+              },
+            ]}>
+            <View
+              style={[styles.grabber, { backgroundColor: theme.border }]}
+            />
+            <View style={styles.sheetHeaderRow}>
               <Text
                 style={[
-                  styles.sectionTitle,
-                  { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
+                  styles.sheetTitle,
+                  {
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.display,
+                  },
                 ]}>
-                Invite Executive Up Hierarchy
+                Invite Executive
               </Text>
               <Pressable
                 onPress={() => setInviteModalOpen(false)}
+                accessibilityRole="button"
                 accessibilityLabel="Close"
-                hitSlop={10}>
-                <X size={20} color={theme.secondary} />
+                hitSlop={12}
+                style={[
+                  styles.sheetCloseBtn,
+                  { backgroundColor: theme.surfaceSubtle },
+                ]}>
+                <X size={18} color={theme.secondary} />
               </Pressable>
-            </View>
-
-            <View style={styles.pillGroup}>
-              {(['speaker', 'co_moderator'] as ChatInviteRole[]).map((r) => (
-                <Pressable
-                  key={r}
-                  onPress={() => setInviteRole(r)}
-                  style={[
-                    styles.choicePill,
-                    {
-                      backgroundColor:
-                        inviteRole === r
-                          ? brandPalette.ultramarineBlue
-                          : theme.surfaceSubtle,
-                    },
-                  ]}>
-                  <Text
-                    style={[
-                      styles.choicePillText,
-                      {
-                        color: inviteRole === r ? '#FFFFFF' : theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.ui,
-                      },
-                    ]}>
-                    {r === 'co_moderator' ? 'Co-Moderator' : 'Speaker Only'}
-                  </Text>
-                </Pressable>
-              ))}
             </View>
 
             <View
               style={[
-                styles.searchBox,
-                { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
+                styles.segmentedTrack,
+                { backgroundColor: theme.surfaceSubtle },
+              ]}>
+              {(['speaker', 'co_moderator'] as ChatInviteRole[]).map((r) => {
+                const active = inviteRole === r;
+                return (
+                  <Pressable
+                    key={r}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      hapticSelection();
+                      setInviteRole(r);
+                    }}
+                    style={[
+                      styles.segmentedThumb,
+                      active && [
+                        styles.segmentedThumbActive,
+                        {
+                          backgroundColor: isDark
+                            ? brandPalette.ultramarineBlue
+                            : '#FFFFFF',
+                        },
+                      ],
+                    ]}>
+                    <Text
+                      style={[
+                        styles.segmentedText,
+                        {
+                          color: active
+                            ? isDark
+                              ? '#FFFFFF'
+                              : theme.foreground
+                            : theme.secondary,
+                          fontFamily: roofiTypography.fontFamily.ui,
+                          fontWeight: active ? '600' : '500',
+                        },
+                      ]}>
+                      {r === 'co_moderator' ? 'Co-Moderator' : 'Speaker'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View
+              style={[
+                styles.sheetSearchBox,
+                { backgroundColor: theme.surfaceSubtle },
               ]}>
               <Search size={16} color={theme.mutedText} />
               <TextInput
                 value={execSearch}
                 onChangeText={setExecSearch}
-                placeholder="Search SRC, Faculty, or Dept execs…"
+                placeholder="Search SRC, Faculty, or Dept executives…"
                 placeholderTextColor={theme.mutedText}
-                style={[styles.searchInput, { color: theme.foreground }]}
+                selectionColor={brandPalette.ultramarineBlue}
+                keyboardAppearance={isDark ? 'dark' : 'light'}
+                style={[
+                  styles.searchInput,
+                  {
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.body,
+                  },
+                ]}
               />
             </View>
 
-            <ScrollView style={{ maxHeight: 320 }}>
-              {(invitableQuery.data ?? []).map((cand) => (
+            <ScrollView style={{ maxHeight: 320 }} keyboardShouldPersistTaps="handled">
+              {(invitableQuery.data ?? []).map((cand, idx) => (
                 <View
                   key={cand.user_id}
-                  style={[styles.listRow, { borderTopColor: theme.divider }]}>
-                  <View style={styles.listRowBody}>
+                  style={[
+                    styles.insetRow,
+                    { paddingHorizontal: 4 },
+                    idx > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: theme.divider,
+                    },
+                  ]}>
+                  <AvatarCircle name={cand.name} avatarPath={cand.user_img} />
+                  <View style={styles.rowTextCol}>
                     <Text
+                      numberOfLines={1}
                       style={[
-                        styles.memberName,
-                        { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
+                        styles.rowTitle,
+                        {
+                          color: theme.foreground,
+                          fontFamily: roofiTypography.fontFamily.ui,
+                        },
                       ]}>
                       {cand.name}
                     </Text>
                     <Text
+                      numberOfLines={1}
                       style={[
-                        styles.memberSub,
-                        { color: theme.mutedText, fontFamily: roofiTypography.fontFamily.mono },
+                        styles.rowSubtitle,
+                        {
+                          color: theme.mutedText,
+                          fontFamily: roofiTypography.fontFamily.body,
+                        },
                       ]}>
-                      {cand.role} · {cand.portfolio || 'Executive'}
+                      {formatRoleLabel(cand.role)}
+                      {cand.portfolio ? ` · ${cand.portfolio}` : ''}
                     </Text>
                   </View>
-                  <Pressable
-                    onPress={() =>
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={`${cand.already_invited ? 'Update' : 'Invite'} ${cand.name}`}
+                    onPress={() => {
+                      hapticSelection();
                       void mutations.inviteExec
                         .mutateAsync({ userId: cand.user_id, inviteRole })
                         .then(() => {
@@ -742,21 +1292,26 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
                           setInviteModalOpen(false);
                         })
                         .catch((e) =>
-                          toast.error(e instanceof Error ? e.message : 'Invite failed.'),
-                        )
-                    }
+                          toast.error(
+                            e instanceof Error ? e.message : 'Invite failed.',
+                          ),
+                        );
+                    }}
                     style={[
-                      styles.smallBtn,
+                      styles.pillActionBtn,
                       { backgroundColor: brandPalette.ultramarineBlue },
                     ]}>
                     <Text
                       style={[
-                        styles.smallBtnText,
-                        { color: '#FFFFFF', fontFamily: roofiTypography.fontFamily.ui },
+                        styles.pillActionText,
+                        {
+                          color: '#FFFFFF',
+                          fontFamily: roofiTypography.fontFamily.ui,
+                        },
                       ]}>
                       {cand.already_invited ? 'Update' : 'Invite'}
                     </Text>
-                  </Pressable>
+                  </PressableScale>
                 </View>
               ))}
             </ScrollView>
@@ -764,7 +1319,7 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Nominate Program Exec Modal */}
+      {/* Nominate Program Executive Sheet */}
       <Modal
         visible={nominateModalOpen}
         animationType="slide"
@@ -773,215 +1328,396 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalBackdrop}>
-          <View style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
-            <View style={styles.rowBetween}>
+          <View
+            style={[
+              styles.modalSheet,
+              {
+                backgroundColor: theme.surface,
+                paddingBottom: Math.max(insets.bottom, 20) + 8,
+              },
+            ]}>
+            <View
+              style={[styles.grabber, { backgroundColor: theme.border }]}
+            />
+            <View style={styles.sheetHeaderRow}>
               <Text
                 style={[
-                  styles.sectionTitle,
-                  { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
+                  styles.sheetTitle,
+                  {
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.display,
+                  },
                 ]}>
-                Nominate Program Executive
+                Nominate Representative
               </Text>
               <Pressable
                 onPress={() => setNominateModalOpen(false)}
+                accessibilityRole="button"
                 accessibilityLabel="Close"
-                hitSlop={10}>
-                <X size={20} color={theme.secondary} />
+                hitSlop={12}
+                style={[
+                  styles.sheetCloseBtn,
+                  { backgroundColor: theme.surfaceSubtle },
+                ]}>
+                <X size={18} color={theme.secondary} />
               </Pressable>
             </View>
+
             <Text
               style={[
-                styles.description,
-                { color: theme.secondary, fontFamily: roofiTypography.fontFamily.body },
+                styles.heroDesc,
+                {
+                  color: theme.secondary,
+                  fontFamily: roofiTypography.fontFamily.body,
+                  textAlign: 'left',
+                },
               ]}>
-              Nominating {nomineeTarget?.name} for {channel.name}. Super Admin approval is required before access is activated.
+              Nominating {nomineeTarget?.name} as Program Executive for{' '}
+              {channel.name}. Super Admin approval is required before access is activated.
             </Text>
+
             <TextInput
               value={nomineePortfolio}
               onChangeText={setNomineePortfolio}
               placeholder="Portfolio title (e.g. Programme Class Rep)"
               placeholderTextColor={theme.mutedText}
+              selectionColor={brandPalette.ultramarineBlue}
+              keyboardAppearance={isDark ? 'dark' : 'light'}
               style={[
                 styles.modalInput,
                 {
                   backgroundColor: theme.surfaceSubtle,
                   color: theme.foreground,
-                  borderColor: theme.border,
+                  fontFamily: roofiTypography.fontFamily.body,
                 },
               ]}
             />
+
             <TextInput
               value={nomineeNotes}
               onChangeText={setNomineeNotes}
               placeholder="Reason or handover notes (optional)"
               placeholderTextColor={theme.mutedText}
+              selectionColor={brandPalette.ultramarineBlue}
+              keyboardAppearance={isDark ? 'dark' : 'light'}
               style={[
                 styles.modalInput,
                 {
                   backgroundColor: theme.surfaceSubtle,
                   color: theme.foreground,
-                  borderColor: theme.border,
+                  fontFamily: roofiTypography.fontFamily.body,
                 },
               ]}
             />
-            <Pressable
+
+            <PressableScale
               disabled={submittingNomination}
               onPress={() => void handleSubmitNomination()}
               style={[
                 styles.submitBtn,
-                { backgroundColor: brandPalette.ultramarineBlue },
+                {
+                  backgroundColor: brandPalette.ultramarineBlue,
+                  opacity: submittingNomination ? 0.65 : 1,
+                },
               ]}>
               <Text
                 style={[
                   styles.submitText,
                   { fontFamily: roofiTypography.fontFamily.ui },
                 ]}>
-                {submittingNomination ? 'Submitting…' : 'Submit for Admin Approval'}
+                {submittingNomination
+                  ? 'Submitting…'
+                  : 'Submit for Admin Approval'}
               </Text>
-            </Pressable>
+            </PressableScale>
           </View>
         </KeyboardAvoidingView>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: roofiSpacing[6],
+  },
   content: {
-    padding: roofiSpacing[4],
-    gap: roofiSpacing[4],
+    paddingHorizontal: 20,
+    gap: 24,
   },
-  card: {
-    padding: roofiSpacing[4],
-    gap: 10,
+  hero: {
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 4,
+    paddingBottom: 4,
   },
-  cardTitle: {
-    fontSize: 18,
+  heroBadge: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
   },
-  description: {
+  heroShadow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.14,
+        shadowRadius: 16,
+        shadowOffset: { width: 0, height: 6 },
+      },
+      android: { elevation: 4 },
+    }),
+  },
+  heroTitle: {
+    fontSize: 22,
+    lineHeight: 27,
+    letterSpacing: -0.3,
+    textAlign: 'center',
+  },
+  heroMeta: {
+    fontSize: 13.5,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  heroDesc: {
     fontSize: 13.5,
     lineHeight: 19,
+    textAlign: 'center',
+    marginTop: 2,
+    maxWidth: 320,
   },
-  metaMono: {
-    fontSize: 12,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  sectionBlock: {
     gap: 8,
   },
-  sectionTitle: {
-    fontSize: 15.5,
-  },
-  rowBetween: {
+  sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    paddingHorizontal: 4,
   },
-  subRow: {
+  sectionLabel: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    letterSpacing: 0.9,
+    paddingHorizontal: 4,
+  },
+  sectionActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
+    paddingVertical: 2,
   },
-  subLabel: {
-    fontSize: 13,
+  sectionActionText: {
+    fontSize: 13.5,
+    fontWeight: '600',
   },
-  pillGroup: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  choicePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: roofiRadii.pill,
-  },
-  choicePillText: {
-    fontSize: 12.5,
-  },
-  smallBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: roofiRadii.pill,
-  },
-  smallBtnText: {
+  sectionFootnote: {
     fontSize: 12,
+    lineHeight: 17,
+    paddingHorizontal: 6,
   },
-  iconChip: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  groupedCard: {
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  cardShadow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.05,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 3 },
+      },
+      android: { elevation: 2 },
+    }),
+  },
+  insetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 54,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  rowIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyHint: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  listRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  listRowBody: {
+  rowTextCol: {
     flex: 1,
     gap: 2,
   },
-  memberName: {
+  rowTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 20,
+  },
+  rowSubtitle: {
+    fontSize: 12.5,
+    lineHeight: 17,
+  },
+  controlsCard: {
+    padding: 14,
+    gap: 14,
+  },
+  controlGroup: {
+    gap: 8,
+  },
+  controlLabel: {
     fontSize: 14,
+    fontWeight: '600',
   },
-  memberSub: {
-    fontSize: 12,
+  innerDivider: {
+    height: StyleSheet.hairlineWidth,
   },
-  searchBox: {
+  segmentedTrack: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    height: 40,
-    borderRadius: roofiRadii.lg,
-    borderWidth: 1,
-    paddingHorizontal: 12,
+    padding: 3,
+    borderRadius: 12,
+    gap: 3,
   },
-  searchInput: {
+  segmentedThumb: {
     flex: 1,
-    fontSize: 14,
+    minHeight: 38,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
   },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'flex-end',
+  segmentedThumbActive: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.08,
+        shadowRadius: 4,
+        shadowOffset: { width: 0, height: 1 },
+      },
+      android: { elevation: 1 },
+    }),
   },
-  modalSheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: roofiSpacing[5],
-    paddingBottom: roofiSpacing[8],
-    gap: 12,
+  segmentedText: {
+    fontSize: 12.5,
   },
-  modalInput: {
-    height: 44,
-    borderRadius: roofiRadii.lg,
-    borderWidth: 1,
+  emptyCardRow: {
+    padding: 16,
+    alignItems: 'center',
+  },
+  emptyHint: {
+    fontSize: 13.5,
+    lineHeight: 19,
+    textAlign: 'center',
+  },
+  destructiveIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillActionBtn: {
+    minHeight: 34,
     paddingHorizontal: 12,
-    fontSize: 14,
-  },
-  submitBtn: {
-    height: 46,
+    paddingVertical: 6,
     borderRadius: roofiRadii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pillActionText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: roofiRadii.pill,
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  searchPill: {
+    height: 44,
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    paddingVertical: 0,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.42)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderCurve: 'continuous',
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    gap: 14,
+  },
+  grabber: {
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    alignSelf: 'center',
+    marginBottom: 4,
+  },
+  sheetHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sheetTitle: {
+    fontSize: 19,
+  },
+  sheetCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetSearchBox: {
+    height: 42,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  modalInput: {
+    height: 46,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    fontSize: 15,
+  },
+  submitBtn: {
+    height: 48,
+    borderRadius: roofiRadii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
   submitText: {
     color: '#FFFFFF',
-    fontSize: 14.5,
+    fontSize: 15,
+    fontWeight: '600',
   },
 });
