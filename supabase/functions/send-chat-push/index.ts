@@ -14,7 +14,6 @@ import { getCorsHeaders, jsonResponse as baseJsonResponse } from '../_shared/cor
 
 const DEFAULT_ONESIGNAL_APP_ID = 'a8a3a92a-86cd-41b5-8efe-2e5badaf01d0';
 const BATCH_COOLDOWN_SECONDS = 60;
-const ACTIVE_SCREEN_WINDOW_MS = 30_000;
 const ONESIGNAL_BATCH_SIZE = 2000;
 
 function formatPreview(type: string, body: string): string {
@@ -217,86 +216,29 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // Load member states (mutes, notification_level, active-screen timestamps)
-  const { data: states } = await adminClient
-    .from('chat_member_states')
-    .select('user_id, notification_level, last_active_at')
-    .eq('channel_id', channel.id);
+  const { data: recipients, error: recErr } = await adminClient.rpc(
+    'get_chat_push_recipients',
+    {
+      p_channel_id: channel.id,
+      p_sender_id: message.sender_id,
+      p_is_exec_post: isExecPost,
+      p_direct_ids: Array.from(directTargetIds),
+      p_allow_batch: allowGeneralBroadcast,
+    },
+  );
 
-  const stateMap = new Map<
-    string,
-    { notification_level: string | null; last_active_at: string | null }
-  >();
-  for (const s of states ?? []) {
-    stateMap.set(s.user_id, {
-      notification_level: s.notification_level,
-      last_active_at: s.last_active_at,
-    });
+  if (recErr) {
+    return jsonResponse({ error: recErr.message }, 500);
   }
-
-  const defaultLevel =
-    channel.scope === 'general' || channel.scope === 'faculty'
-      ? 'mentions_and_execs'
-      : 'all';
-  const nowMs = Date.now();
-
-  const isEligible = (uid: string, isDirectMentionOrReply: boolean): boolean => {
-    if (uid === message.sender_id) return false;
-    const st = stateMap.get(uid);
-    const level = st?.notification_level || defaultLevel;
-    if (level === 'muted') return false;
-    if (st?.last_active_at) {
-      const activeMs = new Date(st.last_active_at).getTime();
-      if (nowMs - activeMs <= ACTIVE_SCREEN_WINDOW_MS) return false;
-    }
-    if (isDirectMentionOrReply || isExecPost) return true;
-    return level === 'all';
-  };
-
-  // Fetch scope members + invited execs
-  let membersQuery = adminClient
-    .from('profiles')
-    .select('id')
-    .eq('status', 1)
-    .eq('profile_completed', true);
-
-  if (channel.scope === 'faculty' && channel.faculty_id) {
-    membersQuery = membersQuery.eq('faculty_id', channel.faculty_id);
-  } else if (channel.scope === 'department' && channel.dept_id) {
-    membersQuery = membersQuery.eq('dept_id', channel.dept_id);
-  } else if (channel.scope === 'program' && channel.program_id) {
-    membersQuery = membersQuery.eq('program_id', channel.program_id);
-  }
-
-  const [{ data: scopeMembers }, { data: activeInvites }] = await Promise.all([
-    allowGeneralBroadcast ? membersQuery : Promise.resolve({ data: [] as Array<{ id: string }> }),
-    allowGeneralBroadcast
-      ? adminClient
-          .from('chat_channel_invites')
-          .select('user_id')
-          .eq('channel_id', channel.id)
-          .is('revoked_at', null)
-      : Promise.resolve({ data: [] as Array<{ user_id: string }> }),
-  ]);
 
   const directRecipientIds: string[] = [];
-  for (const uid of directTargetIds) {
-    if (isEligible(uid, true)) {
-      directRecipientIds.push(uid);
-    }
-  }
+  const generalRecipients: string[] = [];
 
-  const generalRecipientSet = new Set<string>();
-  if (allowGeneralBroadcast) {
-    for (const row of scopeMembers ?? []) {
-      if (!directTargetIds.has(row.id) && isEligible(row.id, false)) {
-        generalRecipientSet.add(row.id);
-      }
-    }
-    for (const inv of activeInvites ?? []) {
-      if (!directTargetIds.has(inv.user_id) && isEligible(inv.user_id, false)) {
-        generalRecipientSet.add(inv.user_id);
-      }
+  for (const row of (recipients ?? []) as Array<{ user_id: string; is_direct: boolean }>) {
+    if (row.is_direct) {
+      directRecipientIds.push(row.user_id);
+    } else {
+      generalRecipients.push(row.user_id);
     }
   }
 
@@ -315,7 +257,6 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  const generalRecipients = Array.from(generalRecipientSet);
   if (generalRecipients.length > 0) {
     const generalText =
       !isExecPost && batchedCount > 0
