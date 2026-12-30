@@ -1,21 +1,26 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import {
+  ArrowRight,
   BookOpen,
+  Flame,
   GraduationCap,
   HeartHandshake,
   MapPin,
 } from 'lucide-react-native';
+import { useCallback, useRef } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
 
 import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { ExecutivesCarousel } from '@/components/ExecutivesCarousel';
@@ -34,6 +39,7 @@ import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { firstName, userImageUrl } from '@/lib/format';
+import { hapticSelection } from '@/lib/haptics';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
@@ -79,8 +85,46 @@ export default function HubHomeScreen() {
     Promise.all([noticesQuery.refetch(), trendingQuery.refetch()]),
   );
 
-  const { topInset, onScroll, animatedStyle: headerAnimatedStyle } =
-    useScrollHeader();
+  const { topInset, animatedStyle: headerAnimatedStyle } = useScrollHeader();
+  const transitionedRef = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      transitionedRef.current = false;
+    }, []),
+  );
+
+  const triggerTrendingTransition = useCallback(() => {
+    if (transitionedRef.current) return;
+    if (trendingQuery.isLoading || latestTrending.length === 0) return;
+    transitionedRef.current = true;
+    hapticSelection();
+    router.navigate('/trending');
+  }, [latestTrending.length, trendingQuery.isLoading]);
+
+  const checkBottomTransition = useCallback(
+    (
+      e: NativeSyntheticEvent<NativeScrollEvent>,
+      mode: 'live' | 'settled',
+    ) => {
+      const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+      if (contentSize.height <= layoutMeasurement.height + 120) return;
+      const distanceFromBottom =
+        contentSize.height - (contentOffset.y + layoutMeasurement.height);
+
+      // On iOS, fire smoothly as soon as the user pulls slightly past the end
+      if (mode === 'live' && Platform.OS === 'ios' && distanceFromBottom <= -28) {
+        triggerTrendingTransition();
+        return;
+      }
+
+      // On drag/momentum end (both iOS & Android), transition when resting at the bottom
+      if (mode === 'settled' && distanceFromBottom <= 8) {
+        triggerTrendingTransition();
+      }
+    },
+    [triggerTrendingTransition],
+  );
 
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
@@ -123,8 +167,10 @@ export default function HubHomeScreen() {
         }
       />
 
-      <Animated.ScrollView
-        onScroll={onScroll}
+      <ScrollView
+        onScroll={(e) => checkBottomTransition(e, 'live')}
+        onScrollEndDrag={(e) => checkBottomTransition(e, 'settled')}
+        onMomentumScrollEnd={(e) => checkBottomTransition(e, 'settled')}
         scrollEventThrottle={16}
         contentContainerStyle={[
           styles.content,
@@ -210,12 +256,38 @@ export default function HubHomeScreen() {
           {trendingQuery.isLoading ? (
             <ActivityIndicator color={theme.primary} />
           ) : (
-            latestTrending.map((item) => (
-              <AnnouncementCard key={item.id} item={item} />
-            ))
+            <>
+              {latestTrending.map((item) => (
+                <AnnouncementCard key={item.id} item={item} />
+              ))}
+              {latestTrending.length > 0 ? (
+                <Pressable
+                  onPress={triggerTrendingTransition}
+                  accessibilityRole="button"
+                  accessibilityLabel="Continue to Trending News"
+                  style={({ pressed }) => [
+                    styles.endCue,
+                    { backgroundColor: theme.surfaceSubtle },
+                    pressed && styles.pressed,
+                  ]}>
+                  <Flame size={16} color={theme.primary} strokeWidth={2} />
+                  <Text
+                    style={[
+                      styles.endCueText,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.ui,
+                      },
+                    ]}>
+                    Continue to Trending News
+                  </Text>
+                  <ArrowRight size={15} color={theme.mutedText} strokeWidth={2} />
+                </Pressable>
+              ) : null}
+            </>
           )}
         </View>
-      </Animated.ScrollView>
+      </ScrollView>
     </View>
   );
 }
@@ -281,5 +353,20 @@ const styles = StyleSheet.create({
     paddingVertical: roofiSpacing[2],
   },
   sectionTitle: { fontSize: 20 },
+  endCue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginHorizontal: roofiSpacing[5],
+    marginTop: roofiSpacing[3],
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: roofiRadii.pill,
+  },
+  endCueText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
   pressed: { opacity: 0.78 },
 });
