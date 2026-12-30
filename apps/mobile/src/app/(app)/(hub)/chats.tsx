@@ -249,87 +249,25 @@ export default function ChatsScreen() {
     );
   };
 
+  const headerOverlayHeight = insets.top + 132;
+
   return (
     <View
       style={[
         styles.safe,
         {
           backgroundColor: theme.background,
-          paddingTop: insets.top,
         },
       ]}>
-      <TopScrollEdgeBlur height={insets.top + 36} zIndex={10} />
-
-      {/* Sovra iOS 26 + Autis Editorial Header */}
-      <View style={styles.header}>
-        <View style={styles.headerTextWrap}>
-          <Text
-            style={[
-              styles.eyebrow,
-              {
-                color: brandPalette.ultramarineBlue,
-                fontFamily: roofiTypography.fontFamily.ui,
-              },
-            ]}>
-            Messages
-          </Text>
-          <Text
-            style={[
-              styles.pageTitle,
-              {
-                color: theme.foreground,
-                fontFamily: roofiTypography.fontFamily.display,
-              },
-            ]}>
-            Your Channels
-          </Text>
-        </View>
-      </View>
-
-      {/* Floating Pill Search Bar */}
-      <View
-        style={[
-          styles.searchBar,
-          {
-            backgroundColor: theme.surface,
-            borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'transparent',
-            borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-          },
-          !isDark && styles.searchShadow,
-        ]}>
-        <Search size={18} color={theme.mutedText} strokeWidth={1.9} />
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search messages"
-          placeholderTextColor={theme.mutedText}
-          selectionColor={brandPalette.ultramarineBlue}
-          keyboardAppearance={isDark ? 'dark' : 'light'}
-          accessibilityLabel="Search messages"
-          style={[
-            styles.searchInput,
-            {
-              color: theme.foreground,
-              fontFamily: roofiTypography.fontFamily.body,
-            },
-          ]}
-        />
-        {search.length > 0 ? (
-          <Pressable
-            onPress={() => setSearch('')}
-            hitSlop={10}
-            accessibilityLabel="Clear search">
-            <X size={16} color={theme.mutedText} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      {/* Grouped Channel Collection */}
+      {/* Grouped Channel Collection scrolls smoothly underneath fixed header */}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: BottomTabInset + roofiSpacing[6] },
+          {
+            paddingTop: headerOverlayHeight + 14,
+            paddingBottom: BottomTabInset + roofiSpacing[6],
+          },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -338,6 +276,7 @@ export default function ChatsScreen() {
             refreshing={refreshing}
             onRefresh={onRefresh}
             tintColor={theme.primary}
+            progressViewOffset={headerOverlayHeight}
           />
         }>
         {channelsQuery.isLoading ? (
@@ -378,6 +317,77 @@ export default function ChatsScreen() {
           </View>
         )}
       </ScrollView>
+
+      {/* Fixed iOS 26 Progressive Fade + Header & Floating Search Bar */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.fixedHeaderWrap, { paddingTop: insets.top }]}>
+        <TopScrollEdgeBlur height={headerOverlayHeight + 24} zIndex={0} />
+
+        {/* Sovra iOS 26 + Autis Editorial Header */}
+        <View style={styles.header}>
+          <View style={styles.headerTextWrap}>
+            <Text
+              style={[
+                styles.eyebrow,
+                {
+                  color: brandPalette.ultramarineBlue,
+                  fontFamily: roofiTypography.fontFamily.ui,
+                },
+              ]}>
+              Messages
+            </Text>
+            <Text
+              style={[
+                styles.pageTitle,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.display,
+                },
+              ]}>
+              Your Channels
+            </Text>
+          </View>
+        </View>
+
+        {/* Floating Pill Search Bar */}
+        <View
+          style={[
+            styles.searchBar,
+            {
+              backgroundColor: theme.surface,
+              borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'transparent',
+              borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+            },
+            !isDark && styles.searchShadow,
+          ]}>
+          <Search size={18} color={theme.mutedText} strokeWidth={1.9} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search messages"
+            placeholderTextColor={theme.mutedText}
+            selectionColor={brandPalette.ultramarineBlue}
+            keyboardAppearance={isDark ? 'dark' : 'light'}
+            accessibilityLabel="Search messages"
+            style={[
+              styles.searchInput,
+              {
+                color: theme.foreground,
+                fontFamily: roofiTypography.fontFamily.body,
+              },
+            ]}
+          />
+          {search.length > 0 ? (
+            <Pressable
+              onPress={() => setSearch('')}
+              hitSlop={10}
+              accessibilityLabel="Clear search">
+              <X size={16} color={theme.mutedText} />
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
     </View>
   );
 }
@@ -386,13 +396,22 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
+  fixedHeaderWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    paddingBottom: 12,
+  },
   header: {
     paddingHorizontal: 20,
     paddingTop: 10,
-    paddingBottom: 14,
+    paddingBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    zIndex: 2,
   },
   headerTextWrap: {
     flex: 1,
@@ -416,6 +435,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    zIndex: 2,
   },
   searchShadow: {
     ...Platform.select({
