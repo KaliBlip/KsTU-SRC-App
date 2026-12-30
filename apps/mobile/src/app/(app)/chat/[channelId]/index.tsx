@@ -96,7 +96,9 @@ export default function ChatRoomScreen() {
 
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
-  const [mentionedIds, setMentionedIds] = useState<string[]>([]);
+  const [mentionedEntries, setMentionedEntries] = useState<
+    { id: string; name: string }[]
+  >([]);
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
 
@@ -145,24 +147,29 @@ export default function ChatRoomScreen() {
   const handleInsertMention = (member: ChatChannelMember) => {
     const replaced = draft.replace(/@([A-Za-z0-9_ ]{1,24})$/, `@${member.name} `);
     setDraft(replaced);
-    setMentionedIds((prev) =>
-      prev.includes(member.user_id) ? prev : [...prev, member.user_id],
+    setMentionedEntries((prev) =>
+      prev.some((m) => m.id === member.user_id)
+        ? prev
+        : [...prev, { id: member.user_id, name: member.name }],
     );
   };
 
   const handleSendText = async () => {
     const clean = draft.trim();
     if (!clean || sendMutation.isPending) return;
+    const activeMentionIds = mentionedEntries
+      .filter((m) => clean.includes(`@${m.name}`))
+      .map((m) => m.id);
     try {
       await sendMutation.mutateAsync({
         messageType: 'text',
         body: clean,
         replyToId: replyTo?.id ?? null,
-        mentionedUserIds: mentionedIds,
+        mentionedUserIds: activeMentionIds,
       });
       setDraft('');
       setReplyTo(null);
-      setMentionedIds([]);
+      setMentionedEntries([]);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to send message.');
     }
@@ -460,7 +467,7 @@ export default function ChatRoomScreen() {
             ) : undefined
           }
           ListEmptyComponent={
-            <View style={styles.emptyWrap}>
+            <View style={[styles.emptyWrap, { transform: [{ scaleY: -1 }] }]}>
               <Text
                 style={[
                   styles.emptyText,

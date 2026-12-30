@@ -81,11 +81,28 @@ export async function fetchChannelMessages(
   return (data ?? []) as ChatMessage[];
 }
 
+const MAX_CHAT_MEDIA_BYTES = {
+  video: 30 * 1024 * 1024,
+  file: 15 * 1024 * 1024,
+  default: 10 * 1024 * 1024,
+};
+
 export async function uploadChatMedia(
   channelId: string,
   file: UploadChatFileInput,
 ): Promise<ChatAttachment> {
   const contentType = file.mimeType || 'application/octet-stream';
+  const maxBytes = contentType.startsWith('video/')
+    ? MAX_CHAT_MEDIA_BYTES.video
+    : contentType.startsWith('image/') || contentType.startsWith('audio/')
+      ? MAX_CHAT_MEDIA_BYTES.default
+      : MAX_CHAT_MEDIA_BYTES.file;
+
+  if (file.size && file.size > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
+    throw new Error(`Attachment exceeds the ${maxMb} MB limit.`);
+  }
+
   const extFromName = file.name.includes('.')
     ? file.name.split('.').pop()?.toLowerCase()
     : undefined;

@@ -205,7 +205,7 @@ export async function saveProgram(input: {
 
 export async function getStudentDirectory(query?: string): Promise<StudentProfileRecord[]> {
   try {
-    const { data, error } = await supabase
+    let builder = supabase
       .from('profiles')
       .select(
         'id, name, email, index_no, phone, current_level, role, microsoft_oid, program_id, created_at, faculties(name), departments(name), programs(name)',
@@ -213,6 +213,18 @@ export async function getStudentDirectory(query?: string): Promise<StudentProfil
       .eq('role', 'student')
       .order('created_at', { ascending: false })
       .limit(200);
+
+    const trimmed = query?.trim();
+    if (trimmed) {
+      const escaped = trimmed.replace(/[%_,]/g, '');
+      if (escaped) {
+        builder = builder.or(
+          `name.ilike.%${escaped}%,index_no.ilike.%${escaped}%,email.ilike.%${escaped}%`,
+        );
+      }
+    }
+
+    const { data, error } = await builder;
 
     if (error || !data) {
       if (error) console.error('Failed to load student directory:', error.message);

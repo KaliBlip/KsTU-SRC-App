@@ -14,7 +14,7 @@ import {
   Video as VideoIcon,
   X,
 } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -87,11 +87,25 @@ function AudioAttachmentRow({
 }) {
   const theme = useTheme();
   const uri = chatMediaUrl(attachment.r2_key) ?? '';
-  const player = useAudioPlayer(uri);
+  const [activated, setActivated] = useState(false);
+  const pendingPlayRef = useRef(false);
+  const player = useAudioPlayer(activated && uri ? uri : null);
   const status = useAudioPlayerStatus(player);
+
+  useEffect(() => {
+    if (activated && pendingPlayRef.current && status.isLoaded) {
+      player.play();
+      pendingPlayRef.current = false;
+    }
+  }, [activated, status.isLoaded, player]);
 
   const togglePlay = () => {
     if (!uri) return;
+    if (!activated) {
+      pendingPlayRef.current = true;
+      setActivated(true);
+      return;
+    }
     if (status.playing) {
       player.pause();
     } else {

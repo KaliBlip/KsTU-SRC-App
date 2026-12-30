@@ -46,8 +46,12 @@ export const CHAT_KEYS = {
 const PAGE_SIZE = 40;
 
 export function broadcastChatEvent(channelId: string, event: string) {
-  const rt = supabase.channel(`chat:${channelId}`);
-  void rt.send({
+  const topic = `realtime:chat:${channelId}`;
+  const existing = supabase
+    .getChannels()
+    .find((ch) => ch.topic === topic && ch.state === 'joined');
+  if (!existing) return;
+  void existing.send({
     type: 'broadcast',
     event,
     payload: { channelId, at: Date.now() },

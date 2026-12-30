@@ -300,7 +300,8 @@ export default function UsersAndRolesPage() {
         r.email.toLowerCase().includes(q) ||
         r.portfolio.toLowerCase().includes(q) ||
         (r.faculty_name || '').toLowerCase().includes(q) ||
-        (r.dept_name || '').toLowerCase().includes(q)
+        (r.dept_name || '').toLowerCase().includes(q) ||
+        (r.program_name || '').toLowerCase().includes(q)
       );
     }
     return true;
@@ -310,10 +311,20 @@ export default function UsersAndRolesPage() {
     req: ExecRoleRequest,
     decision: 'approve' | 'reject',
   ) => {
+    let rejectionReason: string | undefined;
+    if (decision === 'reject') {
+      const input = window.prompt(
+        `Optional reason for declining ${req.target_name}'s nomination:`,
+      );
+      if (input === null) return;
+      rejectionReason = input.trim() || undefined;
+    }
+
     setBusyId(`nom-${req.id}`);
     const res = await reviewProgramExecRequest({
       request_id: req.id,
       decision,
+      rejection_reason: rejectionReason,
     });
     const [updatedRoster, updatedReqs] = await Promise.all([
       getExecutiveRoster(),
