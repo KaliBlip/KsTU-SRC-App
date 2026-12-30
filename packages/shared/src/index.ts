@@ -10,7 +10,13 @@
 // ENUMS & LOOKUPS
 // =========================================================
 
-export type UserRole = 'student' | 'dept_exec' | 'faculty_exec' | 'exec' | 'admin';
+export type UserRole =
+  | 'student'
+  | 'program_exec'
+  | 'dept_exec'
+  | 'faculty_exec'
+  | 'exec'
+  | 'admin';
 
 export type StaffRole = Exclude<UserRole, 'student'>;
 
@@ -19,6 +25,7 @@ export const STAFF_ROLES: StaffRole[] = [
   'exec',
   'faculty_exec',
   'dept_exec',
+  'program_exec',
 ];
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -26,6 +33,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   exec: 'SRC Central Exec',
   faculty_exec: 'Faculty Executive',
   dept_exec: 'Department Executive',
+  program_exec: 'Program Executive',
   student: 'Student',
 };
 
@@ -37,6 +45,7 @@ export type AdminModuleKey =
   | 'claims'
   | 'campus_map'
   | 'academics'
+  | 'chat_moderation'
   | 'handover'
   | 'audit_logs';
 
@@ -75,6 +84,11 @@ export const EXEC_TOGGLEABLE_MODULES: Array<{
       label: 'Academic Registry',
       description: 'Manage faculties, departments, programmes, and student directory.',
     },
+    {
+      key: 'chat_moderation',
+      label: 'Chat Moderation',
+      description: 'Moderate scoped group chats, channel modes, mutes, and student reports.',
+    },
   ];
 
 export const DEFAULT_EXEC_MODULES: AdminModuleKey[] = EXEC_TOGGLEABLE_MODULES.map(
@@ -86,7 +100,8 @@ export function isStaffRole(role?: UserRole | string | null): role is StaffRole 
     role === 'admin' ||
     role === 'exec' ||
     role === 'faculty_exec' ||
-    role === 'dept_exec'
+    role === 'dept_exec' ||
+    role === 'program_exec'
   );
 }
 
@@ -97,14 +112,21 @@ export function canAccessModule(
 ): boolean {
   if (!role || role === 'student') return false;
   if (role === 'admin') return true;
-  if (moduleKey === 'overview') return true;
   if (moduleKey === 'handover' || moduleKey === 'audit_logs') return false;
+
+  // Program Executives get web login strictly for Chat Moderation only
+  if (role === 'program_exec') {
+    return moduleKey === 'chat_moderation';
+  }
+
+  if (moduleKey === 'overview') return true;
 
   if (role === 'faculty_exec' || role === 'dept_exec') {
     return (
       moduleKey === 'announcements' ||
       moduleKey === 'resources' ||
-      moduleKey === 'academics'
+      moduleKey === 'academics' ||
+      moduleKey === 'chat_moderation'
     );
   }
 
@@ -156,6 +178,7 @@ export const MEDIA_FOLDERS = {
   avatars: 'user_imgs',
   forms: 'forms',
   resources: 'resources',
+  chatMedia: 'chat_media',
   scholarshipDocs: 'scholarship_documents',
   claimDocs: 'claim_documents',
   scholarshipPdfs: 'scholarship_pdfs',
@@ -295,6 +318,7 @@ export interface StudentProfileRecord {
   contact: string;
   faculty_name: string;
   department_name: string;
+  program_id?: number | null;
   program_name: string;
   current_level: '100' | '200' | '300' | '400';
   role: UserRole;
@@ -679,10 +703,38 @@ export interface ExecutiveStaffRecord {
   faculty_name?: string | null;
   dept_id?: number | null;
   dept_name?: string | null;
+  program_id?: number | null;
+  program_name?: string | null;
   permissions?: AdminModuleKey[] | null;
   status: 'active' | 'invited' | 'revoked';
   revoked_at?: string | null;
   last_sign_in_at: string | null;
+  created_at: string;
+}
+
+export interface ExecRoleRequest {
+  id: number;
+  target_user_id: string;
+  target_name: string;
+  target_email: string;
+  target_index_no: string | null;
+  requested_role: 'program_exec';
+  faculty_id: number;
+  faculty_name: string;
+  dept_id: number;
+  dept_name: string;
+  program_id: number;
+  program_name: string;
+  portfolio: string;
+  academic_year: string;
+  notes: string | null;
+  requested_by: string;
+  requested_by_name: string;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  reviewed_by: string | null;
+  reviewed_by_name: string | null;
+  reviewed_at: string | null;
+  rejection_reason: string | null;
   created_at: string;
 }
 
@@ -767,3 +819,202 @@ export interface CampusResource {
   created_at: string;
   updated_at: string;
 }
+
+// =========================================================
+// SCOPED GROUP MESSAGING & MODERATION
+// =========================================================
+
+export type ChatScope = 'general' | 'faculty' | 'department' | 'program';
+export type ChatPostingMode = 'open' | 'executives_only' | 'locked';
+export type ChatNotificationLevel = 'all' | 'mentions_and_execs' | 'muted';
+export type ChatInviteRole = 'speaker' | 'co_moderator';
+export type ChatMessageType =
+  | 'text'
+  | 'image'
+  | 'video'
+  | 'audio'
+  | 'file'
+  | 'poll'
+  | 'announcement_share';
+
+export interface ChatChannel {
+  id: string;
+  scope: ChatScope;
+  faculty_id: number | null;
+  dept_id: number | null;
+  program_id: number | null;
+  name: string;
+  description: string;
+  posting_mode: ChatPostingMode;
+  slow_mode_seconds: number;
+  is_archived: boolean;
+  last_message_at: string | null;
+  last_message_preview: string | null;
+  unread_count: number;
+  notification_level: ChatNotificationLevel;
+  is_manager: boolean;
+  is_native_manager: boolean;
+  my_invite_role: ChatInviteRole | null;
+  is_muted: boolean;
+  mute_expires_at: string | null;
+  member_count: number;
+}
+
+export interface ChatAttachment {
+  id?: number;
+  r2_key: string;
+  mime_type: string;
+  file_name: string;
+  file_size: number;
+  duration_ms?: number | null;
+  width?: number | null;
+  height?: number | null;
+  thumbnail_r2_key?: string | null;
+}
+
+export interface ChatPollOption {
+  id: string;
+  label: string;
+}
+
+export interface ChatPoll {
+  id: number;
+  question: string;
+  options: ChatPollOption[];
+  allow_multiple: boolean;
+  is_anonymous: boolean;
+  closes_at: string | null;
+  total_votes: number;
+  counts: Record<string, number>;
+  my_votes: string[];
+}
+
+export interface ChatReactionSummary {
+  emoji: string;
+  count: number;
+  reacted_by_me: boolean;
+}
+
+export interface ChatReplyPreview {
+  id: number;
+  sender_name: string;
+  message_type: ChatMessageType;
+  body: string;
+  deleted: boolean;
+}
+
+export interface ChatSharedAnnouncement {
+  id: number;
+  title: string;
+  category_id: number;
+  featured_image_min: string | null;
+  created_at: string;
+}
+
+export interface ChatMessage {
+  id: number;
+  channel_id: string;
+  sender_id: string;
+  sender_name: string;
+  sender_avatar: string | null;
+  sender_role: UserRole;
+  sender_portfolio: string | null;
+  sender_invite_role: ChatInviteRole | null;
+  message_type: ChatMessageType;
+  body: string;
+  reply_to_id: number | null;
+  reply_to_preview: ChatReplyPreview | null;
+  mentioned_user_ids: string[];
+  shared_announcement_id: number | null;
+  shared_announcement: ChatSharedAnnouncement | null;
+  is_pinned: boolean;
+  pinned_at: string | null;
+  deleted_at: string | null;
+  delete_reason: string | null;
+  created_at: string;
+  attachments: ChatAttachment[];
+  poll: ChatPoll | null;
+  reactions: ChatReactionSummary[];
+}
+
+export interface ChatChannelMember {
+  user_id: string;
+  name: string;
+  user_img: string | null;
+  role: UserRole;
+  portfolio: string | null;
+  current_level: string | null;
+  is_native_manager: boolean;
+  invite_role: ChatInviteRole | null;
+  is_muted: boolean;
+}
+
+export interface ChatChannelInvite {
+  id: number;
+  channel_id: string;
+  user_id: string;
+  user_name: string;
+  user_role: UserRole;
+  portfolio: string | null;
+  user_img: string | null;
+  invite_role: ChatInviteRole;
+  invited_by: string | null;
+  invited_by_name: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+
+export interface ChatChannelMute {
+  id: number;
+  channel_id: string;
+  user_id: string;
+  user_name: string;
+  user_role: UserRole;
+  user_img: string | null;
+  reason: string;
+  muted_by: string | null;
+  muted_by_name: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+
+export interface ModerationChannelSummary {
+  id: string;
+  scope: ChatScope;
+  faculty_id: number | null;
+  dept_id: number | null;
+  program_id: number | null;
+  name: string;
+  description: string;
+  posting_mode: ChatPostingMode;
+  slow_mode_seconds: number;
+  is_archived: boolean;
+  last_message_at: string | null;
+  member_count: number;
+  pending_reports: number;
+  active_mutes: number;
+  active_invites: number;
+  is_native_manager: boolean;
+}
+
+export interface ChatModerationReport {
+  id: number;
+  channel_id: string;
+  channel_name: string;
+  channel_scope: ChatScope;
+  message_id: number;
+  message_body: string;
+  message_type: ChatMessageType;
+  message_deleted: boolean;
+  sender_id: string;
+  sender_name: string;
+  reporter_id: string;
+  reporter_name: string;
+  reason: string;
+  details: string | null;
+  status: 'pending' | 'actioned' | 'dismissed';
+  resolution_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
