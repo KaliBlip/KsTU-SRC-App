@@ -17,7 +17,6 @@ import {
   brandPalette,
   roofiMotion,
   roofiNavigation,
-  roofiRadii,
   roofiTypography,
 } from '@/constants/theme';
 import { hapticSelection } from '@/lib/haptics';
@@ -74,7 +73,7 @@ export function FloatingPillTabBar({
   const hasInitializedRef = useRef(false);
   const pillX = useSharedValue(0);
   const pillWidth = useSharedValue(0);
-  const pillHeight = useSharedValue(34);
+  const pillHeight = useSharedValue(46);
   const pillOpacity = useSharedValue(0);
 
   const focusedKey = state.routes[state.index]?.key;
@@ -130,8 +129,8 @@ export function FloatingPillTabBar({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          paddingHorizontal: 8,
-          paddingVertical: 8,
+          paddingHorizontal: 6,
+          paddingVertical: 6,
           borderRadius: 22,
           borderCurve: 'continuous',
           backgroundColor: dockBg,
@@ -152,8 +151,9 @@ export function FloatingPillTabBar({
             {
               position: 'absolute',
               left: 0,
-              top: 8,
-              borderRadius: roofiRadii.pill,
+              top: 6,
+              borderRadius: 16,
+              borderCurve: 'continuous',
               backgroundColor: activePillBg,
             },
             activePillStyle,
@@ -165,16 +165,18 @@ export function FloatingPillTabBar({
             accessibilityLabel="Home"
             onPress={() => router.navigate('/(app)/(hub)')}
             style={{
-              flexDirection: 'row',
+              flexDirection: 'column',
               alignItems: 'center',
-              gap: 4,
-              minHeight: 44,
+              justifyContent: 'center',
+              gap: 3,
+              minWidth: 58,
+              minHeight: 46,
               paddingHorizontal: 10,
-              paddingVertical: 9,
-              borderRadius: roofiRadii.pill,
+              paddingVertical: 6,
+              borderRadius: 16,
             }}>
             <Home
-              size={18}
+              size={19}
               color={inactiveFg}
               strokeWidth={1.7}
             />
@@ -183,8 +185,8 @@ export function FloatingPillTabBar({
               style={{
                 color: inactiveFg,
                 fontFamily: roofiTypography.fontFamily.ui,
-                fontSize: 12.5,
-                lineHeight: 16,
+                fontSize: 10.5,
+                lineHeight: 13,
               }}>
               Home
             </Text>
@@ -249,18 +251,20 @@ export function FloatingPillTabBar({
               onPress={onPress}
               onLongPress={onLongPress}
               style={{
-                flexDirection: 'row',
+                flexDirection: 'column',
                 alignItems: 'center',
-                gap: isFocused ? 6 : 4,
-                minHeight: 44,
-                paddingHorizontal: isFocused ? 12 : 10,
-                paddingVertical: 9,
-                borderRadius: roofiRadii.pill,
+                justifyContent: 'center',
+                gap: 3,
+                minWidth: 58,
+                minHeight: 46,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 16,
               }}>
               {Icon ? (
                 <View style={{ position: 'relative' }}>
                   <Icon
-                    size={18}
+                    size={19}
                     color={isFocused ? activeFg : inactiveFg}
                     strokeWidth={isFocused ? 2.1 : 1.7}
                   />
@@ -269,7 +273,7 @@ export function FloatingPillTabBar({
                       style={{
                         position: 'absolute',
                         top: -5,
-                        right: -7,
+                        right: -9,
                         minWidth: 15,
                         height: 15,
                         borderRadius: 8,
@@ -296,8 +300,8 @@ export function FloatingPillTabBar({
                 style={{
                   color: isFocused ? activeFg : inactiveFg,
                   fontFamily: roofiTypography.fontFamily.ui,
-                  fontSize: 12.5,
-                  lineHeight: 16,
+                  fontSize: 10.5,
+                  lineHeight: 13,
                 }}>
                 {label}
               </Text>
