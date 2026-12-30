@@ -1,7 +1,6 @@
-import { useIsFocused } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
   Flag,
   Lock,
@@ -15,7 +14,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react-native';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -118,7 +117,13 @@ function ShareableAnnouncementsList({
 export default function ChatRoomScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const cid = String(channelId ?? '');
-  const isFocused = useIsFocused();
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, []),
+  );
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const userId = String(useAuthStore((s) => s.user?.id ?? ''));
