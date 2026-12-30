@@ -1,7 +1,9 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   ChevronDown,
+  ChevronLeft,
   ChevronUp,
   LayoutList,
   Map as MapIcon,
@@ -36,6 +38,7 @@ import type { CampusType } from '@/api/campus-map';
 import type { CampusLandmark } from '@/api/types';
 import { CampusMapView } from '@/components/CampusMapView';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import {
   BottomTabInset,
   roofiMotion,
@@ -247,8 +250,25 @@ export default function CampusMapScreen() {
 
   const topOverlay = (
     <View style={styles.controlsStack}>
-      {/* Search + Map/List Toggle */}
+      {/* Back Orb + Search + Map/List Toggle */}
       <View style={styles.searchRow}>
+        <LiquidGlassSurface
+          borderRadius={22}
+          intensity={68}
+          tint={theme.scheme}
+          glassStyle="regular"
+          interactive
+          style={styles.backOrb}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => router.back()}
+            hitSlop={8}
+            style={({ pressed }) => [styles.backOrbInner, pressed && styles.pressed]}>
+            <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.1} />
+          </Pressable>
+        </LiquidGlassSurface>
+
         <View
           style={[
             styles.searchPill,
@@ -526,6 +546,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  backOrb: {
+    width: 44,
+    height: 44,
+  },
+  backOrbInner: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   searchPill: {
     flex: 1,

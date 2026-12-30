@@ -40,7 +40,7 @@ import { useTheme } from '@/theme/useTheme';
 const QUICK_ACTIONS = [
   {
     label: 'Campus Map',
-    href: '/(app)/(hub)/map',
+    href: '/(app)/map',
     icon: MapPin,
     tone: 'sage' as const,
   },

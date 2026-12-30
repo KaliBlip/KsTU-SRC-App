@@ -55,7 +55,7 @@ type DrawerItemConfig = {
 const CAMPUS_ITEMS: DrawerItemConfig[] = [
   { label: 'Home', href: '/(app)/(hub)', icon: Home },
   { label: 'Group Chats', href: '/(app)/(hub)/chats', icon: MessageCircle },
-  { label: 'Campus Map', href: '/(app)/(hub)/map', icon: MapPin },
+  { label: 'Campus Map', href: '/(app)/map', icon: MapPin },
   { label: 'Resources', href: '/(app)/(resources)', icon: BookOpen },
   {
     label: 'Scholarship & Claims',
@@ -105,8 +105,8 @@ export function DrawerContent(props: DrawerContentProps) {
       props.navigation.navigate('(hub)', { screen: 'chats' });
       return;
     }
-    if (href === '/(app)/(hub)/map') {
-      props.navigation.navigate('(hub)', { screen: 'map' });
+    if (href === '/(app)/map') {
+      props.navigation.navigate('map');
       return;
     }
     router.navigate(href as never);
@@ -130,8 +130,8 @@ export function DrawerContent(props: DrawerContentProps) {
     if (href === '/(app)/(hub)/chats') {
       return pathname === '/chats' || pathname.startsWith('/chat/');
     }
-    if (href === '/(app)/(hub)/map') {
-      return pathname === '/map';
+    if (href === '/(app)/map') {
+      return pathname === '/map' || segments.includes('map');
     }
     if (href === '/(app)/(resources)') {
       return segments.includes('(resources)');
