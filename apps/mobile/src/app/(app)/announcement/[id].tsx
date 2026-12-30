@@ -44,13 +44,17 @@ import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
 export default function AnnouncementDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const numericId = Number(id);
+  return <AnnouncementDetailContent key={numericId} numericId={numericId} />;
+}
+
+function AnnouncementDetailContent({ numericId }: { numericId: number }) {
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
   const reduceMotion = useReducedMotion();
   const heartScale = useSharedValue(1);
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const numericId = Number(id);
 
   const canvasBg = isDark ? '#111214' : '#F8F9FA';
   const cardBg = isDark ? '#1C1D21' : '#FFFFFF';

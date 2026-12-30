@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   ChevronDown,
@@ -48,6 +47,7 @@ import {
 } from '@/constants/theme';
 import { useCampusLandmarks, useLandmarkPlaces } from '@/hooks/use-campus-map';
 import { landmarkImageUrl } from '@/lib/format';
+import { safeBack } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
@@ -262,7 +262,7 @@ export default function CampusMapScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            onPress={() => router.back()}
+            onPress={() => safeBack('/')}
             hitSlop={8}
             style={({ pressed }) => [styles.backOrbInner, pressed && styles.pressed]}>
             <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.1} />

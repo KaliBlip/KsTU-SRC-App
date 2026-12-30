@@ -1,7 +1,5 @@
-import { DrawerActions } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   BookOpen,
@@ -9,7 +7,6 @@ import {
   Camera,
   GraduationCap,
   Hash,
-  Menu,
   Phone,
 } from 'lucide-react-native';
 import {
@@ -23,7 +20,6 @@ import {
 } from 'react-native';
 
 import { ProfileSettingsMenus } from '@/components/profile/ProfileSettingsMenus';
-import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useUpdateProfilePhoto } from '@/hooks/use-auth';
@@ -36,7 +32,6 @@ import { useTheme } from '@/theme/useTheme';
 export default function ProfileScreen() {
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
-  const navigation = useNavigation();
   const user = useAuthStore((s) => s.user);
   const photoMutation = useUpdateProfilePhoto();
   const { topInset } = useScrollHeader();
@@ -129,32 +124,7 @@ export default function ProfileScreen() {
     <View style={[styles.safe, { backgroundColor: canvasBg }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
-      <TopHeader
-        floating
-        title="Profile"
-        leftMode="back"
-        rightSlot={
-          <LiquidGlassSurface
-            borderRadius={21}
-            intensity={68}
-            tint={theme.scheme}
-            glassStyle="regular"
-            interactive
-            style={styles.topBtn}>
-            <Pressable
-              onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Open menu"
-              style={({ pressed }) => [
-                styles.topBtnInner,
-                pressed && styles.pressed,
-              ]}>
-              <Menu size={19} color={theme.foreground} strokeWidth={1.9} />
-            </Pressable>
-          </LiquidGlassSurface>
-        }
-      />
+      <TopHeader floating title="Profile" leftMode="menu" />
 
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: topInset }]}

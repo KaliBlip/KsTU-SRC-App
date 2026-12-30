@@ -60,6 +60,7 @@ import {
   useVotePoll,
 } from '@/hooks/use-chat';
 import { chatMediaUrl } from '@/lib/format';
+import { safeBack } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
@@ -141,6 +142,10 @@ function ShareableAnnouncementsList({
 export default function ChatRoomScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const cid = String(channelId ?? '');
+  return <ChatRoomScreenContent key={cid} cid={cid} />;
+}
+
+function ChatRoomScreenContent({ cid }: { cid: string }) {
   const [isFocused, setIsFocused] = useState(true);
   useFocusEffect(
     useCallback(() => {
@@ -479,7 +484,7 @@ export default function ChatRoomScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back to channels"
-            onPress={() => router.back()}
+            onPress={() => safeBack('/chats')}
             hitSlop={8}
             style={({ pressed }) => [styles.backOrbInner, pressed && { opacity: 0.72 }]}>
             <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.1} />
@@ -491,9 +496,9 @@ export default function ChatRoomScreen() {
           accessibilityLabel="Channel info and settings"
           onPress={() =>
             router.push({
-              pathname: '/(app)/chat/[channelId]/settings',
+              pathname: '/chat/[channelId]/settings',
               params: { channelId: cid },
-            } as never)
+            })
           }
           style={({ pressed }) => [
             styles.headerTitleBtn,

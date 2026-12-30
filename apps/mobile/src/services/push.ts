@@ -49,7 +49,20 @@ function openAnnouncement(id: number) {
 }
 
 function openChatChannel(channelId: string) {
-  router.push({ pathname: '/(app)/chat/[channelId]', params: { channelId } } as never);
+  router.push({ pathname: '/chat/[channelId]', params: { channelId } });
+}
+
+/**
+ * Stash an announcement deep link (e.g. from Universal Link `/a/:id` while signed out)
+ * so it opens automatically once the user completes sign-in.
+ */
+export function queueAnnouncementDeepLink(id: number) {
+  if (!Number.isFinite(id) || id <= 0) return;
+  if (navigationReady) {
+    openAnnouncement(id);
+  } else {
+    pendingDeepLink = { type: 'announcement', id };
+  }
 }
 
 export function initPush() {
@@ -88,11 +101,15 @@ export function markNavigationReady() {
   if (pendingDeepLink !== null) {
     const target = pendingDeepLink;
     pendingDeepLink = null;
-    if (target.type === 'chat') {
-      openChatChannel(target.channelId);
-    } else {
-      openAnnouncement(target.id);
-    }
+    // Defer one frame so the navigator finishes mounting before pushing
+    requestAnimationFrame(() => {
+      if (!navigationReady) return;
+      if (target.type === 'chat') {
+        openChatChannel(target.channelId);
+      } else {
+        openAnnouncement(target.id);
+      }
+    });
   }
 }
 
@@ -113,6 +130,7 @@ export function identifyPushUser(userId: string | number) {
 }
 
 export function resetPushUser() {
+  pendingDeepLink = null;
   const mod = getOneSignal();
   if (!mod) return;
   mod.OneSignal.logout();

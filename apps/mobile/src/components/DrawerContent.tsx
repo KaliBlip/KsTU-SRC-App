@@ -53,21 +53,21 @@ type DrawerItemConfig = {
 };
 
 const CAMPUS_ITEMS: DrawerItemConfig[] = [
-  { label: 'Home', href: '/(app)/(hub)', icon: Home },
-  { label: 'Group Chats', href: '/(app)/(hub)/chats', icon: MessageCircle },
-  { label: 'Campus Map', href: '/(app)/map', icon: MapPin },
-  { label: 'Resources', href: '/(app)/(resources)', icon: BookOpen },
+  { label: 'Home', href: '/', icon: Home },
+  { label: 'Group Chats', href: '/chats', icon: MessageCircle },
+  { label: 'Campus Map', href: '/map', icon: MapPin },
+  { label: 'Resources', href: '/(app)/(drawer)/(resources)', icon: BookOpen },
   {
     label: 'Scholarship & Claims',
-    href: '/(app)/welfare',
+    href: '/welfare',
     icon: HeartHandshake,
   },
 ];
 
 const ACCOUNT_ITEMS: DrawerItemConfig[] = [
-  { label: 'My Profile', href: '/(app)/profile', icon: UserIcon },
-  { label: 'SRC Executives', href: '/(app)/executives', icon: Users },
-  { label: 'About KsTU SRC', href: '/(app)/about', icon: Info },
+  { label: 'My Profile', href: '/profile', icon: UserIcon },
+  { label: 'SRC Executives', href: '/executives', icon: Users },
+  { label: 'About KsTU SRC', href: '/about', icon: Info },
 ];
 
 const EXTERNAL_LINKS = [
@@ -97,16 +97,36 @@ export function DrawerContent(props: DrawerContentProps) {
 
   const navigateTo = (href: string) => {
     props.navigation.dispatch(DrawerActions.closeDrawer());
-    if (href === '/(app)/(hub)') {
+    if (href === '/') {
       props.navigation.navigate('(hub)', { screen: 'index' });
       return;
     }
-    if (href === '/(app)/(hub)/chats') {
+    if (href === '/chats') {
       props.navigation.navigate('(hub)', { screen: 'chats' });
       return;
     }
-    if (href === '/(app)/map') {
+    if (href === '/map') {
       props.navigation.navigate('map');
+      return;
+    }
+    if (href === '/(app)/(drawer)/(resources)') {
+      props.navigation.navigate('(resources)');
+      return;
+    }
+    if (href === '/welfare') {
+      props.navigation.navigate('welfare');
+      return;
+    }
+    if (href === '/profile') {
+      props.navigation.navigate('profile');
+      return;
+    }
+    if (href === '/executives') {
+      props.navigation.navigate('executives');
+      return;
+    }
+    if (href === '/about') {
+      props.navigation.navigate('about');
       return;
     }
     router.navigate(href as never);
@@ -118,32 +138,29 @@ export function DrawerContent(props: DrawerContentProps) {
   };
 
   const isRouteActive = (href: string) => {
-    if (href === '/(app)/(hub)') {
+    if (href === '/') {
       return (
         segments.includes('(hub)') &&
-        !segments.includes('map') &&
         !segments.includes('chats') &&
-        pathname !== '/map' &&
         pathname !== '/chats'
       );
     }
-    if (href === '/(app)/(hub)/chats') {
+    if (href === '/chats') {
       return pathname === '/chats' || pathname.startsWith('/chat/');
     }
-    if (href === '/(app)/map') {
+    if (href === '/map') {
       return pathname === '/map' || segments.includes('map');
     }
-    if (href === '/(app)/(resources)') {
+    if (href === '/(app)/(drawer)/(resources)') {
       return segments.includes('(resources)');
     }
-    const normalized = href.replace('/(app)', '').replace('/index', '');
-    if (normalized === '/welfare') {
+    if (href === '/welfare') {
       return pathname === '/welfare' || pathname.startsWith('/welfare/');
     }
-    const cleanTarget = normalized
-      .replace('/(hub)', '')
-      .replace('/(resources)', '');
-    return pathname === cleanTarget || pathname === normalized;
+    if (href === '/profile') {
+      return pathname === '/profile' || pathname === '/edit-profile';
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   const renderGroup = (title: string, items: DrawerItemConfig[]) => (
@@ -199,7 +216,7 @@ export function DrawerContent(props: DrawerContentProps) {
       ]}>
       {/* Calm Tappable Profile Header */}
       <Pressable
-        onPress={() => navigateTo('/(app)/profile')}
+        onPress={() => navigateTo('/profile')}
         style={({ pressed }) => [
           styles.profileHeader,
           { borderBottomColor: theme.divider },

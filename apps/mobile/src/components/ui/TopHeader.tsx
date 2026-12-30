@@ -1,5 +1,5 @@
 import { DrawerActions } from '@react-navigation/native';
-import { router, useNavigation } from 'expo-router';
+import { useNavigation, type Href } from 'expo-router';
 import { ChevronLeft, Menu } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/LiquidGlassSurface';
 import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
 import { brandPalette, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { safeBack } from '@/lib/navigation';
 import { useTheme } from '@/theme/useTheme';
 
 export const TOP_HEADER_HEIGHT = 56;
@@ -21,6 +22,8 @@ type TopHeaderProps = {
   subtitle?: string;
   /** 'menu' opens the flyout drawer; 'back' pops the stack; 'none' hides the left button. */
   leftMode?: 'menu' | 'back' | 'none';
+  /** Fallback route when leftMode="back" has no history (e.g. cold-start deep link). */
+  fallbackHref?: Href;
   rightSlot?: ReactNode;
   /** Float over scrolling content with iOS 26 progressive edge fade. */
   floating?: boolean;
@@ -39,6 +42,7 @@ export function TopHeader({
   title,
   subtitle,
   leftMode = 'menu',
+  fallbackHref = '/',
   rightSlot,
   floating = false,
   animatedStyle,
@@ -52,7 +56,7 @@ export function TopHeader({
     if (leftMode === 'menu') {
       navigation.dispatch(DrawerActions.openDrawer());
     } else if (leftMode === 'back') {
-      router.back();
+      safeBack(fallbackHref);
     }
   };
 

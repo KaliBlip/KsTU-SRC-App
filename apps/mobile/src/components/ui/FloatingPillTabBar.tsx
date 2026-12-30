@@ -169,7 +169,7 @@ export function FloatingPillTabBar({
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel="Home"
-            onPress={() => router.navigate('/(app)/(hub)')}
+            onPress={() => router.navigate('/')}
             style={{
               flexDirection: 'column',
               alignItems: 'center',

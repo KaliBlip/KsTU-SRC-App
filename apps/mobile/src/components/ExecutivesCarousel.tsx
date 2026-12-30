@@ -30,7 +30,7 @@ export function ExecutivesCarousel() {
         </Text>
 
         <SeeAllButton
-          onPress={() => router.push('/(app)/executives')}
+          onPress={() => router.navigate('/executives')}
           accessibilityLabel="See all SRC Executives"
         />
       </View>
@@ -42,7 +42,7 @@ export function ExecutivesCarousel() {
         {SRC_EXECUTIVES.map((exec) => (
           <Pressable
             key={exec.name}
-            onPress={() => router.push('/(app)/executives')}
+            onPress={() => router.navigate('/executives')}
             accessibilityRole="button"
             accessibilityLabel={`${exec.name}, ${exec.role}`}
             style={({ pressed }) => [

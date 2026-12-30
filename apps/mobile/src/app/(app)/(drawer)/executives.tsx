@@ -87,7 +87,7 @@ export default function ExecutivesScreen() {
 
         {/* Borderless About Link */}
         <Pressable
-          onPress={() => router.push('/(app)/about')}
+          onPress={() => router.navigate('/about')}
           style={({ pressed }) => [
             styles.aboutCta,
             { backgroundColor: theme.surfaceSubtle },

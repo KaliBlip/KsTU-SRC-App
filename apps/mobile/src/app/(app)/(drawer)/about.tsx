@@ -448,7 +448,7 @@ export default function AboutScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Read SRC Constitution and Handbooks"
-              onPress={() => router.push('/(app)/(resources)/legal')}
+              onPress={() => router.navigate('/legal')}
               style={({ pressed }) => [
                 styles.infoRow,
                 pressed && styles.pressed,

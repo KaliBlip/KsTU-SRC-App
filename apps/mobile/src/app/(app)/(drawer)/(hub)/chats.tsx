@@ -148,9 +148,9 @@ export default function ChatsScreen() {
         pressedScale={0.985}
         onPress={() =>
           router.push({
-            pathname: '/(app)/chat/[channelId]',
+            pathname: '/chat/[channelId]',
             params: { channelId: ch.id },
-          } as never)
+          })
         }>
         <View
           style={[

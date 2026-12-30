@@ -75,6 +75,10 @@ const SLOW_MODES = [
 export default function ChatChannelSettingsScreen() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const cid = String(channelId ?? '');
+  return <ChatChannelSettingsContent key={cid} cid={cid} />;
+}
+
+function ChatChannelSettingsContent({ cid }: { cid: string }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -188,7 +192,12 @@ export default function ChatChannelSettingsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
-      <TopHeader leftMode="back" title="Group Settings" subtitle={channel.name} />
+      <TopHeader
+        leftMode="back"
+        fallbackHref={{ pathname: '/chat/[channelId]', params: { channelId: cid } }}
+        title="Group Settings"
+        subtitle={channel.name}
+      />
 
       <ScrollView
         contentContainerStyle={[

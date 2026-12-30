@@ -135,7 +135,7 @@ export default function WelfareHomeScreen() {
           <Pressable
             onPress={() =>
               router.push({
-                pathname: '/(app)/welfare/apply',
+                pathname: '/welfare/apply',
                 params: { tab: 'scholarship' },
               } as never)
             }
@@ -167,7 +167,7 @@ export default function WelfareHomeScreen() {
           <Pressable
             onPress={() =>
               router.push({
-                pathname: '/(app)/welfare/apply',
+                pathname: '/welfare/apply',
                 params: { tab: 'claim' },
               } as never)
             }
@@ -199,7 +199,7 @@ export default function WelfareHomeScreen() {
         {/* Compact Horizontal Metric Tiles */}
         <View style={styles.metricsRow}>
           <Pressable
-            onPress={() => router.push('/(app)/welfare/status' as never)}
+            onPress={() => router.navigate('/welfare/status')}
             style={({ pressed }) => [
               styles.metricCard,
               { backgroundColor: cardBg },
@@ -224,7 +224,7 @@ export default function WelfareHomeScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => router.push('/(app)/welfare/forms' as never)}
+            onPress={() => router.navigate('/welfare/forms')}
             style={({ pressed }) => [
               styles.metricCard,
               { backgroundColor: cardBg },
@@ -256,7 +256,7 @@ export default function WelfareHomeScreen() {
               Recent submissions
             </Text>
             <SeeAllButton
-              onPress={() => router.push('/(app)/welfare/status' as never)}
+              onPress={() => router.navigate('/welfare/status')}
               accessibilityLabel="See all applications"
               label="See all"
             />
@@ -296,7 +296,7 @@ export default function WelfareHomeScreen() {
                 return (
                   <Pressable
                     key={item.key}
-                    onPress={() => router.push('/(app)/welfare/status' as never)}
+                    onPress={() => router.navigate('/welfare/status')}
                     style={({ pressed }) => [
                       styles.listRow,
                       !isLast && {

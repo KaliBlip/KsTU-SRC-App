@@ -40,25 +40,25 @@ import { useTheme } from '@/theme/useTheme';
 const QUICK_ACTIONS = [
   {
     label: 'Campus Map',
-    href: '/(app)/map',
+    href: '/map',
     icon: MapPin,
     tone: 'sage' as const,
   },
   {
     label: 'Scholarships',
-    href: '/(app)/welfare/apply?tab=scholarship',
+    href: '/welfare/apply?tab=scholarship',
     icon: GraduationCap,
     tone: 'personal' as const,
   },
   {
     label: 'Claims',
-    href: '/(app)/welfare/apply?tab=claim',
+    href: '/welfare/apply?tab=claim',
     icon: HeartHandshake,
     tone: 'company' as const,
   },
   {
     label: 'Library',
-    href: '/(app)/(resources)/library',
+    href: '/library',
     icon: BookOpen,
     tone: 'personal' as const,
   },
@@ -90,7 +90,7 @@ export default function HubHomeScreen() {
         title={`Hi, ${firstName(user?.name) || 'Student'}`}
         rightSlot={
           <Pressable
-            onPress={() => router.push('/(app)/profile')}
+            onPress={() => router.navigate('/profile')}
             accessibilityRole="button"
             accessibilityLabel="Open profile"
             style={({ pressed }) => [
@@ -202,7 +202,7 @@ export default function HubHomeScreen() {
               Trending News
             </Text>
             <SeeAllButton
-              onPress={() => router.push('/(app)/(hub)/trending')}
+              onPress={() => router.navigate('/trending')}
               accessibilityLabel="See all trending news"
             />
           </View>
