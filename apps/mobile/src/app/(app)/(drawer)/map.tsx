@@ -36,6 +36,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CampusType } from '@/api/campus-map';
 import type { CampusLandmark } from '@/api/types';
 import { CampusMapView } from '@/components/CampusMapView';
+import { LandmarkDetailSheet } from '@/components/LandmarkDetailSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
@@ -85,11 +86,13 @@ function LandmarkCard({
   item,
   expanded,
   onToggle,
+  onOpenDetail,
   onShowOnMap,
 }: {
   item: CampusLandmark;
   expanded: boolean;
   onToggle: () => void;
+  onOpenDetail: () => void;
   onShowOnMap: () => void;
 }) {
   const theme = useTheme();
@@ -102,7 +105,11 @@ function LandmarkCard({
 
   return (
     <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
-      <View style={styles.cardTop}>
+      <Pressable
+        onPress={onOpenDetail}
+        accessibilityRole="button"
+        accessibilityLabel={`View full details for ${item.name}`}
+        style={({ pressed }) => [styles.cardTop, pressed && styles.pressed]}>
         {imgUrl ? (
           <Image
             source={{ uri: imgUrl }}
@@ -130,7 +137,7 @@ function LandmarkCard({
             {item.name}
           </Text>
         </View>
-      </View>
+      </Pressable>
 
       <View style={styles.actionsRow}>
         <Pressable
@@ -202,6 +209,7 @@ function LandmarkCard({
           )}
         </View>
       ) : null}
+      {/* Full Landmark Detail Sheet Modal */}
     </View>
   );
 }
@@ -218,6 +226,9 @@ export default function CampusMapScreen() {
   );
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [detailLandmark, setDetailLandmark] = useState<CampusLandmark | null>(
+    null,
+  );
 
   const reduceMotion = useReducedMotion();
   const campusLayoutsRef = useRef<
@@ -456,6 +467,7 @@ export default function CampusMapScreen() {
             onToggle={() =>
               setExpandedId((prev) => (prev === item.id ? null : item.id))
             }
+            onOpenDetail={() => setDetailLandmark(item)}
             onShowOnMap={() => {
               setSelectedLandmarkId(item.id);
               setViewMode('map');
@@ -516,6 +528,17 @@ export default function CampusMapScreen() {
           {topOverlay}
         </View>
       </View>
+      {/* Full Landmark Detail Sheet Modal */}
+      <LandmarkDetailSheet
+        landmark={detailLandmark}
+        visible={Boolean(detailLandmark)}
+        onClose={() => setDetailLandmark(null)}
+        onOpenDirections={openDirections}
+        onShowOnMap={(item) => {
+          setSelectedLandmarkId(item.id);
+          setViewMode('map');
+        }}
+      />
     </View>
   );
 }
