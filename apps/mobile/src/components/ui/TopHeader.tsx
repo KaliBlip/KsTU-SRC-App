@@ -11,7 +11,7 @@ import {
   LiquidGlassSurface,
 } from '@/components/ui/LiquidGlassSurface';
 import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
-import { brandPalette, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { roofiSpacing, roofiTypography } from '@/constants/theme';
 import { safeBack } from '@/lib/navigation';
 import { useTheme } from '@/theme/useTheme';
 
@@ -40,7 +40,6 @@ type TopHeaderProps = {
  */
 export function TopHeader({
   title,
-  subtitle,
   leftMode = 'menu',
   fallbackHref = '/',
   rightSlot,
@@ -97,23 +96,6 @@ export function TopHeader({
         ) : null}
 
         <View style={styles.titleStack}>
-          {subtitle ? (
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.subtitle,
-                {
-                  color: isSubRoute
-                    ? theme.secondary
-                    : brandPalette.ultramarineBlue,
-                  fontFamily: isSubRoute
-                    ? roofiTypography.fontFamily.mono
-                    : roofiTypography.fontFamily.ui,
-                },
-              ]}>
-              {subtitle}
-            </Text>
-          ) : null}
           <Text
             numberOfLines={isSubRoute ? 1 : 2}
             style={[
@@ -185,13 +167,6 @@ const styles = StyleSheet.create({
   },
   titleStack: {
     flex: 1,
-    gap: 2,
-  },
-  subtitle: {
-    fontSize: 12,
-    lineHeight: 15,
-    fontWeight: '600',
-    letterSpacing: 0.1,
   },
   largeTitle: {
     fontSize: 30,
