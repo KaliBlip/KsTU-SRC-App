@@ -3,7 +3,7 @@
     "name": "KSTU SRC",
     "slug": "src-kstu-mobile",
     "owner": "kstu-src-app",
-    "version": "1.6.1",
+    "version": "1.7.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kstusrc",
