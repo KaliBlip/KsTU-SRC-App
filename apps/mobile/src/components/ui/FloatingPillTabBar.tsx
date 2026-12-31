@@ -192,8 +192,8 @@ export function FloatingPillTabBar({
               style={{
                 color: inactiveFg,
                 fontFamily: roofiTypography.fontFamily.ui,
-                fontSize: 10.5,
-                lineHeight: 13,
+                fontSize: 11,
+                lineHeight: 14,
               }}>
               Home
             </Text>
@@ -282,12 +282,12 @@ export function FloatingPillTabBar({
                     <View
                       style={{
                         position: 'absolute',
-                        top: -5,
-                        right: -9,
-                        minWidth: 15,
-                        height: 15,
-                        borderRadius: 8,
-                        paddingHorizontal: 3,
+                        top: -6,
+                        right: -10,
+                        minWidth: 18,
+                        height: 18,
+                        borderRadius: 9,
+                        paddingHorizontal: 4,
                         backgroundColor: brandPalette.golden,
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -295,7 +295,7 @@ export function FloatingPillTabBar({
                       <Text
                         style={{
                           color: brandPalette.chineseBlack,
-                          fontSize: 9,
+                          fontSize: 11,
                           fontWeight: '700',
                           fontFamily: roofiTypography.fontFamily.mono,
                         }}>

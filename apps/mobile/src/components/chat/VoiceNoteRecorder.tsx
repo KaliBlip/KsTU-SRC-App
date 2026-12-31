@@ -179,13 +179,17 @@ export function VoiceNoteRecorder({
         <View style={styles.recordingActions}>
           <Pressable
             onPress={() => void cancelRecording()}
+            accessibilityRole="button"
             accessibilityLabel="Cancel voice note"
+            hitSlop={8}
             style={[styles.actionBtn, { backgroundColor: theme.surface }]}>
             <Trash2 size={17} color={theme.error} />
           </Pressable>
           <Pressable
             onPress={() => void finishAndSend()}
+            accessibilityRole="button"
             accessibilityLabel="Send voice note"
+            hitSlop={8}
             style={[
               styles.actionBtn,
               { backgroundColor: brandPalette.ultramarineBlue },
@@ -201,7 +205,9 @@ export function VoiceNoteRecorder({
     <Pressable
       disabled={disabled}
       onPress={() => void startRecording()}
+      accessibilityRole="button"
       accessibilityLabel="Record voice note"
+      hitSlop={6}
       style={({ pressed }) => [
         styles.micButton,
         { backgroundColor: theme.surfaceSubtle },

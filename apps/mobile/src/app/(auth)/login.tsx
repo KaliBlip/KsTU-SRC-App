@@ -120,9 +120,12 @@ export default function LoginScreen() {
                 </Text>
               </View>
 
-              {/* Microsoft single sign-on */}
+              {/* Institutional Microsoft Entra ID single sign-on */}
               <View style={styles.form}>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign in with KsTU Student Account"
+                  accessibilityState={{ disabled: isBusy, busy: microsoftLoginMutation.isPending }}
                   style={({ pressed }) => [
                     styles.microsoftButton,
                     (isBusy || pressed) && styles.pressed,
@@ -139,14 +142,34 @@ export default function LoginScreen() {
                         <View style={[styles.msTile, { backgroundColor: '#00A4EF' }]} />
                         <View style={[styles.msTile, { backgroundColor: '#FFB900' }]} />
                       </View>
-                      <Text style={styles.microsoftButtonText}>Continue with Microsoft</Text>
+                      <Text style={styles.microsoftButtonText}>
+                        Sign in with KsTU Student Account
+                      </Text>
                     </>
                   )}
                 </Pressable>
 
-                {/* Privacy Text */}
+                {/* Institutional & Legal Notice */}
                 <Text style={[styles.privacyText, { color: theme.mutedText }]}>
-                  By continuing, you agree to our Privacy Policy.
+                  Use your official @kstu.edu.gh Microsoft student email. By continuing, you agree to our{' '}
+                  <Text
+                    accessibilityRole="link"
+                    onPress={() =>
+                      void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/terms`)
+                    }
+                    style={{ color: theme.primary, textDecorationLine: 'underline' }}>
+                    Terms of Use
+                  </Text>{' '}
+                  and{' '}
+                  <Text
+                    accessibilityRole="link"
+                    onPress={() =>
+                      void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/privacy`)
+                    }
+                    style={{ color: theme.primary, textDecorationLine: 'underline' }}>
+                    Privacy Policy
+                  </Text>
+                  .
                 </Text>
               </View>
             </View>
@@ -171,20 +194,36 @@ export default function LoginScreen() {
 
               <View style={styles.linksRow}>
                 <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="Open Helpdesk"
                   onPress={() =>
                     void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/support`)
                   }
-                  hitSlop={8}>
+                  hitSlop={10}>
                   <Text style={[styles.footerLink, { color: theme.secondary }]}>
                     Helpdesk
                   </Text>
                 </Pressable>
                 <Text style={[styles.dotSep, { color: theme.mutedText }]}>·</Text>
                 <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="Open Terms of Use"
+                  onPress={() =>
+                    void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/terms`)
+                  }
+                  hitSlop={10}>
+                  <Text style={[styles.footerLink, { color: theme.secondary }]}>
+                    Terms
+                  </Text>
+                </Pressable>
+                <Text style={[styles.dotSep, { color: theme.mutedText }]}>·</Text>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="Open Privacy Policy"
                   onPress={() =>
                     void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/privacy`)
                   }
-                  hitSlop={8}>
+                  hitSlop={10}>
                   <Text style={[styles.footerLink, { color: theme.secondary }]}>
                     Privacy Policy
                   </Text>
@@ -230,6 +269,10 @@ function ReviewerTestLogin({
   return (
     <View style={styles.testLoginWrap}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Toggle reviewer test login"
+        accessibilityState={{ expanded: showTestLogin }}
+        hitSlop={8}
         onPress={() => setShowTestLogin((prev) => !prev)}
         style={styles.testLoginToggle}>
         <Text style={[styles.testLoginToggleText, { color: theme.mutedText }]}>
@@ -288,6 +331,9 @@ function ReviewerTestLogin({
           </View>
 
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Sign in as reviewer"
+            accessibilityState={{ disabled: isBusy, busy: isPending }}
             style={({ pressed }) => [
               styles.testLoginSubmitBtn,
               (isBusy || pressed) && styles.pressed,

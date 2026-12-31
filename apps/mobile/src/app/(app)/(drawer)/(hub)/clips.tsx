@@ -427,6 +427,7 @@ export default function ClipsScreen() {
           }}
           accessibilityRole="button"
           accessibilityLabel="Refresh clips"
+          hitSlop={8}
           style={({ pressed }) => [
             styles.refreshBtn,
             pressed && styles.pressed,

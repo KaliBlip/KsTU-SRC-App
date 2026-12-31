@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { toast } from '@/lib/toast';
@@ -32,6 +33,7 @@ type Props = {
 
 export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState(['', '']);
   const [allowMultiple, setAllowMultiple] = useState(false);
@@ -89,7 +91,20 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.backdrop}>
-        <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={resetAndClose}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss poll creator"
+        />
+        <View
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: theme.surface,
+              paddingBottom: Math.max(insets.bottom, 16) + 12,
+            },
+          ]}>
           <View style={styles.header}>
             <Text
               style={[
@@ -100,7 +115,8 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
             </Text>
             <Pressable
               onPress={resetAndClose}
-              accessibilityLabel="Close"
+              accessibilityRole="button"
+              accessibilityLabel="Close poll creator"
               hitSlop={10}
               style={styles.closeBtn}>
               <X size={20} color={theme.secondary} />
@@ -158,6 +174,9 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
                 {options.length > 2 ? (
                   <Pressable
                     onPress={() => handleRemoveOption(idx)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove option ${idx + 1}`}
+                    hitSlop={8}
                     style={styles.removeOptBtn}>
                     <Trash2 size={17} color={theme.error} />
                   </Pressable>
@@ -168,6 +187,8 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
             {options.length < 6 ? (
               <Pressable
                 onPress={handleAddOption}
+                accessibilityRole="button"
+                accessibilityLabel="Add poll option"
                 style={[styles.addOptBtn, { borderColor: theme.border }]}>
                 <Plus size={16} color={theme.primary} />
                 <Text
@@ -188,7 +209,11 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
                 ]}>
                 Allow multiple answers
               </Text>
-              <Switch value={allowMultiple} onValueChange={setAllowMultiple} />
+              <Switch
+                accessibilityLabel="Allow multiple answers"
+                value={allowMultiple}
+                onValueChange={setAllowMultiple}
+              />
             </View>
 
             <View style={styles.toggleRow}>
@@ -199,12 +224,18 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
                 ]}>
                 Anonymous voting
               </Text>
-              <Switch value={isAnonymous} onValueChange={setIsAnonymous} />
+              <Switch
+                accessibilityLabel="Anonymous voting"
+                value={isAnonymous}
+                onValueChange={setIsAnonymous}
+              />
             </View>
           </ScrollView>
 
           <Pressable
             onPress={handleCreate}
+            accessibilityRole="button"
+            accessibilityLabel="Post Poll"
             style={[
               styles.submitBtn,
               { backgroundColor: brandPalette.ultramarineBlue },

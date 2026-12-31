@@ -168,7 +168,9 @@ function ActiveAudioAttachmentRow({
     <View style={styles.audioRow}>
       <Pressable
         onPress={() => void togglePlay()}
+        accessibilityRole="button"
         accessibilityLabel={status.playing ? 'Pause voice note' : 'Play voice note'}
+        hitSlop={8}
         style={[
           styles.audioPlayBtn,
           { backgroundColor: brandPalette.ultramarineBlue },

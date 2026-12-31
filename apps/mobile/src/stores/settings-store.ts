@@ -10,6 +10,7 @@ export interface AppSettings {
   noticeAlerts: boolean;
   newsAlerts: boolean;
   passkeyEnabled: boolean;
+  chatGuidelinesAccepted: boolean;
   themePreference: ThemePreference;
 }
 
@@ -20,6 +21,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   noticeAlerts: true,
   newsAlerts: true,
   passkeyEnabled: false,
+  chatGuidelinesAccepted: false,
   themePreference: 'system',
 };
 
@@ -48,6 +50,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       newsAlerts: key === 'newsAlerts' ? (value as boolean) : get().newsAlerts,
       passkeyEnabled:
         key === 'passkeyEnabled' ? (value as boolean) : get().passkeyEnabled,
+      chatGuidelinesAccepted:
+        key === 'chatGuidelinesAccepted'
+          ? (value as boolean)
+          : get().chatGuidelinesAccepted,
       themePreference:
         key === 'themePreference'
           ? (value as ThemePreference)

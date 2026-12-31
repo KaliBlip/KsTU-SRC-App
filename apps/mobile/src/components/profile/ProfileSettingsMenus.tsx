@@ -3,6 +3,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
+  Ban,
   Bell,
   ChevronRight,
   Edit,
@@ -20,7 +21,7 @@ import {
   User,
 } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
-import { Alert, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SHARE_BASE_URL } from '@/config/env';
@@ -31,6 +32,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import { useDeleteAccount, useLogout } from '@/hooks/use-auth';
+import { useBlockedUsers, useUnblockUserMutation } from '@/hooks/use-chat';
 import { clearAnnouncementCache } from '@/lib/announcement-cache';
 import { clearCampusMapCache } from '@/lib/campus-map-cache';
 import { formatIndexNumber } from '@/lib/format';
@@ -126,13 +128,13 @@ function MenuActionRow({
   const theme = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={disabled ? 'text' : 'button'}
       accessibilityLabel={subtitle ? `${label}, ${subtitle}` : label}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
         styles.row,
-        pressed && styles.pressed,
+        !disabled && pressed && styles.pressed,
       ]}>
       <MenuIconBadge icon={icon} tone={tone} destructive={destructive} />
       <View
@@ -187,11 +189,13 @@ function MenuActionRow({
           </View>
         ) : null}
 
-        <ChevronRight
-          size={17}
-          color={destructive ? theme.error : theme.mutedText}
-          strokeWidth={1.9}
-        />
+        {!disabled ? (
+          <ChevronRight
+            size={17}
+            color={destructive ? theme.error : theme.mutedText}
+            strokeWidth={1.9}
+          />
+        ) : null}
       </View>
     </Pressable>
   );
@@ -286,6 +290,9 @@ export function ProfileSettingsMenus() {
   const user = useAuthStore((s) => s.user);
   const logoutMutation = useLogout();
   const deleteAccountMutation = useDeleteAccount();
+  const [blockedModalOpen, setBlockedModalOpen] = useState(false);
+  const blockedUsersQuery = useBlockedUsers(blockedModalOpen);
+  const unblockUserMutation = useUnblockUserMutation();
   const {
     pushEnabled,
     noticeAlerts,
@@ -442,6 +449,13 @@ export function ProfileSettingsMenus() {
             onValueChange={(v) => void handleTogglePasskey(v)}
           />
           <MenuActionRow
+            icon={Ban}
+            tone="gold"
+            label="Blocked users"
+            subtitle="Manage users you blocked in group chats"
+            onPress={() => setBlockedModalOpen(true)}
+          />
+          <MenuActionRow
             icon={Trash2}
             tone="personal"
             label="Delete account"
@@ -516,6 +530,119 @@ export function ProfileSettingsMenus() {
           />
         </GroupedCard>
       </View>
+      <Modal
+        visible={blockedModalOpen}
+        transparent
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={() => setBlockedModalOpen(false)}>
+        <View style={styles.appearanceModal}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close blocked users"
+            style={styles.appearanceScrim}
+            onPress={() => setBlockedModalOpen(false)}
+          />
+          <View
+            style={[
+              styles.appearanceSheet,
+              {
+                backgroundColor: theme.background,
+                paddingBottom: 24 + insets.bottom,
+              },
+            ]}>
+            <View style={styles.sheetHandleTouchTarget}>
+              <View style={[styles.sheetHandle, { backgroundColor: theme.border }]} />
+            </View>
+            <Text style={[styles.appearanceTitle, { color: theme.foreground }]}>
+              Blocked Users
+            </Text>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              style={{ maxHeight: 340 }}
+              contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+              {blockedUsersQuery.isLoading ? (
+                <View style={{ paddingVertical: 24, alignItems: 'center' }}>
+                  <ActivityIndicator color={theme.primary} />
+                </View>
+              ) : (blockedUsersQuery.data?.length ?? 0) === 0 ? (
+                <Text
+                  style={[
+                    styles.blockedEmptyText,
+                    { color: theme.secondary, fontFamily: roofiTypography.fontFamily.body },
+                  ]}>
+                  You have not blocked anyone. Long-press any message in a group chat to block a user.
+                </Text>
+              ) : (
+                blockedUsersQuery.data?.map((item) => (
+                  <View
+                    key={item.blocked_user_id}
+                    style={[
+                      styles.blockedRow,
+                      { backgroundColor: theme.surface },
+                    ]}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.rowLabel,
+                          {
+                            color: theme.foreground,
+                            fontFamily: roofiTypography.fontFamily.ui,
+                          },
+                        ]}>
+                        {item.name}
+                      </Text>
+                      {item.reason ? (
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.rowSubtitle,
+                            {
+                              color: theme.mutedText,
+                              fontFamily: roofiTypography.fontFamily.body,
+                            },
+                          ]}>
+                          {item.reason}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Unblock ${item.name}`}
+                      disabled={unblockUserMutation.isPending}
+                      onPress={() => {
+                        hapticSelection();
+                        void unblockUserMutation
+                          .mutateAsync(item.blocked_user_id)
+                          .then(() =>
+                            toast.success(`${item.name} has been unblocked.`),
+                          );
+                      }}
+                      style={({ pressed }) => [
+                        styles.unblockBtn,
+                        { backgroundColor: theme.personal.surface },
+                        pressed && styles.pressed,
+                      ]}>
+                      <Text
+                        style={[
+                          styles.unblockBtnText,
+                          {
+                            color: theme.personal.ink,
+                            fontFamily: roofiTypography.fontFamily.ui,
+                          },
+                        ]}>
+                        Unblock
+                      </Text>
+                    </Pressable>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
       <Modal
         visible={appearanceOpen}
         transparent
@@ -825,5 +952,30 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     backgroundColor: '#FFFFFF',
+  },
+  blockedEmptyText: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    paddingVertical: 20,
+  },
+  blockedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 16,
+  },
+  unblockBtn: {
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: roofiRadii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unblockBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

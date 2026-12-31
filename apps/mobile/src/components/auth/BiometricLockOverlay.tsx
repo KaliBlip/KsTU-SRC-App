@@ -107,6 +107,9 @@ export function BiometricLockOverlay({ onUnlocked }: Props) {
         </Text>
 
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Unlock with biometrics"
+          accessibilityState={{ disabled: busy, busy }}
           onPress={() => void attemptUnlock()}
           disabled={busy}
           style={({ pressed }) => [
@@ -125,6 +128,8 @@ export function BiometricLockOverlay({ onUnlocked }: Props) {
         </Pressable>
 
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sign out instead"
           onPress={() => void signOut()}
           hitSlop={10}
           style={({ pressed }) => [styles.signOutBtn, pressed && styles.pressed]}>
