@@ -8,11 +8,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
 import {
+  blockChatUser,
   deleteChatMessage,
   fetchChannelInvites,
   fetchChannelMembers,
   fetchChannelMessages,
   fetchChannelMutes,
+  fetchMyBlockedUsers,
   fetchMyChatChannels,
   inviteExecToChannel,
   markChannelRead,
@@ -24,6 +26,7 @@ import {
   toggleMessageReaction,
   togglePinMessage,
   touchChannelPresence,
+  unblockChatUser,
   unmuteChannelUser,
   updateChannelSettings,
   voteChatPoll,
@@ -43,6 +46,7 @@ export const CHAT_KEYS = {
     ['chat', 'members', channelId, search] as const,
   invites: (channelId: string) => ['chat', 'invites', channelId] as const,
   mutes: (channelId: string) => ['chat', 'mutes', channelId] as const,
+  blockedUsers: ['chat', 'blocked-users'] as const,
 };
 
 const PAGE_SIZE = 40;
@@ -387,4 +391,49 @@ export function useChannelSettingsMutations(channelId: string) {
       }) => reportChatMessage(messageId, reason, details),
     }),
   };
+}
+
+export function useBlockedUsers(enabled = true) {
+  const userId = useAuthStore((s) => s.user?.id);
+  return useQuery({
+    queryKey: CHAT_KEYS.blockedUsers,
+    queryFn: fetchMyBlockedUsers,
+    enabled: Boolean(userId) && enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useBlockUserMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      blockedUserId,
+      reason,
+    }: {
+      blockedUserId: string;
+      reason?: string;
+    }) => blockChatUser(blockedUserId, reason),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.blockedUsers });
+      void queryClient.invalidateQueries({ queryKey: ['chat', 'messages'] });
+      void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.channels });
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : 'Could not block user.');
+    },
+  });
+}
+
+export function useUnblockUserMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (blockedUserId: string) => unblockChatUser(blockedUserId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.blockedUsers });
+      void queryClient.invalidateQueries({ queryKey: ['chat', 'messages'] });
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : 'Could not unblock user.');
+    },
+  });
 }

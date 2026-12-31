@@ -102,7 +102,7 @@ export default function AboutScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { topInset } = useScrollHeader();
-  const version = Constants.expoConfig?.version ?? '1.3.0';
+  const version = Constants.expoConfig?.version ?? '1.6.1';
   const buildNumber =
     Constants.expoConfig?.ios?.buildNumber ??
     String(Constants.expoConfig?.android?.versionCode ?? '1');

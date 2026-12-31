@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
   },
   unreadDotText: {
     color: '#FFFFFF',
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '700',
   },
 });

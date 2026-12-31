@@ -240,6 +240,8 @@ export default function ResourceLibraryScreen() {
         <FlatList
           data={campusItems}
           keyExtractor={(item) => String(item.id)}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.content, listPadding]}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -290,6 +292,8 @@ export default function ResourceLibraryScreen() {
         <FlatList
           data={welfareForms}
           keyExtractor={(item) => item.uniqueKey}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.content, listPadding]}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -396,6 +400,8 @@ export default function ResourceLibraryScreen() {
         <FlatList
           data={filteredOffline}
           keyExtractor={(item) => `offline-${item.id}`}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.content, listPadding]}
           showsVerticalScrollIndicator={false}
           refreshControl={

@@ -52,6 +52,7 @@ import {
   roofiTypography,
 } from '@/constants/theme';
 import {
+  useBlockUserMutation,
   useChannelInvites,
   useChannelMembers,
   useChannelMutes,
@@ -243,6 +244,7 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
   const invitesQuery = useChannelInvites(cid);
   const mutesQuery = useChannelMutes(cid, Boolean(channel?.is_manager));
   const mutations = useChannelSettingsMutations(cid);
+  const blockUserMutation = useBlockUserMutation();
 
   const canManageInvites = Boolean(
     channel?.is_native_manager || currentUser?.role === 'admin',
@@ -1111,36 +1113,84 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
                     </Text>
                   </View>
 
-                  {canNominateProgramExec && member.role === 'student' ? (
-                    <PressableScale
-                      accessibilityRole="button"
-                      accessibilityLabel={`Nominate ${member.name} as Program Executive`}
-                      hitSlop={6}
-                      onPress={() => {
-                        hapticSelection();
-                        const defaultLvl =
-                          channel.level || member.current_level || '100';
-                        setNomineeTarget(member);
-                        setNomineeLevel(defaultLvl);
-                        setNomineePortfolio(`Level ${defaultLvl} Program Executive`);
-                        setNominateModalOpen(true);
-                      }}
-                      style={[
-                        styles.pillActionBtn,
-                        { backgroundColor: theme.personal.surface },
-                      ]}>
-                      <Text
+                  <View style={styles.memberActionsRow}>
+                    {canNominateProgramExec && member.role === 'student' ? (
+                      <PressableScale
+                        accessibilityRole="button"
+                        accessibilityLabel={`Nominate ${member.name} as Program Executive`}
+                        hitSlop={6}
+                        onPress={() => {
+                          hapticSelection();
+                          const defaultLvl =
+                            channel.level || member.current_level || '100';
+                          setNomineeTarget(member);
+                          setNomineeLevel(defaultLvl);
+                          setNomineePortfolio(`Level ${defaultLvl} Program Executive`);
+                          setNominateModalOpen(true);
+                        }}
                         style={[
-                          styles.pillActionText,
-                          {
-                            color: theme.personal.ink,
-                            fontFamily: roofiTypography.fontFamily.ui,
-                          },
+                          styles.pillActionBtn,
+                          { backgroundColor: theme.personal.surface },
                         ]}>
-                        Nominate
-                      </Text>
-                    </PressableScale>
-                  ) : null}
+                        <Text
+                          style={[
+                            styles.pillActionText,
+                            {
+                              color: theme.personal.ink,
+                              fontFamily: roofiTypography.fontFamily.ui,
+                            },
+                          ]}>
+                          Nominate
+                        </Text>
+                      </PressableScale>
+                    ) : null}
+
+                    {String(member.user_id) !== String(currentUser?.id ?? '') ? (
+                      <PressableScale
+                        accessibilityRole="button"
+                        accessibilityLabel={`Block ${member.name}`}
+                        hitSlop={6}
+                        onPress={() => {
+                          hapticSelection();
+                          Alert.alert(
+                            `Block ${member.name}?`,
+                            'You will immediately stop seeing messages and notifications from this user. You can unblock them anytime in Profile → Blocked Users.',
+                            [
+                              { text: 'Cancel', style: 'cancel' },
+                              {
+                                text: 'Block User',
+                                style: 'destructive',
+                                onPress: () => {
+                                  void blockUserMutation
+                                    .mutateAsync({
+                                      blockedUserId: member.user_id,
+                                      reason: 'Blocked from group info',
+                                    })
+                                    .then(() =>
+                                      toast.success(`${member.name} has been blocked.`),
+                                    );
+                                },
+                              },
+                            ],
+                          );
+                        }}
+                        style={[
+                          styles.pillActionBtn,
+                          { backgroundColor: theme.errorSurface },
+                        ]}>
+                        <Text
+                          style={[
+                            styles.pillActionText,
+                            {
+                              color: theme.error,
+                              fontFamily: roofiTypography.fontFamily.ui,
+                            },
+                          ]}>
+                          Block
+                        </Text>
+                      </PressableScale>
+                    ) : null}
+                  </View>
                 </View>
               ))
             )}
@@ -1685,8 +1735,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  memberActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   pillActionBtn: {
-    minHeight: 34,
+    minHeight: 36,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: roofiRadii.pill,

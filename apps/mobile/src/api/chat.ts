@@ -434,3 +434,36 @@ export async function fetchMyExecRoleRequests(): Promise<ExecRoleRequest[]> {
   if (error) throw new Error(error.message || 'Could not load nominations.');
   return (data ?? []) as ExecRoleRequest[];
 }
+
+export interface BlockedChatUser {
+  blocked_user_id: string;
+  name: string;
+  user_img: string | null;
+  role: string;
+  reason: string;
+  created_at: string;
+}
+
+export async function blockChatUser(
+  blockedUserId: string,
+  reason?: string,
+): Promise<void> {
+  const { error } = await supabase.rpc('block_chat_user', {
+    p_blocked_user_id: blockedUserId,
+    p_reason: reason?.trim() || null,
+  });
+  if (error) throw new Error(error.message || 'Could not block user.');
+}
+
+export async function unblockChatUser(blockedUserId: string): Promise<void> {
+  const { error } = await supabase.rpc('unblock_chat_user', {
+    p_blocked_user_id: blockedUserId,
+  });
+  if (error) throw new Error(error.message || 'Could not unblock user.');
+}
+
+export async function fetchMyBlockedUsers(): Promise<BlockedChatUser[]> {
+  const { data, error } = await supabase.rpc('get_my_blocked_users');
+  if (error) throw new Error(error.message || 'Could not load blocked users.');
+  return (data ?? []) as BlockedChatUser[];
+}

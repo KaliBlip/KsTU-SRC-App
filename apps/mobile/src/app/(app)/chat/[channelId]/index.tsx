@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
+  Ban,
   ChevronLeft,
   ChevronRight,
   Flag,
@@ -11,6 +12,7 @@ import {
   Reply,
   Send,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   VolumeX,
   X,
@@ -48,6 +50,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
 import {
+  useBlockUserMutation,
   useChannelMembers,
   useChannelMessages,
   useChannelSettingsMutations,
@@ -60,9 +63,11 @@ import {
   useVotePoll,
 } from '@/hooks/use-chat';
 import { chatMediaUrl } from '@/lib/format';
+import { hapticSelection } from '@/lib/haptics';
 import { safeBack } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/stores/auth-store';
+import { useSettingsStore } from '@/stores/settings-store';
 import { useTheme } from '@/theme/useTheme';
 
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '👏', '🔥', '🙏'];
@@ -171,6 +176,9 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   const pinMutation = usePinMessage(cid);
   const deleteMutation = useDeleteMessage(cid);
   const settingsMutations = useChannelSettingsMutations(cid);
+  const blockUserMutation = useBlockUserMutation();
+  const chatGuidelinesAccepted = useSettingsStore((s) => s.chatGuidelinesAccepted);
+  const setSetting = useSettingsStore((s) => s.setSetting);
 
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -313,6 +321,11 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   };
 
   const handlePickImage = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      toast.error('Photo library permission is required.');
+      return;
+    }
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       quality: 0.8,
@@ -330,6 +343,11 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   };
 
   const handlePickVideo = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      toast.error('Photo library permission is required.');
+      return;
+    }
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['videos'],
       videoMaxDuration: 60,
@@ -738,7 +756,11 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
               {replyTo.body || replyTo.message_type}
             </Text>
           </View>
-          <Pressable onPress={() => setReplyTo(null)}>
+          <Pressable
+            onPress={() => setReplyTo(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel reply"
+            hitSlop={14}>
             <X size={17} color={theme.mutedText} />
           </Pressable>
         </View>
@@ -881,7 +903,13 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
           style={styles.modalBackdrop}>
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
+            style={[
+              styles.modalSheet,
+              {
+                backgroundColor: theme.surface,
+                paddingBottom: Math.max(insets.bottom, 16) + 12,
+              },
+            ]}>
             <View style={styles.modalHeader}>
               <Text
                 style={[
@@ -892,8 +920,9 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
               </Text>
               <Pressable
                 onPress={() => setAnnouncementModalOpen(false)}
+                accessibilityRole="button"
                 accessibilityLabel="Close"
-                hitSlop={10}>
+                hitSlop={12}>
                 <X size={20} color={theme.secondary} />
               </Pressable>
             </View>
@@ -917,14 +946,23 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
           style={styles.modalBackdrop}>
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
+            style={[
+              styles.modalSheet,
+              {
+                backgroundColor: theme.surface,
+                paddingBottom: Math.max(insets.bottom, 16) + 12,
+              },
+            ]}>
             {actionMessage ? (
               <>
                 <View style={styles.quickEmojiRow}>
                   {QUICK_REACTIONS.map((emoji) => (
                     <Pressable
                       key={emoji}
+                      accessibilityRole="button"
+                      accessibilityLabel={`React with ${emoji}`}
                       onPress={() => {
+                        hapticSelection();
                         reactionMutation.mutate({
                           messageId: actionMessage.id,
                           emoji,
@@ -941,6 +979,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                 </View>
 
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Reply to message"
                   onPress={() => {
                     setReplyTo(actionMessage);
                     setActionMessage(null);
@@ -958,6 +998,10 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
 
                 {channel?.is_manager ? (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      actionMessage.is_pinned ? 'Unpin message' : 'Pin message'
+                    }
                     onPress={() => {
                       pinMutation.mutate({
                         messageId: actionMessage.id,
@@ -979,6 +1023,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
 
                 {channel?.is_manager && actionMessage.sender_id !== userId ? (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Mute ${actionMessage.sender_name}`}
                     onPress={() => {
                       const target = actionMessage;
                       setActionMessage(null);
@@ -998,6 +1044,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
 
                 {actionMessage.sender_id === userId || channel?.is_manager ? (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Delete message"
                     onPress={() => {
                       const targetId = actionMessage.id;
                       setActionMessage(null);
@@ -1027,21 +1075,66 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                 ) : null}
 
                 {actionMessage.sender_id !== userId ? (
-                  <Pressable
-                    onPress={() => {
-                      setReportTarget(actionMessage);
-                      setActionMessage(null);
-                    }}
-                    style={styles.actionRow}>
-                    <Flag size={18} color={theme.error} />
-                    <Text
-                      style={[
-                        styles.actionText,
-                        { color: theme.error, fontFamily: roofiTypography.fontFamily.ui },
-                      ]}>
-                      Report message
-                    </Text>
-                  </Pressable>
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Report message"
+                      onPress={() => {
+                        setReportTarget(actionMessage);
+                        setActionMessage(null);
+                      }}
+                      style={styles.actionRow}>
+                      <Flag size={18} color={theme.error} />
+                      <Text
+                        style={[
+                          styles.actionText,
+                          { color: theme.error, fontFamily: roofiTypography.fontFamily.ui },
+                        ]}>
+                        Report message
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Block ${actionMessage.sender_name}`}
+                      onPress={() => {
+                        const target = actionMessage;
+                        setActionMessage(null);
+                        Alert.alert(
+                          `Block ${target.sender_name}?`,
+                          'You will immediately stop seeing messages and notifications from this user. You can unblock them anytime in Profile → Blocked Users.',
+                          [
+                            { text: 'Cancel', style: 'cancel' },
+                            {
+                              text: 'Block User',
+                              style: 'destructive',
+                              onPress: () => {
+                                void blockUserMutation
+                                  .mutateAsync({
+                                    blockedUserId: target.sender_id,
+                                    reason: 'Blocked from group chat',
+                                  })
+                                  .then(() =>
+                                    toast.success(
+                                      `${target.sender_name} has been blocked.`,
+                                    ),
+                                  );
+                              },
+                            },
+                          ],
+                        );
+                      }}
+                      style={styles.actionRow}>
+                      <Ban size={18} color={theme.error} />
+                      <Text
+                        style={[
+                          styles.actionText,
+                          { color: theme.error, fontFamily: roofiTypography.fontFamily.ui },
+                        ]}>
+                        Block {actionMessage.sender_name}
+                      </Text>
+                    </Pressable>
+                  </>
                 ) : null}
               </>
             ) : null}
@@ -1060,7 +1153,13 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
           style={styles.modalBackdrop}>
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
+            style={[
+              styles.modalSheet,
+              {
+                backgroundColor: theme.surface,
+                paddingBottom: Math.max(insets.bottom, 16) + 12,
+              },
+            ]}>
             <View style={styles.modalHeader}>
               <Text
                 style={[
@@ -1071,19 +1170,33 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
               </Text>
               <Pressable
                 onPress={() => setReportTarget(null)}
+                accessibilityRole="button"
                 accessibilityLabel="Close"
-                hitSlop={10}>
+                hitSlop={12}>
                 <X size={20} color={theme.secondary} />
               </Pressable>
             </View>
+            <Text
+              style={[
+                styles.reportNote,
+                { color: theme.secondary, fontFamily: roofiTypography.fontFamily.body },
+              ]}>
+              Reports are reviewed by SRC moderators within 24 hours. Offending content and abusive users are removed.
+            </Text>
             {REPORT_REASONS.map((reason) => (
               <Pressable
                 key={reason}
+                accessibilityRole="button"
+                accessibilityLabel={`Report for ${reason}`}
                 onPress={() => {
                   if (!reportTarget) return;
                   void settingsMutations.reportMessage
                     .mutateAsync({ messageId: reportTarget.id, reason })
-                    .then(() => toast.success('Report submitted to moderators.'))
+                    .then(() =>
+                      toast.success(
+                        'Report submitted. Our moderators review all reports within 24 hours.',
+                      ),
+                    )
                     .catch((e) =>
                       toast.error(e instanceof Error ? e.message : 'Report failed.'),
                     );
@@ -1101,6 +1214,81 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
             ))}
           </Pressable>
         </Pressable>
+      </Modal>
+
+      {/* First-Time Community Guidelines & EULA Acceptance Modal (Guideline 1.2) */}
+      <Modal
+        visible={!chatGuidelinesAccepted}
+        animationType="fade"
+        transparent
+        onRequestClose={() => safeBack('/chats')}>
+        <View style={styles.guidelinesBackdrop}>
+          <View
+            style={[
+              styles.guidelinesCard,
+              {
+                backgroundColor: theme.surface,
+                paddingBottom: Math.max(insets.bottom, 20),
+              },
+            ]}>
+            <View
+              style={[
+                styles.guidelinesIconWrap,
+                { backgroundColor: theme.personal.surface },
+              ]}>
+              <ShieldCheck size={28} color={brandPalette.ultramarineBlue} strokeWidth={1.9} />
+            </View>
+            <Text
+              style={[
+                styles.guidelinesTitle,
+                { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display },
+              ]}>
+              KsTU SRC Community Guidelines
+            </Text>
+            <Text
+              style={[
+                styles.guidelinesBody,
+                { color: theme.secondary, fontFamily: roofiTypography.fontFamily.body },
+              ]}>
+              KsTU SRC has zero tolerance for objectionable content, harassment, hate speech, spam, or abusive behavior in student group chats.
+              {'\n\n'}• Long-press any message to report objectionable content or block abusive users immediately.
+              {'\n'}• Moderators review all reports within 24 hours and remove violating content or accounts.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Agree to Community Guidelines and continue"
+              onPress={() => {
+                hapticSelection();
+                setSetting('chatGuidelinesAccepted', true);
+              }}
+              style={({ pressed }) => [
+                styles.guidelinesPrimaryBtn,
+                { backgroundColor: brandPalette.ultramarineBlue },
+                pressed && { opacity: 0.85 },
+              ]}>
+              <Text
+                style={[
+                  styles.guidelinesPrimaryText,
+                  { fontFamily: roofiTypography.fontFamily.display },
+                ]}>
+                I Agree &amp; Continue
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Leave group chat"
+              onPress={() => safeBack('/chats')}
+              style={styles.guidelinesSecondaryBtn}>
+              <Text
+                style={[
+                  styles.guidelinesSecondaryText,
+                  { color: theme.secondary, fontFamily: roofiTypography.fontFamily.ui },
+                ]}>
+                Not Now
+              </Text>
+            </Pressable>
+          </View>
+        </View>
       </Modal>
 
       <ImageGalleryModal
@@ -1343,5 +1531,58 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: 15,
+  },
+  reportNote: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 4,
+  },
+  guidelinesBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.56)',
+    justifyContent: 'flex-end',
+  },
+  guidelinesCard: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    gap: 12,
+  },
+  guidelinesIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
+  guidelinesTitle: {
+    fontSize: 22,
+    lineHeight: 27,
+    textAlign: 'center',
+  },
+  guidelinesBody: {
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  guidelinesPrimaryBtn: {
+    minHeight: 50,
+    borderRadius: roofiRadii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+  },
+  guidelinesPrimaryText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+  },
+  guidelinesSecondaryBtn: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  guidelinesSecondaryText: {
+    fontSize: 14,
   },
 });

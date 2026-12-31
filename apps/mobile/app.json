@@ -19,6 +19,7 @@
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Used to show your location on the KsTU campus map and draw walking routes to landmarks.",
         "NSPhotoLibraryUsageDescription": "Allow KsTU SRC to access your photos and videos for profile pictures and group chats.",
+        "NSFaceIDUsageDescription": "Allow KsTU SRC to use Face ID to unlock your student account and protect your profile.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -76,7 +77,13 @@
         {
           "cameraPermission": "Allow KsTU SRC to take photos and videos to share in your student group chats.",
           "photosPermission": "Allow KsTU SRC to access your photos and videos for profile pictures and group chats.",
-          "microphonePermission": "Allow KsTU SRC to record audio for video messages."
+          "microphonePermission": "Allow KsTU SRC to record voice notes and audio for video messages in student group chats."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow KsTU SRC to use Face ID to unlock your student account and protect your profile."
         }
       ],
       [
@@ -92,7 +99,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow KsTU SRC to record voice notes in student group chats.",
+          "microphonePermission": "Allow KsTU SRC to record voice notes and audio for video messages in student group chats.",
           "recordAudioAndroid": true
         }
       ],

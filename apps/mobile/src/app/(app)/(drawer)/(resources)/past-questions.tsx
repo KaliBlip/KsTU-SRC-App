@@ -99,6 +99,8 @@ export default function PastQuestionsScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => String(item.id)}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
           {

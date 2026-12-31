@@ -9,6 +9,7 @@ import {
 } from 'lucide-react-native';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useTheme } from '@/theme/useTheme';
@@ -35,6 +36,7 @@ export function AttachmentSheet({
   onShareAnnouncement,
 }: Props) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
 
   const items = [
     { label: 'Camera', icon: Camera, onPress: onPickCamera, tone: theme.personal },
@@ -48,7 +50,15 @@ export function AttachmentSheet({
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <Pressable onPress={onClose} style={styles.backdrop}>
-        <Pressable onPress={(e) => e.stopPropagation()} style={[styles.sheet, { backgroundColor: theme.surface }]}>
+        <Pressable
+          onPress={(e) => e.stopPropagation()}
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: theme.surface,
+              paddingBottom: Math.max(insets.bottom, 16) + 16,
+            },
+          ]}>
           <View style={styles.header}>
             <Text
               style={[
@@ -57,7 +67,12 @@ export function AttachmentSheet({
               ]}>
               Share to Group
             </Text>
-            <Pressable onPress={onClose} style={styles.closeBtn}>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close share sheet"
+              hitSlop={10}
+              style={styles.closeBtn}>
               <X size={20} color={theme.secondary} />
             </Pressable>
           </View>
@@ -68,6 +83,8 @@ export function AttachmentSheet({
               return (
                 <Pressable
                   key={item.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Share ${item.label}`}
                   onPress={() => {
                     onClose();
                     item.onPress();
