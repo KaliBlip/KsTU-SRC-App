@@ -1,4 +1,3 @@
-import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -60,42 +59,36 @@ export function ExecutivesCarousel() {
               contentPosition={exec.imagePosition ?? 'top'}
             />
 
-            {/* Soft glass blur over the lower footer + smooth gradient scrim above it */}
-            <BlurView
-              intensity={28}
-              tint="dark"
-              style={styles.blurFooter}
-              pointerEvents="none"
-            />
-
+            {/* Smooth multi-stop gradient scrim (no hard blur edge) */}
             <LinearGradient
               colors={[
-                'rgba(10, 12, 20, 0)',
-                'rgba(10, 12, 20, 0.35)',
-                'rgba(10, 12, 20, 0.72)',
-                'rgba(10, 12, 20, 0.92)',
+                'rgba(8, 10, 18, 0)',
+                'rgba(8, 10, 18, 0.14)',
+                'rgba(8, 10, 18, 0.56)',
+                'rgba(8, 10, 18, 0.86)',
+                'rgba(8, 10, 18, 0.96)',
               ]}
-              locations={[0, 0.38, 0.68, 1]}
+              locations={[0, 0.28, 0.56, 0.82, 1]}
               style={styles.scrim}
               pointerEvents="none"
             />
 
             <View style={styles.meta}>
               <Text
-                numberOfLines={2}
-                style={[
-                  styles.role,
-                  { fontFamily: roofiTypography.fontFamily.mono },
-                ]}>
-                {exec.role}
-              </Text>
-              <Text
-                numberOfLines={2}
+                numberOfLines={3}
                 style={[
                   styles.name,
                   { fontFamily: roofiTypography.fontFamily.display },
                 ]}>
                 {exec.name}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.role,
+                  { fontFamily: roofiTypography.fontFamily.ui },
+                ]}>
+                {exec.role}
               </Text>
             </View>
           </Pressable>
@@ -132,33 +125,29 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
-  blurFooter: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: '28%',
-  },
   scrim: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '52%',
+    height: '58%',
   },
   meta: {
-    padding: roofiSpacing[3],
+    paddingHorizontal: roofiSpacing[3],
+    paddingBottom: roofiSpacing[3],
+    paddingTop: roofiSpacing[2],
     gap: 3,
-  },
-  role: {
-    color: '#93C5FD',
-    fontSize: 11,
-    lineHeight: 15,
   },
   name: {
     color: '#FFFFFF',
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 13.5,
+    lineHeight: 17,
+    letterSpacing: -0.2,
+  },
+  role: {
+    color: 'rgba(255, 255, 255, 0.76)',
+    fontSize: 11.5,
+    lineHeight: 15,
   },
   pressed: {
     opacity: 0.8,
