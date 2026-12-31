@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -125,6 +126,7 @@ export function CampusMapView({
   const cardBorder = FLOATING_SHADOW;
 
   const [showPlaces, setShowPlaces] = useState(false);
+  const [detailSheetOpen, setDetailSheetOpen] = useState(false);
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
   const [routeCoords, setRouteCoords] = useState<LatLng[]>([]);
   const [routeSummary, setRouteSummary] = useState<string | null>(null);
@@ -150,7 +152,7 @@ export function CampusMapView({
   );
 
   const placesQuery = useLandmarkPlaces(
-    showPlaces && selected ? selected.item.id : null,
+    (showPlaces || detailSheetOpen) && selected ? selected.item.id : null,
   );
 
   // Track user location for the human avatar pin
@@ -502,55 +504,64 @@ export function CampusMapView({
               cardBorder,
             ]}>
             <View style={styles.cardTop}>
-              {selectedImg ? (
-                <Image
-                  source={{ uri: selectedImg }}
-                  style={[styles.thumb, { backgroundColor: theme.surfaceSubtle }]}
-                  contentFit="cover"
-                />
-              ) : (
-                <View
-                  style={[
-                    styles.thumbPlaceholder,
-                    { backgroundColor: theme.personal.surface },
-                  ]}>
-                  <MapPin
-                    size={20}
-                    color={theme.personal.ink}
-                    strokeWidth={1.9}
+              <Pressable
+                onPress={() => setDetailSheetOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={`View full details for ${selected.item.name}`}
+                style={({ pressed }) => [
+                  styles.cardTopPressable,
+                  pressed && styles.pressed,
+                ]}>
+                {selectedImg ? (
+                  <Image
+                    source={{ uri: selectedImg }}
+                    style={[styles.thumb, { backgroundColor: theme.surfaceSubtle }]}
+                    contentFit="cover"
                   />
-                </View>
-              )}
+                ) : (
+                  <View
+                    style={[
+                      styles.thumbPlaceholder,
+                      { backgroundColor: theme.personal.surface },
+                    ]}>
+                    <MapPin
+                      size={20}
+                      color={theme.personal.ink}
+                      strokeWidth={1.9}
+                    />
+                  </View>
+                )}
 
-              <View style={styles.cardInfo}>
-                <View style={styles.tagRow}>
-                  <Text style={[styles.campusTag, { color: theme.mutedText }]}>
-                    {selected.item.campus === 'adako'
-                      ? 'Adako Jachie'
-                      : 'Main Campus'}
-                  </Text>
-                  {routeSummary ? (
-                    <View
-                      style={[
-                        styles.routeBadge,
-                        { backgroundColor: theme.personal.surface },
-                      ]}>
-                      <Text
+                <View style={styles.cardInfo}>
+                  <View style={styles.tagRow}>
+                    <Text style={[styles.campusTag, { color: theme.mutedText }]}>
+                      {selected.item.campus === 'adako'
+                        ? 'Adako Jachie'
+                        : 'Main Campus'}
+                    </Text>
+                    {routeSummary ? (
+                      <View
                         style={[
-                          styles.routeBadgeText,
-                          { color: theme.personal.ink },
+                          styles.routeBadge,
+                          { backgroundColor: theme.personal.surface },
                         ]}>
-                        {routeSummary}
-                      </Text>
-                    </View>
-                  ) : null}
+                        <Text
+                          style={[
+                            styles.routeBadgeText,
+                            { color: theme.personal.ink },
+                          ]}>
+                          {routeSummary}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text
+                    numberOfLines={2}
+                    style={[styles.landmarkName, { color: theme.foreground }]}>
+                    {selected.item.name}
+                  </Text>
                 </View>
-                <Text
-                  numberOfLines={2}
-                  style={[styles.landmarkName, { color: theme.foreground }]}>
-                  {selected.item.name}
-                </Text>
-              </View>
+              </Pressable>
 
               {selectedId !== null ? (
                 <Pressable
@@ -653,6 +664,234 @@ export function CampusMapView({
           </Animated.View>
         ) : null}
       </View>
+
+      {/* Full Landmark Detail Sheet Modal */}
+      <Modal
+        visible={detailSheetOpen && Boolean(selected)}
+        animationType="slide"
+        presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : undefined}
+        transparent={Platform.OS !== 'ios'}
+        onRequestClose={() => setDetailSheetOpen(false)}>
+        {selected ? (
+          <View
+            style={[
+              styles.sheetBackdrop,
+              Platform.OS === 'ios' && { backgroundColor: theme.background },
+            ]}>
+            {Platform.OS !== 'ios' ? (
+              <Pressable
+                style={StyleSheet.absoluteFill}
+                onPress={() => setDetailSheetOpen(false)}
+                accessibilityLabel="Dismiss place details"
+              />
+            ) : null}
+
+            <View
+              style={[
+                styles.sheetContainer,
+                {
+                  backgroundColor: theme.background,
+                },
+                Platform.OS !== 'ios' && styles.sheetContainerAndroid,
+              ]}>
+              {/* Grabber + Close Bar */}
+              <View style={styles.sheetTopBar}>
+                <View
+                  style={[styles.sheetGrabber, { backgroundColor: theme.border }]}
+                />
+                <Pressable
+                  onPress={() => setDetailSheetOpen(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close place details"
+                  hitSlop={10}
+                  style={({ pressed }) => [
+                    styles.sheetCloseBtn,
+                    { backgroundColor: theme.surfaceSubtle },
+                    pressed && styles.pressed,
+                  ]}>
+                  <X size={18} color={theme.foreground} strokeWidth={2} />
+                </Pressable>
+              </View>
+
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.sheetScrollContent,
+                  { paddingBottom: Math.max(insets.bottom, 20) + 16 },
+                ]}>
+                {/* Full-bleed Hero Image */}
+                <View
+                  style={[
+                    styles.sheetHeroWrap,
+                    { backgroundColor: theme.surfaceSubtle },
+                  ]}>
+                  {selectedImg ? (
+                    <Image
+                      source={{ uri: selectedImg }}
+                      style={styles.sheetHeroImage}
+                      contentFit="cover"
+                      transition={200}
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        styles.sheetHeroFallback,
+                        { backgroundColor: theme.personal.surface },
+                      ]}>
+                      <MapPin
+                        size={42}
+                        color={theme.personal.ink}
+                        strokeWidth={1.7}
+                      />
+                    </View>
+                  )}
+                </View>
+
+                {/* Title & Campus / Route Metadata */}
+                <View style={styles.sheetMetaBlock}>
+                  <View style={styles.sheetPillRow}>
+                    <View
+                      style={[
+                        styles.sheetCampusPill,
+                        { backgroundColor: theme.surfaceSubtle },
+                      ]}>
+                      <MapPin
+                        size={12}
+                        color={theme.secondary}
+                        strokeWidth={2}
+                      />
+                      <Text
+                        style={[
+                          styles.sheetCampusPillText,
+                          { color: theme.secondary },
+                        ]}>
+                        {selected.item.campus === 'adako'
+                          ? 'Adako Jachie Campus'
+                          : 'Main Campus'}
+                      </Text>
+                    </View>
+                    {routeSummary ? (
+                      <View
+                        style={[
+                          styles.routeBadge,
+                          { backgroundColor: theme.personal.surface },
+                        ]}>
+                        <Text
+                          style={[
+                            styles.routeBadgeText,
+                            { color: theme.personal.ink },
+                          ]}>
+                          {routeSummary}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.sheetTitle,
+                      { color: theme.foreground },
+                    ]}>
+                    {selected.item.name}
+                  </Text>
+
+                  <Text
+                    style={[
+                      styles.sheetCoords,
+                      { color: theme.mutedText },
+                    ]}>
+                    {selected.coord.latitude.toFixed(5)},{' '}
+                    {selected.coord.longitude.toFixed(5)}
+                  </Text>
+                </View>
+
+                {/* Places Inside */}
+                <View style={styles.sheetSection}>
+                  <Text
+                    style={[
+                      styles.sheetSectionLabel,
+                      { color: theme.mutedText },
+                    ]}>
+                    PLACES INSIDE
+                  </Text>
+                  <View
+                    style={[
+                      styles.sheetGroupedCard,
+                      { backgroundColor: cardBg },
+                    ]}>
+                    {placesQuery.isLoading ? (
+                      <View style={styles.placesLoader}>
+                        <ActivityIndicator size="small" color={theme.primary} />
+                      </View>
+                    ) : (placesQuery.data?.length ?? 0) === 0 ? (
+                      <Text
+                        style={[
+                          styles.sheetEmptyPlaces,
+                          { color: theme.secondary },
+                        ]}>
+                        No sub-places or offices listed for this landmark yet.
+                      </Text>
+                    ) : (
+                      placesQuery.data?.map((place, idx) => (
+                        <View
+                          key={place.id}
+                          style={[
+                            styles.sheetPlaceRow,
+                            idx > 0 && {
+                              borderTopWidth: StyleSheet.hairlineWidth,
+                              borderTopColor: theme.divider,
+                            },
+                          ]}>
+                          <View
+                            style={[
+                              styles.dot,
+                              { backgroundColor: brandPalette.ultramarineBlue },
+                            ]}
+                          />
+                          <Text
+                            style={[
+                              styles.sheetPlaceName,
+                              { color: theme.foreground },
+                            ]}>
+                            {place.name}
+                          </Text>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                </View>
+
+                {/* Primary Directions Action */}
+                <Pressable
+                  onPress={() => {
+                    setDetailSheetOpen(false);
+                    onOpenDirections(selected.item);
+                  }}
+                  style={({ pressed }) => [
+                    styles.sheetPrimaryBtn,
+                    { backgroundColor: isDark ? '#FFFFFF' : '#141416' },
+                    pressed && styles.pressed,
+                  ]}>
+                  <Navigation
+                    size={16}
+                    color={isDark ? '#111111' : '#FFFFFF'}
+                    strokeWidth={2}
+                  />
+                  <Text
+                    style={[
+                      styles.sheetPrimaryBtnText,
+                      { color: isDark ? '#111111' : '#FFFFFF' },
+                    ]}>
+                    {Platform.OS === 'ios'
+                      ? 'Get Directions in Apple Maps'
+                      : 'Get Directions in Google Maps'}
+                  </Text>
+                </Pressable>
+              </ScrollView>
+            </View>
+          </View>
+        ) : null}
+      </Modal>
     </View>
   );
 }
@@ -884,5 +1123,147 @@ const styles = StyleSheet.create({
     padding: 12,
     fontFamily: roofiTypography.fontFamily.body,
   },
+  cardTopPressable: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   pressed: { opacity: 0.8 },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    justifyContent: 'flex-end',
+  },
+  sheetContainer: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  sheetContainerAndroid: {
+    flex: 0,
+    maxHeight: '88%',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+  },
+  sheetTopBar: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingHorizontal: 20,
+    minHeight: 48,
+  },
+  sheetGrabber: {
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+  },
+  sheetCloseBtn: {
+    position: 'absolute',
+    right: 16,
+    top: 10,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetScrollContent: {
+    paddingHorizontal: 20,
+    gap: 20,
+  },
+  sheetHeroWrap: {
+    width: '100%',
+    aspectRatio: 16 / 10,
+    borderRadius: 22,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  sheetHeroImage: {
+    width: '100%',
+    height: '100%',
+  },
+  sheetHeroFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetMetaBlock: {
+    gap: 8,
+  },
+  sheetPillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sheetCampusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: roofiRadii.pill,
+  },
+  sheetCampusPillText: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.ui,
+  },
+  sheetTitle: {
+    fontSize: 26,
+    lineHeight: 31,
+    letterSpacing: -0.5,
+    fontFamily: roofiTypography.fontFamily.display,
+  },
+  sheetCoords: {
+    fontSize: 12,
+    fontFamily: roofiTypography.fontFamily.mono,
+  },
+  sheetSection: {
+    gap: 8,
+  },
+  sheetSectionLabel: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    letterSpacing: 0.9,
+    paddingHorizontal: 4,
+    fontFamily: roofiTypography.fontFamily.mono,
+  },
+  sheetGroupedCard: {
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  sheetPlaceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+  },
+  sheetPlaceName: {
+    fontSize: 14.5,
+    lineHeight: 20,
+    flex: 1,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  sheetEmptyPlaces: {
+    fontSize: 13.5,
+    lineHeight: 19,
+    padding: 16,
+    fontFamily: roofiTypography.fontFamily.body,
+  },
+  sheetPrimaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 52,
+    borderRadius: roofiRadii.pill,
+    marginTop: 4,
+  },
+  sheetPrimaryBtnText: {
+    fontSize: 15,
+    fontFamily: roofiTypography.fontFamily.display,
+  },
 });
