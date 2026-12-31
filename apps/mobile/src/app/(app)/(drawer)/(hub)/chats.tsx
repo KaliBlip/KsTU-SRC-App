@@ -275,7 +275,7 @@ export default function ChatsScreen() {
     );
   };
 
-  const headerOverlayHeight = insets.top + (searchOpen ? 132 : 76);
+  const headerOverlayHeight = insets.top + (searchOpen ? 120 : 64);
 
   return (
     <View
@@ -356,16 +356,6 @@ export default function ChatsScreen() {
         {/* Sovra iOS 26 + Autis Editorial Header */}
         <View style={styles.header}>
           <View style={styles.headerTextWrap}>
-            <Text
-              style={[
-                styles.eyebrow,
-                {
-                  color: brandPalette.ultramarineBlue,
-                  fontFamily: roofiTypography.fontFamily.ui,
-                },
-              ]}>
-              Messages
-            </Text>
             <Text
               style={[
                 styles.pageTitle,
@@ -481,11 +471,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  eyebrow: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.1,
   },
   pageTitle: {
     fontSize: 32,
