@@ -1,4 +1,3 @@
-import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -44,34 +43,20 @@ export default function ExecutivesScreen() {
                 accessibilityLabel={`${exec.name} — ${exec.role}`}
               />
 
-              <BlurView
-                intensity={26}
-                tint="dark"
-                style={styles.blurFooter}
-                pointerEvents="none"
-              />
-
               <LinearGradient
                 colors={[
-                  'rgba(10, 12, 20, 0)',
-                  'rgba(10, 12, 20, 0.35)',
-                  'rgba(10, 12, 20, 0.72)',
-                  'rgba(10, 12, 20, 0.92)',
+                  'rgba(8, 10, 18, 0)',
+                  'rgba(8, 10, 18, 0.14)',
+                  'rgba(8, 10, 18, 0.56)',
+                  'rgba(8, 10, 18, 0.86)',
+                  'rgba(8, 10, 18, 0.96)',
                 ]}
-                locations={[0, 0.38, 0.68, 1]}
+                locations={[0, 0.28, 0.56, 0.82, 1]}
                 style={styles.scrim}
                 pointerEvents="none"
               />
 
               <View style={styles.execMeta}>
-                <Text
-                  numberOfLines={2}
-                  style={[
-                    styles.execRole,
-                    { fontFamily: roofiTypography.fontFamily.mono },
-                  ]}>
-                  {exec.role}
-                </Text>
                 <Text
                   numberOfLines={3}
                   style={[
@@ -79,6 +64,14 @@ export default function ExecutivesScreen() {
                     { fontFamily: roofiTypography.fontFamily.display },
                   ]}>
                   {exec.name}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.execRole,
+                    { fontFamily: roofiTypography.fontFamily.ui },
+                  ]}>
+                  {exec.role}
                 </Text>
               </View>
             </View>
@@ -144,33 +137,29 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
-  blurFooter: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: '30%',
-  },
   scrim: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '56%',
+    height: '58%',
   },
   execMeta: {
-    padding: roofiSpacing[3],
+    paddingHorizontal: roofiSpacing[3],
+    paddingBottom: roofiSpacing[3],
+    paddingTop: roofiSpacing[2],
     gap: 3,
-  },
-  execRole: {
-    color: '#93C5FD',
-    fontSize: 11,
-    lineHeight: 15,
   },
   execName: {
     color: '#FFFFFF',
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 13.5,
+    lineHeight: 17,
+    letterSpacing: -0.2,
+  },
+  execRole: {
+    color: 'rgba(255, 255, 255, 0.76)',
+    fontSize: 11.5,
+    lineHeight: 15,
   },
   aboutCta: {
     minHeight: 60,
