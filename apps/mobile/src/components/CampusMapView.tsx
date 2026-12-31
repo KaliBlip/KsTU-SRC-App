@@ -28,10 +28,10 @@ import Animated, {
   LinearTransition,
   useReducedMotion,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CampusLandmark } from '@/api/types';
 import {
-  BottomTabInset,
   brandPalette,
   roofiMotion,
   roofiRadii,
@@ -114,6 +114,7 @@ export function CampusMapView({
   onOpenDirections: (item: CampusLandmark) => void;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const isDark = theme.scheme === 'dark';
   const user = useAuthStore((s) => s.user);
@@ -461,7 +462,7 @@ export function CampusMapView({
         pointerEvents="box-none"
         style={[
           styles.floatingWrap,
-          { bottom: BottomTabInset + roofiSpacing[3] },
+          { bottom: Math.max(insets.bottom, 16) + 8 },
         ]}>
         <Animated.View
           layout={
