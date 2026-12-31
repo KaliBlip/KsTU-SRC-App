@@ -29,7 +29,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -357,8 +357,11 @@ export default function CampusMapScreen() {
                   campusHeight.value = height;
                   campusInitRef.current = true;
                 } else {
-                  campusX.value = withSpring(x, roofiMotion.spring);
-                  campusWidth.value = withSpring(width, roofiMotion.spring);
+                  campusX.value = withTiming(x, {
+                    duration: 180,
+                    easing: roofiMotion.easeInOut,
+                  });
+                  campusWidth.value = width;
                   campusHeight.value = height;
                 }
                 campusOpacity.value = 1;
@@ -376,11 +379,13 @@ export default function CampusMapScreen() {
                   if (frame) {
                     if (reduceMotion) {
                       campusX.value = frame.x;
-                      campusWidth.value = frame.width;
                     } else {
-                      campusX.value = withSpring(frame.x, roofiMotion.spring);
-                      campusWidth.value = withSpring(frame.width, roofiMotion.spring);
+                      campusX.value = withTiming(frame.x, {
+                        duration: 180,
+                        easing: roofiMotion.easeInOut,
+                      });
                     }
+                    campusWidth.value = frame.width;
                     campusHeight.value = frame.height;
                     campusOpacity.value = 1;
                   }

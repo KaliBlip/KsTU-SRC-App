@@ -7,7 +7,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -95,8 +95,11 @@ export function FloatingPillTabBar({
       pillHeight.value = frame.height;
       hasInitializedRef.current = true;
     } else {
-      pillX.value = withSpring(frame.x, roofiMotion.spring);
-      pillWidth.value = withSpring(frame.width, roofiMotion.spring);
+      pillX.value = withTiming(frame.x, {
+        duration: 180,
+        easing: roofiMotion.easeInOut,
+      });
+      pillWidth.value = frame.width;
       pillHeight.value = frame.height;
     }
     pillOpacity.value = 1;

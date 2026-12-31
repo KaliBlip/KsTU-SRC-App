@@ -35,6 +35,7 @@ import {
   GestureHandlerRootView,
 } from 'react-native-gesture-handler';
 import Animated, {
+  cancelAnimation,
   Extrapolation,
   interpolate,
   runOnJS,
@@ -286,6 +287,11 @@ export default function CompleteProfileScreen() {
 
   // ── Pan-to-dismiss gesture ──
   const sheetPan = Gesture.Pan()
+    .onBegin(() => {
+      'worklet';
+      cancelAnimation(sheetTranslateY);
+      cancelAnimation(backdropOpacity);
+    })
     .onUpdate((e) => {
       'worklet';
       if (e.translationY >= 0) {
@@ -314,20 +320,30 @@ export default function CompleteProfileScreen() {
           duration: 180,
           easing: EASE_OUT,
         });
-        sheetTranslateY.value = withSpring(
-          sheetHeight.value,
-          {
-            velocity: e.velocityY,
-            duration: 280,
-            dampingRatio: 1,
-          },
-          (done) => {
-            if (done) runOnJS(finalizeClose)();
-          },
-        );
+        sheetTranslateY.value = reduceMotion
+          ? withTiming(
+              sheetHeight.value,
+              { duration: 160, easing: EASE_OUT },
+              (done) => {
+                if (done) runOnJS(finalizeClose)();
+              },
+            )
+          : withSpring(
+              sheetHeight.value,
+              {
+                velocity: e.velocityY,
+                duration: 280,
+                dampingRatio: 1,
+              },
+              (done) => {
+                if (done) runOnJS(finalizeClose)();
+              },
+            );
       } else {
         // Spring back
-        sheetTranslateY.value = withSpring(0, SPRING_CONFIG);
+        sheetTranslateY.value = reduceMotion
+          ? withTiming(0, { duration: 140, easing: EASE_OUT })
+          : withSpring(0, SPRING_CONFIG);
         backdropOpacity.value = withTiming(1, {
           duration: 160,
           easing: EASE_OUT,

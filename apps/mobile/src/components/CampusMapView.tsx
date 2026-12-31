@@ -496,7 +496,9 @@ export function CampusMapView({
                 : FadeInDown.duration(220).easing(roofiMotion.easeOut)
             }
             exiting={
-              reduceMotion ? FadeOut.duration(140) : FadeOutDown.duration(160)
+              reduceMotion
+                ? FadeOut.duration(140)
+                : FadeOutDown.duration(160).easing(roofiMotion.easeOut)
             }
             style={[
               styles.floatingCard,
