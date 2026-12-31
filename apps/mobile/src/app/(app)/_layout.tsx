@@ -24,6 +24,7 @@ export default function AppStackLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(drawer)" />
       <Stack.Screen name="announcement/[id]" />
+      <Stack.Screen name="notices" />
       <Stack.Screen name="chat/[channelId]/index" />
       <Stack.Screen name="chat/[channelId]/settings" />
       <Stack.Screen name="edit-profile" />

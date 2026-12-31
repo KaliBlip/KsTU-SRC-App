@@ -28,7 +28,6 @@ export default function HubTabsLayout() {
       <Tabs.Screen name="clips" options={{ title: 'Clips' }} />
       <Tabs.Screen name="trending" options={{ title: 'Trending' }} />
       <Tabs.Screen name="chats" options={{ title: 'Chats' }} />
-      <Tabs.Screen name="notices" options={{ title: 'Notices', href: null }} />
     </Tabs>
   );
 }
