@@ -13,6 +13,7 @@ import {
   Search,
   UserMinus,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
@@ -123,7 +124,7 @@ function formatRoleLabel(role: string): string {
   }
 }
 
-function scopeVisual(scope: ChatScope, isDark: boolean) {
+function scopeVisual(scope: ChatScope, isDark: boolean, level?: string | null) {
   switch (scope) {
     case 'general':
       return {
@@ -142,6 +143,12 @@ function scopeVisual(scope: ChatScope, isDark: boolean) {
         label: 'Department',
         Icon: Layers,
         bg: isDark ? '#1E3A2F' : '#0F766E',
+      };
+    case 'program_level':
+      return {
+        label: level ? `Level ${level}` : 'Class Level',
+        Icon: Users,
+        bg: isDark ? '#312E81' : '#4F46E5',
       };
     case 'program':
     default:
@@ -227,6 +234,7 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
   const [inviteRole, setInviteRole] = useState<ChatInviteRole>('speaker');
   const [nominateModalOpen, setNominateModalOpen] = useState(false);
   const [nomineeTarget, setNomineeTarget] = useState<ChatChannelMember | null>(null);
+  const [nomineeLevel, setNomineeLevel] = useState<string>('100');
   const [nomineePortfolio, setNomineePortfolio] = useState('Program Executive');
   const [nomineeNotes, setNomineeNotes] = useState('');
   const [submittingNomination, setSubmittingNomination] = useState(false);
@@ -241,7 +249,10 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
   );
 
   const canNominateProgramExec =
-    Boolean(channel?.scope === 'program' && channel?.program_id) &&
+    Boolean(
+      (channel?.scope === 'program' || channel?.scope === 'program_level') &&
+        channel?.program_id,
+    ) &&
     (currentUser?.role === 'admin' ||
       (currentUser?.role === 'dept_exec' &&
         Number(currentUser.dept_id) === Number(channel?.dept_id)) ||
@@ -299,6 +310,7 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
   const { label: scopeLabel, Icon: ScopeIcon, bg: scopeBg } = scopeVisual(
     channel.scope,
     isDark,
+    channel.level,
   );
 
   const handleModeChange = (mode: ChatPostingMode) => {
@@ -342,7 +354,8 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
       await submitProgramExecNomination({
         targetUserId: nomineeTarget.user_id,
         programId: channel.program_id,
-        portfolio: nomineePortfolio.trim() || 'Program Executive',
+        execLevel: nomineeLevel,
+        portfolio: nomineePortfolio.trim() || `Level ${nomineeLevel} Program Executive`,
         notes: nomineeNotes.trim() || undefined,
       });
       toast.success('Nomination submitted for Super Admin approval.');
@@ -940,6 +953,7 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
                         },
                       ]}>
                       {req.program_name}
+                      {req.exec_level ? ` · Level ${req.exec_level}` : ''}
                     </Text>
                   </View>
                   <View
@@ -1083,7 +1097,9 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
                         },
                       ]}>
                       {member.is_native_manager
-                        ? formatRoleLabel(member.role)
+                        ? member.role === 'program_exec' && member.exec_level
+                          ? `Level ${member.exec_level} · ${formatRoleLabel(member.role)}`
+                          : formatRoleLabel(member.role)
                         : member.invite_role
                           ? member.invite_role === 'co_moderator'
                             ? 'Invited Co-Moderator'
@@ -1102,7 +1118,11 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
                       hitSlop={6}
                       onPress={() => {
                         hapticSelection();
+                        const defaultLvl =
+                          channel.level || member.current_level || '100';
                         setNomineeTarget(member);
+                        setNomineeLevel(defaultLvl);
+                        setNomineePortfolio(`Level ${defaultLvl} Program Executive`);
                         setNominateModalOpen(true);
                       }}
                       style={[
@@ -1372,9 +1392,49 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
                   textAlign: 'left',
                 },
               ]}>
-              Nominating {nomineeTarget?.name} as Program Executive for{' '}
-              {channel.name}. Super Admin approval is required before access is activated.
+              Nominating {nomineeTarget?.name} as Level {nomineeLevel} Program Executive.
+              Once approved, they will manage both the main programme group and the Level{' '}
+              {nomineeLevel} group.
             </Text>
+
+            <View
+              style={[
+                styles.segmentedTrack,
+                { backgroundColor: theme.surfaceSubtle },
+              ]}>
+              {(['100', '200', '300', '400'] as const).map((lvl) => {
+                const active = nomineeLevel === lvl;
+                return (
+                  <Pressable
+                    key={lvl}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      hapticSelection();
+                      setNomineeLevel(lvl);
+                      setNomineePortfolio(`Level ${lvl} Program Executive`);
+                    }}
+                    style={[
+                      styles.segmentedThumb,
+                      active && [
+                        styles.segmentedThumbActive,
+                        { backgroundColor: theme.surface },
+                      ],
+                    ]}>
+                    <Text
+                      style={[
+                        styles.segmentedText,
+                        {
+                          color: active ? theme.foreground : theme.secondary,
+                          fontFamily: roofiTypography.fontFamily.ui,
+                        },
+                      ]}>
+                      L{lvl}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
 
             <TextInput
               value={nomineePortfolio}

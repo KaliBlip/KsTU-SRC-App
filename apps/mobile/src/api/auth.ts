@@ -49,6 +49,8 @@ export interface ProgramOption {
   id: number;
   department_id: number;
   name: string;
+  program_type?: string | null;
+  level_count?: number | null;
 }
 
 export interface AcademicHierarchy {
@@ -248,7 +250,7 @@ export async function fetchAcademicHierarchy(): Promise<AcademicHierarchy> {
       .order('name', { ascending: true }),
     supabase
       .from('programs')
-      .select('id, department_id, name')
+      .select('id, department_id, name, program_type, level_count')
       .order('name', { ascending: true }),
   ]);
 

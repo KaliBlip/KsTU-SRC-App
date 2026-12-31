@@ -21,6 +21,7 @@ import {
   EXEC_TOGGLEABLE_MODULES,
   ROLE_LABELS,
   STAFF_ROLES,
+  levelsForProgram,
   type AcademicProgram,
   type AdminModuleKey,
   type Department,
@@ -83,6 +84,7 @@ export default function UsersAndRolesPage() {
   const [facultyId, setFacultyId] = useState<string>('');
   const [deptId, setDeptId] = useState<string>('');
   const [programId, setProgramId] = useState<string>('');
+  const [execLevel, setExecLevel] = useState<string>('100');
   const [selectedModules, setSelectedModules] = useState<AdminModuleKey[]>(DEFAULT_EXEC_MODULES);
   const [submitting, setSubmitting] = useState(false);
 
@@ -131,6 +133,16 @@ export default function UsersAndRolesPage() {
     return programs.filter((p) => String(p.department_id) === deptId);
   }, [programs, deptId]);
 
+  const selectedProgram = useMemo(
+    () => programs.find((p) => String(p.id) === programId) ?? null,
+    [programs, programId],
+  );
+
+  const availableExecLevels = useMemo(
+    () => levelsForProgram(selectedProgram?.program_type, selectedProgram?.level_count),
+    [selectedProgram],
+  );
+
   const openModal = (existing?: ExecutiveStaffRecord) => {
     if (existing) {
       setEditingExec(existing);
@@ -142,6 +154,7 @@ export default function UsersAndRolesPage() {
       setFacultyId(existing.faculty_id ? String(existing.faculty_id) : '');
       setDeptId(existing.dept_id ? String(existing.dept_id) : '');
       setProgramId(existing.program_id ? String(existing.program_id) : '');
+      setExecLevel(existing.exec_level || '100');
       setSelectedModules(
         existing.permissions && existing.permissions.length > 0
           ? existing.permissions
@@ -157,6 +170,7 @@ export default function UsersAndRolesPage() {
       setFacultyId('');
       setDeptId('');
       setProgramId('');
+      setExecLevel('100');
       setSelectedModules(DEFAULT_EXEC_MODULES);
     }
     setTimeout(() => dialogRef.current?.showModal(), 0);
@@ -187,8 +201,8 @@ export default function UsersAndRolesPage() {
       showToast('error', 'Please select both a faculty and a department.');
       return;
     }
-    if (selectedRole === 'program_exec' && (!facultyId || !deptId || !programId)) {
-      showToast('error', 'Please select faculty, department, and programme.');
+    if (selectedRole === 'program_exec' && (!facultyId || !deptId || !programId || !execLevel)) {
+      showToast('error', 'Please select faculty, department, programme, and academic level.');
       return;
     }
     if (selectedRole === 'exec' && selectedModules.length === 0) {
@@ -213,6 +227,7 @@ export default function UsersAndRolesPage() {
         ? Number(deptId)
         : null;
     const scopedProgramId = selectedRole === 'program_exec' ? Number(programId) : null;
+    const scopedExecLevel = selectedRole === 'program_exec' ? execLevel : null;
 
     const res = editingExec
       ? await updateExecutiveOfficer(editingExec.id, {
@@ -223,17 +238,23 @@ export default function UsersAndRolesPage() {
           faculty_id: scopedFacultyId,
           dept_id: scopedDeptId,
           program_id: scopedProgramId,
+          exec_level: scopedExecLevel,
           permissions: payloadPermissions,
         })
       : await inviteExecutiveOfficer({
           full_name: fullName.trim(),
           email: email.trim().toLowerCase(),
-          portfolio: portfolio.trim() || ROLE_LABELS[selectedRole],
+          portfolio:
+            portfolio.trim() ||
+            (selectedRole === 'program_exec' && scopedExecLevel
+              ? `Level ${scopedExecLevel} Program Executive`
+              : ROLE_LABELS[selectedRole]),
           role: selectedRole,
           academic_year: academicYear.trim(),
           faculty_id: scopedFacultyId,
           dept_id: scopedDeptId,
           program_id: scopedProgramId,
+          exec_level: scopedExecLevel,
           permissions: payloadPermissions,
         });
 
@@ -366,9 +387,10 @@ export default function UsersAndRolesPage() {
         : 'Assigned department';
     }
     if (exec.role === 'program_exec') {
+      const levelSuffix = exec.exec_level ? ` · Level ${exec.exec_level}` : '';
       return exec.program_name
-        ? `${exec.program_name}${exec.dept_name ? ` · ${exec.dept_name}` : ''}`
-        : 'Assigned programme (chat moderation only)';
+        ? `${exec.program_name}${levelSuffix}${exec.dept_name ? ` · ${exec.dept_name}` : ''}`
+        : `Assigned programme${levelSuffix} (chat moderation only)`;
     }
     if (!exec.permissions || exec.permissions.length === 0) {
       return 'All operational modules';
@@ -415,6 +437,7 @@ export default function UsersAndRolesPage() {
                 <div className="space-y-0.5">
                   <div className="text-sm font-semibold text-slate-900">
                     {req.target_name} · {req.program_name}
+                    {req.exec_level ? ` · Level ${req.exec_level}` : ''}
                   </div>
                   <div className="text-xs text-slate-500">
                     {req.portfolio} ({req.academic_year}) · Requested by {req.requested_by_name}
@@ -831,25 +854,49 @@ export default function UsersAndRolesPage() {
                   ) : null}
 
                   {selectedRole === 'program_exec' ? (
-                    <FormSelect
-                      id="exec-program"
-                      label="Programme"
-                      required
-                      value={programId}
-                      onChange={(e) => setProgramId(e.target.value)}
-                    >
-                      <option value="">Select programme...</option>
-                      {filteredPrograms.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </FormSelect>
+                    <>
+                      <FormSelect
+                        id="exec-program"
+                        label="Programme"
+                        required
+                        value={programId}
+                        onChange={(e) => {
+                          const nextId = e.target.value;
+                          setProgramId(nextId);
+                          const prog = programs.find((p) => String(p.id) === nextId);
+                          const valid = levelsForProgram(prog?.program_type, prog?.level_count);
+                          if (!valid.includes(execLevel as '100' | '200' | '300' | '400')) {
+                            setExecLevel(valid[0] ?? '100');
+                          }
+                        }}
+                      >
+                        <option value="">Select programme...</option>
+                        {filteredPrograms.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} ({p.program_type})
+                          </option>
+                        ))}
+                      </FormSelect>
+
+                      <FormSelect
+                        id="exec-level"
+                        label="Assigned level"
+                        required
+                        value={execLevel}
+                        onChange={(e) => setExecLevel(e.target.value)}
+                      >
+                        {availableExecLevels.map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            Level {lvl}
+                          </option>
+                        ))}
+                      </FormSelect>
+                    </>
                   ) : null}
                 </div>
                 <p className="text-xs text-slate-600">
                   {selectedRole === 'program_exec'
-                    ? 'Program Executives manage their Programme group chat in-app and get web access strictly for Chat Moderation.'
+                    ? 'Multiple Program Executives can be assigned per programme (one or more per level). Each manages both the main Programme group and their assigned Level group.'
                     : `Access includes Overview, targeted Announcements, Campus Resources, Chat Moderation, and the Student Directory strictly for this ${selectedRole === 'faculty_exec' ? 'faculty' : 'department'}.`}
                 </p>
               </div>

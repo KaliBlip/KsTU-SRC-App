@@ -9,6 +9,7 @@ import {
   Megaphone,
   Search,
   ShieldCheck,
+  Users,
   X,
 } from 'lucide-react-native';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -64,6 +65,13 @@ function scopeVisual(scope: ChatScope, isDark: boolean) {
         label: 'Department',
         Icon: Layers,
         bg: isDark ? '#1E3A2F' : '#0F766E',
+        fg: '#FFFFFF',
+      };
+    case 'program_level':
+      return {
+        label: 'Class Level',
+        Icon: Users,
+        bg: isDark ? '#312E81' : '#4F46E5',
         fg: '#FFFFFF',
       };
     case 'program':

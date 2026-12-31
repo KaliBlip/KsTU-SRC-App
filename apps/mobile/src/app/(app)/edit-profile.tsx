@@ -1,4 +1,5 @@
 /* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
+import { levelsForProgram } from '@kstu-src/shared';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -189,6 +190,13 @@ export default function EditProfileScreen() {
   const selectedFaculty = faculties.find((f) => f.id === selectedFacultyId);
   const selectedDept = departments.find((d) => d.id === selectedDeptId);
   const selectedProgram = programs.find((p) => p.id === selectedProgramId);
+  const availableLevels = useMemo(
+    () =>
+      selectedProgram
+        ? levelsForProgram(selectedProgram.program_type, selectedProgram.level_count)
+        : [...LEVELS],
+    [selectedProgram],
+  );
 
   const pickerConfig = useMemo(() => {
     if (activePicker === 'faculty') {
@@ -219,8 +227,8 @@ export default function EditProfileScreen() {
       return {
         title: 'Select Level',
         placeholder: 'Search levels...',
-        items: LEVELS.map((l, i) => ({ id: i, name: `Level ${l}` })) as PickerItem[],
-        selectedId: LEVELS.indexOf(level as (typeof LEVELS)[number]),
+        items: availableLevels.map((l, i) => ({ id: i, name: `Level ${l}` })) as PickerItem[],
+        selectedId: availableLevels.indexOf(level as (typeof LEVELS)[number]),
       };
     }
     if (activePicker === 'year') {
@@ -242,6 +250,7 @@ export default function EditProfileScreen() {
     faculties,
     departments,
     programs,
+    availableLevels,
     selectedFacultyId,
     selectedDeptId,
     selectedProgramId,
@@ -268,8 +277,13 @@ export default function EditProfileScreen() {
       setSelectedProgramId(null);
     } else if (activePicker === 'program') {
       setSelectedProgramId(id);
+      const prog = programs.find((p) => p.id === id);
+      const valid = levelsForProgram(prog?.program_type, prog?.level_count);
+      if (!valid.includes(level as (typeof LEVELS)[number])) {
+        setLevel(valid[0] ?? '100');
+      }
     } else if (activePicker === 'level') {
-      setLevel(LEVELS[id]);
+      setLevel(availableLevels[id] ?? '100');
     } else if (activePicker === 'year') {
       setCompletionYear(String(id));
     }

@@ -13,11 +13,14 @@ import {
 } from '@/lib/governance-api';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/lib/toast';
-import type {
-  Faculty,
-  Department,
-  AcademicProgram,
-  StudentProfileRecord,
+import {
+  PROGRAM_TYPE_OPTIONS,
+  levelsForProgram,
+  type Faculty,
+  type Department,
+  type AcademicProgram,
+  type ProgramType,
+  type StudentProfileRecord,
 } from '@kstu-src/shared';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
@@ -52,11 +55,11 @@ export default function AcademicsRegistryPage() {
   const [itemCode, setItemCode] = useState('');
   const [selectedFacultyId, setSelectedFacultyId] = useState<number>(1);
   const [selectedDeptId, setSelectedDeptId] = useState<number>(101);
-  const [degreeType, setDegreeType] = useState<'BTech' | 'HND' | 'MTech' | 'Diploma'>('BTech');
-  const [durationYears, setDurationYears] = useState<number>(4);
+  const [programType, setProgramType] = useState<ProgramType>('B.TECH');
   const [saving, setSaving] = useState(false);
   const [nominatingId, setNominatingId] = useState<string | null>(null);
   const [nomineeConfirm, setNomineeConfirm] = useState<StudentProfileRecord | null>(null);
+  const [nomineeLevel, setNomineeLevel] = useState<string>('100');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const nominateDialogRef = useRef<HTMLDialogElement>(null);
 
@@ -65,6 +68,12 @@ export default function AcademicsRegistryPage() {
       toast.error('Nomination unavailable', 'Student has not completed their programme selection.');
       return;
     }
+    const prog = programs.find((p) => p.id === s.program_id);
+    const validLevels = levelsForProgram(prog?.program_type, prog?.level_count);
+    const defaultLevel = validLevels.includes(s.current_level)
+      ? s.current_level
+      : validLevels[0] ?? '100';
+    setNomineeLevel(defaultLevel);
     setNomineeConfirm(s);
     nominateDialogRef.current?.showModal();
   };
@@ -82,6 +91,7 @@ export default function AcademicsRegistryPage() {
     const res = await submitProgramExecNomination({
       target_user_id: s.id,
       program_id: programId,
+      exec_level: nomineeLevel,
     });
     setNominatingId(null);
     closeNominateDialog();
@@ -158,11 +168,13 @@ export default function AcademicsRegistryPage() {
       const created = await saveProgram({
         department_id: selectedDeptId,
         name: itemName,
-        degree_type: degreeType,
-        duration_years: durationYears,
+        program_type: programType,
       });
       setPrograms((prev) => [created, ...prev]);
-      toast.success('Programme Added', `Added "${created.name}".`);
+      toast.success(
+        'Programme Added',
+        `Added "${created.name}" (${created.program_type}, ${created.level_count} ${created.level_count === 1 ? 'level' : 'levels'}).`,
+      );
     }
     setSaving(false);
     closeModal();
@@ -183,10 +195,15 @@ export default function AcademicsRegistryPage() {
   const tables = {
     programs: {
       caption: 'Programmes',
-      head: ['Programme', 'Department', 'Type', 'Duration'],
+      head: ['Programme', 'Department', 'Type', 'Levels'],
       rows: programs.map((p) => ({
         key: p.id,
-        cells: [p.name, p.department_name, p.degree_type, `${p.duration_years} years`],
+        cells: [
+          p.name,
+          p.department_name,
+          p.program_type,
+          `${p.level_count} ${p.level_count === 1 ? 'level' : 'levels'}`,
+        ],
       })),
     },
     departments: {
@@ -432,33 +449,18 @@ export default function AcademicsRegistryPage() {
                     ))}
                   </FormSelect>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <FormSelect
-                      id="prog-degree"
-                      label="Type"
-                      value={degreeType}
-                      onChange={(e) =>
-                        setDegreeType(
-                          e.target.value as 'BTech' | 'HND' | 'MTech' | 'Diploma',
-                        )
-                      }
-                    >
-                      <option value="BTech">BTech (4 Years)</option>
-                      <option value="HND">HND (3 Years)</option>
-                      <option value="MTech">MTech (2 Years)</option>
-                      <option value="Diploma">Diploma (2 Years)</option>
-                    </FormSelect>
-
-                    <FormField
-                      id="prog-duration"
-                      label="Duration in years"
-                      type="number"
-                      min={1}
-                      max={6}
-                      value={durationYears}
-                      onChange={(e) => setDurationYears(Number(e.target.value))}
-                    />
-                  </div>
+                  <FormSelect
+                    id="prog-type"
+                    label="Programme type"
+                    value={programType}
+                    onChange={(e) => setProgramType(e.target.value as ProgramType)}
+                  >
+                    {PROGRAM_TYPE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </FormSelect>
                 </>
               ) : null}
 
@@ -516,11 +518,26 @@ export default function AcademicsRegistryPage() {
                 Nominate Program Executive?
               </h3>
               <p className="text-sm text-slate-600 mt-1">
-                Nominate {nomineeConfirm.full_name} as Program Executive for{' '}
-                {nomineeConfirm.program_name}. A Super Admin must approve before access is
-                activated.
+                Nominate {nomineeConfirm.full_name} as Level {nomineeLevel} Program Executive
+                for {nomineeConfirm.program_name}. Once approved by a Super Admin, they will
+                manage both the main programme group and the Level {nomineeLevel} group.
               </p>
             </div>
+            <FormSelect
+              id="nominate-exec-level"
+              label="Assigned level"
+              value={nomineeLevel}
+              onChange={(e) => setNomineeLevel(e.target.value)}
+            >
+              {levelsForProgram(
+                programs.find((p) => p.id === nomineeConfirm.program_id)?.program_type,
+                programs.find((p) => p.id === nomineeConfirm.program_id)?.level_count,
+              ).map((lvl) => (
+                <option key={lvl} value={lvl}>
+                  Level {lvl}
+                </option>
+              ))}
+            </FormSelect>
             <div className="flex items-center justify-end gap-2 pt-2">
               <PillButton type="button" variant="subtle" onClick={closeNominateDialog}>
                 Cancel

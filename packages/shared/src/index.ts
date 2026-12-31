@@ -250,10 +250,53 @@ export interface Department {
   updated_at: string;
 }
 
+export type ProgramType = 'HND' | 'DIPLOMA' | 'B.TECH' | 'B.ENG' | 'PRE-ENGINEERING';
+export type AcademicLevel = '100' | '200' | '300' | '400';
+
+export const PROGRAM_TYPE_OPTIONS: {
+  value: ProgramType;
+  label: string;
+  levelCount: 1 | 3 | 4;
+}[] = [
+  { value: 'B.TECH', label: 'B.Tech (4 Levels)', levelCount: 4 },
+  { value: 'B.ENG', label: 'B.Eng (4 Levels)', levelCount: 4 },
+  { value: 'HND', label: 'HND (3 Levels)', levelCount: 3 },
+  { value: 'DIPLOMA', label: 'Diploma (1 Level)', levelCount: 1 },
+  { value: 'PRE-ENGINEERING', label: 'Pre-Engineering (1 Level)', levelCount: 1 },
+];
+
+export function levelCountForProgramType(type?: string | null): 1 | 3 | 4 {
+  switch ((type || '').toUpperCase().trim()) {
+    case 'HND':
+      return 3;
+    case 'DIPLOMA':
+    case 'PRE-ENGINEERING':
+      return 1;
+    case 'B.ENG':
+    case 'B.TECH':
+    default:
+      return 4;
+  }
+}
+
+export function levelsForProgram(
+  programType?: string | null,
+  levelCount?: number | null,
+): AcademicLevel[] {
+  const count =
+    levelCount && [1, 3, 4].includes(levelCount)
+      ? levelCount
+      : levelCountForProgramType(programType);
+  const all: AcademicLevel[] = ['100', '200', '300', '400'];
+  return all.slice(0, count);
+}
+
 export interface Program {
   id: number;
   department_id: number;
   name: string;
+  program_type: ProgramType;
+  level_count: 1 | 3 | 4;
   created_at: string;
   updated_at: string;
 }
@@ -261,8 +304,6 @@ export interface Program {
 export interface AcademicProgram extends Program {
   department_name?: string;
   faculty_name?: string;
-  degree_type: 'BTech' | 'HND' | 'MTech' | 'Diploma';
-  duration_years: number;
   status: number;
 }
 
@@ -283,6 +324,7 @@ export interface Profile {
   user_img: string | null;
   phone: string | null;
   current_level: string | null;
+  exec_level?: string | null;
   current_sem: number | null;
   faculty_id: number | null;
   dept_id: number | null;
@@ -705,6 +747,7 @@ export interface ExecutiveStaffRecord {
   dept_name?: string | null;
   program_id?: number | null;
   program_name?: string | null;
+  exec_level?: string | null;
   permissions?: AdminModuleKey[] | null;
   status: 'active' | 'invited' | 'revoked';
   revoked_at?: string | null;
@@ -725,6 +768,7 @@ export interface ExecRoleRequest {
   dept_name: string;
   program_id: number;
   program_name: string;
+  exec_level: string | null;
   portfolio: string;
   academic_year: string;
   notes: string | null;
@@ -824,7 +868,7 @@ export interface CampusResource {
 // SCOPED GROUP MESSAGING & MODERATION
 // =========================================================
 
-export type ChatScope = 'general' | 'faculty' | 'department' | 'program';
+export type ChatScope = 'general' | 'faculty' | 'department' | 'program' | 'program_level';
 export type ChatPostingMode = 'open' | 'executives_only' | 'locked';
 export type ChatNotificationLevel = 'all' | 'mentions_and_execs' | 'muted';
 export type ChatInviteRole = 'speaker' | 'co_moderator';
@@ -843,6 +887,7 @@ export interface ChatChannel {
   faculty_id: number | null;
   dept_id: number | null;
   program_id: number | null;
+  level: string | null;
   name: string;
   description: string;
   posting_mode: ChatPostingMode;
@@ -944,6 +989,7 @@ export interface ChatChannelMember {
   role: UserRole;
   portfolio: string | null;
   current_level: string | null;
+  exec_level?: string | null;
   is_native_manager: boolean;
   invite_role: ChatInviteRole | null;
   is_muted: boolean;
@@ -984,6 +1030,7 @@ export interface ModerationChannelSummary {
   faculty_id: number | null;
   dept_id: number | null;
   program_id: number | null;
+  level: string | null;
   name: string;
   description: string;
   posting_mode: ChatPostingMode;

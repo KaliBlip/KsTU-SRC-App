@@ -44,8 +44,16 @@ interface ManageExecRequestBody {
   faculty_id?: number | null;
   dept_id?: number | null;
   program_id?: number | null;
+  exec_level?: string | null;
   permissions?: string[] | null;
   redirect_to?: string;
+}
+
+const VALID_EXEC_LEVELS = new Set(['100', '200', '300', '400']);
+
+function normalizeExecLevel(raw?: string | null): string | null {
+  const trimmed = (raw || '').trim();
+  return VALID_EXEC_LEVELS.has(trimmed) ? trimmed : null;
 }
 
 const VALID_STAFF_ROLES = new Set<StaffRole>([
@@ -165,20 +173,38 @@ Deno.serve(async (req: Request) => {
     return count ?? 0;
   }
 
-  function validateScope(
+  async function validateScope(
     role: StaffRole,
     facultyId?: number | null,
     deptId?: number | null,
     programId?: number | null,
-  ): string | null {
+    execLevel?: string | null,
+  ): Promise<string | null> {
     if (role === 'faculty_exec' && !facultyId) {
       return 'Faculty Executive requires a faculty_id assignment.';
     }
     if (role === 'dept_exec' && (!facultyId || !deptId)) {
       return 'Department Executive requires both faculty_id and dept_id assignments.';
     }
-    if (role === 'program_exec' && (!facultyId || !deptId || !programId)) {
-      return 'Program Executive requires faculty_id, dept_id, and program_id assignments.';
+    if (role === 'program_exec') {
+      if (!facultyId || !deptId || !programId) {
+        return 'Program Executive requires faculty_id, dept_id, and program_id assignments.';
+      }
+      if (!execLevel || !VALID_EXEC_LEVELS.has(execLevel)) {
+        return 'Program Executive requires a valid academic level (100, 200, 300, or 400).';
+      }
+      const { data: prog } = await adminClient
+        .from('programs')
+        .select('id, level_count')
+        .eq('id', programId)
+        .maybeSingle();
+      if (!prog) {
+        return 'Selected programme was not found.';
+      }
+      const maxLevel = Number(prog.level_count ?? 4) * 100;
+      if (Number(execLevel) > maxLevel) {
+        return `Level ${execLevel} exceeds the maximum level (${maxLevel}) for this programme.`;
+      }
     }
     return null;
   }
@@ -244,6 +270,7 @@ Deno.serve(async (req: Request) => {
 
     const reviewed = Array.isArray(reviewRows) ? reviewRows[0] : reviewRows;
     const permissions = ['chat_moderation'];
+    const resolvedExecLevel = reviewed?.exec_level ?? reqRow.exec_level ?? null;
 
     const { error: authPromoteErr } = await adminClient.auth.admin.updateUserById(
       reqRow.target_user_id,
@@ -255,6 +282,7 @@ Deno.serve(async (req: Request) => {
           faculty_id: reviewed?.faculty_id ?? reqRow.faculty_id,
           dept_id: reviewed?.dept_id ?? reqRow.dept_id,
           program_id: reviewed?.program_id ?? reqRow.program_id,
+          exec_level: resolvedExecLevel,
           permissions,
           revoked_exec: false,
         },
@@ -277,12 +305,18 @@ Deno.serve(async (req: Request) => {
       })
       .eq('id', reqRow.target_user_id);
 
+    const { data: promotedProfile } = await adminClient
+      .from('profiles')
+      .select('name')
+      .eq('id', reqRow.target_user_id)
+      .maybeSingle();
+
     return jsonResponse({
       success: true,
       request_id: requestId,
       user_id: reqRow.target_user_id,
       status: 'approved',
-      message: `Approved ${targetUser.name} as Program Executive.`,
+      message: `Approved ${promotedProfile?.name || 'student'} as ${resolvedExecLevel ? `Level ${resolvedExecLevel} ` : ''}Program Executive.`,
     });
   }
 
@@ -300,13 +334,19 @@ Deno.serve(async (req: Request) => {
         : null;
     const programId =
       targetRole === 'program_exec' ? body.program_id ?? null : null;
+    const execLevel =
+      targetRole === 'program_exec' ? normalizeExecLevel(body.exec_level) : null;
     const permissions =
       targetRole === 'exec' && Array.isArray(body.permissions)
         ? body.permissions
         : targetRole === 'program_exec'
           ? ['chat_moderation']
           : null;
-    const portfolio = (body.portfolio || '').trim() || defaultPortfolioForRole(targetRole);
+    const defaultPort =
+      targetRole === 'program_exec' && execLevel
+        ? `Level ${execLevel} Program Executive`
+        : defaultPortfolioForRole(targetRole);
+    const portfolio = (body.portfolio || '').trim() || defaultPort;
     const academicYear = (body.academic_year || '').trim() || '2025/2026';
 
     if (!email || !fullName) {
@@ -316,7 +356,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const scopeErr = validateScope(targetRole, facultyId, deptId, programId);
+    const scopeErr = await validateScope(targetRole, facultyId, deptId, programId, execLevel);
     if (scopeErr) return jsonResponse({ error: scopeErr }, 400);
 
     const nowIso = new Date().toISOString();
@@ -324,7 +364,7 @@ Deno.serve(async (req: Request) => {
     // Check if a profile with this email already exists (e.g. existing student)
     const { data: existingProfile } = await adminClient
       .from('profiles')
-      .select('id, email, name, role')
+      .select('id, email, name, role, current_level')
       .ilike('email', email)
       .maybeSingle();
 
@@ -337,6 +377,7 @@ Deno.serve(async (req: Request) => {
           faculty_id: facultyId,
           dept_id: deptId,
           program_id: programId,
+          exec_level: execLevel,
           permissions,
           revoked_exec: false,
         },
@@ -352,6 +393,8 @@ Deno.serve(async (req: Request) => {
           faculty_id: facultyId,
           dept_id: deptId,
           program_id: programId,
+          exec_level: execLevel,
+          current_level: existingProfile.current_level || execLevel,
           permissions,
           status: 1,
           revoked_at: null,
@@ -407,6 +450,7 @@ Deno.serve(async (req: Request) => {
         faculty_id: facultyId,
         dept_id: deptId,
         program_id: programId,
+        exec_level: execLevel,
         permissions,
         revoked_exec: false,
       },
@@ -423,6 +467,8 @@ Deno.serve(async (req: Request) => {
         faculty_id: facultyId,
         dept_id: deptId,
         program_id: programId,
+        exec_level: execLevel,
+        current_level: execLevel,
         permissions,
         profile_completed: true,
         status: 1,
@@ -448,7 +494,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: targetProfile, error: targetError } = await adminClient
     .from('profiles')
-    .select('id, email, name, role, status, previous_role, faculty_id, dept_id, program_id, portfolio, academic_year, permissions')
+    .select('id, email, name, role, status, previous_role, faculty_id, dept_id, program_id, exec_level, current_level, portfolio, academic_year, permissions')
     .eq('id', targetUserId)
     .single();
 
@@ -491,8 +537,16 @@ Deno.serve(async (req: Request) => {
       newRole === 'program_exec'
         ? (body.program_id !== undefined ? body.program_id : targetProfile.program_id)
         : null;
+    const execLevel =
+      newRole === 'program_exec'
+        ? normalizeExecLevel(
+            body.exec_level !== undefined
+              ? body.exec_level
+              : (targetProfile.exec_level ?? targetProfile.current_level),
+          )
+        : null;
 
-    const scopeErr = validateScope(newRole, facultyId, deptId, programId);
+    const scopeErr = await validateScope(newRole, facultyId, deptId, programId, execLevel);
     if (scopeErr) return jsonResponse({ error: scopeErr }, 400);
 
     const permissions =
@@ -501,10 +555,14 @@ Deno.serve(async (req: Request) => {
         : newRole === 'program_exec'
           ? ['chat_moderation']
           : null;
+    const defaultPort =
+      newRole === 'program_exec' && execLevel
+        ? `Level ${execLevel} Program Executive`
+        : defaultPortfolioForRole(newRole);
     const portfolio =
       body.portfolio !== undefined
-        ? body.portfolio.trim() || defaultPortfolioForRole(newRole)
-        : targetProfile.portfolio || defaultPortfolioForRole(newRole);
+        ? body.portfolio.trim() || defaultPort
+        : targetProfile.portfolio || defaultPort;
     const academicYear =
       body.academic_year !== undefined
         ? body.academic_year.trim() || '2025/2026'
@@ -521,6 +579,7 @@ Deno.serve(async (req: Request) => {
         faculty_id: facultyId,
         dept_id: deptId,
         program_id: programId,
+        exec_level: execLevel,
         permissions,
         updated_at: new Date().toISOString(),
       })
@@ -538,6 +597,7 @@ Deno.serve(async (req: Request) => {
         faculty_id: facultyId,
         dept_id: deptId,
         program_id: programId,
+        exec_level: execLevel,
         permissions,
       },
     });

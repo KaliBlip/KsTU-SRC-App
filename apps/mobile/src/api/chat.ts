@@ -410,6 +410,7 @@ export async function searchInvitableExecutives(
 export async function submitProgramExecNomination(input: {
   targetUserId: string;
   programId: number;
+  execLevel?: string | null;
   portfolio?: string;
   academicYear?: string;
   notes?: string;
@@ -420,6 +421,7 @@ export async function submitProgramExecNomination(input: {
     p_portfolio: input.portfolio ?? 'Program Executive',
     p_academic_year: input.academicYear ?? undefined,
     p_notes: input.notes ?? null,
+    p_exec_level: input.execLevel ?? null,
   });
   if (error) throw new Error(error.message || 'Could not submit nomination.');
   return Number(data);

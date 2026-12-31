@@ -1,14 +1,16 @@
 import { supabase } from './supabase';
-import type {
-  AdminModuleKey,
-  Faculty,
-  Department,
-  AcademicProgram,
-  StaffRole,
-  StudentProfileRecord,
-  ExecutiveStaffRecord,
-  ExecRoleRequest,
-  AuditLogEntry,
+import {
+  levelCountForProgramType,
+  type AdminModuleKey,
+  type Faculty,
+  type Department,
+  type AcademicProgram,
+  type ProgramType,
+  type StaffRole,
+  type StudentProfileRecord,
+  type ExecutiveStaffRecord,
+  type ExecRoleRequest,
+  type AuditLogEntry,
 } from '@kstu-src/shared';
 
 function deriveShortCode(name: string): string {
@@ -20,12 +22,13 @@ function deriveShortCode(name: string): string {
   return (words.map((w) => w[0]).join('') || name.slice(0, 4)).toUpperCase().slice(0, 8);
 }
 
-function inferDegreeType(name: string): 'BTech' | 'HND' | 'MTech' | 'Diploma' {
+function inferProgramType(name: string): ProgramType {
   const lower = name.toLowerCase();
-  if (lower.startsWith('mtech') || lower.includes('master')) return 'MTech';
-  if (lower.startsWith('hnd')) return 'HND';
-  if (lower.startsWith('diploma')) return 'Diploma';
-  return 'BTech';
+  if (/(^|\s)pre[-\s]?eng/.test(lower)) return 'PRE-ENGINEERING';
+  if (/(^|\s)diploma\b/.test(lower)) return 'DIPLOMA';
+  if (/(^|\s)hnd\b/.test(lower)) return 'HND';
+  if (/(^|\s)b\.?\s*eng\b/.test(lower)) return 'B.ENG';
+  return 'B.TECH';
 }
 
 // =========================================================
@@ -148,13 +151,19 @@ export async function getPrograms(): Promise<AcademicProgram[]> {
     return data.map((row: Record<string, unknown>) => {
       const dept = row.department as { name?: string; faculty?: { name?: string } | null } | null;
       const name = String(row.name || '');
-      const degree = inferDegreeType(name);
+      const rawType = typeof row.program_type === 'string' && row.program_type.trim()
+        ? (row.program_type.trim().toUpperCase() as ProgramType)
+        : inferProgramType(name);
+      const rawCount = Number(row.level_count);
+      const levelCount = ([1, 3, 4].includes(rawCount)
+        ? rawCount
+        : levelCountForProgramType(rawType)) as 1 | 3 | 4;
       return {
         id: Number(row.id),
         department_id: Number(row.department_id),
         name,
-        degree_type: degree,
-        duration_years: degree === 'BTech' ? 4 : degree === 'HND' ? 3 : 2,
+        program_type: rawType,
+        level_count: levelCount,
         status: Number(row.status ?? 1),
         created_at: String(row.created_at || ''),
         updated_at: String(row.updated_at || ''),
@@ -171,17 +180,21 @@ export async function getPrograms(): Promise<AcademicProgram[]> {
 export async function saveProgram(input: {
   department_id: number;
   name: string;
-  degree_type: 'BTech' | 'HND' | 'MTech' | 'Diploma';
-  duration_years: number;
+  program_type: ProgramType;
 }): Promise<AcademicProgram> {
   const now = new Date().toISOString();
+  const levelCount = levelCountForProgramType(input.program_type);
   const { data, error } = await supabase
     .from('programs')
     .insert({
       department_id: input.department_id,
       name: input.name.trim(),
+      program_type: input.program_type,
+      level_count: levelCount,
     })
-    .select('id, created_at, updated_at, department:departments(name, faculty:faculties(name))')
+    .select(
+      'id, program_type, level_count, created_at, updated_at, department:departments(name, faculty:faculties(name))',
+    )
     .single();
 
   if (error || !data?.id) {
@@ -195,8 +208,8 @@ export async function saveProgram(input: {
     department_name: dept?.name || 'KsTU Department',
     faculty_name: dept?.faculty?.name || 'KsTU Faculty',
     name: input.name.trim(),
-    degree_type: input.degree_type,
-    duration_years: input.duration_years,
+    program_type: (data.program_type as ProgramType) || input.program_type,
+    level_count: (Number(data.level_count) || levelCount) as 1 | 3 | 4,
     status: 1,
     created_at: String(data.created_at || now),
     updated_at: String(data.updated_at || now),
@@ -299,7 +312,7 @@ export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
     const { data, error } = await supabase
       .from('profiles')
       .select(
-        'id, name, email, role, previous_role, portfolio, academic_year, faculty_id, dept_id, program_id, permissions, status, revoked_at, last_seen, created_at, faculty:faculties(name), department:departments(name), program:programs(name)',
+        'id, name, email, role, previous_role, portfolio, academic_year, faculty_id, dept_id, program_id, exec_level, current_level, permissions, status, revoked_at, last_seen, created_at, faculty:faculties(name), department:departments(name), program:programs(name)',
       )
       .or('role.in.(admin,exec,faculty_exec,dept_exec,program_exec),revoked_at.not.is.null')
       .order('created_at', { ascending: false });
@@ -353,6 +366,9 @@ export async function getExecutiveRoster(): Promise<ExecutiveStaffRecord[]> {
         dept_name: dept?.name ?? null,
         program_id: row.program_id ? Number(row.program_id) : null,
         program_name: prog?.name ?? null,
+        exec_level:
+          (row.exec_level as string | null) ??
+          (displayRole === 'program_exec' ? ((row.current_level as string | null) ?? null) : null),
         permissions: Array.isArray(row.permissions)
           ? (row.permissions as AdminModuleKey[])
           : null,
@@ -377,6 +393,7 @@ export interface SaveExecutiveInput {
   faculty_id?: number | null;
   dept_id?: number | null;
   program_id?: number | null;
+  exec_level?: string | null;
   permissions?: AdminModuleKey[] | null;
 }
 
@@ -563,6 +580,7 @@ export async function getExecRoleRequests(
 export async function submitProgramExecNomination(input: {
   target_user_id: string;
   program_id: number;
+  exec_level?: string | null;
   portfolio?: string;
   academic_year?: string;
   notes?: string;
@@ -574,6 +592,7 @@ export async function submitProgramExecNomination(input: {
       p_portfolio: input.portfolio?.trim() || 'Program Executive',
       p_academic_year: input.academic_year?.trim() || currentAcademicYear(),
       p_notes: input.notes?.trim() || null,
+      p_exec_level: input.exec_level?.trim() || null,
     });
     if (error) {
       return { success: false, message: error.message };
