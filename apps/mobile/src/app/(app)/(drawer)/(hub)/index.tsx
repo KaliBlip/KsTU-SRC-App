@@ -25,8 +25,8 @@ import {
 import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { ExecutivesCarousel } from '@/components/ExecutivesCarousel';
 import { NoticeStoriesStrip } from '@/components/NoticeStoriesStrip';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { SeeAllButton } from '@/components/ui/SeeAllButton';
-import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import {
   BottomTabInset,
@@ -46,28 +46,44 @@ import { useTheme } from '@/theme/useTheme';
 
 const QUICK_ACTIONS = [
   {
-    label: 'Campus Map',
+    label: 'Map',
+    accessibilityLabel: 'Campus Map',
     href: '/map',
     icon: MapPin,
-    tone: 'sage' as const,
+    lightBg: '#ECFDF5',
+    darkBg: 'rgba(16, 185, 129, 0.16)',
+    tint: '#059669',
+    darkTint: '#34D399',
   },
   {
     label: 'Scholarships',
+    accessibilityLabel: 'Scholarships',
     href: '/welfare/apply?tab=scholarship',
     icon: GraduationCap,
-    tone: 'personal' as const,
+    lightBg: '#EEF2FF',
+    darkBg: 'rgba(30, 69, 251, 0.2)',
+    tint: brandPalette.ultramarineBlue,
+    darkTint: '#818CF8',
   },
   {
     label: 'Claims',
+    accessibilityLabel: 'Welfare Claims',
     href: '/welfare/apply?tab=claim',
     icon: HeartHandshake,
-    tone: 'company' as const,
+    lightBg: '#FEF3C7',
+    darkBg: 'rgba(245, 158, 11, 0.18)',
+    tint: '#B45309',
+    darkTint: '#FBBF24',
   },
   {
     label: 'Library',
+    accessibilityLabel: 'Campus Library',
     href: '/library',
     icon: BookOpen,
-    tone: 'personal' as const,
+    lightBg: '#F3E8FF',
+    darkBg: 'rgba(168, 85, 247, 0.18)',
+    tint: '#7E22CE',
+    darkTint: '#C084FC',
   },
 ];
 
@@ -194,45 +210,58 @@ export default function HubHomeScreen() {
           isLoading={noticesQuery.isLoading}
         />
 
-        {/* Horizontal Quick Access Strip */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.quickStrip}>
+        {/* 4-Column Quick Access Grid */}
+        <View style={styles.quickGrid}>
           {QUICK_ACTIONS.map((action) => {
             const Icon = action.icon;
-            const palette = theme[action.tone];
+            const isDark = theme.scheme === 'dark';
             return (
-              <Pressable
+              <PressableScale
                 key={action.href}
-                onPress={() => router.push(action.href as never)}
-                style={({ pressed }) => [pressed && styles.pressed]}>
-                <SurfaceCard style={styles.quickPill}>
-                  <View
-                    style={[
-                      styles.iconWrap,
-                      {
-                        backgroundColor: palette.surface,
-                        borderColor: palette.edge,
-                      },
-                    ]}>
-                    <Icon size={17} color={palette.ink} strokeWidth={1.8} />
-                  </View>
-                  <Text
-                    style={[
-                      styles.quickLabel,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}>
-                    {action.label}
-                  </Text>
-                </SurfaceCard>
-              </Pressable>
+                pressedScale={0.95}
+                accessibilityRole="button"
+                accessibilityLabel={action.accessibilityLabel}
+                onPress={() => {
+                  hapticSelection();
+                  router.push(action.href as never);
+                }}
+                style={[
+                  styles.quickTile,
+                  {
+                    backgroundColor: theme.surface,
+                    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+                    borderColor: 'rgba(255,255,255,0.08)',
+                  },
+                  !isDark && styles.quickTileShadow,
+                ]}>
+                <View
+                  style={[
+                    styles.quickIconBox,
+                    { backgroundColor: isDark ? action.darkBg : action.lightBg },
+                  ]}>
+                  <Icon
+                    size={20}
+                    color={isDark ? action.darkTint : action.tint}
+                    strokeWidth={1.9}
+                  />
+                </View>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                  style={[
+                    styles.quickLabel,
+                    {
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.ui,
+                    },
+                  ]}>
+                  {action.label}
+                </Text>
+              </PressableScale>
             );
           })}
-        </ScrollView>
+        </View>
 
         {/* Horizontal Collection of SRC Executives */}
         <ExecutivesCarousel />
@@ -324,27 +353,45 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
   },
-  quickStrip: {
-    paddingHorizontal: roofiSpacing[5],
-    gap: roofiSpacing[2],
-  },
-  quickPill: {
+  quickGrid: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[2],
-    paddingHorizontal: roofiSpacing[3],
-    paddingVertical: roofiSpacing[2],
-    borderRadius: roofiRadii.pill,
+    paddingHorizontal: roofiSpacing[5],
+    gap: 10,
   },
-  iconWrap: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 1,
+  quickTile: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    borderRadius: 18,
+    borderCurve: 'continuous',
+  },
+  quickTileShadow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.05,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 3 },
+      },
+      android: { elevation: 2 },
+    }),
+  },
+  quickIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickLabel: { fontSize: 13 },
+  quickLabel: {
+    fontSize: 11.5,
+    letterSpacing: -0.1,
+    textAlign: 'center',
+  },
   feedSection: {
     gap: 0,
   },
