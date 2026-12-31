@@ -78,10 +78,10 @@ export default function AboutScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { topInset } = useScrollHeader();
-  const version = Constants.expoConfig?.version ?? '1.6.1';
+  const version = Constants.expoConfig?.version ?? '1.7.0';
   const buildNumber =
     Constants.expoConfig?.ios?.buildNumber ??
-    String(Constants.expoConfig?.android?.versionCode ?? '2');
+    String(Constants.expoConfig?.android?.versionCode ?? '39');
 
   const isDark = theme.scheme === 'dark';
 
