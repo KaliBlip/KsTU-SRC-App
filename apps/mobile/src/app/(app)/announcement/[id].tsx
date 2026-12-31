@@ -19,7 +19,6 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -109,8 +108,8 @@ function AnnouncementDetailContent({ numericId }: { numericId: number }) {
     hapticLight();
     if (!isLiked && !reduceMotion) {
       heartScale.value = withSequence(
-        withTiming(1.18, { duration: 120, easing: roofiMotion.easeOut }),
-        withSpring(1, roofiMotion.spring),
+        withTiming(1.18, { duration: 100, easing: roofiMotion.easeOut }),
+        withTiming(1, { duration: 160, easing: roofiMotion.easeOut }),
       );
     }
     likeMutation.mutate(!isLiked, {

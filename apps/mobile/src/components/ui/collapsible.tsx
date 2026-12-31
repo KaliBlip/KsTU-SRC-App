@@ -1,16 +1,15 @@
 import { SymbolView } from 'expo-symbols';
 import { PropsWithChildren, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { roofiMotion, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
-  const reduceMotion = useReducedMotion();
   const theme = useTheme();
 
   return (
@@ -33,7 +32,9 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
         <ThemedText type="small">{title}</ThemedText>
       </Pressable>
       {isOpen && (
-        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)}>
+        <Animated.View
+          entering={FadeIn.duration(180).easing(roofiMotion.easeOut)}
+          exiting={FadeOut.duration(140).easing(roofiMotion.easeOut)}>
           <ThemedView type="backgroundElement" style={styles.content}>
             {children}
           </ThemedView>

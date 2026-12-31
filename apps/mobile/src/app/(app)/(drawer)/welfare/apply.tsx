@@ -21,7 +21,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -55,6 +55,12 @@ export default function WelfareApplyScreen() {
   const segWidth = useSharedValue(0);
   const segHeight = useSharedValue(38);
   const segOpacity = useSharedValue(0);
+  const segPillStyle = useAnimatedStyle(() => ({
+    opacity: segOpacity.value,
+    width: segWidth.value,
+    height: segHeight.value,
+    transform: [{ translateX: segX.value }],
+  }));
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ tab?: string }>();
 
@@ -126,12 +132,7 @@ export default function WelfareApplyScreen() {
                     borderRadius: roofiRadii.pill,
                     backgroundColor: isDark ? '#FFFFFF' : '#141416',
                   },
-                  useAnimatedStyle(() => ({
-                    opacity: segOpacity.value,
-                    width: segWidth.value,
-                    height: segHeight.value,
-                    transform: [{ translateX: segX.value }],
-                  })),
+                  segPillStyle,
                 ]}
               />
               {(
@@ -151,8 +152,11 @@ export default function WelfareApplyScreen() {
                       segHeight.value = height;
                       segmentInitRef.current = true;
                     } else {
-                      segX.value = withSpring(x, roofiMotion.spring);
-                      segWidth.value = withSpring(width, roofiMotion.spring);
+                      segX.value = withTiming(x, {
+                        duration: 180,
+                        easing: roofiMotion.easeInOut,
+                      });
+                      segWidth.value = width;
                       segHeight.value = height;
                     }
                     segOpacity.value = 1;
@@ -168,11 +172,13 @@ export default function WelfareApplyScreen() {
                       if (frame) {
                         if (reduceMotion) {
                           segX.value = frame.x;
-                          segWidth.value = frame.width;
                         } else {
-                          segX.value = withSpring(frame.x, roofiMotion.spring);
-                          segWidth.value = withSpring(frame.width, roofiMotion.spring);
+                          segX.value = withTiming(frame.x, {
+                            duration: 180,
+                            easing: roofiMotion.easeInOut,
+                          });
                         }
+                        segWidth.value = frame.width;
                         segHeight.value = frame.height;
                         segOpacity.value = 1;
                       }

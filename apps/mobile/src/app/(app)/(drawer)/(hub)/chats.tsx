@@ -24,6 +24,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeInUp,
+  FadeOut,
+  FadeOutUp,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ChatChannel, ChatScope } from '@/api/chat';
@@ -35,6 +42,7 @@ import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
 import {
   BottomTabInset,
   brandPalette,
+  roofiMotion,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
@@ -99,6 +107,7 @@ function relativeTime(iso: string | null): string {
 export default function ChatsScreen() {
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
+  const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<{ scrollTo: (opts: { y: number; animated?: boolean }) => void } | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -395,7 +404,17 @@ export default function ChatsScreen() {
 
         {/* Collapsible Floating Pill Search Bar */}
         {searchOpen ? (
-          <View
+          <Animated.View
+            entering={
+              reduceMotion
+                ? FadeIn.duration(140)
+                : FadeInUp.duration(180).easing(roofiMotion.easeOut)
+            }
+            exiting={
+              reduceMotion
+                ? FadeOut.duration(120)
+                : FadeOutUp.duration(140).easing(roofiMotion.easeOut)
+            }
             style={[
               styles.searchBar,
               {
@@ -431,7 +450,7 @@ export default function ChatsScreen() {
                 <X size={16} color={theme.mutedText} />
               </Pressable>
             ) : null}
-          </View>
+          </Animated.View>
         ) : null}
       </View>
     </View>

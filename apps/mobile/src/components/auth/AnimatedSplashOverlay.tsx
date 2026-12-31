@@ -27,34 +27,22 @@ type Props = {
 export function AnimatedSplashOverlay({ ready, onFinish }: Props) {
   const reduceMotion = useReducedMotion();
   const containerOpacity = useSharedValue(1);
-  const logoScale = useSharedValue(reduceMotion ? 1 : 0.96);
-  const logoOpacity = useSharedValue(0);
-
-  useEffect(() => {
-    logoOpacity.value = withTiming(1, {
-      duration: 200,
-      easing: roofiMotion.easeOut,
-    });
-    if (reduceMotion) {
-      logoScale.value = 1;
-    } else {
-      logoScale.value = withTiming(1, {
-        duration: 240,
-        easing: roofiMotion.easeOut,
-      });
-    }
-  }, [logoOpacity, logoScale, reduceMotion]);
+  const logoScale = useSharedValue(1);
+  const logoOpacity = useSharedValue(1);
 
   useEffect(() => {
     if (!ready) return;
     containerOpacity.value = withTiming(
       0,
-      { duration: 220, easing: roofiMotion.easeOut },
+      {
+        duration: reduceMotion ? 120 : roofiMotion.duration.modal,
+        easing: roofiMotion.easeOut,
+      },
       (done) => {
         if (done) runOnJS(onFinish)();
       },
     );
-  }, [ready, containerOpacity, onFinish]);
+  }, [ready, containerOpacity, onFinish, reduceMotion]);
 
   const containerStyle = useAnimatedStyle(() => ({
     opacity: containerOpacity.value,

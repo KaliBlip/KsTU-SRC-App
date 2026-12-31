@@ -19,7 +19,6 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -41,12 +40,31 @@ function ImagePaginationDot({ active, activeColor, inactiveColor }: {
   activeColor: string;
   inactiveColor: string;
 }) {
-  const width = useSharedValue(active ? 14 : 6);
-  const animatedStyle = useAnimatedStyle(() => ({ width: width.value }));
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(active ? 1.25 : 1);
+  const opacity = useSharedValue(active ? 1 : 0.45);
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ scale: scale.value }],
+  }));
 
   useEffect(() => {
-    width.value = withTiming(active ? 14 : 6, { duration: 180 });
-  }, [active, width]);
+    const targetScale = active ? 1.25 : 1;
+    const targetOpacity = active ? 1 : 0.45;
+    if (reduceMotion) {
+      scale.value = targetScale;
+      opacity.value = targetOpacity;
+    } else {
+      scale.value = withTiming(targetScale, {
+        duration: 160,
+        easing: roofiMotion.easeOut,
+      });
+      opacity.value = withTiming(targetOpacity, {
+        duration: 160,
+        easing: roofiMotion.easeOut,
+      });
+    }
+  }, [active, opacity, reduceMotion, scale]);
 
   return (
     <Animated.View
@@ -89,8 +107,8 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
     hapticLight();
     if (nextLiked && !reduceMotion) {
       heartScale.value = withSequence(
-        withTiming(1.18, { duration: 120, easing: roofiMotion.easeOut }),
-        withSpring(1, roofiMotion.spring),
+        withTiming(1.18, { duration: 100, easing: roofiMotion.easeOut }),
+        withTiming(1, { duration: 160, easing: roofiMotion.easeOut }),
       );
     }
     likeMutation.mutate(nextLiked, {
@@ -292,6 +310,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   dot: {
+    width: 7,
     height: 7,
     borderRadius: 4,
   },
