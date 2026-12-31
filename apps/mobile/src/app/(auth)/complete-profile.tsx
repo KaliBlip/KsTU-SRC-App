@@ -1,4 +1,5 @@
 /* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
+import { levelsForProgram } from '@kstu-src/shared';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -183,6 +184,13 @@ export default function CompleteProfileScreen() {
   const selectedFaculty = faculties.find((f) => f.id === selectedFacultyId);
   const selectedDept = departments.find((d) => d.id === selectedDeptId);
   const selectedProgram = programs.find((p) => p.id === selectedProgramId);
+  const availableLevels = useMemo(
+    () =>
+      selectedProgram
+        ? levelsForProgram(selectedProgram.program_type, selectedProgram.level_count)
+        : [...LEVELS],
+    [selectedProgram],
+  );
 
   const pickerConfig = useMemo(() => {
     if (activePicker === 'faculty') {
@@ -239,6 +247,11 @@ export default function CompleteProfileScreen() {
       setSelectedProgramId(null);
     } else if (activePicker === 'program') {
       setSelectedProgramId(id);
+      const prog = programs.find((p) => p.id === id);
+      const valid = levelsForProgram(prog?.program_type, prog?.level_count);
+      if (!valid.includes(level as (typeof LEVELS)[number])) {
+        setLevel(valid[0] ?? '100');
+      }
     }
     requestClose();
   };
@@ -648,7 +661,7 @@ export default function CompleteProfileScreen() {
                       Current Level
                     </Text>
                     <View style={styles.levelRow}>
-                      {LEVELS.map((lvl) => {
+                      {availableLevels.map((lvl) => {
                         const active = level === lvl;
                         return (
                           <Pressable

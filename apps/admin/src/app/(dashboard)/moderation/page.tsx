@@ -56,7 +56,14 @@ const SCOPE_OPTIONS: { value: 'all' | ChatScope; label: string }[] = [
   { value: 'faculty', label: 'Faculty' },
   { value: 'department', label: 'Department' },
   { value: 'program', label: 'Programme' },
+  { value: 'program_level', label: 'Programme level' },
 ];
+
+function formatScopeLabel(scope: ChatScope, level?: string | null): string {
+  if (scope === 'program_level') return level ? `Level ${level}` : 'Programme level';
+  if (scope === 'program') return 'Programme';
+  return scope.charAt(0).toUpperCase() + scope.slice(1);
+}
 
 const SELECT_CLS =
   'h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:outline-none focus:border-[#1E45FB] focus:ring-2 focus:ring-[#1E45FB]/20 disabled:opacity-50';
@@ -413,8 +420,8 @@ export default function ChatModerationPage() {
                           </div>
                         </td>
                         <td className="py-4 px-4">
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 capitalize">
-                            {ch.scope}
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                            {formatScopeLabel(ch.scope, ch.level)}
                           </span>
                         </td>
                         <td className="py-4 px-4 font-mono text-xs text-slate-600 tabular-nums">
@@ -609,7 +616,7 @@ export default function ChatModerationPage() {
               >
                 {channels.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} ({c.scope})
+                    {c.name} ({formatScopeLabel(c.scope, c.level)})
                   </option>
                 ))}
               </FormSelect>
