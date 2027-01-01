@@ -728,23 +728,21 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
               <View style={[...cardSurfaceStyle, styles.pollCard]}>
                 <View style={styles.pollHeader}>
                   <View style={styles.pollHeaderLeft}>
-                    <View
+                    <BarChart3
+                      size={16}
+                      color={theme.primary}
+                      strokeWidth={2.1}
+                    />
+                    <Text
                       style={[
-                        styles.pollPillTag,
-                        { backgroundColor: theme.personal.surface },
+                        styles.pollTagText,
+                        {
+                          color: theme.primary,
+                          fontFamily: roofiTypography.fontFamily.display,
+                        },
                       ]}>
-                      <BarChart3 size={13} color={brandPalette.ultramarineBlue} />
-                      <Text
-                        style={[
-                          styles.pollTagText,
-                          {
-                            color: brandPalette.ultramarineBlue,
-                            fontFamily: roofiTypography.fontFamily.ui,
-                          },
-                        ]}>
-                        Poll
-                      </Text>
-                    </View>
+                      Poll
+                    </Text>
                   </View>
                   <Text
                     style={[
@@ -1198,18 +1196,12 @@ const styles = StyleSheet.create({
   pollHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  pollPillTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
+    gap: 6,
   },
   pollTagText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 14,
+    lineHeight: 18,
+    letterSpacing: -0.2,
   },
   pollVoteCount: {
     fontSize: 12,
