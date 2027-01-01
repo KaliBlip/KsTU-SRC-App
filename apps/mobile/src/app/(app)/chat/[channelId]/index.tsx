@@ -806,9 +806,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         style={[
           styles.composerWrap,
           {
-            backgroundColor: theme.surface,
-            borderTopColor: theme.border,
-            paddingBottom: keyboardVisible ? 8 : Math.max(insets.bottom, 10),
+            backgroundColor: theme.background,
+            paddingBottom: keyboardVisible ? 10 : Math.max(insets.bottom, 10),
           },
         ]}>
         {postingBlockedReason ? (
@@ -839,14 +838,18 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                 <PressableScale
                   disabled={uploadingMedia}
                   onPress={() => setAttachSheetOpen(true)}
+                  accessibilityRole="button"
                   accessibilityLabel="Attach media or poll"
                   pressedScale={0.9}
                   hitSlop={6}
-                  style={styles.plusBtn}>
+                  style={[
+                    styles.plusBtn,
+                    { backgroundColor: theme.surfaceSubtle },
+                  ]}>
                   {uploadingMedia ? (
                     <ActivityIndicator size="small" color={theme.primary} />
                   ) : (
-                    <Plus size={22} color={theme.foreground} strokeWidth={1.9} />
+                    <Plus size={20} color={theme.foreground} strokeWidth={1.9} />
                   )}
                 </PressableScale>
 
@@ -1504,7 +1507,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   composerWrap: {
-    borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: roofiSpacing[3],
     paddingTop: 8,
   },
