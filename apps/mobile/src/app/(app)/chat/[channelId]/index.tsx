@@ -2,6 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import {
   Ban,
   ChevronLeft,
@@ -186,7 +187,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   const setSetting = useSettingsStore((s) => s.setSetting);
 
   const [draft, setDraft] = useState('');
-  const [inputHeight, setInputHeight] = useState(40);
+  const [inputHeight, setInputHeight] = useState(22);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [mentionedEntries, setMentionedEntries] = useState<
     { id: string; name: string }[]
@@ -280,7 +281,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         mentionedUserIds: activeMentionIds,
       });
       setDraft('');
-      setInputHeight(40);
+      setInputHeight(22);
       setReplyTo(null);
       setMentionedEntries([]);
     } catch (err) {
@@ -526,7 +527,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
     <KeyboardAvoidingView
       style={[styles.safe, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      {/* Autis Conversation Header */}
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       {/* Floating iOS 26 Liquid Glass Header + Optional Pinned Pill */}
       <View
         pointerEvents="box-none"
@@ -933,7 +934,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                     value={draft}
                     onChangeText={(text) => {
                       setDraft(text);
-                      if (text.length === 0) setInputHeight(40);
+                      if (text.length === 0) setInputHeight(22);
                     }}
                     onContentSizeChange={(e) => {
                       const next = Math.ceil(e.nativeEvent.contentSize.height);
@@ -951,8 +952,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                       {
                         height:
                           draft.length === 0
-                            ? 40
-                            : Math.min(110, Math.max(40, inputHeight)),
+                            ? 22
+                            : Math.min(96, Math.max(22, inputHeight)),
                         color: theme.foreground,
                         fontFamily: roofiTypography.fontFamily.body,
                       },
@@ -1534,10 +1535,10 @@ const styles = StyleSheet.create({
   inputPill: {
     flex: 1,
     minHeight: 40,
-    maxHeight: 110,
     borderRadius: 20,
     borderCurve: 'continuous',
     paddingHorizontal: 15,
+    paddingVertical: 9,
     justifyContent: 'center',
   },
   sendBtn: {
@@ -1638,8 +1639,8 @@ const styles = StyleSheet.create({
   textInput: {
     fontSize: 15.5,
     lineHeight: 20,
-    paddingTop: Platform.OS === 'ios' ? 8 : 6,
-    paddingBottom: Platform.OS === 'ios' ? 8 : 6,
+    paddingTop: 0,
+    paddingBottom: 0,
   },
   blockedBar: {
     flexDirection: 'row',
