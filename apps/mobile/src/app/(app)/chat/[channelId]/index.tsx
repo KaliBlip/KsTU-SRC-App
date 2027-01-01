@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -5,6 +6,7 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Flag,
   Lock,
   Pin,
@@ -1098,6 +1100,28 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                     Reply
                   </Text>
                 </Pressable>
+
+                {actionMessage.body?.trim() ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Copy message text"
+                    onPress={() => {
+                      hapticSelection();
+                      void Clipboard.setStringAsync(actionMessage.body!.trim());
+                      toast.success('Copied to clipboard');
+                      setActionMessage(null);
+                    }}
+                    style={styles.actionRow}>
+                    <Copy size={18} color={theme.foreground} />
+                    <Text
+                      style={[
+                        styles.actionText,
+                        { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
+                      ]}>
+                      Copy
+                    </Text>
+                  </Pressable>
+                ) : null}
 
                 {channel?.is_manager ? (
                   <Pressable
