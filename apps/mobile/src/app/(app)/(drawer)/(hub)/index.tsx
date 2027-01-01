@@ -96,15 +96,15 @@ const QUICK_ACTIONS = [
 function buildNotchedCardPath(width: number, height: number): string {
   const top = 10;
   const bot = height;
-  const r = 16;
+  const r = 15;
   const cx = width / 2;
-  const nw = Math.min(20, Math.max(14, (width - r * 2) * 0.48));
-  const nd = 18;
+  const nw = Math.min(25, Math.max(18, (width - r * 2) * 0.54));
+  const nd = 17;
   return [
     `M ${r} ${top}`,
     `L ${cx - nw} ${top}`,
-    `C ${cx - nw * 0.45} ${top}, ${cx - nw * 0.48} ${top + nd}, ${cx} ${top + nd}`,
-    `C ${cx + nw * 0.48} ${top + nd}, ${cx + nw * 0.45} ${top}, ${cx + nw} ${top}`,
+    `C ${cx - nw * 0.42} ${top}, ${cx - nw * 0.56} ${top + nd}, ${cx} ${top + nd}`,
+    `C ${cx + nw * 0.56} ${top + nd}, ${cx + nw * 0.42} ${top}, ${cx + nw} ${top}`,
     `L ${width - r} ${top}`,
     `Q ${width} ${top} ${width} ${top + r}`,
     `L ${width} ${bot - r}`,
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   },
   quickIconNotch: {
     position: 'absolute',
-    top: 2,
+    top: 4,
     left: 0,
     right: 0,
     alignItems: 'center',
