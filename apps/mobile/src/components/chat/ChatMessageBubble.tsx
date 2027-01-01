@@ -690,9 +690,9 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     <View
                       style={[
                         styles.docIconBox,
-                        { backgroundColor: theme.personal.surface },
+                        { backgroundColor: brandPalette.ultramarineBlue },
                       ]}>
-                      <FileText size={18} color={theme.personal.ink} />
+                      <FileText size={24} color="#FFFFFF" strokeWidth={1.9} />
                     </View>
                     <View style={styles.docInfo}>
                       <Text
@@ -1161,12 +1161,15 @@ const styles = StyleSheet.create({
   docRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    padding: 6,
+    paddingRight: 16,
     gap: 12,
   },
   docIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 54,
+    height: 54,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
