@@ -64,6 +64,7 @@ import {
   useToggleReaction,
   useVotePoll,
 } from '@/hooks/use-chat';
+import { generateChatThumbnail } from '@/lib/chat-media-thumbnails';
 import { chatMediaUrl } from '@/lib/format';
 import { hapticSelection } from '@/lib/haptics';
 import { safeBack } from '@/lib/navigation';
@@ -298,7 +299,16 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
     if (!cid) return;
     setUploadingMedia(true);
     try {
-      const attachment = await uploadChatMedia(cid, file);
+      const thumb =
+        type === 'image' || type === 'video'
+          ? await generateChatThumbnail(type, file.uri)
+          : null;
+      const attachment = await uploadChatMedia(cid, {
+        ...file,
+        width: file.width ?? thumb?.width,
+        height: file.height ?? thumb?.height,
+        thumbnailUri: thumb?.uri ?? null,
+      });
       await sendMutation.mutateAsync({
         messageType: type,
         body: '',
