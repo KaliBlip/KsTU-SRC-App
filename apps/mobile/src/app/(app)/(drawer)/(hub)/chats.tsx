@@ -49,6 +49,7 @@ import {
 } from '@/constants/theme';
 import { useChatChannels } from '@/hooks/use-chat';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
+import { hapticSelection } from '@/lib/haptics';
 import { useTabScrollToTop } from '@/lib/tab-scroll-top';
 import { useTheme } from '@/theme/useTheme';
 
@@ -159,12 +160,13 @@ export default function ChatsScreen() {
     ].filter((s) => s.channels.length > 0);
   }, [visibleChannels]);
 
-  const renderChannelRow = (ch: ChatChannel) => {
+  const renderChannelRow = (ch: ChatChannel, index: number, total: number) => {
     const { Icon, bg, fg } = scopeVisual(ch.scope, isDark);
     const unreadCount = Number(ch.unread_count ?? 0);
     const hasUnread = unreadCount > 0;
     const isMuted = ch.notification_level === 'muted';
     const time = relativeTime(ch.last_message_at);
+    const isLast = index === total - 1;
 
     return (
       <PressableScale
@@ -172,110 +174,114 @@ export default function ChatsScreen() {
         accessibilityRole="button"
         accessibilityLabel={`${ch.name}${hasUnread ? `, ${unreadCount} unread` : ''}${time ? `, ${time}` : ''}`}
         pressedScale={0.985}
-        onPress={() =>
+        onPress={() => {
+          hapticSelection();
           router.push({
             pathname: '/chat/[channelId]',
             params: { channelId: ch.id },
-          })
-        }>
-        <View
-          style={[
-            styles.channelRow,
-            { borderBottomColor: theme.border },
-          ]}>
-          {/* 53px circular avatar with Autis electric-blue unread ring */}
-          <View style={hasUnread ? styles.unreadRingWrap : styles.avatarWrap}>
+          });
+        }}>
+        <View style={styles.channelRow}>
+          {/* Consistent 52px leading avatar slot so read & unread rows align */}
+          <View style={styles.avatarWrap}>
             {hasUnread ? (
               <View
                 pointerEvents="none"
                 style={[
                   styles.unreadRing,
-                  { borderColor: brandPalette.ultramarineBlue },
+                  { borderColor: theme.primary },
                 ]}
               />
             ) : null}
             <View style={[styles.avatarCircle, { backgroundColor: bg }]}>
-              <Icon size={23} color={fg} strokeWidth={1.9} />
+              <Icon size={21} color={fg} strokeWidth={1.9} />
             </View>
           </View>
 
-          {/* Right content column */}
-          <View style={styles.rowBody}>
-            <View style={styles.topLine}>
-              <View style={styles.titleWrap}>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.channelName,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.display,
-                    },
-                  ]}>
-                  {ch.name}
-                </Text>
-                {ch.posting_mode === 'executives_only' ? (
-                  <ShieldCheck size={13} color={theme.gold.ink} />
-                ) : ch.posting_mode === 'locked' ? (
-                  <Lock size={13} color={theme.mutedText} />
-                ) : null}
-                {ch.slow_mode_seconds > 0 ? (
-                  <Clock size={12} color={theme.mutedText} />
+          {/* Right content column with Apple inset hairline divider */}
+          <View
+            style={[
+              styles.rowBodyWrap,
+              !isLast && {
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: theme.divider,
+              },
+            ]}>
+            <View style={styles.rowBody}>
+              <View style={styles.topLine}>
+                <View style={styles.titleWrap}>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.channelName,
+                      {
+                        color: theme.foreground,
+                        fontFamily: roofiTypography.fontFamily.display,
+                      },
+                    ]}>
+                    {ch.name}
+                  </Text>
+                  {ch.posting_mode === 'executives_only' ? (
+                    <ShieldCheck size={13} color={theme.gold.ink} />
+                  ) : ch.posting_mode === 'locked' ? (
+                    <Lock size={13} color={theme.mutedText} />
+                  ) : null}
+                  {ch.slow_mode_seconds > 0 ? (
+                    <Clock size={12} color={theme.mutedText} />
+                  ) : null}
+                </View>
+
+                {time ? (
+                  <Text
+                    style={[
+                      styles.timeLabel,
+                      {
+                        color: hasUnread ? theme.primaryText : theme.mutedText,
+                        fontFamily: roofiTypography.fontFamily.mono,
+                        fontWeight: hasUnread ? '600' : '400',
+                      },
+                    ]}>
+                    {time}
+                  </Text>
                 ) : null}
               </View>
 
-              {time ? (
+              <View style={styles.bottomLine}>
                 <Text
+                  numberOfLines={1}
                   style={[
-                    styles.timeLabel,
+                    styles.previewText,
                     {
-                      color: hasUnread
-                        ? brandPalette.ultramarineBlue
-                        : theme.mutedText,
-                      fontFamily: roofiTypography.fontFamily.mono,
-                      fontWeight: hasUnread ? '600' : '400',
+                      color: hasUnread ? theme.foreground : theme.secondary,
+                      fontFamily: roofiTypography.fontFamily.body,
+                      fontWeight: hasUnread ? '500' : '400',
                     },
                   ]}>
-                  {time}
+                  {ch.last_message_preview ||
+                    ch.description ||
+                    `${ch.member_count.toLocaleString()} members`}
                 </Text>
-              ) : null}
-            </View>
 
-            <View style={styles.bottomLine}>
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.previewText,
-                  {
-                    color: hasUnread ? theme.foreground : theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                    fontWeight: hasUnread ? '500' : '400',
-                  },
-                ]}>
-                {ch.last_message_preview ||
-                  ch.description ||
-                  `${ch.member_count.toLocaleString()} members`}
-              </Text>
-
-              <View style={styles.rightMeta}>
-                {isMuted ? (
-                  <BellOff size={13} color={theme.mutedText} />
-                ) : null}
-                {hasUnread ? (
-                  <View
-                    style={[
-                      styles.unreadDotBadge,
-                      { backgroundColor: brandPalette.ultramarineBlue },
-                    ]}>
-                    <Text
+                <View style={styles.rightMeta}>
+                  {isMuted ? (
+                    <BellOff size={13} color={theme.mutedText} />
+                  ) : null}
+                  {hasUnread ? (
+                    <View
                       style={[
-                        styles.unreadDotText,
-                        { fontFamily: roofiTypography.fontFamily.mono },
+                        styles.unreadDotBadge,
+                        { backgroundColor: theme.primary },
                       ]}>
-                      {unreadCount > 99 ? '99+' : unreadCount}
-                    </Text>
-                  </View>
-                ) : null}
+                      <Text
+                        style={[
+                          styles.unreadDotText,
+                          { fontFamily: roofiTypography.fontFamily.mono },
+                        ]}>
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
               </View>
             </View>
           </View>
@@ -342,14 +348,24 @@ export default function ChatsScreen() {
                 <Text
                   style={[
                     styles.sectionLabel,
-                    {
-                      color: theme.mutedText,
-                      fontFamily: roofiTypography.fontFamily.mono,
-                    },
+                    { color: theme.mutedText },
                   ]}>
                   {section.title}
                 </Text>
-                <View>{section.channels.map(renderChannelRow)}</View>
+                <View
+                  style={[
+                    styles.sectionCard,
+                    {
+                      backgroundColor: theme.surface,
+                      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+                      borderColor: theme.border,
+                    },
+                    !isDark && styles.sectionCardShadow,
+                  ]}>
+                  {section.channels.map((ch, idx) =>
+                    renderChannelRow(ch, idx, section.channels.length),
+                  )}
+                </View>
               </View>
             ))}
           </View>
@@ -378,7 +394,7 @@ export default function ChatsScreen() {
           </View>
 
           <LiquidGlassSurface
-            borderRadius={21}
+            borderRadius={22}
             intensity={68}
             tint={theme.scheme}
             glassStyle="regular"
@@ -483,8 +499,8 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   searchOrb: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
   },
   searchOrbInner: {
     flex: 1,
@@ -528,8 +544,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 22,
+    paddingHorizontal: 16,
+    paddingTop: 18,
     flexGrow: 1,
   },
   center: {
@@ -537,54 +553,68 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sectionsWrap: {
-    gap: 22,
+    gap: 20,
   },
   sectionBlock: {
-    gap: 4,
+    gap: 8,
   },
   sectionLabel: {
     fontSize: 13,
     lineHeight: 18,
-    marginBottom: 4,
+    paddingHorizontal: 6,
     fontFamily: roofiTypography.fontFamily.ui,
   },
+  sectionCard: {
+    borderRadius: 22,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  sectionCardShadow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.05,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 3 },
+      },
+      android: { elevation: 2 },
+    }),
+  },
   channelRow: {
-    minHeight: 78,
-    paddingVertical: 12,
+    minHeight: 74,
+    paddingLeft: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 13,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 12,
   },
   avatarWrap: {
-    width: 53,
-    height: 53,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  unreadRingWrap: {
-    width: 62,
-    height: 62,
+    width: 52,
+    height: 52,
     alignItems: 'center',
     justifyContent: 'center',
   },
   unreadRing: {
     position: 'absolute',
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    borderWidth: 3,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 2.5,
   },
   avatarCircle: {
-    width: 53,
-    height: 53,
-    borderRadius: 27,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  rowBodyWrap: {
+    flex: 1,
+    paddingVertical: 14,
+    paddingRight: 16,
+  },
   rowBody: {
     flex: 1,
-    gap: 4,
+    gap: 3,
   },
   topLine: {
     flexDirection: 'row',

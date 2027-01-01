@@ -210,7 +210,11 @@ export function VoiceNoteRecorder({
       hitSlop={6}
       style={({ pressed }) => [
         styles.micButton,
-        { backgroundColor: theme.surfaceSubtle },
+        {
+          backgroundColor: theme.surface,
+          borderWidth: theme.isDark ? StyleSheet.hairlineWidth : 0,
+          borderColor: theme.border,
+        },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>

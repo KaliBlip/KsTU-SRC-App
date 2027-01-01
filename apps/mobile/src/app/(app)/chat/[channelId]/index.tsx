@@ -46,8 +46,9 @@ import { PollCreatorModal } from '@/components/chat/PollCreatorModal';
 import { VoiceNoteRecorder } from '@/components/chat/VoiceNoteRecorder';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { ImageGalleryModal } from '@/components/ui/ImageGalleryModal';
-import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
+import { LiquidGlassGroup, LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { PressableScale } from '@/components/ui/PressableScale';
+import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
 import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useNoticeBoard, useTrendingNews } from '@/hooks/use-announcements';
 import {
@@ -517,86 +518,101 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
           styles.chatHeader,
           {
             paddingTop: insets.top + 8,
-            borderBottomColor: theme.divider,
             backgroundColor: theme.background,
           },
         ]}>
-        <LiquidGlassSurface
-          borderRadius={21}
-          intensity={68}
-          tint={theme.scheme}
-          glassStyle="regular"
-          interactive
-          style={styles.backOrb}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to channels"
-            onPress={() => safeBack('/chats')}
-            hitSlop={8}
-            style={({ pressed }) => [styles.backOrbInner, pressed && { opacity: 0.72 }]}>
-            <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.1} />
-          </Pressable>
-        </LiquidGlassSurface>
+        <TopScrollEdgeBlur height={insets.top + 62} zIndex={0} />
+        <LiquidGlassGroup spacing={10} style={styles.chatHeaderInner}>
+          <LiquidGlassSurface
+            borderRadius={22}
+            intensity={72}
+            tint={theme.scheme}
+            glassStyle="regular"
+            interactive
+            style={styles.backOrb}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back to channels"
+              onPress={() => {
+                hapticSelection();
+                safeBack('/chats');
+              }}
+              hitSlop={8}
+              style={({ pressed }) => [styles.backOrbInner, pressed && { opacity: 0.72 }]}>
+              <ChevronLeft size={20} color={theme.foreground} strokeWidth={2.1} />
+            </Pressable>
+          </LiquidGlassSurface>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Channel info and settings"
-          onPress={() =>
-            router.push({
-              pathname: '/chat/[channelId]/settings',
-              params: { channelId: cid },
-            })
-          }
-          style={({ pressed }) => [
-            styles.headerTitleBtn,
-            { opacity: pressed ? 0.72 : 1 },
-          ]}>
-          <View style={styles.headerTitleCol}>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.headerTitle,
-                {
-                  color: theme.foreground,
-                  fontFamily: roofiTypography.fontFamily.display,
-                },
+          <LiquidGlassSurface
+            borderRadius={22}
+            intensity={72}
+            tint={theme.scheme}
+            glassStyle="regular"
+            interactive
+            style={styles.headerTitleGlass}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Channel info and settings"
+              onPress={() => {
+                hapticSelection();
+                router.push({
+                  pathname: '/chat/[channelId]/settings',
+                  params: { channelId: cid },
+                });
+              }}
+              style={({ pressed }) => [
+                styles.headerTitleBtn,
+                { opacity: pressed ? 0.72 : 1 },
               ]}>
-              {channel?.name || 'Group Chat'}
-            </Text>
-            {channel ? (
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.headerSubtitle,
-                  {
-                    color: theme.secondary,
-                    fontFamily: roofiTypography.fontFamily.body,
-                  },
-                ]}>
-                {`${channel.member_count.toLocaleString()} members${
-                  channel.posting_mode === 'executives_only'
-                    ? ' · Executives only'
-                    : channel.posting_mode === 'locked'
-                      ? ' · Locked'
-                      : channel.slow_mode_seconds > 0
-                        ? ` · Slow ${channel.slow_mode_seconds}s`
-                        : ''
-                }`}
-              </Text>
-            ) : null}
-          </View>
-          <ChevronRight size={17} color={theme.mutedText} />
-        </Pressable>
+              <View style={styles.headerTitleCol}>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.headerTitle,
+                    {
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.display,
+                    },
+                  ]}>
+                  {channel?.name || 'Group Chat'}
+                </Text>
+                {channel ? (
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.headerSubtitle,
+                      {
+                        color: theme.secondary,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}>
+                    {`${channel.member_count.toLocaleString()} members${
+                      channel.posting_mode === 'executives_only'
+                        ? ' · Executives only'
+                        : channel.posting_mode === 'locked'
+                          ? ' · Locked'
+                          : channel.slow_mode_seconds > 0
+                            ? ` · Slow ${channel.slow_mode_seconds}s`
+                            : ''
+                    }`}
+                  </Text>
+                ) : null}
+              </View>
+              <ChevronRight size={16} color={theme.mutedText} />
+            </Pressable>
+          </LiquidGlassSurface>
+        </LiquidGlassGroup>
       </View>
 
-      {/* Pinned messages banner */}
+      {/* Pinned messages pill */}
       {pinnedMessages.length > 0 ? (
         <View
           style={[
             styles.pinnedBanner,
             {
               backgroundColor: theme.personal.surface,
-              borderBottomColor: theme.border,
+              borderColor: isDark ? theme.border : 'transparent',
+              borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
             },
           ]}>
           <Pin size={14} color={theme.personal.ink} />
@@ -761,12 +777,17 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         </View>
       ) : null}
 
-      {/* Reply preview strip */}
+      {/* Floating Reply Preview Card */}
       {replyTo ? (
         <View
           style={[
             styles.replyStrip,
-            { backgroundColor: theme.surface, borderTopColor: theme.divider },
+            {
+              backgroundColor: theme.surface,
+              borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+              borderColor: theme.border,
+            },
+            !isDark && styles.headerShadow,
           ]}>
           <View
             style={[
@@ -862,7 +883,12 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                   hitSlop={6}
                   style={[
                     styles.plusBtn,
-                    { backgroundColor: theme.surfaceSubtle },
+                    {
+                      backgroundColor: theme.surface,
+                      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+                      borderColor: theme.border,
+                    },
+                    !isDark && styles.headerShadow,
                   ]}>
                   {uploadingMedia ? (
                     <ActivityIndicator size="small" color={theme.primary} />
@@ -875,17 +901,19 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                   style={[
                     styles.inputPill,
                     {
-                      backgroundColor: theme.surfaceSubtle,
+                      backgroundColor: theme.surface,
                       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-                      borderColor: 'rgba(255,255,255,0.08)',
+                      borderColor: theme.border,
                     },
+                    !isDark && styles.headerShadow,
                   ]}>
                   <TextInput
                     value={draft}
                     onChangeText={setDraft}
+                    accessibilityLabel="Write a message"
                     placeholder="Write a message…"
                     placeholderTextColor={theme.mutedText}
-                    selectionColor={brandPalette.ultramarineBlue}
+                    selectionColor={theme.primary}
                     keyboardAppearance={isDark ? 'dark' : 'light'}
                     multiline
                     maxLength={2000}
@@ -905,12 +933,13 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
               <PressableScale
                 disabled={sendMutation.isPending}
                 onPress={() => void handleSendText()}
+                accessibilityRole="button"
                 accessibilityLabel="Send message"
                 pressedScale={0.9}
                 hitSlop={4}
                 style={[
                   styles.sendBtn,
-                  { backgroundColor: brandPalette.ultramarineBlue },
+                  { backgroundColor: theme.primary },
                 ]}>
                 {sendMutation.isPending ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
@@ -1367,27 +1396,34 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chatHeader: {
+    paddingHorizontal: 14,
+    paddingBottom: 10,
+    zIndex: 10,
+  },
+  chatHeaderInner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
+    zIndex: 2,
   },
   backOrb: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
   },
   backOrbInner: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  headerTitleGlass: {
+    flex: 1,
+    height: 44,
+  },
   headerShadow: {
     ...Platform.select({
       ios: {
         shadowColor: '#0F172A',
-        shadowOpacity: 0.07,
+        shadowOpacity: 0.06,
         shadowRadius: 8,
         shadowOffset: { width: 0, height: 2 },
       },
@@ -1400,20 +1436,20 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 2,
+    gap: 8,
+    paddingHorizontal: 14,
   },
   headerTitleCol: {
     flex: 1,
-    gap: 2,
+    gap: 0,
   },
   headerTitle: {
-    fontSize: 17,
-    lineHeight: 21,
+    fontSize: 15,
+    lineHeight: 19,
   },
   headerSubtitle: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 11.5,
+    lineHeight: 14,
   },
   datePillWrap: {
     alignItems: 'center',
@@ -1429,24 +1465,25 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   plusBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   inputPill: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 40,
     maxHeight: 110,
-    borderRadius: 19,
+    borderRadius: 20,
+    borderCurve: 'continuous',
     paddingHorizontal: 15,
     justifyContent: 'center',
   },
   sendBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1454,9 +1491,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: roofiSpacing[4],
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: 14,
+    marginBottom: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 14,
+    borderCurve: 'continuous',
   },
   pinnedText: {
     flex: 1,
@@ -1497,9 +1537,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: roofiSpacing[4],
+    marginHorizontal: roofiSpacing[3],
+    marginBottom: 2,
+    paddingHorizontal: 14,
     paddingVertical: 9,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    borderCurve: 'continuous',
   },
   replyStripRail: {
     width: 3,
