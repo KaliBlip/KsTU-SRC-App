@@ -35,7 +35,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import {
   roofiMotion,
-  roofiRadii,
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';

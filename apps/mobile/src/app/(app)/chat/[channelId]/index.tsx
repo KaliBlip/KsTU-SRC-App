@@ -513,15 +513,17 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
       style={[styles.safe, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       {/* Autis Conversation Header */}
+      {/* Floating iOS 26 Liquid Glass Header + Optional Pinned Pill */}
       <View
+        pointerEvents="box-none"
         style={[
           styles.chatHeader,
-          {
-            paddingTop: insets.top + 8,
-            backgroundColor: theme.background,
-          },
+          { paddingTop: insets.top + 8 },
         ]}>
-        <TopScrollEdgeBlur height={insets.top + 62} zIndex={0} />
+        <TopScrollEdgeBlur
+          height={insets.top + 72 + (pinnedMessages.length > 0 ? 44 : 0)}
+          zIndex={0}
+        />
         <LiquidGlassGroup spacing={10} style={styles.chatHeaderInner}>
           <LiquidGlassSurface
             borderRadius={22}
@@ -602,39 +604,39 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
             </Pressable>
           </LiquidGlassSurface>
         </LiquidGlassGroup>
-      </View>
 
-      {/* Pinned messages pill */}
-      {pinnedMessages.length > 0 ? (
-        <View
-          style={[
-            styles.pinnedBanner,
-            {
-              backgroundColor: theme.personal.surface,
-              borderColor: isDark ? theme.border : 'transparent',
-              borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-            },
-          ]}>
-          <Pin size={14} color={theme.personal.ink} />
-          <Text
-            numberOfLines={1}
+        {/* Pinned messages pill */}
+        {pinnedMessages.length > 0 ? (
+          <View
             style={[
-              styles.pinnedText,
-              { color: theme.personal.ink, fontFamily: roofiTypography.fontFamily.ui },
+              styles.pinnedBanner,
+              {
+                backgroundColor: theme.personal.surface,
+                borderColor: isDark ? theme.border : 'transparent',
+                borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+              },
             ]}>
-            Pinned: {pinnedMessages[0].body || pinnedMessages[0].message_type}
-          </Text>
-          {pinnedMessages.length > 1 ? (
+            <Pin size={14} color={theme.personal.ink} />
             <Text
+              numberOfLines={1}
               style={[
-                styles.pinnedCount,
-                { color: theme.personal.ink, fontFamily: roofiTypography.fontFamily.mono },
+                styles.pinnedText,
+                { color: theme.personal.ink, fontFamily: roofiTypography.fontFamily.ui },
               ]}>
-              +{pinnedMessages.length - 1}
+              Pinned: {pinnedMessages[0].body || pinnedMessages[0].message_type}
             </Text>
-          ) : null}
-        </View>
-      ) : null}
+            {pinnedMessages.length > 1 ? (
+              <Text
+                style={[
+                  styles.pinnedCount,
+                  { color: theme.personal.ink, fontFamily: roofiTypography.fontFamily.mono },
+                ]}>
+                +{pinnedMessages.length - 1}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
 
       {/* Messages feed */}
       {messagesQuery.isLoading ? (
@@ -651,7 +653,13 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
           data={messages}
           inverted
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            {
+              paddingBottom:
+                insets.top + 68 + (pinnedMessages.length > 0 ? 46 : 0),
+            },
+          ]}
           onEndReachedThreshold={0.35}
           keyboardDismissMode="interactive"
           keyboardShouldPersistTaps="handled"
@@ -1396,9 +1404,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chatHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     paddingHorizontal: 14,
     paddingBottom: 10,
-    zIndex: 10,
+    gap: 8,
+    zIndex: 20,
   },
   chatHeaderInner: {
     flexDirection: 'row',
@@ -1491,12 +1504,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginHorizontal: 14,
-    marginBottom: 4,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 14,
     borderCurve: 'continuous',
+    zIndex: 2,
   },
   pinnedText: {
     flex: 1,
