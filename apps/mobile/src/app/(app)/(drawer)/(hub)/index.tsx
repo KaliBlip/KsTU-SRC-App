@@ -7,7 +7,7 @@ import {
   GraduationCap,
   HeartHandshake,
   MapPin,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { useCallback, useRef } from 'react';
 import {
   ActivityIndicator,

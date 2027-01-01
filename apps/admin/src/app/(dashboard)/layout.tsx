@@ -18,7 +18,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Users,
-} from 'lucide-react';
+} from '@/components/icons';
 
 const SIDEBAR_STORAGE_KEY = 'kstu_src_sidebar_collapsed_v1';
 

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
-import { Loader2, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Loader2, ShieldCheck, AlertCircle } from '@/components/icons';
 
 export default function AuthCallbackPage() {
   const router = useRouter();

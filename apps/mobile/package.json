@@ -4,6 +4,8 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.28",
+    "@hugeicons/core-free-icons": "^4.5.2",
+    "@hugeicons/react-native": "^1.0.18",
     "@kstu-src/shared": "*",
     "@react-native-community/netinfo": "12.0.1",
     "@react-navigation/drawer": "^7.14.5",
@@ -34,7 +36,6 @@
     "expo-system-ui": "~58.0.7",
     "expo-video": "~58.0.14",
     "expo-web-browser": "~58.1.0",
-    "lucide-react-native": "^1.73.0",
     "onesignal-expo-plugin": "^2.8.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",

@@ -44,7 +44,7 @@ import {
   Trash2,
   Upload,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const CATEGORY_BADGES: Record<ResourceCategory, { label: string; className: string }> = {

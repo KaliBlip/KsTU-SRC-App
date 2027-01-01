@@ -10,7 +10,7 @@ import {
   RefreshCw,
   Share2,
   UserPlus,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,

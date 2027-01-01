@@ -41,7 +41,7 @@ import {
   Trash2,
   AlertCircle,
   Loader2,
-} from 'lucide-react';
+} from '@/components/icons';
 
 function AnnouncementEditor() {
   const router = useRouter();

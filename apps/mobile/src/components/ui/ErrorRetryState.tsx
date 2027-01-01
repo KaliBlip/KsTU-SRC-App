@@ -1,4 +1,4 @@
-import { RefreshCw } from 'lucide-react-native';
+import { RefreshCw } from '@/components/ui/icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {

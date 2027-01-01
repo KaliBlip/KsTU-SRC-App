@@ -1,7 +1,7 @@
 /* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Eye, Heart, Share2 } from 'lucide-react-native';
+import { Eye, Heart, Share2 } from '@/components/ui/icons';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,

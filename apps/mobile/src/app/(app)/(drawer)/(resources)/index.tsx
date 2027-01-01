@@ -9,7 +9,7 @@ import {
   Search,
   Sparkles,
   X,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,

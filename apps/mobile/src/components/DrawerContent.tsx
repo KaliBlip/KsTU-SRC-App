@@ -16,7 +16,7 @@ import {
   MessageCircle,
   User as UserIcon,
   Users,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import React from 'react';
 import {
   Alert,

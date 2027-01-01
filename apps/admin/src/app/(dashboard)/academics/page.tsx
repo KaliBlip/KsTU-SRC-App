@@ -34,7 +34,7 @@ import {
   Search,
   Loader2,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 
 export default function AcademicsRegistryPage() {
   const { role } = useAuth();

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, ExternalLink } from 'lucide-react';
+import { Menu, X, ExternalLink } from '@/components/icons';
 import SrcBrandLogo from '@/components/SrcBrandLogo';
 
 interface NavLinkItem {

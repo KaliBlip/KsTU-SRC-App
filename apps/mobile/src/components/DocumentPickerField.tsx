@@ -1,4 +1,4 @@
-import { CheckCircle2, FileUp } from 'lucide-react-native';
+import { CheckCircle2, FileUp } from '@/components/ui/icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';

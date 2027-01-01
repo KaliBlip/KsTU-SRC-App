@@ -12,7 +12,7 @@ import {
   GraduationCap,
   Info,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 
 export type ExecutiveNotification = LiveNotificationItem;
 

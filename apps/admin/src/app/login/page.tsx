@@ -10,7 +10,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
-} from 'lucide-react';
+} from '@/components/icons';
 
 export default function LoginPage() {
   const router = useRouter();

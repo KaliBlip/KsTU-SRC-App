@@ -4,7 +4,7 @@ import React from 'react';
 import { useAuth } from '@/context/AuthContext';
 import type { AdminModuleKey } from '@kstu-src/shared';
 import { SurfaceCard } from './SurfaceCard';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from '@/components/icons';
 
 export function ModuleAccessGuard({
   moduleKey,

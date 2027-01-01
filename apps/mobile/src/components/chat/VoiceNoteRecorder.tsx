@@ -5,7 +5,7 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
-import { Mic, Send, Trash2 } from 'lucide-react-native';
+import { Mic, Send, Trash2 } from '@/components/ui/icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 

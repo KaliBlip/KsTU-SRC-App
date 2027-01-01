@@ -1,6 +1,6 @@
 import { DrawerActions } from '@react-navigation/native';
 import { useNavigation, type Href } from 'expo-router';
-import { ChevronLeft, Menu } from 'lucide-react-native';
+import { ChevronLeft, Menu } from '@/components/ui/icons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
 import Animated, { type AnimatedProps } from 'react-native-reanimated';

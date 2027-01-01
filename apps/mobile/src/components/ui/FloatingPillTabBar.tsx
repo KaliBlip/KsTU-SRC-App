@@ -1,6 +1,6 @@
 import { DrawerActions } from '@react-navigation/native';
 import { router, useNavigation, type Tabs } from 'expo-router';
-import { Home, Menu, type LucideIcon } from 'lucide-react-native';
+import { Home, Menu, type AppIcon } from '@/components/ui/icons';
 import React, { useEffect, useRef } from 'react';
 import { Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
@@ -26,7 +26,7 @@ type BottomTabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
 >[0];
 
-export type TabIconMap = Record<string, LucideIcon>;
+export type TabIconMap = Record<string, AppIcon>;
 
 export function FloatingPillTabBar({
   state,

@@ -1,7 +1,7 @@
 /* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Eye, Heart, Share2 } from 'lucide-react-native';
+import { Eye, Heart, Share2 } from '@/components/ui/icons';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Pressable,

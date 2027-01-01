@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Bell, MapPin, ChevronsRight } from 'lucide-react';
+import { ArrowRight, Bell, MapPin, ChevronsRight } from '@/components/icons';
 import { IphoneFrame, AndroidFrame } from '@/components/DeviceMockup';
 
 /**

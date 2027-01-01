@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { GraduationCap, Search, X } from 'lucide-react-native';
+import { GraduationCap, Search, X } from '@/components/ui/icons';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,

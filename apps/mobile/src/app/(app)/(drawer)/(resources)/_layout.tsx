@@ -4,7 +4,7 @@ import {
   FolderDown,
   LayoutDashboard,
   Scale,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 
 import { FloatingPillTabBar, type TabIconMap } from '@/components/ui/FloatingPillTabBar';
 

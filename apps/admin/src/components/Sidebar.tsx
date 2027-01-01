@@ -17,7 +17,7 @@ import {
   FileCheck2,
   PanelLeftClose,
   PanelLeftOpen,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAuth } from '@/context/AuthContext';
 import { ROLE_LABELS, type AdminModuleKey } from '@kstu-src/shared';
 

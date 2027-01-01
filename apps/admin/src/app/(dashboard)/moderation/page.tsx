@@ -38,7 +38,7 @@ import {
   PillButton,
   StatusBadge,
 } from '@/components/ui/FormControls';
-import { Loader2, Search, Trash2, UserMinus, UserPlus, VolumeX, X } from 'lucide-react';
+import { Loader2, Search, Trash2, UserMinus, UserPlus, VolumeX, X } from '@/components/icons';
 
 type ModerationTab = 'channels' | 'reports' | 'access';
 

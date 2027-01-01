@@ -6,7 +6,7 @@ import {
   Megaphone,
   Video,
   X,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

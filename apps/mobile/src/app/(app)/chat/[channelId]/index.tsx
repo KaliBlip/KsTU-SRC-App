@@ -16,7 +16,7 @@ import {
   Trash2,
   VolumeX,
   X,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,

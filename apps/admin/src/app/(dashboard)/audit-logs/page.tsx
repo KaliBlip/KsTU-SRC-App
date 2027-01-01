@@ -11,7 +11,7 @@ import {
   Search,
   Loader2,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 
 export default function AuditLogsConsolePage() {
   const { role } = useAuth();

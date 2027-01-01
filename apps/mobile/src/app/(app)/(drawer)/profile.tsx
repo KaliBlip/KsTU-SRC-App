@@ -8,7 +8,7 @@ import {
   GraduationCap,
   Hash,
   Phone,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import {
   ActivityIndicator,
   Platform,

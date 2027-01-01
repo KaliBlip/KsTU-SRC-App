@@ -19,7 +19,7 @@ import {
   Sun,
   Trash2,
   User,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

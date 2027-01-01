@@ -43,7 +43,7 @@ import {
   SlidersHorizontal,
   Upload,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import React, { useEffect, useRef, useState } from 'react';
 
 export default function ScholarshipsConsolePage() {

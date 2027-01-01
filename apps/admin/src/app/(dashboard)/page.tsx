@@ -4,7 +4,7 @@ import { StatusBadge } from '@/components/ui/FormControls';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { TopHeader } from '@/components/ui/TopHeader';
 import { getOverviewMetrics, type OverviewMetrics } from '@/lib/overview-api';
-import { Loader2, Plus, Search } from 'lucide-react';
+import { Loader2, Plus, Search } from '@/components/icons';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 

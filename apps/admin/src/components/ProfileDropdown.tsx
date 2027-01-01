@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '@/components/icons';
 import { useAuth } from '@/context/AuthContext';
 import { ROLE_LABELS } from '@kstu-src/shared';
 
