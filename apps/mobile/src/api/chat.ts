@@ -55,6 +55,7 @@ export interface UploadChatFileInput {
   durationMs?: number | null;
   width?: number | null;
   height?: number | null;
+  thumbnailUri?: string | null;
 }
 
 export async function fetchMyChatChannels(): Promise<ChatChannel[]> {
@@ -87,6 +88,84 @@ const MAX_CHAT_MEDIA_BYTES = {
   default: 10 * 1024 * 1024,
 };
 
+async function putFileToR2(
+  channelId: string,
+  opts: {
+    uri: string;
+    name: string;
+    contentType: string;
+    maxBytes: number;
+  },
+): Promise<{ objectKey: string; byteLength: number }> {
+  const extFromName = opts.name.includes('.')
+    ? opts.name.split('.').pop()?.toLowerCase()
+    : undefined;
+
+  const { data: presignData, error: presignError } =
+    await supabase.functions.invoke<{
+      uploadUrl?: string;
+      objectKey?: string;
+      error?: string;
+    }>('r2-presign-upload', {
+      body: {
+        folder: 'chat_media',
+        channelId,
+        fileName: opts.name,
+        contentType: opts.contentType,
+        extension: extFromName,
+      },
+    });
+
+  if (
+    presignError ||
+    presignData?.error ||
+    !presignData?.uploadUrl ||
+    !presignData?.objectKey
+  ) {
+    let detailedMessage = presignData?.error;
+    if (!detailedMessage && presignError) {
+      const ctx = (
+        presignError as {
+          context?: { json?: () => Promise<{ error?: string }> };
+        }
+      ).context;
+      if (ctx && typeof ctx.json === 'function') {
+        try {
+          const parsed = await ctx.json();
+          if (parsed?.error) detailedMessage = parsed.error;
+        } catch {
+          // ignore non-JSON error body
+        }
+      }
+    }
+    throw new Error(
+      detailedMessage ||
+        presignError?.message ||
+        'Could not authorize media upload.',
+    );
+  }
+
+  const localRes = await fetch(opts.uri);
+  const buffer = await localRes.arrayBuffer();
+
+  if (buffer.byteLength > opts.maxBytes) {
+    const maxMb = Math.round(opts.maxBytes / (1024 * 1024));
+    throw new Error(`Attachment exceeds the ${maxMb} MB limit.`);
+  }
+
+  const putRes = await fetch(presignData.uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': opts.contentType },
+    body: buffer,
+  });
+
+  if (!putRes.ok) {
+    throw new Error('Failed to upload attachment to storage.');
+  }
+
+  return { objectKey: presignData.objectKey, byteLength: buffer.byteLength };
+}
+
 export async function uploadChatMedia(
   channelId: string,
   file: UploadChatFileInput,
@@ -106,71 +185,47 @@ export async function uploadChatMedia(
     throw new Error(`Attachment exceeds the ${maxMb} MB limit.`);
   }
 
-  const extFromName = file.name.includes('.')
-    ? file.name.split('.').pop()?.toLowerCase()
-    : undefined;
-
-  const { data: presignData, error: presignError } =
-    await supabase.functions.invoke<{
-      uploadUrl?: string;
-      objectKey?: string;
-      error?: string;
-    }>('r2-presign-upload', {
-      body: {
-        folder: 'chat_media',
-        channelId,
-        fileName: file.name,
-        contentType,
-        extension: extFromName,
-      },
-    });
-
-  if (presignError || presignData?.error || !presignData?.uploadUrl || !presignData?.objectKey) {
-    let detailedMessage = presignData?.error;
-    if (!detailedMessage && presignError) {
-      const ctx = (presignError as { context?: { json?: () => Promise<{ error?: string }> } }).context;
-      if (ctx && typeof ctx.json === 'function') {
-        try {
-          const parsed = await ctx.json();
-          if (parsed?.error) detailedMessage = parsed.error;
-        } catch {
-          // ignore non-JSON error body
-        }
-      }
-    }
-    throw new Error(
-      detailedMessage ||
-        presignError?.message ||
-        'Could not authorize media upload.',
-    );
-  }
-
-  const localRes = await fetch(file.uri);
-  const buffer = await localRes.arrayBuffer();
-
-  if (buffer.byteLength > maxBytes) {
-    const maxMb = Math.round(maxBytes / (1024 * 1024));
-    throw new Error(`Attachment exceeds the ${maxMb} MB limit.`);
-  }
-
-  const putRes = await fetch(presignData.uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': contentType },
-    body: buffer,
+  const mainPromise = putFileToR2(channelId, {
+    uri: file.uri,
+    name: file.name,
+    contentType,
+    maxBytes,
   });
 
-  if (!putRes.ok) {
-    throw new Error('Failed to upload attachment to storage.');
-  }
+  const thumbPromise = file.thumbnailUri
+    ? putFileToR2(channelId, {
+        uri: file.thumbnailUri,
+        name: `thumb_${Date.now()}.jpg`,
+        contentType: 'image/jpeg',
+        maxBytes: 2 * 1024 * 1024,
+      })
+        .then((res) => res.objectKey)
+        .catch(() => null)
+    : Promise.resolve(null);
+
+  const [mainUploaded, thumbnailR2Key] = await Promise.all([
+    mainPromise,
+    thumbPromise,
+  ]);
 
   return {
-    r2_key: presignData.objectKey,
+    r2_key: mainUploaded.objectKey,
     mime_type: contentType,
     file_name: file.name,
-    file_size: file.size ?? buffer.byteLength,
-    duration_ms: file.durationMs ?? null,
-    width: file.width ?? null,
-    height: file.height ?? null,
+    file_size: Math.round(file.size ?? mainUploaded.byteLength),
+    duration_ms:
+      file.durationMs != null && Number.isFinite(file.durationMs)
+        ? Math.round(file.durationMs)
+        : null,
+    width:
+      file.width != null && Number.isFinite(file.width)
+        ? Math.round(file.width)
+        : null,
+    height:
+      file.height != null && Number.isFinite(file.height)
+        ? Math.round(file.height)
+        : null,
+    thumbnail_r2_key: thumbnailR2Key,
   };
 }
 

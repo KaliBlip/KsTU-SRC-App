@@ -3,7 +3,6 @@ import { File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import {
-  createVideoPlayer,
   useVideoPlayer,
   VideoView,
   type VideoThumbnail,
@@ -46,6 +45,7 @@ import {
   setActiveChatAudioKey,
   subscribeActiveChatAudio,
 } from '@/lib/chat-audio-coordinator';
+import { extractVideoFrame } from '@/lib/chat-media-thumbnails';
 import { chatMediaUrl, userImageUrl } from '@/lib/format';
 import { hapticSelection } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
@@ -292,77 +292,104 @@ function AudioAttachmentRow({ attachment }: { attachment: ChatAttachment }) {
 
 const videoThumbCache = new Map<string, VideoThumbnail>();
 
+function clampMediaAspectRatio(
+  width?: number | null,
+  height?: number | null,
+  fallback = 4 / 3,
+): number {
+  if (!width || !height || width <= 0 || height <= 0) return fallback;
+  return Math.min(1.78, Math.max(0.75, width / height));
+}
+
 function VideoAttachmentCard({
   uri,
+  thumbnailUrl,
   fileSize,
+  durationMs,
+  width,
+  height,
   isDark,
   onPress,
 }: {
   uri: string;
+  thumbnailUrl: string | null;
   fileSize: number;
+  durationMs?: number | null;
+  width?: number | null;
+  height?: number | null;
   isDark: boolean;
   onPress: () => void;
 }) {
-  const [thumb, setThumb] = useState<VideoThumbnail | null>(
-    () => videoThumbCache.get(uri) ?? null,
+  const [fallbackThumb, setFallbackThumb] = useState<VideoThumbnail | null>(
+    () => (thumbnailUrl ? null : videoThumbCache.get(uri) ?? null),
   );
-  const displayThumb = videoThumbCache.get(uri) ?? thumb;
+  const displayFallback = thumbnailUrl
+    ? null
+    : videoThumbCache.get(uri) ?? fallbackThumb;
 
   useEffect(() => {
-    if (Platform.OS === 'web' || videoThumbCache.has(uri)) return;
+    if (thumbnailUrl || Platform.OS === 'web' || videoThumbCache.has(uri)) {
+      return;
+    }
 
     let cancelled = false;
-    let player: ReturnType<typeof createVideoPlayer> | null = null;
 
     void (async () => {
-      try {
-        player = createVideoPlayer(uri);
-        const thumbs = await player.generateThumbnailsAsync([0.1]);
-        const first = thumbs[0] ?? null;
-        if (first) {
-          videoThumbCache.set(uri, first);
-          if (!cancelled) setThumb(first);
-        }
-      } catch {
-        // Fallback to clean dark video surface if frame extraction fails
-      } finally {
-        try {
-          player?.release();
-        } catch {
-          // Ignore release errors
-        }
+      const first = await extractVideoFrame(uri);
+      if (first) {
+        videoThumbCache.set(uri, first);
+        if (!cancelled) setFallbackThumb(first);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [uri]);
+  }, [thumbnailUrl, uri]);
 
+  const hasThumb = Boolean(thumbnailUrl || displayFallback);
+  const aspectRatio = clampMediaAspectRatio(width, height, 16 / 10);
+  const durationText =
+    durationMs && durationMs > 0 ? formatMs(durationMs) : null;
   const sizeText = formatFileSize(fileSize);
+  const pillText = durationText
+    ? sizeText
+      ? `${durationText} · ${sizeText}`
+      : durationText
+    : sizeText
+      ? `Video · ${sizeText}`
+      : 'Video';
 
   return (
     <PressableScale
       pressedScale={0.985}
       accessibilityRole="button"
-      accessibilityLabel={`Play video${sizeText ? `, ${sizeText}` : ''}`}
+      accessibilityLabel={`Play video, ${pillText}`}
       onPress={onPress}
       style={styles.fullWidth}>
       <View
         style={[
           styles.videoCard,
+          { aspectRatio },
           isDark && {
             borderWidth: StyleSheet.hairlineWidth,
             borderColor: 'rgba(255,255,255,0.1)',
           },
           !isDark && styles.cardShadow,
         ]}>
-        {displayThumb ? (
+        {thumbnailUrl ? (
           <Image
-            source={displayThumb}
+            source={{ uri: thumbnailUrl }}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
-            transition={200}
+            transition={180}
+          />
+        ) : displayFallback ? (
+          <Image
+            source={displayFallback}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={180}
           />
         ) : null}
 
@@ -371,8 +398,8 @@ function VideoAttachmentCard({
           style={[
             StyleSheet.absoluteFill,
             {
-              backgroundColor: displayThumb
-                ? 'rgba(0, 0, 0, 0.24)'
+              backgroundColor: hasThumb
+                ? 'rgba(0, 0, 0, 0.22)'
                 : 'rgba(15, 23, 42, 0.85)',
             },
           ]}
@@ -395,9 +422,9 @@ function VideoAttachmentCard({
           <Text
             style={[
               styles.videoBadgeText,
-              { fontFamily: roofiTypography.fontFamily.ui },
+              { fontFamily: roofiTypography.fontFamily.mono },
             ]}>
-            {sizeText ? `Video · ${sizeText}` : 'Video'}
+            {pillText}
           </Text>
         </View>
       </View>
@@ -936,9 +963,19 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
               if (!url) return null;
 
               if (att.mime_type.startsWith('image/')) {
+                const thumbUrl = att.thumbnail_r2_key
+                  ? chatMediaUrl(att.thumbnail_r2_key)
+                  : null;
+                const aspectRatio = clampMediaAspectRatio(
+                  att.width,
+                  att.height,
+                  4 / 3,
+                );
                 return (
                   <PressableScale
                     key={`${att.r2_key}-${idx}`}
+                    accessibilityRole="button"
+                    accessibilityLabel="View full screen photo"
                     pressedScale={0.985}
                     onPress={() => onOpenImage(url)}
                     style={[
@@ -947,7 +984,16 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     ]}>
                     <Image
                       source={{ uri: url }}
-                      style={styles.imagePreview}
+                      placeholder={thumbUrl ? { uri: thumbUrl } : undefined}
+                      placeholderContentFit="cover"
+                      transition={160}
+                      style={[
+                        styles.imagePreview,
+                        {
+                          aspectRatio,
+                          backgroundColor: theme.surfaceSubtle,
+                        },
+                      ]}
                       contentFit="cover"
                     />
                   </PressableScale>
@@ -955,11 +1001,18 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
               }
 
               if (att.mime_type.startsWith('video/')) {
+                const thumbUrl = att.thumbnail_r2_key
+                  ? chatMediaUrl(att.thumbnail_r2_key)
+                  : null;
                 return (
                   <VideoAttachmentCard
                     key={`${att.r2_key}-${idx}`}
                     uri={url}
+                    thumbnailUrl={thumbUrl}
                     fileSize={att.file_size}
+                    durationMs={att.duration_ms}
+                    width={att.width}
+                    height={att.height}
                     isDark={isDark}
                     onPress={() => setActiveVideoUri(url)}
                   />
@@ -1414,12 +1467,13 @@ const styles = StyleSheet.create({
   },
   imagePreview: {
     width: '100%',
-    height: 220,
-    borderRadius: 18,
+    maxHeight: 320,
+    borderRadius: 20,
+    borderCurve: 'continuous',
   },
   videoCard: {
     width: '100%',
-    height: 204,
+    maxHeight: 320,
     borderRadius: 20,
     borderCurve: 'continuous',
     backgroundColor: '#111318',
