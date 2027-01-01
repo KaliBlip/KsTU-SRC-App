@@ -2,45 +2,62 @@ import { RefreshCw } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
-  brandPalette,
   roofiRadii,
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
+import { hapticLight } from '@/lib/haptics';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
   message: string;
   onRetry: () => void;
+  /** Render high-contrast light-on-dark styling (e.g. on full-bleed black video surfaces). */
+  inverted?: boolean;
 };
 
-export function ErrorRetryState({ message, onRetry }: Props) {
+export function ErrorRetryState({ message, onRetry, inverted = false }: Props) {
   const theme = useTheme();
 
   return (
-    <View style={styles.container}>
+    <View
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={styles.container}>
       <Text
         style={[
           styles.message,
           {
-            color: theme.error,
+            color: inverted ? 'rgba(255,255,255,0.88)' : theme.error,
             fontFamily: roofiTypography.fontFamily.body,
           },
         ]}>
         {message}
       </Text>
       <Pressable
-        onPress={onRetry}
+        accessibilityRole="button"
+        accessibilityLabel="Try Again"
+        onPress={() => {
+          hapticLight();
+          onRetry();
+        }}
         style={({ pressed }) => [
           styles.retryBtn,
-          { backgroundColor: brandPalette.ultramarineBlue },
+          { backgroundColor: inverted ? '#FFFFFF' : theme.primary },
           pressed && styles.pressed,
         ]}>
-        <RefreshCw size={15} color="#FFFFFF" strokeWidth={2} />
+        <RefreshCw
+          size={15}
+          color={inverted ? '#111111' : theme.onPrimary}
+          strokeWidth={2}
+        />
         <Text
           style={[
             styles.retryText,
-            { fontFamily: roofiTypography.fontFamily.bodyBold },
+            {
+              color: inverted ? '#111111' : theme.onPrimary,
+              fontFamily: roofiTypography.fontFamily.bodyBold,
+            },
           ]}>
           Try Again
         </Text>
@@ -65,13 +82,14 @@ const styles = StyleSheet.create({
   retryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
     gap: 8,
     paddingHorizontal: roofiSpacing[5],
     paddingVertical: 11,
     borderRadius: roofiRadii.pill,
   },
   retryText: {
-    color: '#FFFFFF',
     fontSize: 14,
   },
   pressed: { opacity: 0.8 },

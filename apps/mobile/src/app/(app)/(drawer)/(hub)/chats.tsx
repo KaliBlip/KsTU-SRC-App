@@ -153,9 +153,9 @@ export default function ChatsScreen() {
     const invited = visibleChannels.filter((c) => Boolean(c.my_invite_role));
 
     return [
-      { key: 'campus', title: 'CAMPUS-WIDE', channels: campus },
-      { key: 'academic', title: 'YOUR GROUPS', channels: academic },
-      { key: 'invited', title: 'INVITED CHANNELS', channels: invited },
+      { key: 'campus', title: 'Campus-wide', channels: campus },
+      { key: 'academic', title: 'Your groups', channels: academic },
+      { key: 'invited', title: 'Invited channels', channels: invited },
     ].filter((s) => s.channels.length > 0);
   }, [visibleChannels]);
 
@@ -543,10 +543,10 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sectionLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 1.1,
-    marginBottom: 2,
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 4,
+    fontFamily: roofiTypography.fontFamily.ui,
   },
   channelRow: {
     minHeight: 78,

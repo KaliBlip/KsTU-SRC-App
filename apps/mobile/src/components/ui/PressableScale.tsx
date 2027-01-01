@@ -11,6 +11,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -60,9 +61,9 @@ export function PressableScale({
   const handlePressOut = useCallback(
     (e: GestureResponderEvent) => {
       if (!reduceMotion) {
-        scale.value = withTiming(1, {
-          duration: roofiMotion.duration.press,
-          easing: EASE_OUT,
+        scale.value = withSpring(1, {
+          duration: 240,
+          dampingRatio: 0.85,
         });
       }
       opacity.value = withTiming(1, {
@@ -76,7 +77,7 @@ export function PressableScale({
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
-    opacity: opacity.value,
+    opacity: disabled ? 0.48 : opacity.value,
   }));
 
   if (typeof style === 'function') {

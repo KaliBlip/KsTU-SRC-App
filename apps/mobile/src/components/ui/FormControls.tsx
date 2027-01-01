@@ -9,6 +9,7 @@ import {
 import { PressableScale } from '@/components/ui/PressableScale';
 
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { hapticSelection } from '@/lib/haptics';
 import { useTheme } from '@/theme/useTheme';
 
 export function FormField({
@@ -32,6 +33,12 @@ export function FormField({
       </Text>
       <TextInput
         placeholderTextColor={theme.mutedText}
+        keyboardAppearance={theme.isDark ? 'dark' : 'light'}
+        clearButtonMode={inputProps.multiline ? 'never' : 'while-editing'}
+        accessibilityLabel={
+          inputProps.accessibilityLabel ??
+          (required ? `${label}, required` : label)
+        }
         {...inputProps}
         style={[
           styles.input,
@@ -72,7 +79,10 @@ export function BooleanPillSelector({
         ]}>
         {label}
       </Text>
-      <View style={styles.pillRow}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+        style={styles.pillRow}>
         {[
           { text: 'Yes', val: true },
           { text: 'No', val: false },
@@ -82,8 +92,12 @@ export function BooleanPillSelector({
             <PressableScale
               key={opt.text}
               accessibilityRole="radio"
-              accessibilityState={{ selected: active }}
-              onPress={() => onChange(opt.val)}
+              accessibilityLabel={opt.text}
+              accessibilityState={{ checked: active, selected: active }}
+              onPress={() => {
+                hapticSelection();
+                onChange(opt.val);
+              }}
               style={[
                 styles.pill,
                 {
@@ -94,7 +108,7 @@ export function BooleanPillSelector({
                 style={[
                   styles.pillText,
                   {
-                    color: active ? '#FFFFFF' : theme.secondary,
+                    color: active ? theme.onPrimary : theme.secondary,
                     fontFamily: roofiTypography.fontFamily.bodyBold,
                   },
                 ]}>
@@ -109,7 +123,7 @@ export function BooleanPillSelector({
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 6 },
+  field: { gap: 8 },
   label: { fontSize: 13, lineHeight: 18 },
   input: {
     minHeight: 48,
@@ -118,8 +132,8 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     paddingHorizontal: roofiSpacing[4],
     paddingVertical: 12,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 21,
   },
   multiline: {
     minHeight: 96,

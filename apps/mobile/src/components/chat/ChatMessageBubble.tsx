@@ -254,6 +254,8 @@ function AudioAttachmentRow({ attachment }: { attachment: ChatAttachment }) {
             if (!uri) return;
             setActiveChatAudioKey(audioKey);
           }}
+          hitSlop={8}
+          accessibilityRole="button"
           accessibilityLabel="Play voice note"
           style={[
             styles.audioPlayBtn,
@@ -546,6 +548,13 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
     <Pressable
       onLongPress={() => onLongPress(message)}
       delayLongPress={320}
+      accessibilityHint="Long-press for reactions, reply, report, or block"
+      accessibilityActions={[{ name: 'longpress', label: 'Message actions' }]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'longpress') {
+          onLongPress(message);
+        }
+      }}
       style={({ pressed }) => [
         styles.row,
         {

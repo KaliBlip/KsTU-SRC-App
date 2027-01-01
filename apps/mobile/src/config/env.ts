@@ -27,6 +27,9 @@ export const SHARE_BASE_URL = (
   process.env.EXPO_PUBLIC_SHARE_BASE_URL || 'https://src-kstu.com'
 ).replace(/\/+$/, '');
 
+/** Official public web portal (Privacy Policy, Terms of Use, Helpdesk). */
+export const WEB_BASE_URL = 'https://src-kstu.com';
+
 /** Backwards-compatible aliases for legacy HTTP client fallback. */
 export const ASSET_BASE_URL = MEDIA_BASE_URL;
 export const API_BASE_URL = `${SUPABASE_URL}/rest/v1`;

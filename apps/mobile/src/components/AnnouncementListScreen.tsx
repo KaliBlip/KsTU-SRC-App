@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Announcement, Paginator } from '@/api/types';
 import { AnnouncementCard } from '@/components/AnnouncementCard';
@@ -35,6 +36,7 @@ export function AnnouncementListScreen({
   query,
 }: Props) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const listRef = useRef<{ scrollToOffset: (opts: { offset: number; animated?: boolean }) => void } | null>(null);
   const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
   const { topInset, onScroll, animatedStyle: headerAnimatedStyle } =
@@ -86,7 +88,13 @@ export function AnnouncementListScreen({
         scrollEventThrottle={16}
         contentContainerStyle={[
           styles.listContent,
-          { paddingTop: topInset, paddingBottom: BottomTabInset + 24 },
+          {
+            paddingTop: topInset,
+            paddingBottom:
+              leftMode === 'back'
+                ? Math.max(insets.bottom, 16) + 24
+                : BottomTabInset + 24,
+          },
         ]}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.4}

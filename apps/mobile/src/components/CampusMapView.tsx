@@ -567,11 +567,13 @@ export function CampusMapView({
 
               {selectedId !== null ? (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Dismiss selected landmark"
                   onPress={() => {
                     onSelectLandmark(null);
                     setShowPlaces(false);
                   }}
-                  hitSlop={8}
+                  hitSlop={10}
                   style={[
                     styles.closeBtn,
                     { backgroundColor: theme.surfaceSubtle },
@@ -583,6 +585,9 @@ export function CampusMapView({
 
             <View style={styles.actionsRow}>
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Places inside"
+                accessibilityState={{ expanded: showPlaces }}
                 onPress={() => setShowPlaces((prev) => !prev)}
                 style={({ pressed }) => [
                   styles.actionPill,
@@ -604,6 +609,12 @@ export function CampusMapView({
               </Pressable>
 
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  Platform.OS === 'ios'
+                    ? 'Open directions in Apple Maps'
+                    : 'Open directions in Google Maps'
+                }
                 onPress={() => onOpenDirections(selected.item)}
                 style={({ pressed }) => [
                   styles.actionPill,
@@ -635,6 +646,10 @@ export function CampusMapView({
                   <View style={styles.placesLoader}>
                     <ActivityIndicator size="small" color={theme.primary} />
                   </View>
+                ) : placesQuery.isError ? (
+                  <Text style={[styles.placeEmpty, { color: theme.error }]}>
+                    Could not load sub-places.
+                  </Text>
                 ) : (placesQuery.data?.length ?? 0) === 0 ? (
                   <Text style={[styles.placeEmpty, { color: theme.secondary }]}>
                     No sub-places listed.

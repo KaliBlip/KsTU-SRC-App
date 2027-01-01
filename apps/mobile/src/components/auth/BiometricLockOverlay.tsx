@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { StatusBar } from 'expo-status-bar';
 import { KeyRound, ShieldCheck } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   brandPalette,
@@ -21,6 +23,7 @@ type Props = {
 
 export function BiometricLockOverlay({ onUnlocked }: Props) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const signOut = useAuthStore((s) => s.signOut);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,8 +68,13 @@ export function BiometricLockOverlay({ onUnlocked }: Props) {
       style={[
         StyleSheet.absoluteFill,
         styles.overlay,
-        { backgroundColor: theme.background },
+        {
+          backgroundColor: theme.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
       ]}>
+      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <View style={styles.content}>
         <View style={styles.crestBadge}>
           <Image

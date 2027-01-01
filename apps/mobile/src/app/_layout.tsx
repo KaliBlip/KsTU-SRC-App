@@ -2,8 +2,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Platform, useColorScheme } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Toaster } from 'sileo-native';
 
@@ -14,13 +15,14 @@ import { queryClient, wireQueryClientToApp } from '@/lib/query-client';
 import { initPush } from '@/services/push';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSettingsStore } from '@/stores/settings-store';
+import { useTheme } from '@/theme/useTheme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 wireQueryClientToApp();
 initPush();
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const { scheme } = useTheme();
   const status = useAuthStore((s) => s.status);
   const hydrate = useAuthStore((s) => s.hydrate);
   const passkeyEnabled = useSettingsStore((s) => s.passkeyEnabled);
@@ -78,7 +80,8 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+          <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Protected guard={signedIn}>
               <Stack.Screen name="(app)" />

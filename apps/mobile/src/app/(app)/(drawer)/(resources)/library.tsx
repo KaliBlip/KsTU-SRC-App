@@ -446,7 +446,22 @@ export default function ResourceLibraryScreen() {
                   { borderTopColor: theme.divider },
                 ]}>
                 <Pressable
-                  onPress={() => void offline.removeResource(item.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${item.title} from offline library`}
+                  onPress={() => {
+                    Alert.alert(
+                      'Remove offline copy?',
+                      `Remove "${item.title}" from your device storage? You can download it again anytime.`,
+                      [
+                        { text: 'Cancel', style: 'cancel' },
+                        {
+                          text: 'Remove',
+                          style: 'destructive',
+                          onPress: () => void offline.removeResource(item.id),
+                        },
+                      ],
+                    );
+                  }}
                   style={({ pressed }) => [
                     styles.removeBtn,
                     { backgroundColor: theme.errorSurface },
@@ -459,6 +474,8 @@ export default function ResourceLibraryScreen() {
                 </Pressable>
 
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${item.title} offline`}
                   onPress={() => void handleOpenSaved(item)}
                   style={({ pressed }) => [
                     styles.openBtn,

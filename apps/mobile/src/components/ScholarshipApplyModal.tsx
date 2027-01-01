@@ -246,6 +246,7 @@ export function ScholarshipApplyModal({
     <Modal
       visible
       animationType="slide"
+      presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'}
       onRequestClose={() => {
         if (!submitMutation.isPending) onClose();
       }}>
@@ -255,7 +256,10 @@ export function ScholarshipApplyModal({
             styles.modalHeader,
             {
               borderBottomColor: theme.divider,
-              paddingTop: Math.max(insets.top, roofiSpacing[4]) + roofiSpacing[2],
+              paddingTop:
+                Platform.OS === 'ios'
+                  ? 18
+                  : Math.max(insets.top, roofiSpacing[4]) + roofiSpacing[2],
             },
           ]}>
           <View style={styles.modalTitleWrap}>
@@ -263,13 +267,14 @@ export function ScholarshipApplyModal({
               style={[
                 styles.modalSub,
                 {
-                  color: theme.primary,
+                  color: theme.primaryText,
                   fontFamily: roofiTypography.fontFamily.bodyBold,
                 },
               ]}>
-              SCHOLARSHIP APPLICATION
+              Scholarship Application
             </Text>
             <Text
+              accessibilityRole="header"
               numberOfLines={1}
               style={[
                 styles.modalTitle,
@@ -282,6 +287,9 @@ export function ScholarshipApplyModal({
             </Text>
           </View>
           <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Close form"
+            hitSlop={8}
             onPress={onClose}
             disabled={submitMutation.isPending}
             style={[styles.closeBtn, { backgroundColor: theme.surfaceSubtle }]}>
@@ -291,9 +299,13 @@ export function ScholarshipApplyModal({
 
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <ScrollView
-            contentContainerStyle={styles.formContent}
+            contentContainerStyle={[
+              styles.formContent,
+              { paddingBottom: Math.max(insets.bottom, 24) + 24 },
+            ]}
+            keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled">
             {hasRestoredDraft ? (
               <View

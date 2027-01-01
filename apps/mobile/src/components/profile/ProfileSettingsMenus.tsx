@@ -24,7 +24,7 @@ import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SHARE_BASE_URL } from '@/config/env';
+import { WEB_BASE_URL } from '@/config/env';
 import {
   brandPalette,
   roofiRadii,
@@ -39,7 +39,7 @@ import { formatIndexNumber } from '@/lib/format';
 import { hapticSelection } from '@/lib/haptics';
 import { queryClient } from '@/lib/query-client';
 import { toast } from '@/lib/toast';
-import { requestPushPermission } from '@/services/push';
+import { requestPushPermission, setPushOptIn } from '@/services/push';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useTheme } from '@/theme/useTheme';
@@ -70,14 +70,15 @@ function MenuSectionHeader({ title }: { title: string }) {
 
 function GroupedCard({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
-  const isDark = theme.scheme === 'dark';
+  const isDark = theme.isDark;
   return (
     <View
       style={[
         styles.list,
         {
-          backgroundColor: isDark ? '#1C1D21' : '#FFFFFF',
-          borderColor: isDark ? '#2A2C33' : theme.divider,
+          backgroundColor: theme.surface,
+          borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+          borderColor: theme.border,
         },
         !isDark && GROUP_SHADOW,
       ]}>
@@ -304,6 +305,7 @@ export function ProfileSettingsMenus() {
 
   const handleTogglePush = (next: boolean) => {
     setSetting('pushEnabled', next);
+    setPushOptIn(next);
     if (next) {
       requestPushPermission();
       toast.success('Notifications Enabled', 'You will receive campus push alerts.');
@@ -470,7 +472,7 @@ export function ProfileSettingsMenus() {
             label="Privacy policy"
             subtitle="Read how your account data is used"
             onPress={() =>
-              void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/privacy`)
+              void WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/privacy`)
             }
           />
           <MenuActionRow
@@ -526,7 +528,20 @@ export function ProfileSettingsMenus() {
             subtitle="Sign out of your student session"
             showDivider={false}
             disabled={logoutMutation.isPending}
-            onPress={() => logoutMutation.mutate()}
+            onPress={() => {
+              Alert.alert(
+                'Sign out?',
+                'You will need to sign in again to access your student account.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Sign Out',
+                    style: 'destructive',
+                    onPress: () => logoutMutation.mutate(),
+                  },
+                ],
+              );
+            }}
           />
         </GroupedCard>
       </View>
@@ -840,12 +855,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   sheetHandle: {
-    width: 82,
+    width: 36,
     height: 5,
-    borderRadius: 4,
+    borderRadius: 3,
     alignSelf: 'center',
     opacity: 0.45,
-    marginBottom: 25,
+    marginBottom: 20,
   },
   sheetHandleTouchTarget: {
     minHeight: 32,

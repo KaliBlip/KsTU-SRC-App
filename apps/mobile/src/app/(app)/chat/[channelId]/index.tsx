@@ -637,6 +637,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.listContent}
           onEndReachedThreshold={0.35}
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled"
           onEndReached={() => {
             if (messagesQuery.hasNextPage && !messagesQuery.isFetchingNextPage) {
               void messagesQuery.fetchNextPage();

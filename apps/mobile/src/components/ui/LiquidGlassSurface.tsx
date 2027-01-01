@@ -6,8 +6,9 @@ import {
   type GlassStyle,
 } from 'expo-glass-effect';
 import { LinearGradient } from 'expo-linear-gradient';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  AccessibilityInfo,
   Platform,
   StyleSheet,
   View,
@@ -72,18 +73,46 @@ export function LiquidGlassSurface({
   tintColor,
 }: LiquidGlassSurfaceProps) {
   const isLight = tint === 'light';
+  const [reduceTransparency, setReduceTransparency] = useState(false);
 
-  if (NATIVE_LIQUID_GLASS) {
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let active = true;
+    void AccessibilityInfo.isReduceTransparencyEnabled()
+      .then((enabled) => {
+        if (active) setReduceTransparency(enabled);
+      })
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener(
+      'reduceTransparencyChanged',
+      (enabled) => setReduceTransparency(enabled),
+    );
+    return () => {
+      active = false;
+      sub.remove();
+    };
+  }, []);
+
+  if (reduceTransparency) {
     return (
       <View
         style={[
-          styles.nativeShadowWrap,
+          styles.clipContainer,
           {
             borderRadius,
-            shadowOpacity: isLight ? 0.09 : 0.28,
+            backgroundColor: isLight ? '#FFFFFF' : '#1F2024',
+            borderColor: isLight ? '#E2E4E9' : '#32353D',
           },
           style,
         ]}>
+        {children}
+      </View>
+    );
+  }
+
+  if (NATIVE_LIQUID_GLASS) {
+    return (
+      <View style={[{ borderRadius, borderCurve: 'continuous' }, style]}>
         <GlassView
           glassEffectStyle={{ style: glassStyle, animate: true }}
           isInteractive={interactive}

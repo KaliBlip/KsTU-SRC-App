@@ -3,7 +3,12 @@ import { useEffect } from 'react';
 
 import { useMe } from '@/hooks/use-auth';
 import { useChatChannelsRealtime } from '@/hooks/use-chat';
-import { markNavigationNotReady, markNavigationReady } from '@/services/push';
+import {
+  markNavigationNotReady,
+  markNavigationReady,
+  requestPushPermission,
+} from '@/services/push';
+import { useSettingsStore } from '@/stores/settings-store';
 
 export const unstable_settings = {
   anchor: '(drawer)',
@@ -17,6 +22,9 @@ export default function AppStackLayout() {
 
   useEffect(() => {
     markNavigationReady();
+    if (useSettingsStore.getState().pushEnabled) {
+      requestPushPermission();
+    }
     return markNavigationNotReady;
   }, []);
 

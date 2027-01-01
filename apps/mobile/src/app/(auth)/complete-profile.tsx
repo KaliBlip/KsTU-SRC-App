@@ -776,17 +776,21 @@ export default function CompleteProfileScreen() {
         transparent
         onRequestClose={requestClose}>
         <GestureHandlerRootView style={{ flex: 1 }}>
-          <View style={styles.modalBackdropBase}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={styles.modalBackdropBase}>
             <Animated.View style={[styles.modalScrimAnimated, backdropAnimStyle]}>
               <Pressable
                 style={StyleSheet.absoluteFill}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss picker"
                 onPress={requestClose}
               />
             </Animated.View>
             <Animated.View
               style={[
                 styles.sheet,
-                { backgroundColor: isDark ? '#1C1D21' : '#FFFFFF' },
+                { backgroundColor: theme.surface },
                 sheetAnimStyle,
               ]}
               onLayout={(e) => {
@@ -802,10 +806,14 @@ export default function CompleteProfileScreen() {
                   />
 
                   <View style={styles.sheetHeader}>
-                    <Text style={[styles.sheetTitle, { color: theme.foreground }]}>
+                    <Text
+                      accessibilityRole="header"
+                      style={[styles.sheetTitle, { color: theme.foreground }]}>
                       {pickerConfig?.title}
                     </Text>
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Close picker"
                       onPress={requestClose}
                       hitSlop={10}
                       style={[
@@ -822,7 +830,7 @@ export default function CompleteProfileScreen() {
                 style={[
                   styles.sheetSearchWrap,
                   {
-                    backgroundColor: isDark ? '#111214' : '#F8F9FA',
+                    backgroundColor: theme.background,
                     borderColor: fieldBorder,
                   },
                 ]}>
@@ -833,10 +841,15 @@ export default function CompleteProfileScreen() {
                   onChangeText={setPickerSearch}
                   placeholder={pickerConfig?.placeholder}
                   placeholderTextColor={theme.mutedText}
+                  keyboardAppearance={isDark ? 'dark' : 'light'}
                   autoCorrect={false}
                 />
                 {pickerSearch ? (
-                  <Pressable onPress={() => setPickerSearch('')} hitSlop={8}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                    onPress={() => setPickerSearch('')}
+                    hitSlop={14}>
                     <X size={16} color={theme.mutedText} />
                   </Pressable>
                 ) : null}
@@ -846,16 +859,22 @@ export default function CompleteProfileScreen() {
                 data={filteredPickerItems}
                 keyExtractor={(item) => String(item.id)}
                 keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
                 contentContainerStyle={styles.sheetList}
                 ListEmptyComponent={
                   <Text style={[styles.sheetEmpty, { color: theme.mutedText }]}>
-                    No matching options found.
+                    {hierarchyQuery.isError
+                      ? 'Could not load options. Check your connection and try again.'
+                      : 'No matching options found.'}
                   </Text>
                 }
                 renderItem={({ item }) => {
                   const active = pickerConfig?.selectedId === item.id;
                   return (
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={item.name}
+                      accessibilityState={{ selected: active }}
                       onPress={() => handlePickerSelect(item.id)}
                       style={({ pressed }) => [
                         styles.sheetRow,
@@ -886,7 +905,7 @@ export default function CompleteProfileScreen() {
                 }}
               />
             </Animated.View>
-          </View>
+          </KeyboardAvoidingView>
         </GestureHandlerRootView>
       </Modal>
     </View>

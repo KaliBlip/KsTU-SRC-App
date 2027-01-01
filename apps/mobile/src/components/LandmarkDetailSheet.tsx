@@ -20,6 +20,7 @@ import {
 } from '@/constants/theme';
 import { useLandmarkPlaces } from '@/hooks/use-campus-map';
 import { landmarkImageUrl } from '@/lib/format';
+import { hapticSelection } from '@/lib/haptics';
 import { useTheme } from '@/theme/useTheme';
 
 interface LandmarkDetailSheetProps {
@@ -53,9 +54,9 @@ export function LandmarkDetailSheet({
   routeSummary,
 }: LandmarkDetailSheetProps) {
   const theme = useTheme();
-  const isDark = theme.scheme === 'dark';
+  const isDark = theme.isDark;
   const insets = useSafeAreaInsets();
-  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
+  const cardBg = theme.surface;
 
   const placesQuery = useLandmarkPlaces(visible && landmark ? landmark.id : null);
   const imgUrl = landmark ? landmarkImageUrl(landmark.img) : null;
@@ -182,6 +183,7 @@ export function LandmarkDetailSheet({
                 </View>
 
                 <Text
+                  accessibilityRole="header"
                   style={[styles.sheetTitle, { color: theme.foreground }]}>
                   {landmark.name}
                 </Text>
@@ -201,12 +203,16 @@ export function LandmarkDetailSheet({
                     styles.sheetSectionLabel,
                     { color: theme.mutedText },
                   ]}>
-                  PLACES INSIDE
+                  Places inside
                 </Text>
                 <View
                   style={[
                     styles.sheetGroupedCard,
-                    { backgroundColor: cardBg },
+                    {
+                      backgroundColor: cardBg,
+                      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+                      borderColor: theme.border,
+                    },
                   ]}>
                   {placesQuery.isLoading ? (
                     <View style={styles.placesLoader}>
@@ -254,7 +260,10 @@ export function LandmarkDetailSheet({
               <View style={styles.sheetActionsStack}>
                 {onShowOnMap ? (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="View on Campus Map"
                     onPress={() => {
+                      hapticSelection();
                       onClose();
                       onShowOnMap(landmark);
                     }}
@@ -275,24 +284,31 @@ export function LandmarkDetailSheet({
                 ) : null}
 
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    Platform.OS === 'ios'
+                      ? 'Get Directions in Apple Maps'
+                      : 'Get Directions in Google Maps'
+                  }
                   onPress={() => {
+                    hapticSelection();
                     onClose();
                     onOpenDirections(landmark);
                   }}
                   style={({ pressed }) => [
                     styles.sheetPrimaryBtn,
-                    { backgroundColor: isDark ? '#FFFFFF' : '#141416' },
+                    { backgroundColor: theme.primary },
                     pressed && styles.pressed,
                   ]}>
                   <Navigation
                     size={16}
-                    color={isDark ? '#111111' : '#FFFFFF'}
+                    color={theme.onPrimary}
                     strokeWidth={2}
                   />
                   <Text
                     style={[
                       styles.sheetPrimaryBtnText,
-                      { color: isDark ? '#111111' : '#FFFFFF' },
+                      { color: theme.onPrimary },
                     ]}>
                     {Platform.OS === 'ios'
                       ? 'Get Directions in Apple Maps'
@@ -323,6 +339,7 @@ const styles = StyleSheet.create({
     maxHeight: '88%',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
+    borderCurve: 'continuous',
   },
   sheetTopBar: {
     alignItems: 'center',
@@ -411,11 +428,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sheetSectionLabel: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    letterSpacing: 0.9,
+    fontSize: 13,
+    lineHeight: 18,
     paddingHorizontal: 4,
-    fontFamily: roofiTypography.fontFamily.mono,
+    fontFamily: roofiTypography.fontFamily.ui,
   },
   sheetGroupedCard: {
     borderRadius: 20,
@@ -435,14 +451,14 @@ const styles = StyleSheet.create({
   },
   dot: { width: 6, height: 6, borderRadius: 3, flexShrink: 0 },
   sheetPlaceName: {
-    fontSize: 14.5,
+    fontSize: 15,
     lineHeight: 20,
     flex: 1,
     fontFamily: roofiTypography.fontFamily.body,
   },
   sheetEmptyPlaces: {
-    fontSize: 13.5,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
     padding: 16,
     fontFamily: roofiTypography.fontFamily.body,
   },
@@ -459,7 +475,7 @@ const styles = StyleSheet.create({
     borderRadius: roofiRadii.pill,
   },
   sheetSecondaryBtnText: {
-    fontSize: 14.5,
+    fontSize: 15,
     fontFamily: roofiTypography.fontFamily.display,
   },
   sheetPrimaryBtn: {

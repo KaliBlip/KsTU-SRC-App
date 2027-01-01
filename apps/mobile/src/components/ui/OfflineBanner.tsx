@@ -1,7 +1,7 @@
 import NetInfo from '@react-native-community/netinfo';
 import { WifiOff } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TOP_HEADER_HEIGHT } from '@/components/ui/TopHeader';
 import {
   roofiMotion,
   roofiRadii,
@@ -42,6 +43,9 @@ export function OfflineBanner() {
       duration: isOffline ? 220 : 180,
       easing: EASE_OUT,
     });
+    if (isOffline) {
+      AccessibilityInfo.announceForAccessibility('No internet connection');
+    }
   }, [isOffline, progress]);
 
   const bannerAnimStyle = useAnimatedStyle(() => ({
@@ -62,10 +66,12 @@ export function OfflineBanner() {
       importantForAccessibility={isOffline ? 'yes' : 'no-hide-descendants'}
       style={[
         styles.wrapper,
-        { top: Math.max(insets.top, roofiSpacing[2]) + 4 },
+        { top: insets.top + TOP_HEADER_HEIGHT + 8 },
         bannerAnimStyle,
       ]}>
       <View
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
         style={[
           styles.pill,
           {
@@ -104,9 +110,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: roofiSpacing[3],
     paddingVertical: 6,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   text: {
     fontSize: 12,
+    lineHeight: 16,
   },
 });

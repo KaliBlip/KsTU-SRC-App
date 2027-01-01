@@ -216,9 +216,15 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={isLiked ? 'Unlike announcement' : 'Like announcement'}
+              accessibilityState={{ selected: isLiked, busy: likeMutation.isPending }}
               style={({ pressed }) => [styles.actionBtn, pressed && styles.pressed]}>
               <Animated.View style={heartStyle}>
-                <Heart size={25} color={theme.error} fill={isLiked ? theme.error : 'transparent'} strokeWidth={1.8} />
+                <Heart
+                  size={25}
+                  color={isLiked ? theme.error : theme.foreground}
+                  fill={isLiked ? theme.error : 'transparent'}
+                  strokeWidth={1.8}
+                />
               </Animated.View>
               <Text style={[styles.metaText, { color: isLiked ? theme.error : theme.foreground }]}>
                 {item.likes_count_formatted}
@@ -239,7 +245,11 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
           </Pressable>
         </View>
 
-        <Pressable onPress={openDetail} style={({ pressed }) => [styles.caption, pressed && styles.pressed]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={item.title}
+          onPress={openDetail}
+          style={({ pressed }) => [styles.caption, pressed && styles.pressed]}>
           <Text numberOfLines={2} style={[styles.captionText, { color: theme.foreground }]}>
             <Text style={{ fontFamily: roofiTypography.fontFamily.display }}>KsTU SRC </Text>
             {item.title}

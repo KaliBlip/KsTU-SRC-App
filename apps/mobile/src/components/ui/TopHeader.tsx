@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/LiquidGlassSurface';
 import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
 import { roofiSpacing, roofiTypography } from '@/constants/theme';
+import { hapticSelection } from '@/lib/haptics';
 import { safeBack } from '@/lib/navigation';
 import { useTheme } from '@/theme/useTheme';
 
@@ -40,6 +41,7 @@ type TopHeaderProps = {
  */
 export function TopHeader({
   title,
+  subtitle,
   leftMode = 'menu',
   fallbackHref = '/',
   rightSlot,
@@ -52,6 +54,7 @@ export function TopHeader({
   const isSubRoute = leftMode === 'back';
 
   const handleLeftPress = () => {
+    hapticSelection();
     if (leftMode === 'menu') {
       navigation.dispatch(DrawerActions.openDrawer());
     } else if (leftMode === 'back') {
@@ -78,7 +81,7 @@ export function TopHeader({
       <View style={styles.innerRow}>
         {isSubRoute ? (
           <LiquidGlassSurface
-            borderRadius={21}
+            borderRadius={22}
             intensity={68}
             tint={theme.scheme}
             glassStyle="regular"
@@ -97,6 +100,7 @@ export function TopHeader({
 
         <View style={styles.titleStack}>
           <Text
+            accessibilityRole="header"
             numberOfLines={isSubRoute ? 1 : 2}
             style={[
               isSubRoute ? styles.subTitle : styles.largeTitle,
@@ -107,13 +111,26 @@ export function TopHeader({
             ]}>
             {title}
           </Text>
+          {subtitle ? (
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.subtitle,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.body,
+                },
+              ]}>
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
 
         <LiquidGlassGroup spacing={10} style={styles.rightGroup}>
           {rightSlot}
           {leftMode === 'menu' ? (
             <LiquidGlassSurface
-              borderRadius={21}
+              borderRadius={22}
               intensity={68}
               tint={theme.scheme}
               glassStyle="regular"
@@ -157,8 +174,8 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   orb: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
   },
   orbInner: {
     flex: 1,
@@ -170,13 +187,18 @@ const styles = StyleSheet.create({
   },
   largeTitle: {
     fontSize: 30,
-    lineHeight: 34,
+    lineHeight: 38,
     letterSpacing: -0.7,
   },
   subTitle: {
     fontSize: 20,
     lineHeight: 25,
     letterSpacing: -0.3,
+  },
+  subtitle: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 1,
   },
   rightGroup: {
     flexDirection: 'row',

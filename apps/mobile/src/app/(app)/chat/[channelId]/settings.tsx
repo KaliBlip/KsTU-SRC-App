@@ -1207,6 +1207,12 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalBackdrop}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss invite sheet"
+            style={StyleSheet.absoluteFill}
+            onPress={() => setInviteModalOpen(false)}
+          />
           <View
             style={[
               styles.modalSheet,
@@ -1398,6 +1404,12 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalBackdrop}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss nomination sheet"
+            style={StyleSheet.absoluteFill}
+            onPress={() => setNominateModalOpen(false)}
+          />
           <View
             style={[
               styles.modalSheet,
@@ -1468,14 +1480,20 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
                       styles.segmentedThumb,
                       active && [
                         styles.segmentedThumbActive,
-                        { backgroundColor: theme.surface },
+                        {
+                          backgroundColor: isDark ? theme.primary : '#FFFFFF',
+                        },
                       ],
                     ]}>
                     <Text
                       style={[
                         styles.segmentedText,
                         {
-                          color: active ? theme.foreground : theme.secondary,
+                          color: active
+                            ? isDark
+                              ? theme.onPrimary
+                              : theme.foreground
+                            : theme.secondary,
                           fontFamily: roofiTypography.fontFamily.ui,
                         },
                       ]}>

@@ -123,6 +123,22 @@ export function requestPushPermission() {
   void mod.OneSignal.Notifications.requestPermission(true);
 }
 
+export function setPushOptIn(enabled: boolean) {
+  const mod = getOneSignal();
+  if (!mod) return;
+  if (enabled) {
+    mod.OneSignal.User.pushSubscription.optIn();
+  } else {
+    mod.OneSignal.User.pushSubscription.optOut();
+  }
+}
+
+export function setPushTags(tags: Record<string, string>) {
+  const mod = getOneSignal();
+  if (!mod) return;
+  mod.OneSignal.User.addTags(tags);
+}
+
 export function identifyPushUser(userId: string | number) {
   const mod = getOneSignal();
   if (!mod) return;
