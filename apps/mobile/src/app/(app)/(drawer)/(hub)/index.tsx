@@ -155,11 +155,11 @@ function NotchedQuickTile({
             <SvgLinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
               <Stop
                 offset="0"
-                stopColor={isDark ? '#262830' : '#FFFFFF'}
+                stopColor={isDark ? '#242426' : '#FFFFFF'}
               />
               <Stop
                 offset="1"
-                stopColor={isDark ? '#1D1F25' : '#F3F5F9'}
+                stopColor={isDark ? '#1C1C1E' : '#F8F8FA'}
               />
             </SvgLinearGradient>
           </Defs>
