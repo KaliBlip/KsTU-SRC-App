@@ -1,7 +1,7 @@
 /* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { Share2, X } from 'lucide-react-native';
+import { Share2, X } from '@/components/ui/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Dimensions,

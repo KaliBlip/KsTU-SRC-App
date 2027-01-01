@@ -7,8 +7,8 @@ import {
   GraduationCap,
   HeartHandshake,
   MapPin,
-} from 'lucide-react-native';
-import { useCallback, useRef } from 'react';
+} from '@/components/ui/icons';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -21,6 +21,12 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import Svg, {
+  Defs,
+  LinearGradient as SvgLinearGradient,
+  Path,
+  Stop,
+} from 'react-native-svg';
 
 import { AnnouncementCard } from '@/components/AnnouncementCard';
 import { ExecutivesCarousel } from '@/components/ExecutivesCarousel';
@@ -86,6 +92,114 @@ const QUICK_ACTIONS = [
     darkTint: '#C084FC',
   },
 ];
+
+function buildNotchedCardPath(width: number, height: number): string {
+  const top = 10;
+  const bot = height;
+  const r = 15;
+  const cx = width / 2;
+  const nw = Math.min(25, Math.max(18, (width - r * 2) * 0.54));
+  const nd = 17;
+  return [
+    `M ${r} ${top}`,
+    `L ${cx - nw} ${top}`,
+    `C ${cx - nw * 0.42} ${top}, ${cx - nw * 0.56} ${top + nd}, ${cx} ${top + nd}`,
+    `C ${cx + nw * 0.56} ${top + nd}, ${cx + nw * 0.42} ${top}, ${cx + nw} ${top}`,
+    `L ${width - r} ${top}`,
+    `Q ${width} ${top} ${width} ${top + r}`,
+    `L ${width} ${bot - r}`,
+    `Q ${width} ${bot} ${width - r} ${bot}`,
+    `L ${r} ${bot}`,
+    `Q 0 ${bot} 0 ${bot - r}`,
+    `L 0 ${top + r}`,
+    `Q 0 ${top} ${r} ${top}`,
+    'Z',
+  ].join(' ');
+}
+
+function NotchedQuickTile({
+  action,
+  isDark,
+  foreground,
+  onPress,
+}: {
+  action: (typeof QUICK_ACTIONS)[number];
+  isDark: boolean;
+  foreground: string;
+  onPress: () => void;
+}) {
+  const [tileWidth, setTileWidth] = useState(0);
+  const Icon = action.icon;
+  const tileHeight = 76;
+  const gradId = `quick-grad-${action.label.toLowerCase()}`;
+  const pathD = tileWidth > 0 ? buildNotchedCardPath(tileWidth, tileHeight) : '';
+
+  return (
+    <PressableScale
+      pressedScale={0.95}
+      accessibilityRole="button"
+      accessibilityLabel={action.accessibilityLabel}
+      onPress={onPress}
+      onLayout={(e) => {
+        const w = Math.round(e.nativeEvent.layout.width);
+        if (w > 0 && w !== tileWidth) setTileWidth(w);
+      }}
+      style={[styles.quickTile, !isDark && styles.quickTileShadow]}>
+      {tileWidth > 0 ? (
+        <Svg
+          width={tileWidth}
+          height={tileHeight}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none">
+          <Defs>
+            <SvgLinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <Stop
+                offset="0"
+                stopColor={isDark ? '#242426' : '#FFFFFF'}
+              />
+              <Stop
+                offset="1"
+                stopColor={isDark ? '#1C1C1E' : '#F8F8FA'}
+              />
+            </SvgLinearGradient>
+          </Defs>
+          <Path
+            d={pathD}
+            fill={`url(#${gradId})`}
+            stroke={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.05)'}
+            strokeWidth={StyleSheet.hairlineWidth}
+          />
+        </Svg>
+      ) : null}
+
+      {/* Floating icon nestled in the top concave scoop */}
+      <View style={styles.quickIconNotch} pointerEvents="none">
+        <Icon
+          size={19}
+          color={isDark ? action.darkTint : action.tint}
+          strokeWidth={2}
+        />
+      </View>
+
+      {/* Centered label equidistant between scoop floor (y=27) and card bottom (y=76) */}
+      <View style={styles.quickLabelBand} pointerEvents="none">
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
+          style={[
+            styles.quickLabel,
+            {
+              color: foreground,
+              fontFamily: roofiTypography.fontFamily.ui,
+            },
+          ]}>
+          {action.label}
+        </Text>
+      </View>
+    </PressableScale>
+  );
+}
 
 export default function HubHomeScreen() {
   const theme = useTheme();
@@ -212,55 +326,18 @@ export default function HubHomeScreen() {
 
         {/* 4-Column Quick Access Grid */}
         <View style={styles.quickGrid}>
-          {QUICK_ACTIONS.map((action) => {
-            const Icon = action.icon;
-            const isDark = theme.scheme === 'dark';
-            return (
-              <PressableScale
-                key={action.href}
-                pressedScale={0.95}
-                accessibilityRole="button"
-                accessibilityLabel={action.accessibilityLabel}
-                onPress={() => {
-                  hapticSelection();
-                  router.push(action.href as never);
-                }}
-                style={[
-                  styles.quickTile,
-                  {
-                    backgroundColor: theme.surface,
-                    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-                    borderColor: 'rgba(255,255,255,0.08)',
-                  },
-                  !isDark && styles.quickTileShadow,
-                ]}>
-                <View
-                  style={[
-                    styles.quickIconBox,
-                    { backgroundColor: isDark ? action.darkBg : action.lightBg },
-                  ]}>
-                  <Icon
-                    size={20}
-                    color={isDark ? action.darkTint : action.tint}
-                    strokeWidth={1.9}
-                  />
-                </View>
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                  style={[
-                    styles.quickLabel,
-                    {
-                      color: theme.foreground,
-                      fontFamily: roofiTypography.fontFamily.ui,
-                    },
-                  ]}>
-                  {action.label}
-                </Text>
-              </PressableScale>
-            );
-          })}
+          {QUICK_ACTIONS.map((action) => (
+            <NotchedQuickTile
+              key={action.href}
+              action={action}
+              isDark={theme.isDark}
+              foreground={theme.foreground}
+              onPress={() => {
+                hapticSelection();
+                router.push(action.href as never);
+              }}
+            />
+          ))}
         </View>
 
         {/* Horizontal Collection of SRC Executives */}
@@ -356,39 +433,44 @@ const styles = StyleSheet.create({
   quickGrid: {
     flexDirection: 'row',
     paddingHorizontal: roofiSpacing[5],
-    gap: 10,
+    gap: 8,
   },
   quickTile: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    borderRadius: 18,
-    borderCurve: 'continuous',
+    height: 76,
+    position: 'relative',
   },
   quickTileShadow: {
     ...Platform.select({
       ios: {
         shadowColor: '#0F172A',
-        shadowOpacity: 0.05,
+        shadowOpacity: 0.08,
         shadowRadius: 10,
-        shadowOffset: { width: 0, height: 3 },
+        shadowOffset: { width: 0, height: 4 },
       },
-      android: { elevation: 2 },
+      android: { elevation: 3 },
     }),
   },
-  quickIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    borderCurve: 'continuous',
+  quickIconNotch: {
+    position: 'absolute',
+    top: 4,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickLabelBand: {
+    position: 'absolute',
+    top: 27,
+    bottom: 0,
+    left: 6,
+    right: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickLabel: {
     fontSize: 12,
+    lineHeight: 16,
     letterSpacing: -0.1,
     textAlign: 'center',
   },

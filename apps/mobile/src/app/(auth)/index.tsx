@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { type Href, Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowRight, Bell, ChevronsRight } from 'lucide-react-native';
+import { ArrowRight, Bell, ChevronsRight } from '@/components/ui/icons';
 import { useCallback, useRef, useState } from 'react';
 import {
   Dimensions,

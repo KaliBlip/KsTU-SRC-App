@@ -43,7 +43,7 @@ import {
   Loader2,
   X,
   Upload,
-} from 'lucide-react';
+} from '@/components/icons';
 
 export default function ClaimsConsolePage() {
   const { profile, user } = useAuth();

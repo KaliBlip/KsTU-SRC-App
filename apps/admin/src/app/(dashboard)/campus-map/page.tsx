@@ -29,7 +29,7 @@ import {
   Loader2,
   X,
   Pencil,
-} from 'lucide-react';
+} from '@/components/icons';
 
 export default function CampusMapConsolePage() {
   const [landmarks, setLandmarks] = useState<CampusLandmark[]>([]);

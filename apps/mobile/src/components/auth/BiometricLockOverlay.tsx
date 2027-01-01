@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { StatusBar } from 'expo-status-bar';
-import { KeyRound, ShieldCheck } from 'lucide-react-native';
+import { KeyRound, ShieldCheck } from '@/components/ui/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -1,5 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
-import { WifiOff } from 'lucide-react-native';
+import { WifiOff } from '@/components/ui/icons';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import Animated, {

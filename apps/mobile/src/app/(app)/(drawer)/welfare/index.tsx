@@ -8,7 +8,7 @@ import {
   GraduationCap,
   HeartHandshake,
   Inbox,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import React, { useMemo } from 'react';
 import {
   ActivityIndicator,

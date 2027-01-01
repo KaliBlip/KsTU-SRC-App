@@ -100,8 +100,8 @@ export function LiquidGlassSurface({
           styles.clipContainer,
           {
             borderRadius,
-            backgroundColor: isLight ? '#FFFFFF' : '#1F2024',
-            borderColor: isLight ? '#E2E4E9' : '#32353D',
+            backgroundColor: isLight ? '#FFFFFF' : '#1C1C1E',
+            borderColor: isLight ? '#E5E5EA' : '#38383A',
           },
           style,
         ]}>

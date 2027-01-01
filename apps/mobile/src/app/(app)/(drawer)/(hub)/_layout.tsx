@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Clapperboard, Flame, Home, MessageCircle } from 'lucide-react-native';
+import { Clapperboard, Flame, Home, MessageCircle } from '@/components/ui/icons';
 
 import { FloatingPillTabBar, type TabIconMap } from '@/components/ui/FloatingPillTabBar';
 import { useChatChannels } from '@/hooks/use-chat';

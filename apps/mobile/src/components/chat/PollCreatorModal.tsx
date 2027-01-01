@@ -1,4 +1,4 @@
-import { Plus, Trash2, X } from 'lucide-react-native';
+import { Plus, Trash2, X } from '@/components/ui/icons';
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,

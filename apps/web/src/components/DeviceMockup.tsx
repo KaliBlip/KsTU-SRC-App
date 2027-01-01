@@ -1,5 +1,5 @@
 import React from 'react';
-import { ImageIcon } from 'lucide-react';
+import { ImageIcon } from '@/components/icons';
 
 export interface DeviceFrameProps {
   /** Path to screenshot in /public/screenshots/... (e.g. "/screenshots/home.png") */

@@ -8,7 +8,7 @@ import {
   Navigation,
   User as UserIcon,
   X,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,

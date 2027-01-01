@@ -24,7 +24,7 @@ import {
   Plus,
   Search,
   Trash2,
-} from 'lucide-react';
+} from '@/components/icons';
 
 export default function ClipsConsolePage() {
   const [clips, setClips] = useState<CampusClipRow[]>([]);

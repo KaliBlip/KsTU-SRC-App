@@ -3,7 +3,7 @@
 import { PillButton } from '@/components/ui/FormControls';
 import { SurfaceCard } from '@/components/ui/SurfaceCard';
 import { useAuth } from '@/context/AuthContext';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/components/icons';
 import { useRouter } from 'next/navigation';
 import React, { useEffect } from 'react';
 

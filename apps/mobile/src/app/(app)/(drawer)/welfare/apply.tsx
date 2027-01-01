@@ -4,7 +4,7 @@ import {
   ChevronsRight,
   GraduationCap,
   HeartHandshake,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,

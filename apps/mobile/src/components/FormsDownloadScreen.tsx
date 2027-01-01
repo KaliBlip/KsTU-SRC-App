@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Download, FileText } from 'lucide-react-native';
+import { Download, FileText } from '@/components/ui/icons';
 import { useState } from 'react';
 import {
   ActivityIndicator,

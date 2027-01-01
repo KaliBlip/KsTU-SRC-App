@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Map, MapPin, Navigation, X } from 'lucide-react-native';
+import { Map, MapPin, Navigation, X } from '@/components/ui/icons';
 import {
   ActivityIndicator,
   Modal,

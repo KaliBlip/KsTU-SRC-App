@@ -7,7 +7,7 @@ import {
   Search,
   Trash2,
   X,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,

@@ -13,7 +13,7 @@ import {
   Search,
   User,
   X,
-} from 'lucide-react-native';
+} from '@/components/ui/icons';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,

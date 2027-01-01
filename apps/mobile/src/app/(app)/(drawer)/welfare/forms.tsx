@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { Download, FileText } from 'lucide-react-native';
+import { Download, FileText } from '@/components/ui/icons';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,

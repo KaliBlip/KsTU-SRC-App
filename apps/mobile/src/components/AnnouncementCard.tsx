@@ -1,9 +1,10 @@
 /* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Eye, Heart, Share2 } from 'lucide-react-native';
+import { Eye, Heart, Share2 } from '@/components/ui/icons';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -24,7 +25,7 @@ import Animated, {
 
 import type { Announcement } from '@/api/types';
 import { SHARE_BASE_URL } from '@/config/env';
-import { roofiMotion, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { roofiMotion, roofiTypography } from '@/constants/theme';
 import { useToggleLike } from '@/hooks/use-announcements';
 import { announcementImageUrl, momentImageUrl } from '@/lib/format';
 import { hapticLight } from '@/lib/haptics';
@@ -138,157 +139,236 @@ export function AnnouncementCard({ item }: { item: Announcement }) {
     if (width > 0) setActiveImage(Math.round(event.nativeEvent.contentOffset.x / width));
   };
 
+  const isDark = theme.isDark;
+  const mediaWidth = Math.max(0, screenWidth - 32 - 12);
+
   return (
-    <View style={[styles.post, { backgroundColor: theme.background, borderBottomColor: theme.divider }]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: theme.surface,
+          borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+          borderColor: theme.border,
+        },
+        !isDark && styles.cardShadow,
+      ]}>
+      {/* Concentric Inset Media Carousel */}
+      {images.length > 0 ? (
+        <View style={styles.mediaShell}>
+          <View
+            style={[
+              styles.mediaFrame,
+              { backgroundColor: theme.surfaceSubtle },
+            ]}>
+            <ScrollView
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={handleImageScroll}
+              accessibilityLabel={`${images.length} announcement images`}>
+              {images.map((uri, index) => (
+                <Pressable
+                  key={`${item.id}-${uri}`}
+                  onPress={openDetail}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={`Open announcement, image ${index + 1} of ${images.length}`}
+                  style={({ pressed }) => [
+                    styles.imagePage,
+                    { width: mediaWidth },
+                    pressed && styles.pressed,
+                  ]}>
+                  <Image
+                    source={{ uri }}
+                    contentFit="cover"
+                    transition={160}
+                    onLoad={(event) => {
+                      if (index !== 0 || event.source.width <= 0 || event.source.height <= 0) return;
+                      const sourceRatio = event.source.width / event.source.height;
+                      setImageAspectRatio(
+                        Math.min(MAX_FEED_ASPECT_RATIO, Math.max(MIN_FEED_ASPECT_RATIO, sourceRatio)),
+                      );
+                    }}
+                    style={{
+                      width: mediaWidth,
+                      aspectRatio: imageAspectRatio,
+                      backgroundColor: theme.surfaceSubtle,
+                    }}
+                  />
+                </Pressable>
+              ))}
+            </ScrollView>
+
+            {images.length > 1 ? (
+              <>
+                <View style={styles.imageCount} pointerEvents="none">
+                  <Text style={styles.imageCountText}>
+                    {activeImage + 1} / {images.length}
+                  </Text>
+                </View>
+                <View
+                  style={styles.paginationOverlay}
+                  pointerEvents="none"
+                  accessibilityLabel={`Image ${activeImage + 1} of ${images.length}`}>
+                  {images.map((uri, index) => (
+                    <ImagePaginationDot
+                      key={`${item.id}-dot-${uri}`}
+                      active={index === activeImage}
+                      activeColor="#FFFFFF"
+                      inactiveColor="rgba(255,255,255,0.45)"
+                    />
+                  ))}
+                </View>
+              </>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      {/* Editorial Body */}
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={item.title}
         onPress={openDetail}
-        style={({ pressed }) => [styles.postHeader, pressed && styles.pressed]}>
-        <Image source={SRC_AVATAR} style={styles.avatar} contentFit="cover" />
-        <View style={styles.headerMeta}>
-          <Text style={[styles.author, { color: theme.foreground, fontFamily: roofiTypography.fontFamily.display }]}>
+        style={({ pressed }) => [
+          styles.body,
+          images.length === 0 && styles.bodyNoMedia,
+          pressed && styles.pressed,
+        ]}>
+        <View style={styles.metaRow}>
+          <Image source={SRC_AVATAR} style={styles.avatar} contentFit="cover" />
+          <Text
+            style={[
+              styles.author,
+              {
+                color: theme.secondary,
+                fontFamily: roofiTypography.fontFamily.ui,
+              },
+            ]}>
             KsTU SRC
           </Text>
+          <Text style={[styles.metaDot, { color: theme.mutedText }]}>·</Text>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.date,
+              {
+                color: theme.mutedText,
+                fontFamily: roofiTypography.fontFamily.body,
+              },
+            ]}>
+            {item.created_at_formatted}
+          </Text>
         </View>
+
+        <Text
+          numberOfLines={3}
+          style={[
+            styles.title,
+            {
+              color: theme.foreground,
+              fontFamily: roofiTypography.fontFamily.display,
+            },
+          ]}>
+          {item.title}
+        </Text>
       </Pressable>
 
-      {images.length > 0 ? (
-        <View>
-          <ScrollView
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={handleImageScroll}
-            accessibilityLabel={`${images.length} announcement images`}>
-            {images.map((uri, index) => (
-              <Pressable
-                key={`${item.id}-${uri}`}
-                onPress={openDetail}
-                accessibilityRole="imagebutton"
-                accessibilityLabel={`Open announcement, image ${index + 1} of ${images.length}`}
-                style={({ pressed }) => [styles.imagePage, { width: screenWidth }, pressed && styles.pressed]}>
-                <Image
-                  source={{ uri }}
-                  contentFit="cover"
-                  transition={160}
-                  onLoad={(event) => {
-                    if (index !== 0 || event.source.width <= 0 || event.source.height <= 0) return;
-                    const sourceRatio = event.source.width / event.source.height;
-                    setImageAspectRatio(
-                      Math.min(MAX_FEED_ASPECT_RATIO, Math.max(MIN_FEED_ASPECT_RATIO, sourceRatio)),
-                    );
-                  }}
-                  style={{
-                    width: screenWidth,
-                    aspectRatio: imageAspectRatio,
-                    backgroundColor: theme.surfaceSubtle,
-                  }}
-                />
-              </Pressable>
-            ))}
-          </ScrollView>
-          {images.length > 1 ? (
-            <View style={styles.imageCount} pointerEvents="none">
-              <Text style={styles.imageCountText}>{activeImage + 1}/{images.length}</Text>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
-      {images.length > 1 ? (
-        <View style={styles.pagination} accessibilityLabel={`Image ${activeImage + 1} of ${images.length}`}>
-          {images.map((uri, index) => (
-            <ImagePaginationDot
-              key={`${item.id}-dot-${uri}`}
-              active={index === activeImage}
-              activeColor={theme.primary}
-              inactiveColor={theme.divider}
-            />
-          ))}
-        </View>
-      ) : null}
-
-      <View style={styles.footer}>
-        <View style={styles.actionRow}>
-          <View style={styles.actionGroup}>
-            <Pressable
-              onPress={handleLike}
-              disabled={likeMutation.isPending}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={isLiked ? 'Unlike announcement' : 'Like announcement'}
-              accessibilityState={{ selected: isLiked, busy: likeMutation.isPending }}
-              style={({ pressed }) => [styles.actionBtn, pressed && styles.pressed]}>
-              <Animated.View style={heartStyle}>
-                <Heart
-                  size={25}
-                  color={isLiked ? theme.error : theme.foreground}
-                  fill={isLiked ? theme.error : 'transparent'}
-                  strokeWidth={1.8}
-                />
-              </Animated.View>
-              <Text style={[styles.metaText, { color: isLiked ? theme.error : theme.foreground }]}>
-                {item.likes_count_formatted}
-              </Text>
-            </Pressable>
-            <View style={styles.actionBtn} accessibilityLabel={`${item.views_count_formatted} views`}>
-              <Eye size={23} color={theme.foreground} strokeWidth={1.8} />
-              <Text style={[styles.metaText, { color: theme.foreground }]}>{item.views_count_formatted}</Text>
-            </View>
-          </View>
+      {/* Quiet Action Bar */}
+      <View
+        style={[
+          styles.actionRow,
+          { borderTopColor: theme.divider },
+        ]}>
+        <View style={styles.actionGroup}>
           <Pressable
-            onPress={() => void handleShare()}
-            hitSlop={8}
+            onPress={handleLike}
+            disabled={likeMutation.isPending}
+            hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel="Share announcement"
-            style={({ pressed }) => [styles.shareBtn, pressed && styles.pressed]}>
-            <Share2 size={24} color={theme.foreground} strokeWidth={1.8} />
+            accessibilityLabel={isLiked ? 'Unlike announcement' : 'Like announcement'}
+            accessibilityState={{ selected: isLiked, busy: likeMutation.isPending }}
+            style={({ pressed }) => [
+              styles.likePill,
+              {
+                backgroundColor: isLiked
+                  ? theme.errorSurface
+                  : theme.surfaceSubtle,
+              },
+              pressed && styles.pressed,
+            ]}>
+            <Animated.View style={heartStyle}>
+              <Heart
+                size={17}
+                color={isLiked ? theme.error : theme.foreground}
+                fill={isLiked ? theme.error : 'transparent'}
+                strokeWidth={1.9}
+              />
+            </Animated.View>
+            <Text
+              style={[
+                styles.metaText,
+                { color: isLiked ? theme.error : theme.foreground },
+              ]}>
+              {item.likes_count_formatted}
+            </Text>
           </Pressable>
+
+          <View
+            style={styles.statBadge}
+            accessibilityLabel={`${item.views_count_formatted} views`}>
+            <Eye size={16} color={theme.mutedText} strokeWidth={1.8} />
+            <Text style={[styles.statText, { color: theme.mutedText }]}>
+              {item.views_count_formatted}
+            </Text>
+          </View>
         </View>
 
         <Pressable
+          onPress={() => void handleShare()}
+          hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={item.title}
-          onPress={openDetail}
-          style={({ pressed }) => [styles.caption, pressed && styles.pressed]}>
-          <Text numberOfLines={2} style={[styles.captionText, { color: theme.foreground }]}>
-            <Text style={{ fontFamily: roofiTypography.fontFamily.display }}>KsTU SRC </Text>
-            {item.title}
-          </Text>
+          accessibilityLabel="Share announcement"
+          style={({ pressed }) => [
+            styles.shareBtn,
+            { backgroundColor: theme.surfaceSubtle },
+            pressed && styles.pressed,
+          ]}>
+          <Share2 size={17} color={theme.foreground} strokeWidth={1.9} />
         </Pressable>
-        <Text style={[styles.date, styles.timestamp, { color: theme.mutedText }]}>{item.created_at_formatted}</Text>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  post: {
-    width: '100%',
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  card: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+    borderRadius: 24,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
-  postHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[3],
-    paddingHorizontal: roofiSpacing[4],
-    paddingVertical: roofiSpacing[3],
+  cardShadow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.06,
+        shadowRadius: 14,
+        shadowOffset: { width: 0, height: 5 },
+      },
+      android: { elevation: 2 },
+    }),
   },
-  avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+  mediaShell: {
+    paddingTop: 6,
+    paddingHorizontal: 6,
   },
-  headerMeta: {
-    flex: 1,
-    gap: 1,
-  },
-  author: {
-    fontSize: 14,
-    lineHeight: 18,
-  },
-  date: {
-    fontSize: 12,
-    lineHeight: 16,
+  mediaFrame: {
+    borderRadius: 18,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    position: 'relative',
   },
   imagePage: {
     flexGrow: 0,
@@ -296,78 +376,120 @@ const styles = StyleSheet.create({
   },
   imageCount: {
     position: 'absolute',
-    top: 12,
-    right: 12,
-    minWidth: 36,
-    paddingHorizontal: 6,
-    paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: 'rgba(20, 20, 22, 0.72)',
+    top: 10,
+    right: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(15, 17, 21, 0.68)',
     alignItems: 'center',
   },
   imageCountText: {
     color: '#FFFFFF',
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 11,
+    lineHeight: 15,
     fontFamily: roofiTypography.fontFamily.display,
     fontVariant: ['tabular-nums'],
   },
-  pagination: {
-    minHeight: 20,
+  paginationOverlay: {
+    position: 'absolute',
+    bottom: 10,
+    alignSelf: 'center',
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(15, 17, 21, 0.48)',
   },
   dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
-  footer: {
-    paddingHorizontal: roofiSpacing[4],
-    paddingTop: 0,
-    paddingBottom: roofiSpacing[4],
-    gap: 6,
+  body: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    gap: 8,
   },
-  actionRow: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  bodyNoMedia: {
+    paddingTop: 18,
   },
-  actionGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: roofiSpacing[3],
-  },
-  actionBtn: {
-    minHeight: 44,
+  metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
   },
-  shareBtn: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
+  avatar: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+  },
+  author: {
+    fontSize: 13,
+    lineHeight: 17,
+  },
+  metaDot: {
+    fontSize: 13,
+    lineHeight: 17,
+  },
+  date: {
+    fontSize: 13,
+    lineHeight: 17,
+    flexShrink: 1,
+  },
+  title: {
+    fontSize: 18,
+    lineHeight: 24,
+    letterSpacing: -0.3,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  actionGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  likePill: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  statBadge: {
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   metaText: {
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 17,
     fontFamily: roofiTypography.fontFamily.display,
     fontVariant: ['tabular-nums'],
   },
-  caption: {
-    paddingVertical: 2,
+  statText: {
+    fontSize: 13,
+    lineHeight: 17,
+    fontFamily: roofiTypography.fontFamily.body,
+    fontVariant: ['tabular-nums'],
   },
-  captionText: {
-    fontSize: 15,
-    lineHeight: 21,
-  },
-  timestamp: {
-    marginTop: 2,
+  shareBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pressed: {
     opacity: 0.72,

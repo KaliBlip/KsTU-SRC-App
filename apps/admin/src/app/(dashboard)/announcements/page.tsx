@@ -14,7 +14,7 @@ import { dispatchAnnouncementPush } from '@/lib/push-service';
 import { toast } from '@/lib/toast';
 import type { Announcement } from '@kstu-src/shared';
 import { ANNOUNCEMENT_CATEGORIES, MEDIA_FOLDERS } from '@kstu-src/shared';
-import { Eye, Loader2, Pencil, Pin, Plus, Search, Trash2, X } from 'lucide-react';
+import { Eye, Loader2, Pencil, Pin, Plus, Search, Trash2, X } from '@/components/icons';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 

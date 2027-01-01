@@ -1,4 +1,4 @@
-import { ArrowRight, UserRound } from 'lucide-react';
+import { ArrowRight, UserRound } from '@/components/icons';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 

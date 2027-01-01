@@ -27,7 +27,7 @@ import {
   X,
   ZoomIn,
   ZoomOut,
-} from 'lucide-react';
+} from '@/components/icons';
 
 interface PdfTemplateMapperModalProps {
   open: boolean;

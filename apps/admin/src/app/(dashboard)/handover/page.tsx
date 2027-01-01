@@ -49,7 +49,7 @@ import {
   UserPlus,
   X,
   XCircle,
-} from 'lucide-react';
+} from '@/components/icons';
 
 const ROLE_BADGE_STYLES: Record<StaffRole, string> = {
   admin: 'bg-[#EEF2FF] text-[#1E45FB]',

@@ -7,7 +7,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
-} from 'lucide-react';
+} from '@/components/icons';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 

@@ -1,4 +1,4 @@
-import { RotateCcw, X } from 'lucide-react-native';
+import { RotateCcw, X } from '@/components/ui/icons';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
