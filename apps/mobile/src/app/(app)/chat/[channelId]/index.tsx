@@ -735,9 +735,14 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         <View
           style={[
             styles.replyStrip,
-            { backgroundColor: theme.surfaceSubtle, borderTopColor: theme.border },
+            { backgroundColor: theme.surface, borderTopColor: theme.divider },
           ]}>
-          <Reply size={15} color={theme.primary} />
+          <View
+            style={[
+              styles.replyStripRail,
+              { backgroundColor: brandPalette.ultramarineBlue },
+            ]}
+          />
           <View style={styles.replyStripBody}>
             <Text
               numberOfLines={1}
@@ -753,15 +758,32 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                 styles.replyStripText,
                 { color: theme.secondary, fontFamily: roofiTypography.fontFamily.body },
               ]}>
-              {replyTo.body || replyTo.message_type}
+              {replyTo.body?.trim() ||
+                (replyTo.message_type === 'image'
+                  ? 'Photo'
+                  : replyTo.message_type === 'video'
+                    ? 'Video'
+                    : replyTo.message_type === 'audio'
+                      ? 'Voice note'
+                      : replyTo.message_type === 'file'
+                        ? 'Document'
+                        : replyTo.message_type === 'poll'
+                          ? 'Poll'
+                          : replyTo.message_type === 'announcement_share'
+                            ? 'Shared announcement'
+                            : 'Message')}
             </Text>
           </View>
           <Pressable
             onPress={() => setReplyTo(null)}
             accessibilityRole="button"
             accessibilityLabel="Cancel reply"
-            hitSlop={14}>
-            <X size={17} color={theme.mutedText} />
+            hitSlop={12}
+            style={[
+              styles.replyStripCloseBtn,
+              { backgroundColor: theme.surfaceSubtle },
+            ]}>
+            <X size={15} color={theme.secondary} strokeWidth={2} />
           </Pressable>
         </View>
       ) : null}
@@ -1442,12 +1464,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: roofiSpacing[4],
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  replyStripRail: {
+    width: 3,
+    height: 30,
+    borderRadius: 2,
   },
   replyStripBody: {
     flex: 1,
-    gap: 2,
+    gap: 1,
+  },
+  replyStripCloseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   replyStripTitle: {
     fontSize: 12,

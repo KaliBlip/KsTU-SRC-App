@@ -7,9 +7,12 @@ import {
   BarChart3,
   Check,
   ChevronRight,
+  CornerDownRight,
   Download,
   FileText,
+  Image as ImageIcon,
   Megaphone,
+  Mic,
   Pause,
   Pin,
   Play,
@@ -461,40 +464,110 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
           </Text>
         ) : (
           <>
-            {/* Reply Preview */}
-            {message.reply_to_preview ? (
-              <View
-                style={[
-                  styles.replyBox,
-                  {
-                    backgroundColor: theme.surfaceSubtle,
-                    borderLeftColor: brandPalette.ultramarineBlue,
-                  },
-                ]}>
-                <Text
-                  numberOfLines={1}
+            {/* Reply Preview (content-hugging quote card with vertical accent rail) */}
+            {message.reply_to_preview ? (() => {
+              const preview = message.reply_to_preview;
+              const type = preview.message_type;
+              const cleanBody = (preview.body || '').trim();
+              const isDeleted = preview.deleted;
+              const ReplyTypeIcon =
+                isDeleted
+                  ? null
+                  : type === 'image'
+                    ? ImageIcon
+                    : type === 'video'
+                      ? VideoIcon
+                      : type === 'audio'
+                        ? Mic
+                        : type === 'file'
+                          ? FileText
+                          : type === 'poll'
+                            ? BarChart3
+                            : type === 'announcement_share'
+                              ? Megaphone
+                              : null;
+              const fallbackLabel =
+                type === 'image'
+                  ? 'Photo'
+                  : type === 'video'
+                    ? 'Video'
+                    : type === 'audio'
+                      ? 'Voice note'
+                      : type === 'file'
+                        ? 'Document'
+                        : type === 'poll'
+                          ? 'Poll'
+                          : type === 'announcement_share'
+                            ? 'Shared announcement'
+                            : 'Message';
+              const snippetText = isDeleted
+                ? 'Message deleted'
+                : cleanBody || fallbackLabel;
+
+              return (
+                <View
                   style={[
-                    styles.replySender,
+                    styles.replyBox,
                     {
-                      color: brandPalette.ultramarineBlue,
-                      fontFamily: roofiTypography.fontFamily.ui,
+                      backgroundColor: isDark
+                        ? 'rgba(255, 255, 255, 0.06)'
+                        : 'rgba(15, 23, 42, 0.045)',
                     },
                   ]}>
-                  {message.reply_to_preview.sender_name || 'Reply'}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.replySnippet,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  {message.reply_to_preview.body || message.reply_to_preview.message_type}
-                </Text>
-              </View>
-            ) : null}
+                  <View
+                    style={[
+                      styles.replyAccentRail,
+                      {
+                        backgroundColor: isDeleted
+                          ? theme.mutedText
+                          : brandPalette.ultramarineBlue,
+                      },
+                    ]}
+                  />
+                  <View style={styles.replyContent}>
+                    <View style={styles.replyHeaderRow}>
+                      <CornerDownRight
+                        size={11}
+                        color={isDeleted ? theme.mutedText : theme.primary}
+                        strokeWidth={2.2}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.replySender,
+                          {
+                            color: isDeleted ? theme.mutedText : theme.primary,
+                            fontFamily: roofiTypography.fontFamily.ui,
+                          },
+                        ]}>
+                        {preview.sender_name || 'Reply'}
+                      </Text>
+                    </View>
+                    <View style={styles.replySnippetRow}>
+                      {ReplyTypeIcon ? (
+                        <ReplyTypeIcon
+                          size={12}
+                          color={theme.mutedText}
+                          strokeWidth={1.9}
+                        />
+                      ) : null}
+                      <Text
+                        numberOfLines={2}
+                        style={[
+                          styles.replySnippet,
+                          {
+                            color: isDeleted ? theme.mutedText : theme.secondary,
+                            fontStyle: isDeleted ? 'italic' : 'normal',
+                            fontFamily: roofiTypography.fontFamily.body,
+                          },
+                        ]}>
+                        {snippetText}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            })() : null}
 
             {/* Message Text Body (direct on canvas, with @mention highlighting) */}
             {message.body && message.message_type !== 'poll'
@@ -960,20 +1033,46 @@ const styles = StyleSheet.create({
     }),
   },
   replyBox: {
-    width: '100%',
-    borderLeftWidth: 3,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginBottom: 2,
+    alignSelf: 'flex-start',
+    maxWidth: '94%',
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 9,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    paddingVertical: 7,
+    paddingLeft: 8,
+    paddingRight: 12,
+    marginBottom: 4,
+  },
+  replyAccentRail: {
+    width: 3,
+    borderRadius: 2,
+    alignSelf: 'stretch',
+  },
+  replyContent: {
+    flexShrink: 1,
+    gap: 2,
+  },
+  replyHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   replySender: {
-    fontSize: 11.5,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '600',
+  },
+  replySnippetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   replySnippet: {
     fontSize: 12.5,
-    marginTop: 1,
+    lineHeight: 17,
+    flexShrink: 1,
   },
   cardTagRow: {
     flexDirection: 'row',
