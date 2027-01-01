@@ -224,6 +224,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
 
   const latestMessageId = messages[0]?.id ?? null;
   const lastMarkedIdRef = useRef<number>(0);
+  const pickingDocRef = useRef<boolean>(false);
 
   useEffect(() => {
     lastMarkedIdRef.current = 0;
@@ -380,28 +381,43 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   };
 
   const handlePickDocument = async () => {
-    const res = await DocumentPicker.getDocumentAsync({
-      type: [
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'application/vnd.ms-powerpoint',
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        'text/plain',
-        'application/zip',
-      ],
-      copyToCacheDirectory: true,
-    });
-    const asset = res.assets?.[0];
-    if (res.canceled || !asset) return;
-    await handleUploadAndSend('file', {
-      uri: asset.uri,
-      name: asset.name,
-      mimeType: asset.mimeType || 'application/pdf',
-      size: asset.size,
-    });
+    if (pickingDocRef.current) return;
+    pickingDocRef.current = true;
+    try {
+      // Allow AttachmentSheet modal dismissal to finish on iOS before presenting UIDocumentPicker
+      if (Platform.OS === 'ios') {
+        await new Promise((resolve) => setTimeout(resolve, 180));
+      }
+      const res = await DocumentPicker.getDocumentAsync({
+        type: [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/vnd.ms-powerpoint',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          'text/plain',
+          'application/zip',
+        ],
+        copyToCacheDirectory: true,
+      });
+      const asset = res.assets?.[0];
+      if (res.canceled || !asset) return;
+      await handleUploadAndSend('file', {
+        uri: asset.uri,
+        name: asset.name,
+        mimeType: asset.mimeType || 'application/pdf',
+        size: asset.size,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (!msg.toLowerCase().includes('different document picking in progress')) {
+        toast.error(msg || 'Could not open document picker.');
+      }
+    } finally {
+      pickingDocRef.current = false;
+    }
   };
 
   const handleSubmitPoll = async (poll: {
