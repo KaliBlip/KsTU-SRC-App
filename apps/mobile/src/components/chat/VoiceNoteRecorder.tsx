@@ -7,9 +7,9 @@ import {
 } from 'expo-audio';
 import { Mic, Send, Trash2 } from '@/components/ui/icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { brandPalette, roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { roofiRadii, roofiTypography } from '@/constants/theme';
 import { stopActiveChatAudio } from '@/lib/chat-audio-coordinator';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
@@ -148,9 +148,11 @@ export function VoiceNoteRecorder({
         style={[
           styles.recordingBar,
           {
-            backgroundColor: theme.errorSurface,
-            borderColor: theme.error,
+            backgroundColor: theme.surface,
+            borderWidth: theme.isDark ? StyleSheet.hairlineWidth : 0,
+            borderColor: theme.border,
           },
+          !theme.isDark && styles.recordingShadow,
         ]}>
         <View style={styles.recordingLeft}>
           <View style={[styles.dot, { backgroundColor: theme.error }]} />
@@ -165,6 +167,7 @@ export function VoiceNoteRecorder({
             {formatDuration(recorderState.durationMillis)}
           </Text>
           <Text
+            numberOfLines={1}
             style={[
               styles.recordingLabel,
               {
@@ -172,7 +175,7 @@ export function VoiceNoteRecorder({
                 fontFamily: roofiTypography.fontFamily.body,
               },
             ]}>
-            Recording voice note…
+            Recording…
           </Text>
         </View>
 
@@ -182,7 +185,11 @@ export function VoiceNoteRecorder({
             accessibilityRole="button"
             accessibilityLabel="Cancel voice note"
             hitSlop={4}
-            style={[styles.actionBtn, { backgroundColor: theme.surface }]}>
+            style={({ pressed }) => [
+              styles.actionBtn,
+              { backgroundColor: theme.errorSurface },
+              pressed && styles.pressed,
+            ]}>
             <Trash2 size={17} color={theme.error} />
           </Pressable>
           <Pressable
@@ -190,11 +197,12 @@ export function VoiceNoteRecorder({
             accessibilityRole="button"
             accessibilityLabel="Send voice note"
             hitSlop={4}
-            style={[
+            style={({ pressed }) => [
               styles.actionBtn,
-              { backgroundColor: brandPalette.ultramarineBlue },
+              { backgroundColor: theme.primary },
+              pressed && styles.pressed,
             ]}>
-            <Send size={16} color="#FFFFFF" />
+            <Send size={16} color={theme.onPrimary} />
           </Pressable>
         </View>
       </View>
@@ -210,7 +218,11 @@ export function VoiceNoteRecorder({
       hitSlop={6}
       style={({ pressed }) => [
         styles.micButton,
-        { backgroundColor: theme.surfaceSubtle },
+        {
+          backgroundColor: theme.surface,
+          borderWidth: theme.isDark ? StyleSheet.hairlineWidth : 0,
+          borderColor: theme.border,
+        },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
@@ -232,12 +244,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: roofiSpacing[3],
-    paddingVertical: 6,
+    paddingLeft: 14,
+    paddingRight: 5,
+    paddingVertical: 5,
     borderRadius: roofiRadii.pill,
-    borderWidth: 1,
+  },
+  recordingShadow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
+      },
+      android: { elevation: 2 },
+    }),
   },
   recordingLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -250,19 +274,21 @@ const styles = StyleSheet.create({
   timerText: {
     fontSize: 13,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   recordingLabel: {
     fontSize: 13,
+    flexShrink: 1,
   },
   recordingActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 8,
   },
   actionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },

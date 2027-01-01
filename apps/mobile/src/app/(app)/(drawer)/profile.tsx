@@ -279,7 +279,7 @@ export default function ProfileScreen() {
 
         {/* Grouped Academic Details */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.foreground }]}>
+          <Text style={[styles.sectionTitle, { color: theme.mutedText }]}>
             Academic details
           </Text>
           <View style={[styles.detailsCard, { backgroundColor: cardBg }, cardBorder]}>
@@ -512,9 +512,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionTitle: {
-    fontSize: 17,
-    paddingHorizontal: 2,
-    fontFamily: roofiTypography.fontFamily.display,
+    fontSize: 13,
+    lineHeight: 18,
+    paddingHorizontal: 4,
+    fontFamily: roofiTypography.fontFamily.ui,
   },
   detailsCard: {
     borderRadius: 20,

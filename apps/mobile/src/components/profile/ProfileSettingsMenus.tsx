@@ -18,7 +18,6 @@ import {
   ShieldCheck,
   Sun,
   Trash2,
-  User,
 } from '@/components/ui/icons';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -35,12 +34,10 @@ import { useDeleteAccount, useLogout } from '@/hooks/use-auth';
 import { useBlockedUsers, useUnblockUserMutation } from '@/hooks/use-chat';
 import { clearAnnouncementCache } from '@/lib/announcement-cache';
 import { clearCampusMapCache } from '@/lib/campus-map-cache';
-import { formatIndexNumber } from '@/lib/format';
 import { hapticSelection } from '@/lib/haptics';
 import { queryClient } from '@/lib/query-client';
 import { toast } from '@/lib/toast';
 import { requestPushPermission, setPushOptIn } from '@/services/push';
-import { useAuthStore } from '@/stores/auth-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useTheme } from '@/theme/useTheme';
 
@@ -60,7 +57,7 @@ function MenuSectionHeader({ title }: { title: string }) {
         styles.sectionTitle,
         {
           color: theme.mutedText,
-          fontFamily: roofiTypography.fontFamily.mono,
+          fontFamily: roofiTypography.fontFamily.ui,
         },
       ]}>
       {title}
@@ -288,7 +285,6 @@ export function ProfileSettingsMenus() {
     [],
   );
   const theme = useTheme();
-  const user = useAuthStore((s) => s.user);
   const logoutMutation = useLogout();
   const deleteAccountMutation = useDeleteAccount();
   const [blockedModalOpen, setBlockedModalOpen] = useState(false);
@@ -385,30 +381,22 @@ export function ProfileSettingsMenus() {
     <View style={styles.container}>
       {/* Account */}
       <View style={styles.group}>
-        <MenuSectionHeader title="ACCOUNT" />
+        <MenuSectionHeader title="Account" />
         <GroupedCard>
           <MenuActionRow
             icon={Edit}
             tone="personal"
             label="Edit Profile"
             subtitle="Update your name, faculty, programme & level"
-            onPress={() => router.push('/edit-profile')}
-          />
-          <MenuActionRow
-            icon={User}
-            tone="sage"
-            label="Index Number"
-            subtitle={user?.index_no ? formatIndexNumber(user.index_no) : 'Not set'}
             showDivider={false}
-            disabled
-            onPress={() => {}}
+            onPress={() => router.push('/edit-profile')}
           />
         </GroupedCard>
       </View>
 
       {/* Notifications */}
       <View style={styles.group}>
-        <MenuSectionHeader title="NOTIFICATIONS" />
+        <MenuSectionHeader title="Notifications" />
         <GroupedCard>
           <MenuToggleRow
             icon={Bell}
@@ -440,7 +428,7 @@ export function ProfileSettingsMenus() {
 
       {/* Security */}
       <View style={styles.group}>
-        <MenuSectionHeader title="SECURITY" />
+        <MenuSectionHeader title="Security" />
         <GroupedCard>
           <MenuToggleRow
             icon={KeyRound}
@@ -486,9 +474,9 @@ export function ProfileSettingsMenus() {
         </GroupedCard>
       </View>
 
-      {/* Others */}
+      {/* General */}
       <View style={styles.group}>
-        <MenuSectionHeader title="OTHERS" />
+        <MenuSectionHeader title="General" />
         <GroupedCard>
           <MenuActionRow
             icon={theme.scheme === 'dark' ? Moon : Sun}
@@ -711,7 +699,7 @@ export function ProfileSettingsMenus() {
                       style={[
                         styles.themePreviewFrame,
                         { backgroundColor: theme.surfaceSubtle },
-                        selected && { borderColor: brandPalette.golden, borderWidth: 3 },
+                        selected && { borderColor: theme.primary, borderWidth: 3 },
                       ]}>
                       <ThemePreview mode={option} />
                     </View>
@@ -721,8 +709,8 @@ export function ProfileSettingsMenus() {
                     <View
                       style={[
                         styles.themeRadio,
-                        { borderColor: selected ? brandPalette.golden : theme.border },
-                        selected && { backgroundColor: brandPalette.golden },
+                        { borderColor: selected ? theme.primary : theme.border },
+                        selected && { backgroundColor: theme.primary },
                       ]}>
                       {selected ? <View style={styles.themeRadioCenter} /> : null}
                     </View>
@@ -784,9 +772,8 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[2],
   },
   sectionTitle: {
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: 0.7,
+    fontSize: 13,
+    lineHeight: 18,
     paddingHorizontal: 4,
   },
   list: {

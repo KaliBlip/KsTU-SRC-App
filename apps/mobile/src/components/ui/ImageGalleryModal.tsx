@@ -32,9 +32,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import {
   roofiMotion,
-  roofiRadii,
   roofiSpacing,
   roofiTypography,
 } from '@/constants/theme';
@@ -461,10 +461,10 @@ export function ImageGalleryModal({
   );
 
   const backdropStyle = useAnimatedStyle(() => ({
-    backgroundColor: `rgba(8, 8, 10, ${interpolate(
+    backgroundColor: `rgba(0, 0, 0, ${interpolate(
       dismissProgress.value,
       [0, 1],
-      [0.98, 0.2],
+      [1, 0.15],
     )})`,
   }));
 
@@ -534,7 +534,7 @@ export function ImageGalleryModal({
           )}
         />
 
-        {/* Minimal Frosted Top Overlay */}
+        {/* iOS 26 Liquid Glass Top Overlay */}
         <Animated.View
           pointerEvents={showChrome ? 'box-none' : 'none'}
           style={[
@@ -542,41 +542,65 @@ export function ImageGalleryModal({
             chromeStyle,
             { paddingTop: Math.max(insets.top, 16) + 8 },
           ]}>
-          <Pressable
-            onPress={onClose}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Close full screen image"
-            style={({ pressed }) => [
-              styles.glassBtn,
-              pressed && styles.pressed,
-            ]}>
-            <X size={20} color="#FFFFFF" strokeWidth={2.1} />
-          </Pressable>
+          <LiquidGlassSurface
+            borderRadius={22}
+            intensity={72}
+            tint="dark"
+            glassStyle="regular"
+            interactive
+            style={styles.glassOrb}>
+            <Pressable
+              onPress={onClose}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Close full screen image"
+              style={({ pressed }) => [
+                styles.glassOrbInner,
+                pressed && styles.pressed,
+              ]}>
+              <X size={20} color="#FFFFFF" strokeWidth={2.1} />
+            </Pressable>
+          </LiquidGlassSurface>
 
           {images.length > 1 ? (
-            <View
-              accessibilityLiveRegion="polite"
-              style={styles.counterPill}>
-              <Text style={styles.counterText}>
-                {activeIndex + 1} / {images.length}
-              </Text>
-            </View>
+            <LiquidGlassSurface
+              borderRadius={18}
+              intensity={72}
+              tint="dark"
+              glassStyle="regular"
+              interactive={false}
+              style={styles.counterGlass}>
+              <View
+                accessibilityLiveRegion="polite"
+                style={styles.counterPill}>
+                <Text style={styles.counterText}>
+                  {activeIndex + 1} / {images.length}
+                </Text>
+              </View>
+            </LiquidGlassSurface>
           ) : (
             <View />
           )}
 
-          <Pressable
-            onPress={() => void handleShare()}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Share image"
-            style={({ pressed }) => [
-              styles.glassBtn,
-              pressed && styles.pressed,
-            ]}>
-            <Share2 size={18} color="#FFFFFF" strokeWidth={2} />
-          </Pressable>
+          <LiquidGlassSurface
+            borderRadius={22}
+            intensity={72}
+            tint="dark"
+            glassStyle="regular"
+            interactive
+            style={styles.glassOrb}>
+            <Pressable
+              onPress={() => void handleShare()}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Share image"
+              style={({ pressed }) => [
+                styles.glassOrbInner,
+                pressed && styles.pressed,
+              ]}>
+              <Share2 size={18} color="#FFFFFF" strokeWidth={2} />
+            </Pressable>
+          </LiquidGlassSurface>
         </Animated.View>
 
         {/* Minimal Bottom Caption + Pagination Dots */}
@@ -639,23 +663,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: roofiSpacing[5],
   },
-  glassBtn: {
+  glassOrb: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(24, 24, 27, 0.72)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  glassOrbInner: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  counterGlass: {
+    height: 32,
+  },
   counterPill: {
-    backgroundColor: 'rgba(24, 24, 27, 0.72)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: roofiRadii.pill,
+    flex: 1,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   counterText: {
     color: '#FFFFFF',
