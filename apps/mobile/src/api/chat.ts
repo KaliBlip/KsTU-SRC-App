@@ -91,7 +91,10 @@ export async function uploadChatMedia(
   channelId: string,
   file: UploadChatFileInput,
 ): Promise<ChatAttachment> {
-  const contentType = file.mimeType || 'application/octet-stream';
+  const contentType = (file.mimeType || 'application/octet-stream')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
   const maxBytes = contentType.startsWith('video/')
     ? MAX_CHAT_MEDIA_BYTES.video
     : contentType.startsWith('image/') || contentType.startsWith('audio/')
@@ -123,8 +126,20 @@ export async function uploadChatMedia(
     });
 
   if (presignError || presignData?.error || !presignData?.uploadUrl || !presignData?.objectKey) {
+    let detailedMessage = presignData?.error;
+    if (!detailedMessage && presignError) {
+      const ctx = (presignError as { context?: { json?: () => Promise<{ error?: string }> } }).context;
+      if (ctx && typeof ctx.json === 'function') {
+        try {
+          const parsed = await ctx.json();
+          if (parsed?.error) detailedMessage = parsed.error;
+        } catch {
+          // ignore non-JSON error body
+        }
+      }
+    }
     throw new Error(
-      presignData?.error ||
+      detailedMessage ||
         presignError?.message ||
         'Could not authorize media upload.',
     );

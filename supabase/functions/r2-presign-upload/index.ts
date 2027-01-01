@@ -56,6 +56,9 @@ const RESOURCE_MIME_TO_EXT: Record<string, string> = {
 const CHAT_MEDIA_MIME_TO_EXT: Record<string, string> = {
   ...IMAGE_MIME_TO_EXT,
   'image/gif': 'gif',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+  'image/avif': 'avif',
   'video/mp4': 'mp4',
   'video/quicktime': 'mov',
   'audio/m4a': 'm4a',
@@ -69,6 +72,7 @@ const CHAT_MEDIA_MIME_TO_EXT: Record<string, string> = {
   'audio/3gpp': '3gp',
   'audio/amr': 'amr',
   'application/pdf': 'pdf',
+  'application/x-pdf': 'pdf',
   'application/msword': 'doc',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
   'application/vnd.ms-excel': 'xls',
@@ -76,8 +80,13 @@ const CHAT_MEDIA_MIME_TO_EXT: Record<string, string> = {
   'application/vnd.ms-powerpoint': 'ppt',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
   'text/plain': 'txt',
+  'text/csv': 'csv',
+  'application/rtf': 'rtf',
   'application/zip': 'zip',
+  'application/x-zip-compressed': 'zip',
 };
+
+const CHAT_MEDIA_ALLOWED_EXTS = new Set(Object.values(CHAT_MEDIA_MIME_TO_EXT));
 
 const PDF_FOLDERS = new Set(['forms', 'scholarship_pdfs', 'claim_pdfs']);
 
@@ -172,7 +181,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const folder = (body.folder || '').trim();
-  const contentType = (body.contentType || 'image/webp').trim().toLowerCase();
+  const contentType = (body.contentType || 'image/webp')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
 
   if (
     !STUDENT_ALLOWED_FOLDERS.has(folder) &&
@@ -234,16 +246,19 @@ Deno.serve(async (req: Request) => {
     ext = ext || mappedExt;
   } else if (folder === 'chat_media') {
     const mappedExt = CHAT_MEDIA_MIME_TO_EXT[contentType];
-    if (!mappedExt) {
+    const normalizedExt = ext === 'jpeg' ? 'jpg' : ext;
+    if (mappedExt) {
+      ext = mappedExt;
+    } else if (normalizedExt && CHAT_MEDIA_ALLOWED_EXTS.has(normalizedExt)) {
+      ext = normalizedExt;
+    } else {
       return jsonResponse(
         {
-          error:
-            'Unsupported chat attachment file type',
+          error: `Unsupported chat attachment file type (${contentType || 'unknown'})`,
         },
         400,
       );
     }
-    ext = mappedExt;
   } else {
     const mappedExt = IMAGE_MIME_TO_EXT[contentType];
     if (!mappedExt) {
@@ -299,10 +314,21 @@ Deno.serve(async (req: Request) => {
     }
     const { data: canPost, error: permErr } = await supabase.rpc('can_post_in_channel', {
       p_channel_id: channelId,
+      p_user_id: user.id,
     });
     if (permErr || !canPost) {
+      console.error('[r2-presign-upload] can_post_in_channel denied:', {
+        channelId,
+        userId: user.id,
+        permErr: permErr?.message,
+        canPost,
+      });
       return jsonResponse(
-        { error: 'You do not have permission to post media in this channel' },
+        {
+          error:
+            permErr?.message ||
+            'You do not have permission to post media in this channel',
+        },
         403,
       );
     }
