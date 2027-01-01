@@ -186,6 +186,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   const setSetting = useSettingsStore((s) => s.setSetting);
 
   const [draft, setDraft] = useState('');
+  const [inputHeight, setInputHeight] = useState(40);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [mentionedEntries, setMentionedEntries] = useState<
     { id: string; name: string }[]
@@ -279,6 +280,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         mentionedUserIds: activeMentionIds,
       });
       setDraft('');
+      setInputHeight(40);
       setReplyTo(null);
       setMentionedEntries([]);
     } catch (err) {
@@ -929,7 +931,14 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                   ]}>
                   <TextInput
                     value={draft}
-                    onChangeText={setDraft}
+                    onChangeText={(text) => {
+                      setDraft(text);
+                      if (text.length === 0) setInputHeight(40);
+                    }}
+                    onContentSizeChange={(e) => {
+                      const next = Math.ceil(e.nativeEvent.contentSize.height);
+                      if (next > 0) setInputHeight(next);
+                    }}
                     accessibilityLabel="Write a message"
                     placeholder="Write a message…"
                     placeholderTextColor={theme.mutedText}
@@ -940,6 +949,10 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                     style={[
                       styles.textInput,
                       {
+                        height:
+                          draft.length === 0
+                            ? 40
+                            : Math.min(110, Math.max(40, inputHeight)),
                         color: theme.foreground,
                         fontFamily: roofiTypography.fontFamily.body,
                       },
