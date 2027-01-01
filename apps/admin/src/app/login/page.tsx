@@ -10,7 +10,6 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  Monitor,
 } from 'lucide-react';
 
 export default function LoginPage() {
@@ -172,14 +171,19 @@ export default function LoginPage() {
           type="button"
           onClick={handleMicrosoftSignIn}
           disabled={submitting || authLoading}
-          className="w-full h-10 px-4 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-900 font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.97] disabled:active:scale-100 motion-reduce:active:scale-100 transition-[background-color,color,border-color,box-shadow,transform] duration-[160ms] ease-[var(--ease-out)] cursor-pointer disabled:opacity-50"
+          className="w-full h-11 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-black font-display text-sm flex items-center justify-center gap-3 shadow-xs active:scale-[0.97] disabled:active:scale-100 motion-reduce:active:scale-100 transition-[background-color,color,border-color,box-shadow,transform] duration-[160ms] ease-[var(--ease-out)] cursor-pointer disabled:opacity-50"
         >
           {submitting ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-label="Signing in with Microsoft" />
+            <Loader2 className="h-4 w-4 animate-spin text-slate-900" aria-label="Signing in with Microsoft" />
           ) : (
-            <Monitor className="h-4 w-4" />
+            <span aria-hidden="true" className="grid grid-cols-2 gap-[1.5px] w-[18px] h-[18px] shrink-0">
+              <span className="bg-[#F25022]" />
+              <span className="bg-[#7FBA00]" />
+              <span className="bg-[#00A4EF]" />
+              <span className="bg-[#FFB900]" />
+            </span>
           )}
-          Sign in with Microsoft
+          <span>Sign in with Microsoft</span>
         </button>
 
         {process.env.NODE_ENV === 'development' &&
