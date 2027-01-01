@@ -7,9 +7,12 @@ import {
   BarChart3,
   Check,
   ChevronRight,
+  CornerDownRight,
   Download,
   FileText,
+  Image as ImageIcon,
   Megaphone,
+  Mic,
   Pause,
   Pin,
   Play,
@@ -27,6 +30,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
 
 import type { ChatAttachment, ChatMessage } from '@/api/chat';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -313,6 +317,183 @@ function VideoModal({
   );
 }
 
+function DocumentPreviewModal({
+  attachment,
+  onDownload,
+  onClose,
+}: {
+  attachment: ChatAttachment;
+  onDownload: (att: ChatAttachment) => void;
+  onClose: () => void;
+}) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  const rawUrl = chatMediaUrl(attachment.r2_key);
+  const viewerUrl = rawUrl
+    ? Platform.OS === 'ios'
+      ? rawUrl
+      : `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(rawUrl)}`
+    : null;
+
+  return (
+    <Modal
+      visible
+      animationType="slide"
+      presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'}
+      onRequestClose={onClose}>
+      <View
+        style={[
+          styles.docPreviewContainer,
+          { backgroundColor: theme.background },
+        ]}>
+        <View
+          style={[
+            styles.docPreviewHeader,
+            {
+              backgroundColor: theme.surface,
+              borderBottomColor: theme.border,
+              paddingTop: Platform.OS === 'ios' ? 14 : Math.max(insets.top, 14),
+            },
+          ]}>
+          <View style={styles.docPreviewTitleWrap}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.docPreviewTitle,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.ui,
+                },
+              ]}>
+              {attachment.file_name}
+            </Text>
+            <Text
+              style={[
+                styles.docPreviewSubtitle,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.mono,
+                },
+              ]}>
+              {formatFileSize(attachment.file_size)}
+            </Text>
+          </View>
+          <View style={styles.docPreviewActions}>
+            <Pressable
+              onPress={() => onDownload(attachment)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Download or share file"
+              style={({ pressed }) => [
+                styles.docPreviewIconBtn,
+                {
+                  backgroundColor: theme.surfaceSubtle,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}>
+              <Download size={18} color={theme.foreground} />
+            </Pressable>
+            <Pressable
+              onPress={onClose}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Close preview"
+              style={({ pressed }) => [
+                styles.docPreviewIconBtn,
+                {
+                  backgroundColor: theme.surfaceSubtle,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}>
+              <X size={18} color={theme.foreground} />
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.docPreviewBody}>
+          {!viewerUrl || loadError ? (
+            <View style={styles.docPreviewFallback}>
+              <View
+                style={[
+                  styles.docPreviewFallbackIcon,
+                  { backgroundColor: brandPalette.ultramarineBlue },
+                ]}>
+                <FileText size={28} color="#FFFFFF" strokeWidth={1.8} />
+              </View>
+              <Text
+                style={[
+                  styles.docPreviewFallbackTitle,
+                  {
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.display,
+                  },
+                ]}>
+                Preview unavailable
+              </Text>
+              <Text
+                style={[
+                  styles.docPreviewFallbackHint,
+                  {
+                    color: theme.mutedText,
+                    fontFamily: roofiTypography.fontFamily.body,
+                  },
+                ]}>
+                Download or share this file to open it in another app.
+              </Text>
+              <PressableScale
+                pressedScale={0.97}
+                onPress={() => onDownload(attachment)}
+                style={[
+                  styles.docPreviewDownloadBtn,
+                  { backgroundColor: brandPalette.ultramarineBlue },
+                ]}>
+                <Download size={16} color="#FFFFFF" />
+                <Text
+                  style={[
+                    styles.docPreviewDownloadBtnText,
+                    { fontFamily: roofiTypography.fontFamily.ui },
+                  ]}>
+                  Download / Share
+                </Text>
+              </PressableScale>
+            </View>
+          ) : (
+            <>
+              <WebView
+                source={{ uri: viewerUrl }}
+                style={[
+                  styles.docPreviewWebView,
+                  { backgroundColor: theme.background },
+                ]}
+                onLoadEnd={() => setLoading(false)}
+                onError={() => {
+                  setLoading(false);
+                  setLoadError(true);
+                }}
+                scalesPageToFit
+                allowsBackForwardNavigationGestures={false}
+              />
+              {loading ? (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.docPreviewLoadingOverlay,
+                    { backgroundColor: theme.background },
+                  ]}>
+                  <ActivityIndicator size="large" color={theme.primary} />
+                </View>
+              ) : null}
+            </>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   message,
   isOwn,
@@ -326,6 +507,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
   const [activeVideoUri, setActiveVideoUri] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<ChatAttachment | null>(null);
   const badge = roleBadgeLabel(message);
   const avatarUrl = userImageUrl(message.sender_avatar);
 
@@ -461,40 +643,110 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
           </Text>
         ) : (
           <>
-            {/* Reply Preview */}
-            {message.reply_to_preview ? (
-              <View
-                style={[
-                  styles.replyBox,
-                  {
-                    backgroundColor: theme.surfaceSubtle,
-                    borderLeftColor: brandPalette.ultramarineBlue,
-                  },
-                ]}>
-                <Text
-                  numberOfLines={1}
+            {/* Reply Preview (content-hugging quote card with vertical accent rail) */}
+            {message.reply_to_preview ? (() => {
+              const preview = message.reply_to_preview;
+              const type = preview.message_type;
+              const cleanBody = (preview.body || '').trim();
+              const isDeleted = preview.deleted;
+              const ReplyTypeIcon =
+                isDeleted
+                  ? null
+                  : type === 'image'
+                    ? ImageIcon
+                    : type === 'video'
+                      ? VideoIcon
+                      : type === 'audio'
+                        ? Mic
+                        : type === 'file'
+                          ? FileText
+                          : type === 'poll'
+                            ? BarChart3
+                            : type === 'announcement_share'
+                              ? Megaphone
+                              : null;
+              const fallbackLabel =
+                type === 'image'
+                  ? 'Photo'
+                  : type === 'video'
+                    ? 'Video'
+                    : type === 'audio'
+                      ? 'Voice note'
+                      : type === 'file'
+                        ? 'Document'
+                        : type === 'poll'
+                          ? 'Poll'
+                          : type === 'announcement_share'
+                            ? 'Shared announcement'
+                            : 'Message';
+              const snippetText = isDeleted
+                ? 'Message deleted'
+                : cleanBody || fallbackLabel;
+
+              return (
+                <View
                   style={[
-                    styles.replySender,
+                    styles.replyBox,
                     {
-                      color: brandPalette.ultramarineBlue,
-                      fontFamily: roofiTypography.fontFamily.ui,
+                      backgroundColor: isDark
+                        ? 'rgba(255, 255, 255, 0.06)'
+                        : 'rgba(15, 23, 42, 0.045)',
                     },
                   ]}>
-                  {message.reply_to_preview.sender_name || 'Reply'}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.replySnippet,
-                    {
-                      color: theme.secondary,
-                      fontFamily: roofiTypography.fontFamily.body,
-                    },
-                  ]}>
-                  {message.reply_to_preview.body || message.reply_to_preview.message_type}
-                </Text>
-              </View>
-            ) : null}
+                  <View
+                    style={[
+                      styles.replyAccentRail,
+                      {
+                        backgroundColor: isDeleted
+                          ? theme.mutedText
+                          : brandPalette.ultramarineBlue,
+                      },
+                    ]}
+                  />
+                  <View style={styles.replyContent}>
+                    <View style={styles.replyHeaderRow}>
+                      <CornerDownRight
+                        size={11}
+                        color={isDeleted ? theme.mutedText : theme.primary}
+                        strokeWidth={2.2}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.replySender,
+                          {
+                            color: isDeleted ? theme.mutedText : theme.primary,
+                            fontFamily: roofiTypography.fontFamily.ui,
+                          },
+                        ]}>
+                        {preview.sender_name || 'Reply'}
+                      </Text>
+                    </View>
+                    <View style={styles.replySnippetRow}>
+                      {ReplyTypeIcon ? (
+                        <ReplyTypeIcon
+                          size={12}
+                          color={theme.mutedText}
+                          strokeWidth={1.9}
+                        />
+                      ) : null}
+                      <Text
+                        numberOfLines={2}
+                        style={[
+                          styles.replySnippet,
+                          {
+                            color: isDeleted ? theme.mutedText : theme.secondary,
+                            fontStyle: isDeleted ? 'italic' : 'normal',
+                            fontFamily: roofiTypography.fontFamily.body,
+                          },
+                        ]}>
+                        {snippetText}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            })() : null}
 
             {/* Message Text Body (direct on canvas, with @mention highlighting) */}
             {message.body && message.message_type !== 'poll'
@@ -514,18 +766,18 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                 style={styles.fullWidth}>
                 <View style={cardSurfaceStyle}>
                   <View style={styles.cardTagRow}>
-                    <View
-                      style={[
-                        styles.cardTagPill,
-                        { backgroundColor: theme.personal.surface },
-                      ]}>
-                      <Megaphone size={12} color={theme.personal.ink} />
+                    <View style={styles.cardTagLeft}>
+                      <Megaphone
+                        size={16}
+                        color={theme.primary}
+                        strokeWidth={2.1}
+                      />
                       <Text
                         style={[
                           styles.cardTagText,
                           {
-                            color: theme.personal.ink,
-                            fontFamily: roofiTypography.fontFamily.ui,
+                            color: theme.primary,
+                            fontFamily: roofiTypography.fontFamily.display,
                           },
                         ]}>
                         SRC Notice
@@ -611,15 +863,15 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                 <PressableScale
                   key={`${att.r2_key}-${idx}`}
                   pressedScale={0.985}
-                  onPress={() => void handleOpenDocument(att)}
+                  onPress={() => setPreviewDoc(att)}
                   style={styles.fullWidth}>
                   <View style={[...cardSurfaceStyle, styles.docRow]}>
                     <View
                       style={[
                         styles.docIconBox,
-                        { backgroundColor: theme.personal.surface },
+                        { backgroundColor: brandPalette.ultramarineBlue },
                       ]}>
-                      <FileText size={18} color={theme.personal.ink} />
+                      <FileText size={24} color="#FFFFFF" strokeWidth={1.9} />
                     </View>
                     <View style={styles.docInfo}>
                       <Text
@@ -644,7 +896,20 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                         {formatFileSize(att.file_size)}
                       </Text>
                     </View>
-                    <Download size={17} color={theme.secondary} />
+                    <Pressable
+                      hitSlop={10}
+                      accessibilityRole="button"
+                      accessibilityLabel="Download file"
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        void handleOpenDocument(att);
+                      }}
+                      style={({ pressed }) => ({
+                        padding: 4,
+                        opacity: pressed ? 0.6 : 1,
+                      })}>
+                      <Download size={17} color={theme.secondary} />
+                    </Pressable>
                   </View>
                 </PressableScale>
               );
@@ -655,23 +920,21 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
               <View style={[...cardSurfaceStyle, styles.pollCard]}>
                 <View style={styles.pollHeader}>
                   <View style={styles.pollHeaderLeft}>
-                    <View
+                    <BarChart3
+                      size={16}
+                      color={theme.primary}
+                      strokeWidth={2.1}
+                    />
+                    <Text
                       style={[
-                        styles.pollPillTag,
-                        { backgroundColor: theme.personal.surface },
+                        styles.pollTagText,
+                        {
+                          color: theme.primary,
+                          fontFamily: roofiTypography.fontFamily.display,
+                        },
                       ]}>
-                      <BarChart3 size={13} color={brandPalette.ultramarineBlue} />
-                      <Text
-                        style={[
-                          styles.pollTagText,
-                          {
-                            color: brandPalette.ultramarineBlue,
-                            fontFamily: roofiTypography.fontFamily.ui,
-                          },
-                        ]}>
-                        Poll
-                      </Text>
-                    </View>
+                      Poll
+                    </Text>
                   </View>
                   <Text
                     style={[
@@ -873,6 +1136,14 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
           onClose={() => setActiveVideoUri(null)}
         />
       ) : null}
+
+      {previewDoc ? (
+        <DocumentPreviewModal
+          attachment={previewDoc}
+          onDownload={(att) => void handleOpenDocument(att)}
+          onClose={() => setPreviewDoc(null)}
+        />
+      ) : null}
     </Pressable>
   );
 });
@@ -960,37 +1231,61 @@ const styles = StyleSheet.create({
     }),
   },
   replyBox: {
-    width: '100%',
-    borderLeftWidth: 3,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginBottom: 2,
+    alignSelf: 'flex-start',
+    maxWidth: '94%',
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 9,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    paddingVertical: 7,
+    paddingLeft: 8,
+    paddingRight: 12,
+    marginBottom: 4,
+  },
+  replyAccentRail: {
+    width: 3,
+    borderRadius: 2,
+    alignSelf: 'stretch',
+  },
+  replyContent: {
+    flexShrink: 1,
+    gap: 2,
+  },
+  replyHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   replySender: {
-    fontSize: 11.5,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '600',
+  },
+  replySnippetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   replySnippet: {
     fontSize: 12.5,
-    marginTop: 1,
+    lineHeight: 17,
+    flexShrink: 1,
   },
   cardTagRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  cardTagPill: {
+  cardTagLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
+    gap: 6,
   },
   cardTagText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 14,
+    lineHeight: 18,
+    letterSpacing: -0.2,
   },
   cardTitle: {
     fontSize: 15,
@@ -1066,12 +1361,15 @@ const styles = StyleSheet.create({
   docRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    padding: 6,
+    paddingRight: 16,
     gap: 12,
   },
   docIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 54,
+    height: 54,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1099,18 +1397,12 @@ const styles = StyleSheet.create({
   pollHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  pollPillTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
+    gap: 6,
   },
   pollTagText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 14,
+    lineHeight: 18,
+    letterSpacing: -0.2,
   },
   pollVoteCount: {
     fontSize: 12,
@@ -1234,5 +1526,93 @@ const styles = StyleSheet.create({
   videoPlayer: {
     width: '100%',
     height: '70%',
+  },
+  docPreviewContainer: {
+    flex: 1,
+  },
+  docPreviewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 12,
+  },
+  docPreviewTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  docPreviewTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  docPreviewSubtitle: {
+    fontSize: 12,
+  },
+  docPreviewActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  docPreviewIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  docPreviewBody: {
+    flex: 1,
+  },
+  docPreviewWebView: {
+    flex: 1,
+  },
+  docPreviewLoadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  docPreviewFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    gap: 10,
+  },
+  docPreviewFallbackIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  docPreviewFallbackTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  docPreviewFallbackHint: {
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  docPreviewDownloadBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 12,
+    marginTop: 8,
+  },
+  docPreviewDownloadBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

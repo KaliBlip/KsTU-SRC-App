@@ -22,6 +22,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -194,6 +195,18 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   const [galleryImageUri, setGalleryImageUri] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<ChatMessage | null>(null);
   const [reportTarget, setReportTarget] = useState<ChatMessage | null>(null);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const mentionMatch = draft.match(/@([A-Za-z0-9_ ]{1,24})$/);
   const mentionQuery = mentionMatch ? mentionMatch[1].trim() : '';
@@ -211,6 +224,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
 
   const latestMessageId = messages[0]?.id ?? null;
   const lastMarkedIdRef = useRef<number>(0);
+  const pickingDocRef = useRef<boolean>(false);
 
   useEffect(() => {
     lastMarkedIdRef.current = 0;
@@ -367,28 +381,43 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   };
 
   const handlePickDocument = async () => {
-    const res = await DocumentPicker.getDocumentAsync({
-      type: [
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'application/vnd.ms-powerpoint',
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        'text/plain',
-        'application/zip',
-      ],
-      copyToCacheDirectory: true,
-    });
-    const asset = res.assets?.[0];
-    if (res.canceled || !asset) return;
-    await handleUploadAndSend('file', {
-      uri: asset.uri,
-      name: asset.name,
-      mimeType: asset.mimeType || 'application/pdf',
-      size: asset.size,
-    });
+    if (pickingDocRef.current) return;
+    pickingDocRef.current = true;
+    try {
+      // Allow AttachmentSheet modal dismissal to finish on iOS before presenting UIDocumentPicker
+      if (Platform.OS === 'ios') {
+        await new Promise((resolve) => setTimeout(resolve, 180));
+      }
+      const res = await DocumentPicker.getDocumentAsync({
+        type: [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/vnd.ms-powerpoint',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          'text/plain',
+          'application/zip',
+        ],
+        copyToCacheDirectory: true,
+      });
+      const asset = res.assets?.[0];
+      if (res.canceled || !asset) return;
+      await handleUploadAndSend('file', {
+        uri: asset.uri,
+        name: asset.name,
+        mimeType: asset.mimeType || 'application/pdf',
+        size: asset.size,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (!msg.toLowerCase().includes('different document picking in progress')) {
+        toast.error(msg || 'Could not open document picker.');
+      }
+    } finally {
+      pickingDocRef.current = false;
+    }
   };
 
   const handleSubmitPoll = async (poll: {
@@ -735,9 +764,14 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         <View
           style={[
             styles.replyStrip,
-            { backgroundColor: theme.surfaceSubtle, borderTopColor: theme.border },
+            { backgroundColor: theme.surface, borderTopColor: theme.divider },
           ]}>
-          <Reply size={15} color={theme.primary} />
+          <View
+            style={[
+              styles.replyStripRail,
+              { backgroundColor: brandPalette.ultramarineBlue },
+            ]}
+          />
           <View style={styles.replyStripBody}>
             <Text
               numberOfLines={1}
@@ -753,15 +787,32 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                 styles.replyStripText,
                 { color: theme.secondary, fontFamily: roofiTypography.fontFamily.body },
               ]}>
-              {replyTo.body || replyTo.message_type}
+              {replyTo.body?.trim() ||
+                (replyTo.message_type === 'image'
+                  ? 'Photo'
+                  : replyTo.message_type === 'video'
+                    ? 'Video'
+                    : replyTo.message_type === 'audio'
+                      ? 'Voice note'
+                      : replyTo.message_type === 'file'
+                        ? 'Document'
+                        : replyTo.message_type === 'poll'
+                          ? 'Poll'
+                          : replyTo.message_type === 'announcement_share'
+                            ? 'Shared announcement'
+                            : 'Message')}
             </Text>
           </View>
           <Pressable
             onPress={() => setReplyTo(null)}
             accessibilityRole="button"
             accessibilityLabel="Cancel reply"
-            hitSlop={14}>
-            <X size={17} color={theme.mutedText} />
+            hitSlop={12}
+            style={[
+              styles.replyStripCloseBtn,
+              { backgroundColor: theme.surfaceSubtle },
+            ]}>
+            <X size={15} color={theme.secondary} strokeWidth={2} />
           </Pressable>
         </View>
       ) : null}
@@ -771,9 +822,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         style={[
           styles.composerWrap,
           {
-            backgroundColor: theme.surface,
-            borderTopColor: theme.border,
-            paddingBottom: Math.max(insets.bottom, 10),
+            backgroundColor: theme.background,
+            paddingBottom: keyboardVisible ? 10 : Math.max(insets.bottom, 10),
           },
         ]}>
         {postingBlockedReason ? (
@@ -804,14 +854,18 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                 <PressableScale
                   disabled={uploadingMedia}
                   onPress={() => setAttachSheetOpen(true)}
+                  accessibilityRole="button"
                   accessibilityLabel="Attach media or poll"
                   pressedScale={0.9}
                   hitSlop={6}
-                  style={styles.plusBtn}>
+                  style={[
+                    styles.plusBtn,
+                    { backgroundColor: theme.surfaceSubtle },
+                  ]}>
                   {uploadingMedia ? (
                     <ActivityIndicator size="small" color={theme.primary} />
                   ) : (
-                    <Plus size={22} color={theme.foreground} strokeWidth={1.9} />
+                    <Plus size={20} color={theme.foreground} strokeWidth={1.9} />
                   )}
                 </PressableScale>
 
@@ -1442,12 +1496,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: roofiSpacing[4],
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  replyStripRail: {
+    width: 3,
+    height: 30,
+    borderRadius: 2,
   },
   replyStripBody: {
     flex: 1,
-    gap: 2,
+    gap: 1,
+  },
+  replyStripCloseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   replyStripTitle: {
     fontSize: 12,
@@ -1457,7 +1523,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   composerWrap: {
-    borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: roofiSpacing[3],
     paddingTop: 8,
   },
