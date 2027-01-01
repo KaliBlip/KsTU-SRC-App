@@ -2,7 +2,12 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import {
+  createVideoPlayer,
+  useVideoPlayer,
+  VideoView,
+  type VideoThumbnail,
+} from 'expo-video';
 import {
   BarChart3,
   Check,
@@ -33,6 +38,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
 import type { ChatAttachment, ChatMessage } from '@/api/chat';
+import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { brandPalette, roofiRadii, roofiTypography } from '@/constants/theme';
 import {
@@ -281,6 +287,121 @@ function AudioAttachmentRow({ attachment }: { attachment: ChatAttachment }) {
         </View>
       </View>
     </View>
+  );
+}
+
+const videoThumbCache = new Map<string, VideoThumbnail>();
+
+function VideoAttachmentCard({
+  uri,
+  fileSize,
+  isDark,
+  onPress,
+}: {
+  uri: string;
+  fileSize: number;
+  isDark: boolean;
+  onPress: () => void;
+}) {
+  const [thumb, setThumb] = useState<VideoThumbnail | null>(
+    () => videoThumbCache.get(uri) ?? null,
+  );
+  const displayThumb = videoThumbCache.get(uri) ?? thumb;
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || videoThumbCache.has(uri)) return;
+
+    let cancelled = false;
+    let player: ReturnType<typeof createVideoPlayer> | null = null;
+
+    void (async () => {
+      try {
+        player = createVideoPlayer(uri);
+        const thumbs = await player.generateThumbnailsAsync([0.1]);
+        const first = thumbs[0] ?? null;
+        if (first) {
+          videoThumbCache.set(uri, first);
+          if (!cancelled) setThumb(first);
+        }
+      } catch {
+        // Fallback to clean dark video surface if frame extraction fails
+      } finally {
+        try {
+          player?.release();
+        } catch {
+          // Ignore release errors
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [uri]);
+
+  const sizeText = formatFileSize(fileSize);
+
+  return (
+    <PressableScale
+      pressedScale={0.985}
+      accessibilityRole="button"
+      accessibilityLabel={`Play video${sizeText ? `, ${sizeText}` : ''}`}
+      onPress={onPress}
+      style={styles.fullWidth}>
+      <View
+        style={[
+          styles.videoCard,
+          isDark && {
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: 'rgba(255,255,255,0.1)',
+          },
+          !isDark && styles.cardShadow,
+        ]}>
+        {displayThumb ? (
+          <Image
+            source={displayThumb}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={200}
+          />
+        ) : null}
+
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: displayThumb
+                ? 'rgba(0, 0, 0, 0.24)'
+                : 'rgba(15, 23, 42, 0.85)',
+            },
+          ]}
+        />
+
+        <LiquidGlassSurface
+          borderRadius={28}
+          intensity={72}
+          tint="dark"
+          glassStyle="regular"
+          interactive={false}
+          style={styles.videoPlayOrb}>
+          <View style={styles.videoPlayOrbInner}>
+            <Play size={22} color="#FFFFFF" fill="#FFFFFF" strokeWidth={1.8} />
+          </View>
+        </LiquidGlassSurface>
+
+        <View style={styles.videoBadgePill} pointerEvents="none">
+          <VideoIcon size={12} color="#FFFFFF" strokeWidth={2} />
+          <Text
+            style={[
+              styles.videoBadgeText,
+              { fontFamily: roofiTypography.fontFamily.ui },
+            ]}>
+            {sizeText ? `Video · ${sizeText}` : 'Video'}
+          </Text>
+        </View>
+      </View>
+    </PressableScale>
   );
 }
 
@@ -835,28 +956,13 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
 
               if (att.mime_type.startsWith('video/')) {
                 return (
-                  <PressableScale
+                  <VideoAttachmentCard
                     key={`${att.r2_key}-${idx}`}
-                    pressedScale={0.985}
+                    uri={url}
+                    fileSize={att.file_size}
+                    isDark={isDark}
                     onPress={() => setActiveVideoUri(url)}
-                    style={styles.fullWidth}>
-                    <View style={[styles.videoCard, !isDark && styles.cardShadow]}>
-                      <View style={styles.videoPlayBadge}>
-                        <Play size={22} color="#FFFFFF" />
-                      </View>
-                      <View style={styles.videoMetaRow}>
-                        <VideoIcon size={13} color="#FFFFFF" />
-                        <Text
-                          numberOfLines={1}
-                          style={[
-                            styles.videoTitle,
-                            { fontFamily: roofiTypography.fontFamily.ui },
-                          ]}>
-                          {att.file_name || 'Video clip'}
-                        </Text>
-                      </View>
-                    </View>
-                  </PressableScale>
+                  />
                 );
               }
 
@@ -1313,31 +1419,41 @@ const styles = StyleSheet.create({
   },
   videoCard: {
     width: '100%',
-    height: 180,
-    borderRadius: 18,
-    backgroundColor: '#0F172A',
+    height: 204,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    backgroundColor: '#111318',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     marginTop: 3,
-    gap: 10,
   },
-  videoPlayBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+  videoPlayOrb: {
+    width: 56,
+    height: 56,
+  },
+  videoPlayOrbInner: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingLeft: 2,
   },
-  videoMetaRow: {
+  videoBadgePill: {
+    position: 'absolute',
+    left: 10,
+    bottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(15, 17, 21, 0.62)',
   },
-  videoTitle: {
+  videoBadgeText: {
     color: '#FFFFFF',
-    fontSize: 12.5,
+    fontSize: 11.5,
+    lineHeight: 14,
   },
   audioRow: {
     flexDirection: 'row',
