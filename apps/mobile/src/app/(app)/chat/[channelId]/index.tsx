@@ -22,6 +22,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -194,6 +195,18 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   const [galleryImageUri, setGalleryImageUri] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<ChatMessage | null>(null);
   const [reportTarget, setReportTarget] = useState<ChatMessage | null>(null);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const mentionMatch = draft.match(/@([A-Za-z0-9_ ]{1,24})$/);
   const mentionQuery = mentionMatch ? mentionMatch[1].trim() : '';
@@ -795,7 +808,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
           {
             backgroundColor: theme.surface,
             borderTopColor: theme.border,
-            paddingBottom: Math.max(insets.bottom, 10),
+            paddingBottom: keyboardVisible ? 8 : Math.max(insets.bottom, 10),
           },
         ]}>
         {postingBlockedReason ? (
