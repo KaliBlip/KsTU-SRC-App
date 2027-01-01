@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { roofiTypography } from '@/constants/theme';
+import { hapticSelection } from '@/lib/haptics';
 import { useTheme } from '@/theme/useTheme';
 
 type SeeAllButtonProps = {
@@ -22,7 +23,11 @@ export function SeeAllButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
+      hitSlop={8}
+      onPress={() => {
+        hapticSelection();
+        onPress();
+      }}
       style={({ pressed }) => [
         styles.button,
         pressed && styles.pressed,
@@ -45,14 +50,15 @@ export function SeeAllButton({
 const styles = StyleSheet.create({
   button: {
     minHeight: 44,
+    minWidth: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
   },
   label: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
   },
   pressed: {
     opacity: 0.72,

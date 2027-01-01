@@ -22,7 +22,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SHARE_BASE_URL } from '@/config/env';
+import { WEB_BASE_URL } from '@/config/env';
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useReviewerSignInEnabled } from '@/hooks/use-app-config';
 import { useMicrosoftLogin, useReviewerLogin } from '@/hooks/use-auth';
@@ -133,7 +133,7 @@ export default function LoginScreen() {
                   onPress={handleMicrosoftLogin}
                   disabled={isBusy}>
                   {microsoftLoginMutation.isPending ? (
-                    <ActivityIndicator color="#FFFFFF" />
+                    <ActivityIndicator color="#111111" />
                   ) : (
                     <>
                       <View style={styles.microsoftLogo}>
@@ -155,7 +155,7 @@ export default function LoginScreen() {
                   <Text
                     accessibilityRole="link"
                     onPress={() =>
-                      void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/terms`)
+                      void WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/terms`)
                     }
                     style={{ color: theme.primary, textDecorationLine: 'underline' }}>
                     Terms of Use
@@ -164,7 +164,7 @@ export default function LoginScreen() {
                   <Text
                     accessibilityRole="link"
                     onPress={() =>
-                      void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/privacy`)
+                      void WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/privacy`)
                     }
                     style={{ color: theme.primary, textDecorationLine: 'underline' }}>
                     Privacy Policy
@@ -197,7 +197,7 @@ export default function LoginScreen() {
                   accessibilityRole="link"
                   accessibilityLabel="Open Helpdesk"
                   onPress={() =>
-                    void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/support`)
+                    void WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/support`)
                   }
                   hitSlop={10}>
                   <Text style={[styles.footerLink, { color: theme.secondary }]}>
@@ -209,7 +209,7 @@ export default function LoginScreen() {
                   accessibilityRole="link"
                   accessibilityLabel="Open Terms of Use"
                   onPress={() =>
-                    void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/terms`)
+                    void WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/terms`)
                   }
                   hitSlop={10}>
                   <Text style={[styles.footerLink, { color: theme.secondary }]}>
@@ -221,7 +221,7 @@ export default function LoginScreen() {
                   accessibilityRole="link"
                   accessibilityLabel="Open Privacy Policy"
                   onPress={() =>
-                    void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/privacy`)
+                    void WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/privacy`)
                   }
                   hitSlop={10}>
                   <Text style={[styles.footerLink, { color: theme.secondary }]}>

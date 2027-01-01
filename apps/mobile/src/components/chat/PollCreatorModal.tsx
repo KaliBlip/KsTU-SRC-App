@@ -123,7 +123,11 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
             </Pressable>
           </View>
 
-          <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={styles.bodyContent}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive">
             <Text
               style={[
                 styles.label,
@@ -317,7 +321,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 40,
+    minHeight: 44,
     borderRadius: roofiRadii.lg,
     borderWidth: 1,
     borderStyle: 'dashed',

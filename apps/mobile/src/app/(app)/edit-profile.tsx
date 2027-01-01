@@ -843,103 +843,130 @@ export default function EditProfileScreen() {
         statusBarTranslucent
         onRequestClose={requestClose}>
         <GestureHandlerRootView style={StyleSheet.absoluteFill}>
-          <Animated.View style={[StyleSheet.absoluteFill, backdropAnimStyle]}>
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: 'rgba(0,0,0,0.45)' },
+              backdropAnimStyle,
+            ]}>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss picker"
               style={StyleSheet.absoluteFill}
               onPress={requestClose}
             />
           </Animated.View>
 
-          <Animated.View style={[styles.sheetContainer, sheetAnimStyle]}>
-            <GestureDetector gesture={sheetPan}>
-              <View style={styles.sheet}>
-                <View style={styles.sheetHandle} />
-                <View style={styles.sheetHeader}>
-                  <Text style={[styles.sheetTitle, { color: theme.foreground }]}>
-                    {pickerConfig?.title}
-                  </Text>
-                  <Pressable
-                    onPress={requestClose}
-                    hitSlop={10}
-                    style={({ pressed }) => [
-                      styles.sheetClose,
-                      pressed && styles.pressed,
-                    ]}>
-                    <X size={20} color={theme.mutedText} strokeWidth={2} />
-                  </Pressable>
-                </View>
-
-                {pickerConfig && (
-                  <>
-                    <View
-                      style={[
-                        styles.searchRow,
-                        { backgroundColor: fieldBg, borderColor: fieldBorder },
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            pointerEvents="box-none"
+            style={StyleSheet.absoluteFill}>
+            <Animated.View style={[styles.sheetContainer, sheetAnimStyle]}>
+              <GestureDetector gesture={sheetPan}>
+                <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
+                  <View
+                    style={[
+                      styles.sheetHandle,
+                      { backgroundColor: theme.border },
+                    ]}
+                  />
+                  <View style={styles.sheetHeader}>
+                    <Text
+                      accessibilityRole="header"
+                      style={[styles.sheetTitle, { color: theme.foreground }]}>
+                      {pickerConfig?.title}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Close picker"
+                      onPress={requestClose}
+                      hitSlop={10}
+                      style={({ pressed }) => [
+                        styles.sheetClose,
+                        pressed && styles.pressed,
                       ]}>
-                      <TextInput
-                        style={[styles.searchInput, { color: theme.foreground }]}
-                        placeholder={pickerConfig.placeholder}
-                        placeholderTextColor={theme.mutedText}
-                        value={pickerSearch}
-                        onChangeText={setPickerSearch}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                      />
-                    </View>
+                      <X size={20} color={theme.mutedText} strokeWidth={2} />
+                    </Pressable>
+                  </View>
 
-                    <FlatList
-                      data={filteredPickerItems}
-                      keyExtractor={(item) => String(item.id)}
-                      showsVerticalScrollIndicator={false}
-                      style={styles.pickerList}
-                      renderItem={({ item }) => {
-                        const isSelected = item.id === pickerConfig.selectedId;
-                        return (
-                          <Pressable
-                            onPress={() => handlePickerSelect(item.id)}
-                            style={({ pressed }) => [
-                              styles.pickerItem,
-                              {
-                                backgroundColor: pressed
-                                  ? theme.surfaceSubtle
-                                  : 'transparent',
-                              },
-                            ]}>
-                            <Text
-                              style={[
-                                styles.pickerItemText,
+                  {pickerConfig && (
+                    <>
+                      <View
+                        style={[
+                          styles.searchRow,
+                          { backgroundColor: fieldBg, borderColor: fieldBorder },
+                        ]}>
+                        <TextInput
+                          style={[styles.searchInput, { color: theme.foreground }]}
+                          placeholder={pickerConfig.placeholder}
+                          placeholderTextColor={theme.mutedText}
+                          keyboardAppearance={isDark ? 'dark' : 'light'}
+                          value={pickerSearch}
+                          onChangeText={setPickerSearch}
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                        />
+                      </View>
+
+                      <FlatList
+                        data={filteredPickerItems}
+                        keyExtractor={(item) => String(item.id)}
+                        keyboardShouldPersistTaps="handled"
+                        keyboardDismissMode="on-drag"
+                        showsVerticalScrollIndicator={false}
+                        style={styles.pickerList}
+                        renderItem={({ item }) => {
+                          const isSelected = item.id === pickerConfig.selectedId;
+                          return (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={item.name}
+                              accessibilityState={{ selected: isSelected }}
+                              onPress={() => handlePickerSelect(item.id)}
+                              style={({ pressed }) => [
+                                styles.pickerItem,
                                 {
-                                  color: isSelected
-                                    ? theme.primary
-                                    : theme.foreground,
+                                  backgroundColor: pressed
+                                    ? theme.surfaceSubtle
+                                    : 'transparent',
                                 },
                               ]}>
-                              {item.name}
+                              <Text
+                                style={[
+                                  styles.pickerItemText,
+                                  {
+                                    color: isSelected
+                                      ? theme.primaryText
+                                      : theme.foreground,
+                                  },
+                                ]}>
+                                {item.name}
+                              </Text>
+                              {isSelected ? (
+                                <Check
+                                  size={18}
+                                  color={theme.primaryText}
+                                  strokeWidth={2.2}
+                                />
+                              ) : null}
+                            </Pressable>
+                          );
+                        }}
+                        ListEmptyComponent={
+                          <View style={styles.pickerEmpty}>
+                            <Text
+                              style={[styles.pickerEmptyText, { color: theme.secondary }]}>
+                              No results found
                             </Text>
-                            {isSelected ? (
-                              <Check
-                                size={18}
-                                color={theme.primary}
-                                strokeWidth={2.2}
-                              />
-                            ) : null}
-                          </Pressable>
-                        );
-                      }}
-                      ListEmptyComponent={
-                        <View style={styles.pickerEmpty}>
-                          <Text
-                            style={[styles.pickerEmptyText, { color: theme.secondary }]}>
-                            No results found
-                          </Text>
-                        </View>
-                      }
-                    />
-                  </>
-                )}
-              </View>
-            </GestureDetector>
-          </Animated.View>
+                          </View>
+                        }
+                      />
+                    </>
+                  )}
+                </View>
+              </GestureDetector>
+            </Animated.View>
+          </KeyboardAvoidingView>
         </GestureHandlerRootView>
       </Modal>
     </View>
@@ -1098,19 +1125,18 @@ const styles = StyleSheet.create({
   },
   sheet: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    paddingTop: 6,
+    borderCurve: 'continuous',
+    paddingTop: 10,
     paddingHorizontal: roofiSpacing[5],
-    paddingBottom: roofiSpacing[6],
+    paddingBottom: roofiSpacing[8],
     gap: roofiSpacing[4],
   },
   sheetHandle: {
     width: 36,
-    height: 4,
-    backgroundColor: '#E2E8F0',
-    borderRadius: 2,
+    height: 5,
+    borderRadius: 3,
     alignSelf: 'center',
   },
   sheetHeader: {

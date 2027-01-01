@@ -1,4 +1,5 @@
 import { DrawerActions } from '@react-navigation/native';
+import { Image } from 'expo-image';
 import { router, usePathname, useSegments } from 'expo-router';
 import type { Drawer } from 'expo-router/drawer';
 import * as WebBrowser from 'expo-web-browser';
@@ -18,7 +19,7 @@ import {
 } from 'lucide-react-native';
 import React from 'react';
 import {
-  Image,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -35,6 +36,7 @@ import {
 } from '@/constants/theme';
 import { useLogout } from '@/hooks/use-auth';
 import { formatIndexNumber, userImageUrl } from '@/lib/format';
+import { hapticSelection } from '@/lib/haptics';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
@@ -78,15 +80,14 @@ const EXTERNAL_LINKS = [
 
 export function DrawerContent(props: DrawerContentProps) {
   const theme = useTheme();
-  const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const segments = useSegments() as string[];
   const user = useAuthStore((s) => s.user);
   const logoutMutation = useLogout();
 
-  const drawerBg = isDark ? '#141518' : '#FFFFFF';
-  const activeRowBg = '#002147';
+  const drawerBg = theme.surface;
+  const activeRowBg = theme.primary;
 
   const photoUrl = userImageUrl(user?.user_img);
   const initials = (user?.name ?? 'S').trim().charAt(0).toUpperCase();
@@ -155,7 +156,13 @@ export function DrawerContent(props: DrawerContentProps) {
           return (
             <Pressable
               key={item.href}
-              onPress={() => navigateTo(item.href)}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: active }}
+              onPress={() => {
+                hapticSelection();
+                navigateTo(item.href);
+              }}
               style={({ pressed }) => [
                 styles.navRow,
                 active && { backgroundColor: activeRowBg },
@@ -163,7 +170,7 @@ export function DrawerContent(props: DrawerContentProps) {
               ]}>
               <Icon
                 size={18}
-                color={active ? '#FFFFFF' : theme.secondary}
+                color={active ? theme.onPrimary : theme.secondary}
                 strokeWidth={active ? 2.1 : 1.75}
               />
               <Text
@@ -171,7 +178,7 @@ export function DrawerContent(props: DrawerContentProps) {
                 style={[
                   styles.navLabel,
                   {
-                    color: active ? '#FFFFFF' : theme.secondary,
+                    color: active ? theme.onPrimary : theme.secondary,
                     fontFamily: roofiTypography.fontFamily.ui,
                   },
                 ]}>
@@ -196,14 +203,19 @@ export function DrawerContent(props: DrawerContentProps) {
       ]}>
       {/* Calm Tappable Profile Header */}
       <Pressable
-        onPress={() => navigateTo('/profile')}
+        accessibilityRole="button"
+        accessibilityLabel={`Open profile for ${user?.name?.trim() || 'KsTU Student'}`}
+        onPress={() => {
+          hapticSelection();
+          navigateTo('/profile');
+        }}
         style={({ pressed }) => [
           styles.profileHeader,
           { borderBottomColor: theme.divider },
           pressed && styles.pressed,
         ]}>
         {photoUrl ? (
-          <Image source={{ uri: photoUrl }} style={styles.avatar} />
+          <Image source={{ uri: photoUrl }} style={styles.avatar} contentFit="cover" />
         ) : (
           <View style={styles.avatarPlaceholder}>
             <Text style={styles.avatarInitial}>{initials}</Text>
@@ -245,7 +257,12 @@ export function DrawerContent(props: DrawerContentProps) {
             {EXTERNAL_LINKS.map((link) => (
               <Pressable
                 key={link.url}
-                onPress={() => void openExternal(link.url)}
+                accessibilityRole="link"
+                accessibilityLabel={link.label}
+                onPress={() => {
+                  hapticSelection();
+                  void openExternal(link.url);
+                }}
                 style={({ pressed }) => [
                   styles.navRow,
                   pressed && styles.pressed,
@@ -276,9 +293,24 @@ export function DrawerContent(props: DrawerContentProps) {
       {/* Quiet Unfilled Sign Out Row */}
       <View style={[styles.footer, { borderTopColor: theme.divider }]}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
           onPress={() => {
-            props.navigation.dispatch(DrawerActions.closeDrawer());
-            logoutMutation.mutate();
+            Alert.alert(
+              'Sign out?',
+              'You will need to sign in again to access your student account.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Sign Out',
+                  style: 'destructive',
+                  onPress: () => {
+                    props.navigation.dispatch(DrawerActions.closeDrawer());
+                    logoutMutation.mutate();
+                  },
+                },
+              ],
+            );
           }}
           style={({ pressed }) => [
             styles.logoutRow,
@@ -299,6 +331,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderTopRightRadius: 28,
     borderBottomRightRadius: 28,
+    borderCurve: 'continuous',
     overflow: 'hidden',
   },
   profileHeader: {
@@ -354,12 +387,11 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sectionTitle: {
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: 0.7,
+    fontSize: 13,
+    lineHeight: 18,
     paddingHorizontal: 10,
     marginBottom: 2,
-    fontFamily: roofiTypography.fontFamily.mono,
+    fontFamily: roofiTypography.fontFamily.ui,
   },
   sectionItems: {
     gap: 2,

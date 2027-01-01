@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SocialLinksGrid } from '@/components/SocialLinksGrid';
 import { TopHeader } from '@/components/ui/TopHeader';
-import { SHARE_BASE_URL } from '@/config/env';
+import { WEB_BASE_URL } from '@/config/env';
 import { brandPalette, roofiSpacing, roofiTypography } from '@/constants/theme';
 import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { hapticSelection } from '@/lib/haptics';
@@ -387,7 +387,7 @@ export default function AboutScreen() {
               accessibilityLabel="Open Terms of Use"
               onPress={() => {
                 hapticSelection();
-                void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/terms`);
+                void WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/terms`);
               }}
               style={({ pressed }) => [
                 styles.row,
@@ -429,7 +429,7 @@ export default function AboutScreen() {
               accessibilityLabel="Open Privacy Policy"
               onPress={() => {
                 hapticSelection();
-                void WebBrowser.openBrowserAsync(`${SHARE_BASE_URL}/privacy`);
+                void WebBrowser.openBrowserAsync(`${WEB_BASE_URL}/privacy`);
               }}
               style={({ pressed }) => [
                 styles.row,
@@ -549,10 +549,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionLabel: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    letterSpacing: 0.9,
+    fontSize: 13,
+    lineHeight: 18,
     paddingHorizontal: 4,
+    fontFamily: roofiTypography.fontFamily.ui,
   },
   groupedCard: {
     borderRadius: 20,

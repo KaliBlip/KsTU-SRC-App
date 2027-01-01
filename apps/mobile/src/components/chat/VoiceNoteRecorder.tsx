@@ -181,7 +181,7 @@ export function VoiceNoteRecorder({
             onPress={() => void cancelRecording()}
             accessibilityRole="button"
             accessibilityLabel="Cancel voice note"
-            hitSlop={8}
+            hitSlop={4}
             style={[styles.actionBtn, { backgroundColor: theme.surface }]}>
             <Trash2 size={17} color={theme.error} />
           </Pressable>
@@ -189,7 +189,7 @@ export function VoiceNoteRecorder({
             onPress={() => void finishAndSend()}
             accessibilityRole="button"
             accessibilityLabel="Send voice note"
-            hitSlop={8}
+            hitSlop={4}
             style={[
               styles.actionBtn,
               { backgroundColor: brandPalette.ultramarineBlue },
@@ -257,12 +257,12 @@ const styles = StyleSheet.create({
   recordingActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 12,
   },
   actionBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },

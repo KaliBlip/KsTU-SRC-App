@@ -80,6 +80,8 @@ export default function ExecutivesScreen() {
 
         {/* Borderless About Link */}
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="About KsTU SRC"
           onPress={() => router.navigate('/about')}
           style={({ pressed }) => [
             styles.aboutCta,
@@ -130,7 +132,6 @@ const styles = StyleSheet.create({
   },
   execCard: {
     width: '48%',
-    flexGrow: 1,
     aspectRatio: 3 / 4,
     borderRadius: roofiRadii['2xl'],
     borderCurve: 'continuous',

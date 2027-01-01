@@ -11,6 +11,7 @@ import {
   Share,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import {
@@ -473,6 +474,7 @@ export function ImageGalleryModal({
       interpolate(dismissProgress.value, [0, 0.35], [1, 0], 'clamp'),
   }));
 
+  const { width: winWidth, height: winHeight } = useWindowDimensions();
   const currentItem = images[activeIndex];
   const currentCaption = currentItem?.caption;
 
@@ -514,19 +516,21 @@ export function ImageGalleryModal({
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
           getItemLayout={(_, index) => ({
-            length: SCREEN_WIDTH,
-            offset: SCREEN_WIDTH * index,
+            length: winWidth,
+            offset: winWidth * index,
             index,
           })}
           renderItem={({ item, index }) => (
-            <ZoomableSlide
-              uri={item.uri}
-              isActive={index === activeIndex}
-              onZoomChange={setIsZoomed}
-              onToggleChrome={handleToggleChrome}
-              onDismiss={onClose}
-              dismissProgress={dismissProgress}
-            />
+            <View style={{ width: winWidth, height: winHeight }}>
+              <ZoomableSlide
+                uri={item.uri}
+                isActive={index === activeIndex}
+                onZoomChange={setIsZoomed}
+                onToggleChrome={handleToggleChrome}
+                onDismiss={onClose}
+                dismissProgress={dismissProgress}
+              />
+            </View>
           )}
         />
 
@@ -551,7 +555,9 @@ export function ImageGalleryModal({
           </Pressable>
 
           {images.length > 1 ? (
-            <View style={styles.counterPill}>
+            <View
+              accessibilityLiveRegion="polite"
+              style={styles.counterPill}>
               <Text style={styles.counterText}>
                 {activeIndex + 1} / {images.length}
               </Text>
@@ -634,9 +640,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: roofiSpacing[5],
   },
   glassBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(24, 24, 27, 0.72)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255, 255, 255, 0.16)',
@@ -654,11 +660,12 @@ const styles = StyleSheet.create({
   counterText: {
     color: '#FFFFFF',
     fontSize: 12,
+    fontVariant: ['tabular-nums'],
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   slide: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -689,6 +696,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 18,
+    borderCurve: 'continuous',
     maxWidth: '100%',
   },
   captionText: {

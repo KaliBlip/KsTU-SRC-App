@@ -15,9 +15,9 @@ import {
 import { supabase } from '@/lib/supabase';
 import {
   identifyPushUser,
-  requestPushPermission,
   resetPushUser,
 } from '@/services/push';
+import { useSettingsStore } from '@/stores/settings-store';
 
 export type AuthStatus =
   | 'hydrating'
@@ -120,7 +120,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       user,
     });
     identifyPushUser(user.id);
-    requestPushPermission();
   },
 
   setUser: (user, options) => {
@@ -158,6 +157,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await clearToken();
     storage.remove(StorageKeys.user);
     clearFormDrafts();
+    useSettingsStore.getState().setSetting('passkeyEnabled', false);
     resetPushUser();
     queryClient.clear();
     set({

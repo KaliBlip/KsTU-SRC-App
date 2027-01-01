@@ -23,16 +23,16 @@ export const TopScrollEdgeBlur = React.memo(function TopScrollEdgeBlur({
 
   const colors: [string, string, string, string] = isDark
     ? [
-        'rgba(10, 10, 12, 0.94)',
-        'rgba(10, 10, 12, 0.72)',
-        'rgba(10, 10, 12, 0.28)',
-        'rgba(10, 10, 12, 0)',
+        'rgba(23, 23, 23, 0.95)',
+        'rgba(23, 23, 23, 0.74)',
+        'rgba(23, 23, 23, 0.28)',
+        'rgba(23, 23, 23, 0)',
       ]
     : [
-        'rgba(248, 249, 250, 0.95)',
-        'rgba(248, 249, 250, 0.76)',
-        'rgba(248, 249, 250, 0.28)',
-        'rgba(248, 249, 250, 0)',
+        'rgba(245, 246, 248, 0.96)',
+        'rgba(245, 246, 248, 0.76)',
+        'rgba(245, 246, 248, 0.28)',
+        'rgba(245, 246, 248, 0)',
       ];
 
   return (

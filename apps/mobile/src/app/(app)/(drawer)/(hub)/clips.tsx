@@ -397,6 +397,10 @@ export default function ClipsScreen() {
             return (
               <Pressable
                 key={f.key}
+                accessibilityRole="tab"
+                accessibilityLabel={f.label}
+                accessibilityState={{ selected: active }}
+                hitSlop={{ top: 8, bottom: 8 }}
                 onPress={() => handleFilterChange(f.key)}
                 style={({ pressed }) => [
                   styles.filterTab,
@@ -443,6 +447,7 @@ export default function ClipsScreen() {
       ) : query.isError && clips.length === 0 ? (
         <View style={styles.centerState}>
           <ErrorRetryState
+            inverted
             message={query.error.message}
             onRetry={() => void query.refetch()}
           />

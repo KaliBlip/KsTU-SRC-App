@@ -296,7 +296,11 @@ export default function CampusMapScreen() {
             returnKeyType="search"
           />
           {search ? (
-            <Pressable onPress={() => setSearch('')} hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              onPress={() => setSearch('')}
+              hitSlop={14}>
               <X size={16} color={theme.mutedText} />
             </Pressable>
           ) : null}
@@ -370,6 +374,10 @@ export default function CampusMapScreen() {
             return (
               <Pressable
                 key={key}
+                accessibilityRole="tab"
+                accessibilityLabel={key === 'main' ? 'Main Campus' : 'Adako Jachie'}
+                accessibilityState={{ selected: active }}
+                hitSlop={{ top: 8, bottom: 8 }}
                 onLayout={handleCampusLayout}
                 onPress={() => {
                   setCampus(key);
@@ -614,6 +622,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 16,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -677,6 +686,7 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: 22,
+    borderCurve: 'continuous',
     padding: 16,
     gap: 14,
   },

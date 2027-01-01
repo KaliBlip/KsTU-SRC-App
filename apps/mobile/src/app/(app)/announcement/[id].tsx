@@ -226,7 +226,9 @@ function AnnouncementDetailContent({ numericId }: { numericId: number }) {
               </View>
             </View>
 
-            <Text style={[styles.title, { color: theme.foreground }]}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: theme.foreground }]}>
               {item.title}
             </Text>
 
@@ -239,6 +241,10 @@ function AnnouncementDetailContent({ numericId }: { numericId: number }) {
                 accessibilityLabel={
                   isLiked ? 'Unlike announcement' : 'Like announcement'
                 }
+                accessibilityState={{
+                  selected: isLiked,
+                  busy: likeMutation.isPending,
+                }}
                 style={({ pressed }) => [
                   styles.actionPill,
                   {
@@ -261,23 +267,6 @@ function AnnouncementDetailContent({ numericId }: { numericId: number }) {
                     { color: isLiked ? theme.error : theme.foreground },
                   ]}>
                   {item.likes_count_formatted}
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => void handleShare()}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Share announcement"
-                style={({ pressed }) => [
-                  styles.actionPill,
-                  { backgroundColor: cardBg },
-                  cardBorder,
-                  pressed && styles.pressed,
-                ]}>
-                <Share2 size={15} color={theme.foreground} strokeWidth={2} />
-                <Text style={[styles.actionText, { color: theme.foreground }]}>
-                  Share
                 </Text>
               </Pressable>
             </View>

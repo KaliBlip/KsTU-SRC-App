@@ -27,6 +27,8 @@ export function NoticeStoriesStrip({
 }) {
   const theme = useTheme();
 
+  if (!isLoading && notices.length === 0) return null;
+
   return (
     <View style={styles.section}>
       <View style={styles.headerRow}>
@@ -65,6 +67,8 @@ export function NoticeStoriesStrip({
             return (
               <Pressable
                 key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={item.title}
                 onPress={() =>
                   router.push({
                     pathname: '/announcement/[id]',

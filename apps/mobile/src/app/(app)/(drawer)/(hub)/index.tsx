@@ -331,9 +331,9 @@ const styles = StyleSheet.create({
     gap: roofiSpacing[4],
   },
   avatarButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1.5,
     overflow: 'hidden',
     alignItems: 'center',
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quickLabel: {
-    fontSize: 11.5,
+    fontSize: 12,
     letterSpacing: -0.1,
     textAlign: 'center',
   },

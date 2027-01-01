@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { roofiRadii, roofiSpacing, roofiTypography } from '@/constants/theme';
+import { hapticLight } from '@/lib/haptics';
 import { useTheme } from '@/theme/useTheme';
 
 export interface EmptyStateProps {
@@ -23,6 +24,7 @@ export function EmptyState({
   return (
     <View style={[styles.container, compact && styles.compact]}>
       <Text
+        accessibilityRole="header"
         style={[
           styles.title,
           {
@@ -48,7 +50,12 @@ export function EmptyState({
 
       {actionLabel && onAction ? (
         <Pressable
-          onPress={onAction}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          onPress={() => {
+            hapticLight();
+            onAction();
+          }}
           style={({ pressed }) => [
             styles.actionBtn,
             { backgroundColor: theme.primary },
@@ -83,6 +90,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 17,
+    lineHeight: 22,
     textAlign: 'center',
     marginTop: roofiSpacing[1],
   },
@@ -94,6 +102,8 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     marginTop: roofiSpacing[3],
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: roofiSpacing[5],
     paddingVertical: roofiSpacing[3],
     borderRadius: roofiRadii.pill,

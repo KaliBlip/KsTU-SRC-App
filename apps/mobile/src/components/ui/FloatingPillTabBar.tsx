@@ -7,7 +7,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withTiming,
+  withSpring,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +15,6 @@ import { PressableScale } from '@/components/ui/PressableScale';
 
 import {
   brandPalette,
-  roofiMotion,
   roofiNavigation,
   roofiTypography,
 } from '@/constants/theme';
@@ -42,10 +41,10 @@ export function FloatingPillTabBar({
   showHomeTab?: boolean;
   badges?: Record<string, number>;
 }) {
-  const { scheme } = useTheme();
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const drawerNav = useNavigation();
-  const isDark = scheme === 'dark';
+  const isDark = theme.isDark;
 
   const visibleRoutes = state.routes.filter((route) => {
     const options = descriptors[route.key]?.options as
@@ -55,14 +54,14 @@ export function FloatingPillTabBar({
   });
 
   const dockBg = isDark
-    ? brandPalette.ultramarineBlue
+    ? 'rgba(28, 29, 34, 0.94)'
     : roofiNavigation.background;
   const activePillBg = isDark
-    ? brandPalette.chineseBlack
+    ? theme.primary
     : roofiNavigation.activeSurface;
   const activeFg = '#FFFFFF';
   const inactiveFg = isDark
-    ? 'rgba(255, 255, 255, 0.78)'
+    ? 'rgba(235, 235, 245, 0.74)'
     : roofiNavigation.inactive;
   const menuBg = brandPalette.golden;
   const menuFg = brandPalette.chineseBlack;
@@ -95,11 +94,9 @@ export function FloatingPillTabBar({
       pillHeight.value = frame.height;
       hasInitializedRef.current = true;
     } else {
-      pillX.value = withTiming(frame.x, {
-        duration: 180,
-        easing: roofiMotion.easeInOut,
-      });
-      pillWidth.value = frame.width;
+      const springConfig = { duration: 280, dampingRatio: 0.85 };
+      pillX.value = withSpring(frame.x, springConfig);
+      pillWidth.value = withSpring(frame.width, springConfig);
       pillHeight.value = frame.height;
     }
     pillOpacity.value = 1;
@@ -134,6 +131,7 @@ export function FloatingPillTabBar({
       }}>
       {/* Floating dark pill tab dock */}
       <View
+        accessibilityRole="tablist"
         style={{
           position: 'relative',
           flexDirection: 'row',
@@ -171,9 +169,12 @@ export function FloatingPillTabBar({
         />
         {showHomeTab ? (
           <PressableScale
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityLabel="Home"
-            onPress={() => router.navigate('/')}
+            onPress={() => {
+              hapticSelection();
+              router.navigate('/');
+            }}
             style={{
               flexDirection: 'column',
               alignItems: 'center',
@@ -254,13 +255,17 @@ export function FloatingPillTabBar({
             }
           };
 
+          const baseLabel = options?.tabBarAccessibilityLabel ?? label;
+          const a11yLabel =
+            badgeCount > 0 ? `${baseLabel}, ${badgeCount} unread` : baseLabel;
+
           return (
             <PressableScale
               key={route.key}
               onLayout={handleTabLayout}
-              accessibilityRole="button"
+              accessibilityRole="tab"
               accessibilityState={{ selected: isFocused }}
-              accessibilityLabel={options?.tabBarAccessibilityLabel ?? label}
+              accessibilityLabel={a11yLabel}
               onPress={onPress}
               onLongPress={onLongPress}
               style={{
@@ -327,7 +332,10 @@ export function FloatingPillTabBar({
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel="Open navigation menu"
-        onPress={() => drawerNav.dispatch(DrawerActions.openDrawer())}
+        onPress={() => {
+          hapticSelection();
+          drawerNav.dispatch(DrawerActions.openDrawer());
+        }}
         style={{
           width: 50,
           height: 50,
