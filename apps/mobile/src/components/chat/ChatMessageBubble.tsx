@@ -587,18 +587,18 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                 style={styles.fullWidth}>
                 <View style={cardSurfaceStyle}>
                   <View style={styles.cardTagRow}>
-                    <View
-                      style={[
-                        styles.cardTagPill,
-                        { backgroundColor: theme.personal.surface },
-                      ]}>
-                      <Megaphone size={12} color={theme.personal.ink} />
+                    <View style={styles.cardTagLeft}>
+                      <Megaphone
+                        size={16}
+                        color={theme.primary}
+                        strokeWidth={2.1}
+                      />
                       <Text
                         style={[
                           styles.cardTagText,
                           {
-                            color: theme.personal.ink,
-                            fontFamily: roofiTypography.fontFamily.ui,
+                            color: theme.primary,
+                            fontFamily: roofiTypography.fontFamily.display,
                           },
                         ]}>
                         SRC Notice
@@ -1077,17 +1077,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  cardTagPill: {
+  cardTagLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: roofiRadii.pill,
+    gap: 6,
   },
   cardTagText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 14,
+    lineHeight: 18,
+    letterSpacing: -0.2,
   },
   cardTitle: {
     fontSize: 15,
