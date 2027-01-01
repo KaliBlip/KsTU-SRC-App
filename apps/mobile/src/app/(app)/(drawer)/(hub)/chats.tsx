@@ -609,11 +609,12 @@ const styles = StyleSheet.create({
   },
   rowBodyWrap: {
     flex: 1,
+    alignSelf: 'stretch',
+    justifyContent: 'center',
     paddingVertical: 14,
     paddingRight: 16,
   },
   rowBody: {
-    flex: 1,
     gap: 3,
   },
   topLine: {
