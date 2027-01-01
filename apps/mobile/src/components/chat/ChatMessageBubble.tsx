@@ -30,6 +30,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
 
 import type { ChatAttachment, ChatMessage } from '@/api/chat';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -316,6 +317,183 @@ function VideoModal({
   );
 }
 
+function DocumentPreviewModal({
+  attachment,
+  onDownload,
+  onClose,
+}: {
+  attachment: ChatAttachment;
+  onDownload: (att: ChatAttachment) => void;
+  onClose: () => void;
+}) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  const rawUrl = chatMediaUrl(attachment.r2_key);
+  const viewerUrl = rawUrl
+    ? Platform.OS === 'ios'
+      ? rawUrl
+      : `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(rawUrl)}`
+    : null;
+
+  return (
+    <Modal
+      visible
+      animationType="slide"
+      presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'}
+      onRequestClose={onClose}>
+      <View
+        style={[
+          styles.docPreviewContainer,
+          { backgroundColor: theme.background },
+        ]}>
+        <View
+          style={[
+            styles.docPreviewHeader,
+            {
+              backgroundColor: theme.surface,
+              borderBottomColor: theme.border,
+              paddingTop: Platform.OS === 'ios' ? 14 : Math.max(insets.top, 14),
+            },
+          ]}>
+          <View style={styles.docPreviewTitleWrap}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.docPreviewTitle,
+                {
+                  color: theme.foreground,
+                  fontFamily: roofiTypography.fontFamily.ui,
+                },
+              ]}>
+              {attachment.file_name}
+            </Text>
+            <Text
+              style={[
+                styles.docPreviewSubtitle,
+                {
+                  color: theme.mutedText,
+                  fontFamily: roofiTypography.fontFamily.mono,
+                },
+              ]}>
+              {formatFileSize(attachment.file_size)}
+            </Text>
+          </View>
+          <View style={styles.docPreviewActions}>
+            <Pressable
+              onPress={() => onDownload(attachment)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Download or share file"
+              style={({ pressed }) => [
+                styles.docPreviewIconBtn,
+                {
+                  backgroundColor: theme.surfaceSubtle,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}>
+              <Download size={18} color={theme.foreground} />
+            </Pressable>
+            <Pressable
+              onPress={onClose}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Close preview"
+              style={({ pressed }) => [
+                styles.docPreviewIconBtn,
+                {
+                  backgroundColor: theme.surfaceSubtle,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}>
+              <X size={18} color={theme.foreground} />
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.docPreviewBody}>
+          {!viewerUrl || loadError ? (
+            <View style={styles.docPreviewFallback}>
+              <View
+                style={[
+                  styles.docPreviewFallbackIcon,
+                  { backgroundColor: brandPalette.ultramarineBlue },
+                ]}>
+                <FileText size={28} color="#FFFFFF" strokeWidth={1.8} />
+              </View>
+              <Text
+                style={[
+                  styles.docPreviewFallbackTitle,
+                  {
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.display,
+                  },
+                ]}>
+                Preview unavailable
+              </Text>
+              <Text
+                style={[
+                  styles.docPreviewFallbackHint,
+                  {
+                    color: theme.mutedText,
+                    fontFamily: roofiTypography.fontFamily.body,
+                  },
+                ]}>
+                Download or share this file to open it in another app.
+              </Text>
+              <PressableScale
+                pressedScale={0.97}
+                onPress={() => onDownload(attachment)}
+                style={[
+                  styles.docPreviewDownloadBtn,
+                  { backgroundColor: brandPalette.ultramarineBlue },
+                ]}>
+                <Download size={16} color="#FFFFFF" />
+                <Text
+                  style={[
+                    styles.docPreviewDownloadBtnText,
+                    { fontFamily: roofiTypography.fontFamily.ui },
+                  ]}>
+                  Download / Share
+                </Text>
+              </PressableScale>
+            </View>
+          ) : (
+            <>
+              <WebView
+                source={{ uri: viewerUrl }}
+                style={[
+                  styles.docPreviewWebView,
+                  { backgroundColor: theme.background },
+                ]}
+                onLoadEnd={() => setLoading(false)}
+                onError={() => {
+                  setLoading(false);
+                  setLoadError(true);
+                }}
+                scalesPageToFit
+                allowsBackForwardNavigationGestures={false}
+              />
+              {loading ? (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.docPreviewLoadingOverlay,
+                    { backgroundColor: theme.background },
+                  ]}>
+                  <ActivityIndicator size="large" color={theme.primary} />
+                </View>
+              ) : null}
+            </>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   message,
   isOwn,
@@ -329,6 +507,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
   const [activeVideoUri, setActiveVideoUri] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<ChatAttachment | null>(null);
   const badge = roleBadgeLabel(message);
   const avatarUrl = userImageUrl(message.sender_avatar);
 
@@ -684,7 +863,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                 <PressableScale
                   key={`${att.r2_key}-${idx}`}
                   pressedScale={0.985}
-                  onPress={() => void handleOpenDocument(att)}
+                  onPress={() => setPreviewDoc(att)}
                   style={styles.fullWidth}>
                   <View style={[...cardSurfaceStyle, styles.docRow]}>
                     <View
@@ -717,7 +896,20 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                         {formatFileSize(att.file_size)}
                       </Text>
                     </View>
-                    <Download size={17} color={theme.secondary} />
+                    <Pressable
+                      hitSlop={10}
+                      accessibilityRole="button"
+                      accessibilityLabel="Download file"
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        void handleOpenDocument(att);
+                      }}
+                      style={({ pressed }) => ({
+                        padding: 4,
+                        opacity: pressed ? 0.6 : 1,
+                      })}>
+                      <Download size={17} color={theme.secondary} />
+                    </Pressable>
                   </View>
                 </PressableScale>
               );
@@ -942,6 +1134,14 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
           uri={activeVideoUri}
           visible={Boolean(activeVideoUri)}
           onClose={() => setActiveVideoUri(null)}
+        />
+      ) : null}
+
+      {previewDoc ? (
+        <DocumentPreviewModal
+          attachment={previewDoc}
+          onDownload={(att) => void handleOpenDocument(att)}
+          onClose={() => setPreviewDoc(null)}
         />
       ) : null}
     </Pressable>
@@ -1326,5 +1526,93 @@ const styles = StyleSheet.create({
   videoPlayer: {
     width: '100%',
     height: '70%',
+  },
+  docPreviewContainer: {
+    flex: 1,
+  },
+  docPreviewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 12,
+  },
+  docPreviewTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  docPreviewTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  docPreviewSubtitle: {
+    fontSize: 12,
+  },
+  docPreviewActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  docPreviewIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  docPreviewBody: {
+    flex: 1,
+  },
+  docPreviewWebView: {
+    flex: 1,
+  },
+  docPreviewLoadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  docPreviewFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    gap: 10,
+  },
+  docPreviewFallbackIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  docPreviewFallbackTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  docPreviewFallbackHint: {
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  docPreviewDownloadBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 12,
+    marginTop: 8,
+  },
+  docPreviewDownloadBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
