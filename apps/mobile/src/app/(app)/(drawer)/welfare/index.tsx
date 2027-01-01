@@ -370,12 +370,13 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 168,
     borderRadius: 24,
-    padding: 18,
+    borderCurve: 'continuous',
+    padding: 16,
     justifyContent: 'space-between',
     ...CARD_SHADOW,
   },
   heroTileBlue: {
-    backgroundColor: '#1E45FB',
+    backgroundColor: '#255BE6',
   },
   heroTileTop: {
     flexDirection: 'row',
@@ -385,7 +386,8 @@ const styles = StyleSheet.create({
   heroIconLight: {
     width: 40,
     height: 40,
-    borderRadius: 13,
+    borderRadius: 12,
+    borderCurve: 'continuous',
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -393,7 +395,8 @@ const styles = StyleSheet.create({
   heroIconDark: {
     width: 40,
     height: 40,
-    borderRadius: 13,
+    borderRadius: 12,
+    borderCurve: 'continuous',
     backgroundColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -434,12 +437,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderRadius: 20,
-    padding: 15,
+    borderCurve: 'continuous',
+    padding: 14,
   },
   metricIcon: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: 10,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -447,6 +452,7 @@ const styles = StyleSheet.create({
   metricValue: {
     fontSize: 20,
     lineHeight: 24,
+    fontVariant: ['tabular-nums'],
     fontFamily: roofiTypography.fontFamily.display,
   },
   metricLabel: {

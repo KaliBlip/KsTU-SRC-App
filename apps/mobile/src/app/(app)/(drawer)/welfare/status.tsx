@@ -138,7 +138,7 @@ export default function WelfareStatusScreen() {
     if (normalized.includes('reject') || normalized.includes('declin')) {
       return { bg: theme.errorSurface, text: theme.error, label: raw ?? 'Rejected' };
     }
-    return { bg: 'transparent', text: theme.gold.ink, label: raw ?? 'Pending' };
+    return { bg: theme.gold.surface, text: theme.gold.ink, label: raw ?? 'Pending' };
   };
 
   return (
@@ -390,8 +390,9 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.display,
   },
   badge: {
-    paddingHorizontal: 2,
+    paddingHorizontal: 10,
     paddingVertical: 4,
+    borderRadius: roofiRadii.pill,
   },
   badgeText: {
     fontSize: 12,
@@ -405,6 +406,7 @@ const styles = StyleSheet.create({
   reasonBox: {
     padding: 12,
     borderRadius: 14,
+    borderCurve: 'continuous',
   },
   reasonText: {
     fontSize: 14,
@@ -418,8 +420,8 @@ const styles = StyleSheet.create({
   downloadBtn: {
     marginTop: 4,
     minHeight: 48,
-    borderRadius: 14,
-    paddingHorizontal: 14,
+    borderRadius: roofiRadii.pill,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

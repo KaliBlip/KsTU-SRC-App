@@ -38,10 +38,10 @@ export default function LoginScreen() {
   const isDark = theme.scheme === 'dark';
   const status = useAuthStore((s) => s.status);
 
-  const canvasBg = isDark ? '#111214' : '#FFFFFF';
-  const fieldBg = isDark ? '#1C1D21' : '#F8F9FA';
-  const fieldFocusBg = isDark ? '#22242A' : '#FFFFFF';
-  const fieldBorder = isDark ? '#2A2C33' : '#E2E8F0';
+  const canvasBg = theme.background;
+  const fieldBg = theme.surface;
+  const fieldFocusBg = theme.surface;
+  const fieldBorder = theme.border;
 
   const reviewerLoginMutation = useReviewerLogin();
   const microsoftLoginMutation = useMicrosoftLogin();
@@ -483,29 +483,31 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   testLoginToggleText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontFamily: roofiTypography.fontFamily.mono,
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: roofiTypography.fontFamily.ui,
   },
   testLoginForm: {
     gap: 10,
     padding: 14,
-    borderRadius: 18,
+    borderRadius: 20,
+    borderCurve: 'continuous',
   },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderWidth: 1.5,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingHorizontal: 14,
-    height: 54,
+    minHeight: 52,
   },
   input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: roofiTypography.fontFamily.body,
-    paddingVertical: 0,
+    paddingVertical: 12,
   },
   monoInput: {
     fontFamily: roofiTypography.fontFamily.mono,

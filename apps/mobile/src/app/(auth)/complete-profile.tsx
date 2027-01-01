@@ -85,12 +85,12 @@ export default function CompleteProfileScreen() {
   const completeMutation = useCompleteProfile();
   const logoutMutation = useLogout();
 
-  const canvasBg = isDark ? '#111214' : '#FFFFFF';
-  const fieldBg = isDark ? '#1C1D21' : '#F8F9FA';
-  const fieldFilledBg = isDark ? '#22242A' : '#FFFFFF';
-  const fieldBorder = isDark ? '#2A2C33' : '#E2E8F0';
-  const primaryBtnBg = isDark ? '#FFFFFF' : '#111111';
-  const primaryBtnFg = isDark ? '#111111' : '#FFFFFF';
+  const canvasBg = theme.background;
+  const fieldBg = theme.surface;
+  const fieldFilledBg = theme.surface;
+  const fieldBorder = theme.border;
+  const primaryBtnBg = theme.primary;
+  const primaryBtnFg = theme.onPrimary;
 
   const isReturningForProgram = Boolean(
     user?.name?.trim() && user?.faculty_id && !user?.program_id,
@@ -992,25 +992,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderWidth: 1.5,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingHorizontal: 14,
-    height: 54,
+    minHeight: 52,
   },
   input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: roofiTypography.fontFamily.body,
-    paddingVertical: 0,
+    paddingVertical: 12,
   },
   selectorRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderWidth: 1.5,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingHorizontal: 14,
-    height: 54,
+    minHeight: 52,
+    paddingVertical: 12,
   },
   selectorText: {
     flex: 1,
@@ -1019,6 +1022,7 @@ const styles = StyleSheet.create({
   },
   emptyNotice: {
     borderRadius: 14,
+    borderCurve: 'continuous',
     padding: 14,
   },
   emptyHint: {
@@ -1032,9 +1036,10 @@ const styles = StyleSheet.create({
   },
   levelPill: {
     flex: 1,
-    height: 46,
+    minHeight: 46,
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },

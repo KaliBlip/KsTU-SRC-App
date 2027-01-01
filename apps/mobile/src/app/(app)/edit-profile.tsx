@@ -1,6 +1,5 @@
 /* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { levelsForProgram } from '@kstu-src/shared';
-import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import {
   BookOpen,
@@ -8,8 +7,6 @@ import {
   Calendar,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   GraduationCap,
   Hash,
   Phone,
@@ -49,6 +46,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { TopHeader } from '@/components/ui/TopHeader';
 import {
   roofiMotion,
   roofiRadii,
@@ -61,11 +59,9 @@ import {
 } from '@/hooks/use-auth';
 import { formatIndexNumber } from '@/lib/format';
 import { toast } from '@/lib/toast';
-import { safeBack } from '@/lib/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/useTheme';
 
-const SRC_LOGO = require('@/assets/images/src.jpeg');
 const LEVELS = ['100', '200', '300', '400'] as const;
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 const EASE_OUT = roofiMotion.easeOut;
@@ -85,12 +81,12 @@ export default function EditProfileScreen() {
   const hierarchyQuery = useAcademicHierarchy();
   const completeMutation = useCompleteProfile();
 
-  const canvasBg = isDark ? '#111214' : '#FFFFFF';
-  const fieldBg = isDark ? '#1C1D21' : '#F8F9FA';
-  const fieldFilledBg = isDark ? '#22242A' : '#FFFFFF';
-  const fieldBorder = isDark ? '#2A2C33' : '#E2E8F0';
-  const primaryBtnBg = isDark ? '#FFFFFF' : '#111111';
-  const primaryBtnFg = isDark ? '#111111' : '#FFFFFF';
+  const canvasBg = theme.background;
+  const fieldBg = theme.surface;
+  const fieldFilledBg = theme.surface;
+  const fieldBorder = theme.border;
+  const primaryBtnBg = theme.primary;
+  const primaryBtnFg = theme.onPrimary;
 
   const [fullName, setFullName] = useState(user?.name?.trim() ?? '');
   const [nameFocused, setNameFocused] = useState(false);
@@ -429,55 +425,22 @@ export default function EditProfileScreen() {
     <View style={[styles.root, { backgroundColor: canvasBg }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <TopHeader
+          leftMode="back"
+          fallbackHref="/profile"
+          title="Edit Profile"
+        />
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <ScrollView
             contentContainerStyle={styles.scrollContent}
+            keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
-            {/* Top Bar */}
-            <View style={styles.topBar}>
-              <View style={styles.brandRow}>
-                <Image
-                  source={SRC_LOGO}
-                  style={[styles.logoImg, { borderColor: fieldBorder }]}
-                  contentFit="cover"
-                />
-                <View style={styles.brandTextWrap}>
-                  <Text style={[styles.brandPrimary, { color: theme.foreground }]}>
-                    KsTU SRC
-                  </Text>
-                  <Text style={[styles.brandAccent, { color: theme.primaryText }]}>
-                    Connect
-                  </Text>
-                </View>
-              </View>
-
-              <Pressable
-                onPress={() => safeBack('/profile')}
-                hitSlop={8}
-                style={({ pressed }) => [
-                  styles.backBtn,
-                  { backgroundColor: fieldBg, borderColor: fieldBorder },
-                  pressed && styles.pressed,
-                ]}>
-                <ChevronLeft size={18} color={theme.foreground} strokeWidth={2.2} />
-                <Text style={[styles.backText, { color: theme.foreground }]}>
-                  Back
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* Editorial Header */}
-            <View style={styles.header}>
-              <Text style={[styles.title, { color: theme.foreground }]}>
-                Edit Profile
-              </Text>
-              <Text style={[styles.subtitle, { color: theme.secondary }]}>
-                Update your academic and personal information.
-              </Text>
-            </View>
+            <Text style={[styles.subtitle, { color: theme.secondary }]}>
+              Update your academic and personal information.
+            </Text>
 
             {/* Form Fields */}
             <View style={styles.form}>
@@ -804,6 +767,12 @@ export default function EditProfileScreen() {
 
               {/* Save Button */}
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Save Changes"
+                accessibilityState={{
+                  disabled: completeMutation.isPending,
+                  busy: completeMutation.isPending,
+                }}
                 style={({ pressed }) => [
                   styles.saveButton,
                   { backgroundColor: primaryBtnBg },
@@ -814,20 +783,13 @@ export default function EditProfileScreen() {
                 {completeMutation.isPending ? (
                   <ActivityIndicator color={primaryBtnFg} />
                 ) : (
-                  <>
-                    <Text
-                      style={[
-                        styles.saveButtonText,
-                        { color: primaryBtnFg },
-                      ]}>
-                      Save Changes
-                    </Text>
-                    <ChevronRight
-                      size={20}
-                      color={primaryBtnFg}
-                      strokeWidth={2.2}
-                    />
-                  </>
+                  <Text
+                    style={[
+                      styles.saveButtonText,
+                      { color: primaryBtnFg },
+                    ]}>
+                    Save Changes
+                  </Text>
                 )}
               </Pressable>
             </View>
@@ -1048,16 +1010,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderWidth: 1.5,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingHorizontal: 14,
-    height: 54,
+    minHeight: 52,
   },
   input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: roofiTypography.fontFamily.body,
-    paddingVertical: 0,
+    paddingVertical: 12,
   },
   monoInput: {
     fontFamily: roofiTypography.fontFamily.mono,
@@ -1066,10 +1029,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderWidth: 1.5,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 16,
+    borderCurve: 'continuous',
     paddingHorizontal: 14,
-    height: 54,
+    minHeight: 52,
+    paddingVertical: 12,
   },
   selectorText: {
     flex: 1,
@@ -1103,12 +1068,12 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   saveButton: {
-    height: 56,
+    minHeight: 52,
     borderRadius: roofiRadii.pill,
     paddingHorizontal: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     marginTop: roofiSpacing[2],
   },
   saveButtonText: {

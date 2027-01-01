@@ -311,6 +311,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -336,7 +337,7 @@ const styles = StyleSheet.create({
   },
   downloadBtn: {
     minHeight: 48,
-    borderRadius: roofiRadii.xl,
+    borderRadius: roofiRadii.pill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -349,6 +350,7 @@ const styles = StyleSheet.create({
   center: { paddingVertical: 64, alignItems: 'center' },
   emptyCard: {
     borderRadius: 22,
+    borderCurve: 'continuous',
     paddingVertical: 28,
     paddingHorizontal: 24,
     alignItems: 'center',
