@@ -686,11 +686,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                       style={[
                         styles.datePill,
                         {
-                          backgroundColor: isDark
-                            ? theme.surfaceSubtle
-                            : theme.surface,
+                          backgroundColor: theme.surfaceSubtle,
                         },
-                        !isDark && styles.headerShadow,
                       ]}>
                       <Text
                         style={[
@@ -1414,17 +1411,21 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   datePillWrap: {
-    alignItems: 'center',
-    paddingVertical: 12,
+    width: '100%',
+    paddingVertical: 10,
   },
   datePill: {
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: roofiRadii.pill,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    borderRadius: 0,
   },
   datePillText: {
     fontSize: 12,
     fontWeight: '600',
+    textAlign: 'center',
   },
   plusBtn: {
     width: 36,
