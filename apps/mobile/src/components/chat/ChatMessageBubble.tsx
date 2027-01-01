@@ -3,7 +3,6 @@ import { File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import {
-  createVideoPlayer,
   useVideoPlayer,
   VideoView,
   type VideoThumbnail,
@@ -46,6 +45,7 @@ import {
   setActiveChatAudioKey,
   subscribeActiveChatAudio,
 } from '@/lib/chat-audio-coordinator';
+import { extractVideoFrame } from '@/lib/chat-media-thumbnails';
 import { chatMediaUrl, userImageUrl } from '@/lib/format';
 import { hapticSelection } from '@/lib/haptics';
 import { toast } from '@/lib/toast';
@@ -333,25 +333,12 @@ function VideoAttachmentCard({
     }
 
     let cancelled = false;
-    let player: ReturnType<typeof createVideoPlayer> | null = null;
 
     void (async () => {
-      try {
-        player = createVideoPlayer(uri);
-        const thumbs = await player.generateThumbnailsAsync([0.1]);
-        const first = thumbs[0] ?? null;
-        if (first) {
-          videoThumbCache.set(uri, first);
-          if (!cancelled) setFallbackThumb(first);
-        }
-      } catch {
-        // Fallback to clean dark video surface if frame extraction fails
-      } finally {
-        try {
-          player?.release();
-        } catch {
-          // Ignore release errors
-        }
+      const first = await extractVideoFrame(uri);
+      if (first) {
+        videoThumbCache.set(uri, first);
+        if (!cancelled) setFallbackThumb(first);
       }
     })();
 

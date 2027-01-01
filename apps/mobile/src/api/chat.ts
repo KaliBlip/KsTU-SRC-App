@@ -212,10 +212,19 @@ export async function uploadChatMedia(
     r2_key: mainUploaded.objectKey,
     mime_type: contentType,
     file_name: file.name,
-    file_size: file.size ?? mainUploaded.byteLength,
-    duration_ms: file.durationMs ?? null,
-    width: file.width ?? null,
-    height: file.height ?? null,
+    file_size: Math.round(file.size ?? mainUploaded.byteLength),
+    duration_ms:
+      file.durationMs != null && Number.isFinite(file.durationMs)
+        ? Math.round(file.durationMs)
+        : null,
+    width:
+      file.width != null && Number.isFinite(file.width)
+        ? Math.round(file.width)
+        : null,
+    height:
+      file.height != null && Number.isFinite(file.height)
+        ? Math.round(file.height)
+        : null,
     thumbnail_r2_key: thumbnailR2Key,
   };
 }
