@@ -181,20 +181,22 @@ function NotchedQuickTile({
         />
       </View>
 
-      {/* Centered label in the card body */}
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.85}
-        style={[
-          styles.quickLabel,
-          {
-            color: foreground,
-            fontFamily: roofiTypography.fontFamily.ui,
-          },
-        ]}>
-        {action.label}
-      </Text>
+      {/* Centered label equidistant between scoop floor (y=27) and card bottom (y=76) */}
+      <View style={styles.quickLabelBand} pointerEvents="none">
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
+          style={[
+            styles.quickLabel,
+            {
+              color: foreground,
+              fontFamily: roofiTypography.fontFamily.ui,
+            },
+          ]}>
+          {action.label}
+        </Text>
+      </View>
     </PressableScale>
   );
 }
@@ -436,10 +438,7 @@ const styles = StyleSheet.create({
   quickTile: {
     flex: 1,
     height: 76,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingBottom: 14,
-    paddingHorizontal: 6,
+    position: 'relative',
   },
   quickTileShadow: {
     ...Platform.select({
@@ -460,8 +459,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  quickLabelBand: {
+    position: 'absolute',
+    top: 27,
+    bottom: 0,
+    left: 6,
+    right: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   quickLabel: {
     fontSize: 12,
+    lineHeight: 16,
     letterSpacing: -0.1,
     textAlign: 'center',
   },
