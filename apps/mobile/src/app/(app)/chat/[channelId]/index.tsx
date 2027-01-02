@@ -354,6 +354,12 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
     );
   };
 
+  const scrollToLatest = useCallback(() => {
+    requestAnimationFrame(() => {
+      listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    });
+  }, []);
+
   const handleSendText = async () => {
     const clean = draft.trim();
     if (!clean || sendMutation.isPending || sendingTextRef.current) return;
@@ -371,6 +377,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
       setDraft('');
       setReplyTo(null);
       setMentionedEntries([]);
+      scrollToLatest();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to send message.');
     } finally {
@@ -410,6 +417,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         attachments: [attachment],
       });
       setReplyTo(null);
+      scrollToLatest();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
@@ -570,6 +578,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         body: poll.question,
         poll,
       });
+      scrollToLatest();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not post poll.');
       throw err;
@@ -584,6 +593,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         body: title,
         sharedAnnouncementId: announcementId,
       });
+      scrollToLatest();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not share notice.');
     }
