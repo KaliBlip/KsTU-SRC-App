@@ -1,5 +1,5 @@
-import { useIsFocused } from '@react-navigation/native';
-import { useEffect } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 
 type Listener = () => void;
 const listeners = new Map<string, Set<Listener>>();
@@ -19,21 +19,21 @@ export function useTabScrollToTop(
   routeName: string | undefined,
   onScrollToTop: () => void,
 ): void {
-  const isFocused = useIsFocused();
-
-  useEffect(() => {
-    if (!routeName || !isFocused) return;
-    let set = listeners.get(routeName);
-    if (!set) {
-      set = new Set();
-      listeners.set(routeName, set);
-    }
-    set.add(onScrollToTop);
-    return () => {
-      set?.delete(onScrollToTop);
-      if (set && set.size === 0) {
-        listeners.delete(routeName);
+  useFocusEffect(
+    useCallback(() => {
+      if (!routeName) return undefined;
+      let set = listeners.get(routeName);
+      if (!set) {
+        set = new Set();
+        listeners.set(routeName, set);
       }
-    };
-  }, [isFocused, routeName, onScrollToTop]);
+      set.add(onScrollToTop);
+      return () => {
+        set?.delete(onScrollToTop);
+        if (set && set.size === 0) {
+          listeners.delete(routeName);
+        }
+      };
+    }, [routeName, onScrollToTop]),
+  );
 }
