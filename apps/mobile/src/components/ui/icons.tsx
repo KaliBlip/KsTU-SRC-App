@@ -7,6 +7,7 @@ import {
   ArrowRightDoubleIcon,
   ArrowTurnBackwardIcon,
   ArrowUp01Icon,
+  ArrowUp02Icon,
   ArrowUpRight01Icon,
   BarChartIcon,
   BookOpen01Icon,
@@ -20,6 +21,7 @@ import {
   CheckmarkCircle02Icon,
   ClapperboardIcon,
   Clock01Icon,
+  Copy01Icon,
   DashboardSquare01Icon,
   Delete02Icon,
   Download01Icon,
@@ -116,6 +118,7 @@ function createHugeIcon(iconData: IconSvgElement, displayName: string): AppIcon 
 }
 
 export const ArrowRight = createHugeIcon(ArrowRight01Icon, 'ArrowRight');
+export const ArrowUp = createHugeIcon(ArrowUp02Icon, 'ArrowUp');
 export const ArrowUpRight = createHugeIcon(ArrowUpRight01Icon, 'ArrowUpRight');
 export const Ban = createHugeIcon(UnavailableIcon, 'Ban');
 export const BarChart3 = createHugeIcon(BarChartIcon, 'BarChart3');
@@ -137,6 +140,7 @@ export const ChevronsRight = createHugeIcon(ArrowRightDoubleIcon, 'ChevronsRight
 export const Clapperboard = createHugeIcon(ClapperboardIcon, 'Clapperboard');
 export const ClipboardCheck = createHugeIcon(CheckListIcon, 'ClipboardCheck');
 export const Clock = createHugeIcon(Clock01Icon, 'Clock');
+export const Copy = createHugeIcon(Copy01Icon, 'Copy');
 export const CornerDownRight = createHugeIcon(ArrowMoveDownRightIcon, 'CornerDownRight');
 export const Download = createHugeIcon(Download01Icon, 'Download');
 export const Edit = createHugeIcon(PencilEdit02Icon, 'Edit');

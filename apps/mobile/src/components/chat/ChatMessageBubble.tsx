@@ -705,70 +705,80 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
       }}
       style={({ pressed }) => [
         styles.row,
+        isOwn && styles.rowOwn,
         {
           paddingTop: isFirstInGroup ? 10 : 2,
           paddingBottom: 3,
           backgroundColor: pressed ? theme.surfaceSubtle : 'transparent',
         },
       ]}>
-      {/* Left 38px Avatar Column */}
-      {isFirstInGroup ? (
-        <View
-          style={[
-            styles.avatar,
-            { backgroundColor: theme.surfaceSubtle },
-          ]}>
-          {avatarUrl ? (
-            <Image
-              source={{ uri: avatarUrl }}
-              style={styles.avatarImg}
-              contentFit="cover"
-            />
-          ) : (
-            <Text
-              style={[
-                styles.avatarInitial,
-                {
-                  color: theme.foreground,
-                  fontFamily: roofiTypography.fontFamily.display,
-                },
-              ]}>
-              {(message.sender_name || 'S').charAt(0).toUpperCase()}
-            </Text>
-          )}
-        </View>
-      ) : (
-        <View style={styles.avatarSpacer} />
-      )}
-
-      {/* Right Content Column (Slack / Autis style) */}
-      <View style={styles.contentCol}>
-        {/* Sender Name + Role + Timestamp Header */}
-        {isFirstInGroup ? (
-          <View style={styles.headerRow}>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.senderName,
-                {
-                  color: isOwn ? theme.primary : theme.foreground,
-                  fontFamily: roofiTypography.fontFamily.ui,
-                },
-              ]}>
-              {message.sender_name}
-            </Text>
-            {badge ? (
+      {/* Left 38px Avatar Column (incoming messages only) */}
+      {!isOwn ? (
+        isFirstInGroup ? (
+          <View
+            style={[
+              styles.avatar,
+              { backgroundColor: theme.surfaceSubtle },
+            ]}>
+            {avatarUrl ? (
+              <Image
+                source={{ uri: avatarUrl }}
+                style={styles.avatarImg}
+                contentFit="cover"
+              />
+            ) : (
               <Text
-                numberOfLines={1}
                 style={[
-                  styles.roleInline,
+                  styles.avatarInitial,
                   {
-                    color: brandPalette.ultramarineBlue,
-                    fontFamily: roofiTypography.fontFamily.body,
+                    color: theme.foreground,
+                    fontFamily: roofiTypography.fontFamily.display,
                   },
                 ]}>
-                {badge}
+                {(message.sender_name || 'S').charAt(0).toUpperCase()}
               </Text>
+            )}
+          </View>
+        ) : (
+          <View style={styles.avatarSpacer} />
+        )
+      ) : null}
+
+      {/* Message Content Column */}
+      <View style={[styles.contentCol, isOwn && styles.contentColOwn]}>
+        {/* Sender Name + Role + Timestamp Header */}
+        {isFirstInGroup ? (
+          <View style={[styles.headerRow, isOwn && styles.headerRowOwn]}>
+            {!isOwn ? (
+              <>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.senderName,
+                    {
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.ui,
+                    },
+                  ]}>
+                  {message.sender_name}
+                </Text>
+                {badge ? (
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.roleInline,
+                      {
+                        color: theme.primaryText,
+                        fontFamily: roofiTypography.fontFamily.body,
+                      },
+                    ]}>
+                    {badge}
+                  </Text>
+                ) : null}
+              </>
+            ) : null}
+            {message.is_pinned && isOwn ? (
+              <Pin size={11} color={theme.mutedText} />
             ) : null}
             <Text
               style={[
@@ -780,7 +790,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
               ]}>
               {formatTime(message.created_at)}
             </Text>
-            {message.is_pinned ? (
+            {message.is_pinned && !isOwn ? (
               <Pin size={11} color={theme.mutedText} />
             ) : null}
           </View>
@@ -844,6 +854,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                 <View
                   style={[
                     styles.replyBox,
+                    isOwn && styles.replyBoxOwn,
                     {
                       backgroundColor: isDark
                         ? 'rgba(255, 255, 255, 0.06)'
@@ -905,14 +916,33 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
               );
             })() : null}
 
-            {/* Message Text Body (direct on canvas, with @mention highlighting) */}
-            {message.body && message.message_type !== 'poll'
-              ? renderFormattedBody(
+            {/* Message Text Bubble (iMessage right-aligned blue for own, elevated surface for incoming) */}
+            {message.body && message.message_type !== 'poll' ? (
+              <View
+                style={[
+                  styles.textBubble,
+                  isOwn
+                    ? [
+                        styles.textBubbleOwn,
+                        { backgroundColor: theme.primary },
+                      ]
+                    : [
+                        styles.textBubbleOther,
+                        {
+                          backgroundColor: theme.surface,
+                          borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+                          borderColor: theme.border,
+                        },
+                        !isDark && styles.cardShadow,
+                      ],
+                ]}>
+                {renderFormattedBody(
                   message.body,
-                  theme.foreground,
-                  brandPalette.ultramarineBlue,
-                )
-              : null}
+                  isOwn ? theme.onPrimary : theme.foreground,
+                  isOwn ? '#FFF59D' : theme.primaryText,
+                )}
+              </View>
+            ) : null}
 
             {/* Shared SRC Announcement Card (Autis Event/Card style) */}
             {message.message_type === 'announcement_share' &&
@@ -1254,9 +1284,9 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
           </>
         )}
 
-        {/* Autis Reaction Pills */}
+        {/* Reaction Pills */}
         {!message.deleted_at && message.reactions.length > 0 ? (
-          <View style={styles.reactionsRow}>
+          <View style={[styles.reactionsRow, isOwn && styles.reactionsRowOwn]}>
             {message.reactions.map((rx) => (
               <PressableScale
                 key={rx.emoji}
@@ -1321,7 +1351,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     paddingHorizontal: 16,
-    gap: 12,
+    gap: 10,
+  },
+  rowOwn: {
+    justifyContent: 'flex-end',
+    paddingLeft: 56,
   },
   avatar: {
     width: 38,
@@ -1347,11 +1381,17 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 4,
   },
+  contentColOwn: {
+    alignItems: 'flex-end',
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     flexWrap: 'wrap',
     gap: 8,
+  },
+  headerRowOwn: {
+    justifyContent: 'flex-end',
   },
   senderName: {
     fontSize: 15,
@@ -1366,9 +1406,22 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontVariant: ['tabular-nums'],
   },
+  textBubble: {
+    maxWidth: '94%',
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  textBubbleOwn: {
+    borderBottomRightRadius: 6,
+  },
+  textBubbleOther: {
+    borderBottomLeftRadius: 6,
+  },
   bodyText: {
     fontSize: 15,
-    lineHeight: 21.5,
+    lineHeight: 21,
   },
   deletedText: {
     fontSize: 13.5,
@@ -1410,6 +1463,9 @@ const styles = StyleSheet.create({
     paddingLeft: 8,
     paddingRight: 12,
     marginBottom: 4,
+  },
+  replyBoxOwn: {
+    alignSelf: 'flex-end',
   },
   replyAccentRail: {
     width: 3,
@@ -1652,6 +1708,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
     marginTop: 4,
+  },
+  reactionsRowOwn: {
+    justifyContent: 'flex-end',
   },
   reactionPill: {
     minHeight: 30,
