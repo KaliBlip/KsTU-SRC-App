@@ -7,6 +7,7 @@ import {
   ArrowRightDoubleIcon,
   ArrowTurnBackwardIcon,
   ArrowUp01Icon,
+  ArrowUp02Icon,
   ArrowUpRight01Icon,
   BarChartIcon,
   BookOpen01Icon,
@@ -117,6 +118,7 @@ function createHugeIcon(iconData: IconSvgElement, displayName: string): AppIcon 
 }
 
 export const ArrowRight = createHugeIcon(ArrowRight01Icon, 'ArrowRight');
+export const ArrowUp = createHugeIcon(ArrowUp02Icon, 'ArrowUp');
 export const ArrowUpRight = createHugeIcon(ArrowUpRight01Icon, 'ArrowUpRight');
 export const Ban = createHugeIcon(UnavailableIcon, 'Ban');
 export const BarChart3 = createHugeIcon(BarChartIcon, 'BarChart3');

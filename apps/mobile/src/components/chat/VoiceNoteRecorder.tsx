@@ -25,6 +25,7 @@ type RecordedAudio = {
 
 type Props = {
   disabled?: boolean;
+  inline?: boolean;
   onRecorded: (audio: RecordedAudio) => void;
   onRecordingStateChange?: (recording: boolean) => void;
 };
@@ -38,6 +39,7 @@ function formatDuration(ms: number): string {
 
 export function VoiceNoteRecorder({
   disabled = false,
+  inline = false,
   onRecorded,
   onRecordingStateChange,
 }: Props) {
@@ -215,10 +217,10 @@ export function VoiceNoteRecorder({
       onPress={() => void startRecording()}
       accessibilityRole="button"
       accessibilityLabel="Record voice note"
-      hitSlop={6}
+      hitSlop={8}
       style={({ pressed }) => [
-        styles.micButton,
-        {
+        inline ? styles.inlineMicButton : styles.micButton,
+        !inline && {
           backgroundColor: theme.surface,
           borderWidth: theme.isDark ? StyleSheet.hairlineWidth : 0,
           borderColor: theme.border,
@@ -226,12 +228,23 @@ export function VoiceNoteRecorder({
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
-      <Mic size={19} color={theme.foreground} strokeWidth={1.9} />
+      <Mic
+        size={inline ? 18 : 19}
+        color={inline ? theme.mutedText : theme.foreground}
+        strokeWidth={1.9}
+      />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  inlineMicButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   micButton: {
     width: 40,
     height: 40,

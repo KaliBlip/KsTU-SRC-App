@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
+  ArrowUp,
   Ban,
   ChevronLeft,
   ChevronRight,
@@ -13,7 +14,6 @@ import {
   Pin,
   Plus,
   Reply,
-  Send,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -187,7 +187,6 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   const setSetting = useSettingsStore((s) => s.setSetting);
 
   const [draft, setDraft] = useState('');
-  const [inputHeight, setInputHeight] = useState(22);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [mentionedEntries, setMentionedEntries] = useState<
     { id: string; name: string }[]
@@ -281,7 +280,6 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         mentionedUserIds: activeMentionIds,
       });
       setDraft('');
-      setInputHeight(22);
       setReplyTo(null);
       setMentionedEntries([]);
     } catch (err) {
@@ -895,7 +893,15 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
           </View>
         ) : (
           <View style={styles.composerRow}>
-            {!isRecordingVoice ? (
+            {isRecordingVoice ? (
+              <VoiceNoteRecorder
+                disabled={uploadingMedia || sendMutation.isPending}
+                onRecordingStateChange={setIsRecordingVoice}
+                onRecorded={(audio) =>
+                  void handleUploadAndSend('audio', audio)
+                }
+              />
+            ) : (
               <>
                 <PressableScale
                   disabled={uploadingMedia}
@@ -908,15 +914,14 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                     styles.plusBtn,
                     {
                       backgroundColor: theme.surface,
-                      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+                      borderWidth: StyleSheet.hairlineWidth,
                       borderColor: theme.border,
                     },
-                    !isDark && styles.headerShadow,
                   ]}>
                   {uploadingMedia ? (
                     <ActivityIndicator size="small" color={theme.primary} />
                   ) : (
-                    <Plus size={20} color={theme.foreground} strokeWidth={1.9} />
+                    <Plus size={20} color={theme.foreground} strokeWidth={2} />
                   )}
                 </PressableScale>
 
@@ -925,23 +930,15 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                     styles.inputPill,
                     {
                       backgroundColor: theme.surface,
-                      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+                      borderWidth: StyleSheet.hairlineWidth,
                       borderColor: theme.border,
                     },
-                    !isDark && styles.headerShadow,
                   ]}>
                   <TextInput
                     value={draft}
-                    onChangeText={(text) => {
-                      setDraft(text);
-                      if (text.length === 0) setInputHeight(22);
-                    }}
-                    onContentSizeChange={(e) => {
-                      const next = Math.ceil(e.nativeEvent.contentSize.height);
-                      if (next > 0) setInputHeight(next);
-                    }}
-                    accessibilityLabel="Write a message"
-                    placeholder="Write a message…"
+                    onChangeText={setDraft}
+                    accessibilityLabel="Message"
+                    placeholder="Message"
                     placeholderTextColor={theme.mutedText}
                     selectionColor={theme.primary}
                     keyboardAppearance={isDark ? 'dark' : 'light'}
@@ -949,46 +946,46 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                     maxLength={2000}
                     style={[
                       styles.textInput,
+                      draft.length === 0
+                        ? styles.textInputCollapsed
+                        : styles.textInputExpanded,
                       {
-                        height:
-                          draft.length === 0
-                            ? 22
-                            : Math.min(96, Math.max(22, inputHeight)),
                         color: theme.foreground,
                         fontFamily: roofiTypography.fontFamily.body,
                       },
                     ]}
                   />
+
+                  {draft.trim().length > 0 ? (
+                    <PressableScale
+                      disabled={sendMutation.isPending}
+                      onPress={() => void handleSendText()}
+                      accessibilityRole="button"
+                      accessibilityLabel="Send message"
+                      pressedScale={0.88}
+                      hitSlop={4}
+                      style={[
+                        styles.sendBtn,
+                        { backgroundColor: theme.primary },
+                      ]}>
+                      {sendMutation.isPending ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <ArrowUp size={17} color="#FFFFFF" strokeWidth={2.5} />
+                      )}
+                    </PressableScale>
+                  ) : (
+                    <VoiceNoteRecorder
+                      inline
+                      disabled={uploadingMedia || sendMutation.isPending}
+                      onRecordingStateChange={setIsRecordingVoice}
+                      onRecorded={(audio) =>
+                        void handleUploadAndSend('audio', audio)
+                      }
+                    />
+                  )}
                 </View>
               </>
-            ) : null}
-
-            {draft.trim().length > 0 ? (
-              <PressableScale
-                disabled={sendMutation.isPending}
-                onPress={() => void handleSendText()}
-                accessibilityRole="button"
-                accessibilityLabel="Send message"
-                pressedScale={0.9}
-                hitSlop={4}
-                style={[
-                  styles.sendBtn,
-                  { backgroundColor: theme.primary },
-                ]}>
-                {sendMutation.isPending ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Send size={17} color="#FFFFFF" />
-                )}
-              </PressableScale>
-            ) : (
-              <VoiceNoteRecorder
-                disabled={uploadingMedia || sendMutation.isPending}
-                onRecordingStateChange={setIsRecordingVoice}
-                onRecorded={(audio) =>
-                  void handleUploadAndSend('audio', audio)
-                }
-              />
             )}
           </View>
         )}
@@ -1526,25 +1523,28 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   plusBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
   inputPill: {
     flex: 1,
-    minHeight: 40,
-    borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    minHeight: 38,
+    borderRadius: 19,
     borderCurve: 'continuous',
-    paddingHorizontal: 15,
-    paddingVertical: 9,
-    justifyContent: 'center',
+    paddingLeft: 14,
+    paddingRight: 4,
+    paddingVertical: 4,
+    gap: 6,
   },
   sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1637,10 +1637,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   textInput: {
-    fontSize: 15.5,
+    flex: 1,
+    fontSize: 16,
     lineHeight: 20,
-    paddingTop: 0,
-    paddingBottom: 0,
+    paddingTop: Platform.OS === 'ios' ? 5 : 4,
+    paddingBottom: Platform.OS === 'ios' ? 5 : 4,
+    textAlignVertical: 'center',
+  },
+  textInputCollapsed: {
+    height: 30,
+  },
+  textInputExpanded: {
+    minHeight: 30,
+    maxHeight: 118,
   },
   blockedBar: {
     flexDirection: 'row',
