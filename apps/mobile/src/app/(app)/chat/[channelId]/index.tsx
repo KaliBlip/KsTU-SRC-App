@@ -230,7 +230,60 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   const latestMessageId = messages[0]?.id ?? null;
   const lastMarkedIdRef = useRef<number>(0);
   const pickingDocRef = useRef<boolean>(false);
+  const listRef = useRef<FlatList<ChatMessage>>(null);
   const composerInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<number | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
+  }, []);
+
+  const flashMessageHighlight = useCallback((messageId: number) => {
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    setHighlightedMessageId(messageId);
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightedMessageId((curr) => (curr === messageId ? null : curr));
+    }, 1250);
+  }, []);
+
+  const handleJumpToMessage = useCallback(
+    (targetId: number) => {
+      const idx = messages.findIndex((m) => m.id === targetId);
+      if (idx !== -1) {
+        listRef.current?.scrollToIndex({
+          index: idx,
+          animated: true,
+          viewPosition: 0.5,
+        });
+        flashMessageHighlight(targetId);
+        return;
+      }
+      if (messagesQuery.hasNextPage && !messagesQuery.isFetchingNextPage) {
+        void messagesQuery.fetchNextPage().then((result) => {
+          const allLoaded = result.data?.pages.flatMap((page) => page) ?? [];
+          const nextIdx = allLoaded.findIndex((m) => m.id === targetId);
+          if (nextIdx !== -1) {
+            requestAnimationFrame(() => {
+              listRef.current?.scrollToIndex({
+                index: nextIdx,
+                animated: true,
+                viewPosition: 0.5,
+              });
+              flashMessageHighlight(targetId);
+            });
+          } else {
+            toast.info('Original message is further up in history.');
+          }
+        });
+      } else {
+        toast.info('Original message is no longer available.');
+      }
+    },
+    [flashMessageHighlight, messages, messagesQuery],
+  );
 
   const handleStartReply = useCallback((msg: ChatMessage) => {
     setReplyTo(msg);
@@ -671,9 +724,25 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         />
       ) : (
         <FlatList
+          ref={listRef}
           data={messages}
           inverted
           keyExtractor={(item) => String(item.id)}
+          onScrollToIndexFailed={(info) => {
+            listRef.current?.scrollToOffset({
+              offset: info.averageItemLength * info.index,
+              animated: true,
+            });
+            setTimeout(() => {
+              if (info.index < messages.length) {
+                listRef.current?.scrollToIndex({
+                  index: info.index,
+                  animated: true,
+                  viewPosition: 0.5,
+                });
+              }
+            }, 220);
+          }}
           contentContainerStyle={[
             styles.listContent,
             {
@@ -756,8 +825,10 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                   message={item}
                   isOwn={item.sender_id === userId}
                   isFirstInGroup={isFirstInGroup}
+                  isHighlighted={highlightedMessageId === item.id}
                   onLongPress={setActionMessage}
                   onReply={!postingBlockedReason ? handleStartReply : undefined}
+                  onJumpToMessage={handleJumpToMessage}
                   onToggleReaction={(messageId, emoji) =>
                     reactionMutation.mutate({ messageId, emoji })
                   }

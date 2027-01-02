@@ -41,7 +41,9 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withSequence,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -65,8 +67,10 @@ type Props = {
   message: ChatMessage;
   isOwn: boolean;
   isFirstInGroup?: boolean;
+  isHighlighted?: boolean;
   onLongPress: (message: ChatMessage) => void;
   onReply?: (message: ChatMessage) => void;
+  onJumpToMessage?: (messageId: number) => void;
   onToggleReaction: (messageId: number, emoji: string) => void;
   onVotePoll: (pollId: number, optionIds: string[]) => void;
   onOpenImage: (uri: string) => void;
@@ -662,8 +666,10 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   message,
   isOwn,
   isFirstInGroup = true,
+  isHighlighted = false,
   onLongPress,
   onReply,
+  onJumpToMessage,
   onToggleReaction,
   onVotePoll,
   onOpenImage,
@@ -675,6 +681,21 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   const [previewDoc, setPreviewDoc] = useState<ChatAttachment | null>(null);
   const badge = roleBadgeLabel(message);
   const avatarUrl = userImageUrl(message.sender_avatar);
+
+  const highlightOpacity = useSharedValue(0);
+  useEffect(() => {
+    if (isHighlighted) {
+      highlightOpacity.value = withSequence(
+        withTiming(1, { duration: 160 }),
+        withTiming(1, { duration: 550 }),
+        withTiming(0, { duration: 450 }),
+      );
+    }
+  }, [highlightOpacity, isHighlighted]);
+
+  const highlightStyle = useAnimatedStyle(() => ({
+    opacity: highlightOpacity.value,
+  }));
 
   const canSwipeReply = Boolean(onReply && !message.deleted_at);
   const translateX = useSharedValue(0);
@@ -798,6 +819,18 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
 
   return (
     <View style={styles.swipeContainer}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: isDark
+              ? 'rgba(96, 165, 250, 0.18)'
+              : 'rgba(30, 69, 251, 0.12)',
+          },
+          highlightStyle,
+        ]}
+      />
       {canSwipeReply ? (
         <View pointerEvents="none" style={styles.swipeReplyAnchor}>
           <Animated.View
@@ -981,9 +1014,19 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                 ? 'Message deleted'
                 : cleanBody || fallbackLabel;
 
+              const canJump = Boolean(message.reply_to_id && onJumpToMessage && !isDeleted);
+
               return (
-                <View
-                  style={[
+                <Pressable
+                  disabled={!canJump}
+                  accessibilityRole={canJump ? 'button' : undefined}
+                  accessibilityLabel={canJump ? 'Jump to replied message' : undefined}
+                  onPress={() => {
+                    if (!message.reply_to_id || !onJumpToMessage) return;
+                    hapticSelection();
+                    onJumpToMessage(message.reply_to_id);
+                  }}
+                  style={({ pressed }) => [
                     styles.replyBox,
                     isOwn && styles.replyBoxOwn,
                     {
@@ -991,6 +1034,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                         ? 'rgba(255, 255, 255, 0.06)'
                         : 'rgba(15, 23, 42, 0.045)',
                     },
+                    canJump && pressed && { opacity: 0.72 },
                   ]}>
                   <View
                     style={[
@@ -1043,7 +1087,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                       </Text>
                     </View>
                   </View>
-                </View>
+                </Pressable>
               );
             })() : null}
 
