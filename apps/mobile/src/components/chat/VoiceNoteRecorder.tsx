@@ -48,7 +48,9 @@ export function VoiceNoteRecorder({
   const recorderState = useAudioRecorderState(audioRecorder);
   const [startedAt, setStartedAt] = useState<number>(0);
   const isRecordingRef = useRef(false);
+  const startingRef = useRef(false);
   const stoppingRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const restorePlaybackAudioMode = useCallback(async () => {
     try {
@@ -68,8 +70,10 @@ export function VoiceNoteRecorder({
 
   // Clean up any active native recording if the component unmounts
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      if (isRecordingRef.current) {
+      mountedRef.current = false;
+      if (isRecordingRef.current || startingRef.current) {
         void audioRecorder.stop().catch(() => {});
         void restorePlaybackAudioMode();
       }
@@ -77,9 +81,11 @@ export function VoiceNoteRecorder({
   }, [audioRecorder, restorePlaybackAudioMode]);
 
   const startRecording = async () => {
-    if (disabled) return;
+    if (disabled || startingRef.current || isRecordingRef.current) return;
+    startingRef.current = true;
     try {
       const perm = await AudioModule.requestRecordingPermissionsAsync();
+      if (!mountedRef.current) return;
       if (!perm.granted) {
         toast.error('Microphone permission is required to record voice notes.');
         return;
@@ -89,12 +95,25 @@ export function VoiceNoteRecorder({
         allowsRecording: true,
         playsInSilentMode: true,
       });
+      if (!mountedRef.current) {
+        await restorePlaybackAudioMode();
+        return;
+      }
       await audioRecorder.prepareToRecordAsync();
+      if (!mountedRef.current) {
+        await audioRecorder.stop().catch(() => {});
+        await restorePlaybackAudioMode();
+        return;
+      }
       audioRecorder.record();
       setStartedAt(Date.now());
     } catch {
       await restorePlaybackAudioMode();
-      toast.error('Could not start voice recording.');
+      if (mountedRef.current) {
+        toast.error('Could not start voice recording.');
+      }
+    } finally {
+      startingRef.current = false;
     }
   };
 
@@ -138,7 +157,11 @@ export function VoiceNoteRecorder({
 
   // Auto-stop and send if the user hits the 5-minute voice note cap
   useEffect(() => {
-    if (recorderState.isRecording && recorderState.durationMillis >= MAX_RECORDING_MS) {
+    if (
+      recorderState.isRecording &&
+      recorderState.durationMillis >= MAX_RECORDING_MS &&
+      !stoppingRef.current
+    ) {
       toast.info('Maximum voice note length (5 minutes) reached.');
       void finishAndSend();
     }

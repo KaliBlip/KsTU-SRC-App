@@ -189,7 +189,7 @@ export default function ResourcesHomeScreen() {
             <View style={styles.metricsRow}>
               <Pressable
                 onPress={() =>
-                  router.navigate('/library')
+                  router.navigate({ pathname: '/library', params: { tab: 'campus' } })
                 }
                 style={({ pressed }) => [
                   styles.metricCard,
@@ -214,7 +214,7 @@ export default function ResourcesHomeScreen() {
 
               <Pressable
                 onPress={() =>
-                  router.navigate('/library')
+                  router.navigate({ pathname: '/library', params: { tab: 'offline' } })
                 }
                 style={({ pressed }) => [
                   styles.metricCard,

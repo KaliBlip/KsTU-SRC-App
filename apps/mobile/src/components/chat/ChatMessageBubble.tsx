@@ -55,6 +55,7 @@ import { brandPalette, roofiRadii, roofiTypography } from '@/constants/theme';
 import {
   getActiveChatAudioKey,
   setActiveChatAudioKey,
+  stopActiveChatAudio,
   subscribeActiveChatAudio,
 } from '@/lib/chat-audio-coordinator';
 import { extractVideoFrame } from '@/lib/chat-media-thumbnails';
@@ -174,6 +175,12 @@ function ActiveAudioAttachmentRow({
       pendingPlayRef.current = false;
     }
   }, [status.isLoaded, player]);
+
+  useEffect(() => {
+    if (status.didJustFinish) {
+      stopActiveChatAudio();
+    }
+  }, [status.didJustFinish]);
 
   const togglePlay = async () => {
     if (status.playing) {
@@ -308,7 +315,34 @@ function AudioAttachmentRow({ attachment }: { attachment: ChatAttachment }) {
   );
 }
 
+const MAX_VIDEO_THUMB_CACHE = 18;
 const videoThumbCache = new Map<string, VideoThumbnail>();
+
+function setVideoThumbCacheEntry(uri: string, thumb: VideoThumbnail) {
+  if (videoThumbCache.has(uri)) {
+    const prev = videoThumbCache.get(uri);
+    videoThumbCache.delete(uri);
+    if (prev && prev !== thumb) {
+      try {
+        prev.release();
+      } catch {
+        // Ignore release errors on already-disposed refs
+      }
+    }
+  }
+  videoThumbCache.set(uri, thumb);
+  while (videoThumbCache.size > MAX_VIDEO_THUMB_CACHE) {
+    const oldestKey = videoThumbCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    const oldestThumb = videoThumbCache.get(oldestKey);
+    videoThumbCache.delete(oldestKey);
+    try {
+      oldestThumb?.release();
+    } catch {
+      // Ignore release errors
+    }
+  }
+}
 
 function clampMediaAspectRatio(
   width?: number | null,
@@ -357,8 +391,16 @@ function VideoAttachmentCard({
     void (async () => {
       const first = await extractVideoFrame(uri);
       if (first) {
-        videoThumbCache.set(uri, first);
-        if (!cancelled) setFallbackThumb(first);
+        if (cancelled) {
+          try {
+            first.release();
+          } catch {
+            // Ignore release errors
+          }
+          return;
+        }
+        setVideoThumbCacheEntry(uri, first);
+        setFallbackThumb(first);
       }
     })();
 
@@ -715,7 +757,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
 
   const panGesture = Gesture.Pan()
     .enabled(canSwipeReply)
-    .activeOffsetX([-14, 14])
+    .activeOffsetX(-14)
+    .failOffsetX(10)
     .failOffsetY([-10, 10])
     .onStart(() => {
       thresholdCrossed.value = false;
@@ -805,6 +848,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
           mimeType: att.mime_type,
           dialogTitle: att.file_name,
         });
+      } else {
+        toast.info('Sharing is not available on this device.');
       }
     } catch {
       toast.error('Could not download attachment.');
@@ -854,7 +899,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
       <GestureDetector gesture={panGesture}>
         <Animated.View style={rowAnimatedStyle}>
           <Pressable
-            onLongPress={() => onLongPress(message)}
+            onLongPress={message.deleted_at ? undefined : () => onLongPress(message)}
             delayLongPress={320}
             accessibilityHint="Swipe left to reply, or long-press for reactions and actions"
             accessibilityActions={
@@ -1229,7 +1274,10 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     width={att.width}
                     height={att.height}
                     isDark={isDark}
-                    onPress={() => setActiveVideoUri(url)}
+                    onPress={() => {
+                      stopActiveChatAudio();
+                      setActiveVideoUri(url);
+                    }}
                     onLongPress={() => onLongPress(message)}
                   />
                 );
@@ -1526,7 +1574,15 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
       {previewDoc ? (
         <DocumentPreviewModal
           attachment={previewDoc}
-          onDownload={(att) => void handleOpenDocument(att)}
+          onDownload={(att) => {
+            setPreviewDoc(null);
+            // Allow iOS pageSheet Modal dismissal to complete before presenting UIActivityViewController
+            if (Platform.OS === 'ios') {
+              setTimeout(() => void handleOpenDocument(att), 240);
+            } else {
+              void handleOpenDocument(att);
+            }
+          }}
           onClose={() => setPreviewDoc(null)}
         />
       ) : null}

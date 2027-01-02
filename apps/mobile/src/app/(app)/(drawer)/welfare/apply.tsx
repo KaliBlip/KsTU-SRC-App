@@ -1,3 +1,4 @@
+/* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and effects are intentional animation state. */
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -5,7 +6,7 @@ import {
   GraduationCap,
   HeartHandshake,
 } from '@/components/ui/icons';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -69,6 +70,25 @@ export default function WelfareApplyScreen() {
   const cardBorder = CARD_SHADOW;
 
   const segment: ApplySegment = params.tab === 'claim' ? 'claim' : 'scholarship';
+
+  useEffect(() => {
+    const frame = segmentLayoutsRef.current[segment];
+    if (!frame) return;
+    if (!segmentInitRef.current || reduceMotion) {
+      segX.value = frame.x;
+      segWidth.value = frame.width;
+      segHeight.value = frame.height;
+      segmentInitRef.current = true;
+    } else {
+      segX.value = withTiming(frame.x, {
+        duration: 180,
+        easing: roofiMotion.easeInOut,
+      });
+      segWidth.value = frame.width;
+      segHeight.value = frame.height;
+    }
+    segOpacity.value = 1;
+  }, [reduceMotion, segHeight, segOpacity, segWidth, segX, segment]);
   const [selectedScholarship, setSelectedScholarship] =
     useState<ApplicationType | null>(null);
   const [selectedClaim, setSelectedClaim] = useState<ApplicationType | null>(

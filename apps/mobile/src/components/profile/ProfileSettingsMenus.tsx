@@ -568,6 +568,29 @@ export function ProfileSettingsMenus() {
                 <View style={{ paddingVertical: 24, alignItems: 'center' }}>
                   <ActivityIndicator color={theme.primary} />
                 </View>
+              ) : blockedUsersQuery.isError ? (
+                <View style={{ paddingVertical: 12, gap: 10, alignItems: 'center' }}>
+                  <Text
+                    style={[
+                      styles.blockedEmptyText,
+                      { color: theme.secondary, fontFamily: roofiTypography.fontFamily.body },
+                    ]}>
+                    Could not load blocked users.
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Retry loading blocked users"
+                    onPress={() => void blockedUsersQuery.refetch()}
+                    style={({ pressed }) => [
+                      styles.unblockBtn,
+                      { backgroundColor: theme.personal.surface },
+                      pressed && styles.pressed,
+                    ]}>
+                    <Text style={[styles.unblockBtnText, { color: theme.personal.ink }]}>
+                      Try Again
+                    </Text>
+                  </Pressable>
+                </View>
               ) : (blockedUsersQuery.data?.length ?? 0) === 0 ? (
                 <Text
                   style={[
@@ -620,7 +643,8 @@ export function ProfileSettingsMenus() {
                           .mutateAsync(item.blocked_user_id)
                           .then(() =>
                             toast.success(`${item.name} has been unblocked.`),
-                          );
+                          )
+                          .catch(() => {});
                       }}
                       style={({ pressed }) => [
                         styles.unblockBtn,

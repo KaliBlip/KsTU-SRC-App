@@ -67,6 +67,7 @@ import {
   useToggleReaction,
   useVotePoll,
 } from '@/hooks/use-chat';
+import { stopActiveChatAudio } from '@/lib/chat-audio-coordinator';
 import { generateChatThumbnail } from '@/lib/chat-media-thumbnails';
 import { chatMediaUrl } from '@/lib/format';
 import { hapticSelection } from '@/lib/haptics';
@@ -118,7 +119,13 @@ function ShareableAnnouncementsList({
   const items = useMemo(() => {
     const notices = noticesQuery.data?.pages[0]?.data ?? [];
     const trending = trendingQuery.data?.pages[0]?.data ?? [];
-    return [...notices.slice(0, 6), ...trending.slice(0, 6)];
+    const seen = new Set<number>();
+    const combined = [...notices.slice(0, 6), ...trending.slice(0, 6)];
+    return combined.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
   }, [noticesQuery.data, trendingQuery.data]);
 
   if (noticesQuery.isLoading && trendingQuery.isLoading) {
@@ -161,7 +168,10 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
-      return () => setIsFocused(false);
+      return () => {
+        setIsFocused(false);
+        stopActiveChatAudio();
+      };
     }, []),
   );
   const theme = useTheme();
@@ -230,6 +240,10 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   const latestMessageId = messages[0]?.id ?? null;
   const lastMarkedIdRef = useRef<number>(0);
   const pickingDocRef = useRef<boolean>(false);
+  const pickingMediaRef = useRef<boolean>(false);
+  const sendingTextRef = useRef<boolean>(false);
+  const scrollRetryCountRef = useRef<number>(0);
+  const scrollRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
   const composerInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [highlightedMessageId, setHighlightedMessageId] = useState<number | null>(null);
@@ -238,6 +252,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   useEffect(() => {
     return () => {
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      if (scrollRetryTimerRef.current) clearTimeout(scrollRetryTimerRef.current);
     };
   }, []);
 
@@ -251,6 +266,11 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
 
   const handleJumpToMessage = useCallback(
     (targetId: number) => {
+      if (scrollRetryTimerRef.current) {
+        clearTimeout(scrollRetryTimerRef.current);
+        scrollRetryTimerRef.current = null;
+      }
+      scrollRetryCountRef.current = 0;
       const idx = messages.findIndex((m) => m.id === targetId);
       if (idx !== -1) {
         listRef.current?.scrollToIndex({
@@ -297,12 +317,19 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   }, [cid]);
 
   useEffect(() => {
-    if (!cid || !isFocused || !latestMessageId) return;
+    if (!cid || !isFocused || !chatGuidelinesAccepted || !latestMessageId) return;
     if (latestMessageId <= lastMarkedIdRef.current) return;
+    const prevMarked = lastMarkedIdRef.current;
     lastMarkedIdRef.current = latestMessageId;
-    markReadMutation.mutate(latestMessageId);
+    markReadMutation.mutate(latestMessageId, {
+      onError: () => {
+        if (lastMarkedIdRef.current === latestMessageId) {
+          lastMarkedIdRef.current = prevMarked;
+        }
+      },
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cid, isFocused, latestMessageId]);
+  }, [cid, isFocused, chatGuidelinesAccepted, latestMessageId]);
 
   const isPrivileged = Boolean(channel?.is_manager || channel?.my_invite_role);
   const postingBlockedReason = useMemo(() => {
@@ -329,7 +356,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
 
   const handleSendText = async () => {
     const clean = draft.trim();
-    if (!clean || sendMutation.isPending) return;
+    if (!clean || sendMutation.isPending || sendingTextRef.current) return;
+    sendingTextRef.current = true;
     const activeMentionIds = mentionedEntries
       .filter((m) => clean.includes(`@${m.name}`))
       .map((m) => m.id);
@@ -345,6 +373,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
       setMentionedEntries([]);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to send message.');
+    } finally {
+      sendingTextRef.current = false;
     }
   };
 
@@ -388,71 +418,104 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   };
 
   const handlePickCamera = async () => {
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      toast.error('Camera permission is required.');
-      return;
+    if (pickingMediaRef.current) return;
+    pickingMediaRef.current = true;
+    try {
+      if (Platform.OS === 'ios') {
+        await new Promise((resolve) => setTimeout(resolve, 180));
+      }
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        toast.error('Camera permission is required.');
+        return;
+      }
+      const res = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 0.8,
+      });
+      const asset = res.assets?.[0];
+      if (res.canceled || !asset) return;
+      await handleUploadAndSend('image', {
+        uri: asset.uri,
+        name: asset.fileName || `photo_${Date.now()}.jpg`,
+        mimeType: asset.mimeType || 'image/jpeg',
+        size: asset.fileSize,
+        width: asset.width,
+        height: asset.height,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not open camera.');
+    } finally {
+      pickingMediaRef.current = false;
     }
-    const res = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      quality: 0.8,
-    });
-    const asset = res.assets?.[0];
-    if (res.canceled || !asset) return;
-    await handleUploadAndSend('image', {
-      uri: asset.uri,
-      name: asset.fileName || `photo_${Date.now()}.jpg`,
-      mimeType: asset.mimeType || 'image/jpeg',
-      size: asset.fileSize,
-      width: asset.width,
-      height: asset.height,
-    });
   };
 
   const handlePickImage = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      toast.error('Photo library permission is required.');
-      return;
+    if (pickingMediaRef.current) return;
+    pickingMediaRef.current = true;
+    try {
+      if (Platform.OS === 'ios') {
+        await new Promise((resolve) => setTimeout(resolve, 180));
+      }
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        toast.error('Photo library permission is required.');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.8,
+      });
+      const asset = res.assets?.[0];
+      if (res.canceled || !asset) return;
+      await handleUploadAndSend('image', {
+        uri: asset.uri,
+        name: asset.fileName || `image_${Date.now()}.jpg`,
+        mimeType: asset.mimeType || 'image/jpeg',
+        size: asset.fileSize,
+        width: asset.width,
+        height: asset.height,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not open photo library.');
+    } finally {
+      pickingMediaRef.current = false;
     }
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.8,
-    });
-    const asset = res.assets?.[0];
-    if (res.canceled || !asset) return;
-    await handleUploadAndSend('image', {
-      uri: asset.uri,
-      name: asset.fileName || `image_${Date.now()}.jpg`,
-      mimeType: asset.mimeType || 'image/jpeg',
-      size: asset.fileSize,
-      width: asset.width,
-      height: asset.height,
-    });
   };
 
   const handlePickVideo = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      toast.error('Photo library permission is required.');
-      return;
+    if (pickingMediaRef.current) return;
+    pickingMediaRef.current = true;
+    try {
+      if (Platform.OS === 'ios') {
+        await new Promise((resolve) => setTimeout(resolve, 180));
+      }
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        toast.error('Photo library permission is required.');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['videos'],
+        videoMaxDuration: 60,
+        quality: 0.7,
+      });
+      const asset = res.assets?.[0];
+      if (res.canceled || !asset) return;
+      await handleUploadAndSend('video', {
+        uri: asset.uri,
+        name: asset.fileName || `clip_${Date.now()}.mp4`,
+        mimeType: asset.mimeType || 'video/mp4',
+        size: asset.fileSize,
+        durationMs: asset.duration ?? undefined,
+        width: asset.width,
+        height: asset.height,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not open video library.');
+    } finally {
+      pickingMediaRef.current = false;
     }
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['videos'],
-      videoMaxDuration: 60,
-      quality: 0.7,
-    });
-    const asset = res.assets?.[0];
-    if (res.canceled || !asset) return;
-    await handleUploadAndSend('video', {
-      uri: asset.uri,
-      name: asset.fileName || `clip_${Date.now()}.mp4`,
-      mimeType: asset.mimeType || 'video/mp4',
-      size: asset.fileSize,
-      durationMs: asset.duration ?? undefined,
-      width: asset.width,
-      height: asset.height,
-    });
   };
 
   const handlePickDocument = async () => {
@@ -509,6 +572,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
       });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not post poll.');
+      throw err;
     }
   };
 
@@ -729,11 +793,17 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
           inverted
           keyExtractor={(item) => String(item.id)}
           onScrollToIndexFailed={(info) => {
+            if (scrollRetryCountRef.current >= 2) return;
+            scrollRetryCountRef.current += 1;
             listRef.current?.scrollToOffset({
               offset: info.averageItemLength * info.index,
               animated: true,
             });
-            setTimeout(() => {
+            if (scrollRetryTimerRef.current) {
+              clearTimeout(scrollRetryTimerRef.current);
+            }
+            scrollRetryTimerRef.current = setTimeout(() => {
+              scrollRetryTimerRef.current = null;
               if (info.index < messages.length) {
                 listRef.current?.scrollToIndex({
                   index: info.index,
@@ -1078,7 +1148,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
       <PollCreatorModal
         visible={pollModalOpen}
         onClose={() => setPollModalOpen(false)}
-        onSubmit={(poll) => void handleSubmitPoll(poll)}
+        onSubmit={(poll) => handleSubmitPoll(poll)}
       />
 
       {/* Share Announcement Picker Modal */}
@@ -1167,23 +1237,25 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                   ))}
                 </View>
 
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Reply to message"
-                  onPress={() => {
-                    handleStartReply(actionMessage);
-                    setActionMessage(null);
-                  }}
-                  style={styles.actionRow}>
-                  <Reply size={18} color={theme.foreground} />
-                  <Text
-                    style={[
-                      styles.actionText,
-                      { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
-                    ]}>
-                    Reply
-                  </Text>
-                </Pressable>
+                {!postingBlockedReason ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Reply to message"
+                    onPress={() => {
+                      handleStartReply(actionMessage);
+                      setActionMessage(null);
+                    }}
+                    style={styles.actionRow}>
+                    <Reply size={18} color={theme.foreground} />
+                    <Text
+                      style={[
+                        styles.actionText,
+                        { color: theme.foreground, fontFamily: roofiTypography.fontFamily.ui },
+                      ]}>
+                      Reply
+                    </Text>
+                  </Pressable>
+                ) : null}
 
                 {actionMessage.body?.trim() ? (
                   <Pressable
@@ -1329,7 +1401,8 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                                     toast.success(
                                       `${target.sender_name} has been blocked.`,
                                     ),
-                                  );
+                                  )
+                                  .catch(() => {});
                               },
                             },
                           ],

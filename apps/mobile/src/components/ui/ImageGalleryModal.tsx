@@ -409,6 +409,8 @@ function ZoomableSlide({
   );
 }
 
+const GALLERY_VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 60 };
+
 export function ImageGalleryModal({
   visible,
   images,
@@ -424,7 +426,7 @@ export function ImageGalleryModal({
   const chromeOpacity = useSharedValue(1);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || images.length === 0) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset modal-local state when visibility is opened externally.
     setIsZoomed(false);
     setShowChrome(true);
@@ -514,7 +516,7 @@ export function ImageGalleryModal({
           scrollEnabled={!isZoomed}
           showsHorizontalScrollIndicator={false}
           onViewableItemsChanged={onViewableItemsChanged}
-          viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
+          viewabilityConfig={GALLERY_VIEWABILITY_CONFIG}
           getItemLayout={(_, index) => ({
             length: winWidth,
             offset: winWidth * index,

@@ -41,13 +41,25 @@ import { useAnnouncementDetail, useToggleLike } from '@/hooks/use-announcements'
 import { useScrollHeader } from '@/hooks/use-scroll-header';
 import { announcementImageUrl, momentImageUrl } from '@/lib/format';
 import { hapticLight } from '@/lib/haptics';
+import { safeBack } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/useTheme';
 
 export default function AnnouncementDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const numericId = Number(id);
-  return <AnnouncementDetailContent key={numericId} numericId={numericId} />;
+  const validId = Number.isFinite(numericId) && numericId > 0 ? numericId : null;
+  if (validId === null) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 24 }}>
+        <ErrorRetryState
+          message="This announcement link is invalid or no longer available."
+          onRetry={() => safeBack('/')}
+        />
+      </View>
+    );
+  }
+  return <AnnouncementDetailContent key={validId} numericId={validId} />;
 }
 
 function AnnouncementDetailContent({ numericId }: { numericId: number }) {

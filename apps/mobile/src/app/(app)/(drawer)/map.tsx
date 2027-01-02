@@ -38,6 +38,7 @@ import type { CampusLandmark } from '@/api/types';
 import { CampusMapView } from '@/components/CampusMapView';
 import { LandmarkDetailSheet } from '@/components/LandmarkDetailSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import { LiquidGlassSurface } from '@/components/ui/LiquidGlassSurface';
 import { TopScrollEdgeBlur } from '@/components/ui/TopScrollEdgeBlur';
 import {
@@ -67,16 +68,14 @@ function openDirections(landmark: CampusLandmark) {
   }
 
   const label = encodeURIComponent(landmark.name);
-  const nativeUrl = Platform.select({
-    ios: `maps:0,0?q=${label}@${lat},${lng}`,
-    android: `geo:0,0?q=${lat},${lng}(${label})`,
-  });
   const webUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
-  if (nativeUrl) {
-    Linking.canOpenURL(nativeUrl)
-      .then((supported) => Linking.openURL(supported ? nativeUrl : webUrl))
-      .catch(() => Linking.openURL(webUrl));
+  if (Platform.OS === 'ios') {
+    const appleMapsUrl = `https://maps.apple.com/?q=${label}&ll=${lat},${lng}`;
+    void Linking.openURL(appleMapsUrl).catch(() => Linking.openURL(webUrl));
+  } else if (Platform.OS === 'android') {
+    const geoUrl = `geo:0,0?q=${lat},${lng}(${label})`;
+    void Linking.openURL(geoUrl).catch(() => Linking.openURL(webUrl));
   } else {
     void Linking.openURL(webUrl);
   }
@@ -441,6 +440,13 @@ export default function CampusMapScreen() {
           <View style={styles.center}>
             <ActivityIndicator size="large" color={theme.primary} />
           </View>
+        ) : landmarksQuery.isError && filtered.length === 0 ? (
+          <View style={styles.center}>
+            <ErrorRetryState
+              message="Could not load campus map landmarks."
+              onRetry={() => void landmarksQuery.refetch()}
+            />
+          </View>
         ) : (
           <CampusMapView
             landmarks={filtered}
@@ -507,6 +513,11 @@ export default function CampusMapScreen() {
             <View style={styles.center}>
               <ActivityIndicator size="large" color={theme.primary} />
             </View>
+          ) : landmarksQuery.isError ? (
+            <ErrorRetryState
+              message="Could not load campus landmarks."
+              onRetry={() => void landmarksQuery.refetch()}
+            />
           ) : (
             <View
               style={[

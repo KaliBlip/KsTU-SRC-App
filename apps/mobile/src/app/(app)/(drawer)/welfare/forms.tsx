@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ApplicationType } from '@/api/types';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import {
   BottomTabInset,
   roofiRadii,
@@ -239,6 +240,13 @@ export default function WelfareFormsScreen() {
             <View style={styles.center}>
               <ActivityIndicator size="large" color={theme.primary} />
             </View>
+          ) : scholarshipTypes.isError || claimTypes.isError ? (
+            <ErrorRetryState
+              message="Could not load downloadable forms."
+              onRetry={() =>
+                void Promise.all([scholarshipTypes.refetch(), claimTypes.refetch()])
+              }
+            />
           ) : (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <EmptyState

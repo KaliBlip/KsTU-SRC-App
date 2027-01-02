@@ -13,6 +13,7 @@ export function AutoHeightImage({
   fallbackAspectRatio = 4 / 3,
   minAspectRatio = 4 / 5,
   maxAspectRatio = 1.91,
+  onLoad,
   ...rest
 }: Omit<ImageProps, 'source' | 'style'> & {
   uri: string;
@@ -25,6 +26,7 @@ export function AutoHeightImage({
 
   return (
     <Image
+      {...rest}
       source={{ uri }}
       contentFit="cover"
       transition={200}
@@ -35,9 +37,9 @@ export function AutoHeightImage({
           const clamped = Math.min(maxAspectRatio, Math.max(minAspectRatio, natural));
           setAspectRatio(clamped);
         }
+        onLoad?.(e);
       }}
       style={[{ width: '100%', aspectRatio }, style]}
-      {...rest}
     />
   );
 }

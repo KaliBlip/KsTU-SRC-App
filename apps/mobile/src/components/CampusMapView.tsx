@@ -168,14 +168,13 @@ export function CampusMapView({
         const current = await Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.Balanced,
         });
-        if (active) {
-          setUserLocation({
-            latitude: current.coords.latitude,
-            longitude: current.coords.longitude,
-          });
-        }
+        if (!active) return;
+        setUserLocation({
+          latitude: current.coords.latitude,
+          longitude: current.coords.longitude,
+        });
 
-        sub = await Location.watchPositionAsync(
+        const nextSub = await Location.watchPositionAsync(
           {
             accuracy: Location.Accuracy.Balanced,
             distanceInterval: 10,
@@ -189,6 +188,11 @@ export function CampusMapView({
             }
           },
         );
+        if (!active) {
+          nextSub.remove();
+          return;
+        }
+        sub = nextSub;
       } catch {
         // Location unavailable
       }
@@ -200,6 +204,12 @@ export function CampusMapView({
     };
   }, []);
 
+  const userLocationRef = useRef(userLocation);
+  useEffect(() => {
+    userLocationRef.current = userLocation;
+  }, [userLocation]);
+  const lastFittedRouteIdRef = useRef<number | null>(null);
+
   // Fetch walking route when user taps a landmark pin
   useEffect(() => {
     if (!selectedId || !userLocation || !selected) {
@@ -207,16 +217,19 @@ export function CampusMapView({
       setRouteCoords([]);
       setRouteSummary(null);
       setIsFallbackLine(false);
+      lastFittedRouteIdRef.current = null;
       return;
     }
 
     const dest = selected.coord;
     let cancelled = false;
+    const controller = new AbortController();
 
     (async () => {
       try {
         const url = `https://router.project-osrm.org/route/v1/foot/${userLocation.longitude},${userLocation.latitude};${dest.longitude},${dest.latitude}?overview=full&geometries=geojson`;
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
         const json = (await res.json()) as {
           code?: string;
           routes?: {
@@ -237,10 +250,13 @@ export function CampusMapView({
           setRouteCoords(coords);
           setRouteSummary(`${formatDistance(route.distance)} · ${mins} min walk`);
           setIsFallbackLine(false);
-          mapRef.current?.fitToCoordinates([userLocation, ...coords, dest], {
-            edgePadding: { top: 150, right: 45, bottom: 250, left: 45 },
-            animated: true,
-          });
+          if (lastFittedRouteIdRef.current !== selectedId) {
+            lastFittedRouteIdRef.current = selectedId;
+            mapRef.current?.fitToCoordinates([userLocation, ...coords, dest], {
+              edgePadding: { top: 150, right: 45, bottom: 250, left: 45 },
+              animated: true,
+            });
+          }
           return;
         }
       } catch {
@@ -253,15 +269,19 @@ export function CampusMapView({
         setRouteCoords([userLocation, dest]);
         setRouteSummary(`${formatDistance(dist)} · ~${mins} min`);
         setIsFallbackLine(true);
-        mapRef.current?.fitToCoordinates([userLocation, dest], {
-          edgePadding: { top: 150, right: 45, bottom: 250, left: 45 },
-          animated: true,
-        });
+        if (lastFittedRouteIdRef.current !== selectedId) {
+          lastFittedRouteIdRef.current = selectedId;
+          mapRef.current?.fitToCoordinates([userLocation, dest], {
+            edgePadding: { top: 150, right: 45, bottom: 250, left: 45 },
+            animated: true,
+          });
+        }
       }
     })();
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [selectedId, selected, userLocation]);
 
@@ -269,7 +289,10 @@ export function CampusMapView({
   useEffect(() => {
     if (selectedId !== null || validPoints.length === 0) return;
     const coords = validPoints.map((p) => p.coord);
-    if (userLocation) coords.push(userLocation);
+    const loc = userLocationRef.current;
+    if (loc && haversineMeters(loc, validPoints[0].coord) <= 5000) {
+      coords.push(loc);
+    }
     const timer = setTimeout(() => {
       mapRef.current?.fitToCoordinates(coords, {
         edgePadding: { top: 145, right: 40, bottom: 240, left: 40 },
@@ -277,7 +300,7 @@ export function CampusMapView({
       });
     }, 150);
     return () => clearTimeout(timer);
-  }, [validPoints, selectedId, userLocation]);
+  }, [validPoints, selectedId]);
 
   const handleRecenter = () => {
     if (userLocation) {

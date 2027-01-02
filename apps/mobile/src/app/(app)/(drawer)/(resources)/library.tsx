@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   Download,
@@ -26,6 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatResourceSize } from '@/api/resources';
 import type { ApplicationType } from '@/api/types';
 import { ResourceCard } from '@/components/ResourceCard';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import {
   BottomTabInset,
   roofiRadii,
@@ -58,7 +60,17 @@ export default function ResourceLibraryScreen() {
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
-  const [segment, setSegment] = useState<LibrarySegment>('campus');
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [segment, setSegment] = useState<LibrarySegment>(
+    params.tab === 'forms' || params.tab === 'offline' ? params.tab : 'campus',
+  );
+  const [prevTabParam, setPrevTabParam] = useState(params.tab);
+  if (prevTabParam !== params.tab) {
+    setPrevTabParam(params.tab);
+    if (params.tab === 'campus' || params.tab === 'forms' || params.tab === 'offline') {
+      setSegment(params.tab);
+    }
+  }
   const [search, setSearch] = useState('');
   const [downloadingFormKey, setDownloadingFormKey] = useState<string | null>(
     null,
@@ -251,7 +263,7 @@ export default function ResourceLibraryScreen() {
               tintColor={theme.primary}
             />
           }
-          ListHeaderComponent={renderHeader}
+          ListHeaderComponent={renderHeader()}
           renderItem={({ item }) => (
             <ResourceCard
               resource={item}
@@ -268,6 +280,11 @@ export default function ResourceLibraryScreen() {
               <View style={styles.centered}>
                 <ActivityIndicator color={theme.primary} />
               </View>
+            ) : resourcesQuery.isError ? (
+              <ErrorRetryState
+                message="Could not load library documents."
+                onRetry={() => void resourcesQuery.refetch()}
+              />
             ) : (
               <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
                 <View
@@ -303,7 +320,7 @@ export default function ResourceLibraryScreen() {
               tintColor={theme.primary}
             />
           }
-          ListHeaderComponent={renderHeader}
+          ListHeaderComponent={renderHeader()}
           renderItem={({ item }) => {
             const isBusy = downloadingFormKey === item.uniqueKey;
             const hasPdf = Boolean(item.pdf_file_url);
@@ -376,6 +393,13 @@ export default function ResourceLibraryScreen() {
               <View style={styles.centered}>
                 <ActivityIndicator color={theme.primary} />
               </View>
+            ) : scholarshipTypes.isError || claimTypes.isError ? (
+              <ErrorRetryState
+                message="Could not load application forms."
+                onRetry={() =>
+                  void Promise.all([scholarshipTypes.refetch(), claimTypes.refetch()])
+                }
+              />
             ) : (
               <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
                 <View
@@ -411,7 +435,7 @@ export default function ResourceLibraryScreen() {
               tintColor={theme.primary}
             />
           }
-          ListHeaderComponent={renderHeader}
+          ListHeaderComponent={renderHeader()}
           renderItem={({ item }) => (
             <View style={[styles.card, { backgroundColor: cardBg }, cardBorder]}>
               <View style={styles.cardTop}>

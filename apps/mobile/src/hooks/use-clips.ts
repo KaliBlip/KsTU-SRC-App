@@ -7,19 +7,37 @@ import {
 } from '@/api/clips';
 import { getJSON, setJSON } from '@/lib/storage';
 
-const CACHE_KEY = 'cache_campus_clips_all_v1';
+const CACHE_KEY = 'cache_campus_clips_all_v2';
+const LEGACY_CACHE_KEY = 'cache_campus_clips_all_v1';
+
+type CachedClipsEnvelope = {
+  items: CampusClip[];
+  updatedAt: number;
+};
 
 export const clipKeys = {
   all: ['campus-clips'] as const,
   list: (account: ClipAccountKey | 'all') => ['campus-clips', account] as const,
 };
 
+function readCachedEnvelope(): CachedClipsEnvelope | null {
+  const envelope = getJSON<CachedClipsEnvelope>(CACHE_KEY);
+  if (envelope && Array.isArray(envelope.items) && envelope.items.length > 0) {
+    return envelope;
+  }
+  const legacy = getJSON<CampusClip[]>(LEGACY_CACHE_KEY);
+  if (Array.isArray(legacy) && legacy.length > 0) {
+    return { items: legacy, updatedAt: 0 };
+  }
+  return null;
+}
+
 function readCachedClips(account: ClipAccountKey | 'all'): CampusClip[] | undefined {
-  const cached = getJSON<CampusClip[]>(CACHE_KEY);
-  if (!cached || cached.length === 0) return undefined;
+  const envelope = readCachedEnvelope();
+  if (!envelope) return undefined;
   return account === 'all'
-    ? cached
-    : cached.filter((item) => item.account_key === account);
+    ? envelope.items
+    : envelope.items.filter((item) => item.account_key === account);
 }
 
 export function useCampusClips(account: ClipAccountKey | 'all' = 'all') {
@@ -29,7 +47,10 @@ export function useCampusClips(account: ClipAccountKey | 'all' = 'all') {
       try {
         const items = await fetchCampusClips(account);
         if (account === 'all') {
-          setJSON(CACHE_KEY, items);
+          setJSON(CACHE_KEY, {
+            items,
+            updatedAt: Date.now(),
+          });
         }
         return items;
       } catch (err) {
@@ -39,6 +60,7 @@ export function useCampusClips(account: ClipAccountKey | 'all' = 'all') {
       }
     },
     initialData: () => readCachedClips(account),
+    initialDataUpdatedAt: () => readCachedEnvelope()?.updatedAt ?? 0,
     staleTime: 1000 * 60 * 5,
   });
 }

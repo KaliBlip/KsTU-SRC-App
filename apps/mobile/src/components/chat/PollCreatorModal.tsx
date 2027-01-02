@@ -28,11 +28,12 @@ type PollDraft = {
 type Props = {
   visible: boolean;
   onClose: () => void;
-  onSubmit: (poll: PollDraft) => void;
+  onSubmit: (poll: PollDraft) => Promise<void> | void;
 };
 
 export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
   const theme = useTheme();
+  const [submitting, setSubmitting] = useState(false);
   const insets = useSafeAreaInsets();
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState(['', '']);
@@ -61,7 +62,8 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
     onClose();
   };
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
+    if (submitting) return;
     const cleanQ = question.trim();
     const cleanOpts = options
       .map((o) => o.trim())
@@ -77,13 +79,20 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
       return;
     }
 
-    onSubmit({
-      question: cleanQ,
-      options: cleanOpts,
-      allow_multiple: allowMultiple,
-      is_anonymous: isAnonymous,
-    });
-    resetAndClose();
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        question: cleanQ,
+        options: cleanOpts,
+        allow_multiple: allowMultiple,
+        is_anonymous: isAnonymous,
+      });
+      resetAndClose();
+    } catch {
+      // Keep the draft open so the user can retry without losing their poll
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -237,12 +246,16 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
           </ScrollView>
 
           <Pressable
-            onPress={handleCreate}
+            disabled={submitting}
+            onPress={() => void handleCreate()}
             accessibilityRole="button"
             accessibilityLabel="Post Poll"
             style={[
               styles.submitBtn,
-              { backgroundColor: brandPalette.ultramarineBlue },
+              {
+                backgroundColor: brandPalette.ultramarineBlue,
+                opacity: submitting ? 0.6 : 1,
+              },
             ]}>
             <Text
               style={[

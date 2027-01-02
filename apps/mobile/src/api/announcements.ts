@@ -121,6 +121,11 @@ export async function fetchAnnouncementDetail(id: number): Promise<Announcement>
   if (detailRes.error) {
     throw new Error(detailRes.error.message || 'Could not load announcement.');
   }
+  if (momentsRes.error) {
+    throw new Error(
+      momentsRes.error.message || 'Could not load announcement details.',
+    );
+  }
 
   const detailRows = (detailRes.data ?? []) as FeedRpcRow[];
   const detailRow = detailRows[0];

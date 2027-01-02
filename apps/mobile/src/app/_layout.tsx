@@ -49,10 +49,20 @@ export default function RootLayout() {
     });
   }, [hydrate]);
 
+  const [prevStatus, setPrevStatus] = useState(status);
+  if (prevStatus !== status) {
+    setPrevStatus(status);
+    if (status !== 'signedIn') {
+      setLockOnLaunch(false);
+      setLockedAfterBackground(false);
+      setUnlocked(false);
+    }
+  }
+
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const subscription = AppState.addEventListener('change', (nextState) => {
-      if (nextState !== 'active' && status === 'signedIn' && passkeyEnabled) {
+      if (nextState === 'background' && status === 'signedIn' && passkeyEnabled) {
         setUnlocked(false);
         setLockedAfterBackground(true);
       }

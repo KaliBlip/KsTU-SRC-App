@@ -1,6 +1,6 @@
+import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import {
@@ -14,6 +14,7 @@ import {
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Dimensions,
   FlatList,
   Pressable,
@@ -125,6 +126,14 @@ const ReelSlide = memo(function ReelSlide({
 }: ReelSlideProps) {
   const [playerReady, setPlayerReady] = useState(false);
   const [playerFailed, setPlayerFailed] = useState(false);
+  const [prevIsActive, setPrevIsActive] = useState(isActive);
+  if (prevIsActive !== isActive) {
+    setPrevIsActive(isActive);
+    if (!isActive) {
+      setPlayerReady(false);
+      setPlayerFailed(false);
+    }
+  }
   const isSrc = item.account_key === 'src';
   const account = OFFICIAL_TIKTOK_ACCOUNTS[item.account_key];
 
@@ -310,8 +319,17 @@ const ReelSlide = memo(function ReelSlide({
 });
 
 export default function ClipsScreen() {
-  const pathname = usePathname();
-  const isFocused = pathname === '/clips' || pathname.endsWith('/clips');
+  const navFocused = useIsFocused();
+  const [appActive, setAppActive] = useState(
+    () => AppState.currentState === 'active',
+  );
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      setAppActive(state === 'active');
+    });
+    return () => sub.remove();
+  }, []);
+  const isFocused = navFocused && appActive;
   const insets = useSafeAreaInsets();
   const [accountFilter, setAccountFilter] = useState<FilterKey>('all');
   const [viewportHeight, setViewportHeight] = useState(INITIAL_HEIGHT);
@@ -500,7 +518,6 @@ export default function ClipsScreen() {
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item, index }) => (
             <ReelSlide
-              key={`${item.id}-${isFocused && index === activeIndex ? 'active' : 'idle'}`}
               item={item}
               height={viewportHeight}
               isActive={isFocused && index === activeIndex}

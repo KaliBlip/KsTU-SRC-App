@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import { useEffect } from 'react';
 
 type Listener = () => void;
@@ -18,8 +19,10 @@ export function useTabScrollToTop(
   routeName: string | undefined,
   onScrollToTop: () => void,
 ): void {
+  const isFocused = useIsFocused();
+
   useEffect(() => {
-    if (!routeName) return;
+    if (!routeName || !isFocused) return;
     let set = listeners.get(routeName);
     if (!set) {
       set = new Set();
@@ -32,5 +35,5 @@ export function useTabScrollToTop(
         listeners.delete(routeName);
       }
     };
-  }, [routeName, onScrollToTop]);
+  }, [isFocused, routeName, onScrollToTop]);
 }

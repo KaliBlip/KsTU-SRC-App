@@ -2,10 +2,6 @@ import { Drawer } from 'expo-router/drawer';
 
 import { DrawerContent } from '@/components/DrawerContent';
 
-export const unstable_settings = {
-  anchor: '(hub)',
-};
-
 export default function DrawerLayout() {
   return (
     <Drawer
