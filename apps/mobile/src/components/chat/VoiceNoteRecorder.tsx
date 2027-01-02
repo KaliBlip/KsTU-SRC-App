@@ -5,7 +5,7 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
-import { Mic, Send, Trash2 } from '@/components/ui/icons';
+import { ArrowUp, Mic, Send, Trash2 } from '@/components/ui/icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -148,13 +148,13 @@ export function VoiceNoteRecorder({
     return (
       <View
         style={[
-          styles.recordingBar,
-          {
+          inline ? styles.inlineRecordingBar : styles.recordingBar,
+          !inline && {
             backgroundColor: theme.surface,
             borderWidth: theme.isDark ? StyleSheet.hairlineWidth : 0,
             borderColor: theme.border,
           },
-          !theme.isDark && styles.recordingShadow,
+          !inline && !theme.isDark && styles.recordingShadow,
         ]}>
         <View style={styles.recordingLeft}>
           <View style={[styles.dot, { backgroundColor: theme.error }]} />
@@ -188,11 +188,11 @@ export function VoiceNoteRecorder({
             accessibilityLabel="Cancel voice note"
             hitSlop={4}
             style={({ pressed }) => [
-              styles.actionBtn,
+              inline ? styles.inlineActionBtn : styles.actionBtn,
               { backgroundColor: theme.errorSurface },
               pressed && styles.pressed,
             ]}>
-            <Trash2 size={17} color={theme.error} />
+            <Trash2 size={inline ? 15 : 17} color={theme.error} />
           </Pressable>
           <Pressable
             onPress={() => void finishAndSend()}
@@ -200,11 +200,15 @@ export function VoiceNoteRecorder({
             accessibilityLabel="Send voice note"
             hitSlop={4}
             style={({ pressed }) => [
-              styles.actionBtn,
+              inline ? styles.inlineActionBtn : styles.actionBtn,
               { backgroundColor: theme.primary },
               pressed && styles.pressed,
             ]}>
-            <Send size={16} color={theme.onPrimary} />
+            {inline ? (
+              <ArrowUp size={17} color={theme.onPrimary} strokeWidth={2.5} />
+            ) : (
+              <Send size={16} color={theme.onPrimary} />
+            )}
           </Pressable>
         </View>
       </View>
@@ -252,6 +256,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  inlineRecordingBar: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 30,
+  },
   recordingBar: {
     flex: 1,
     flexDirection: 'row',
@@ -297,6 +308,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  inlineActionBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   actionBtn: {
     width: 36,
