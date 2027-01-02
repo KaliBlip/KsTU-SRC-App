@@ -317,12 +317,41 @@ function AudioAttachmentRow({ attachment }: { attachment: ChatAttachment }) {
 
 const MAX_VIDEO_THUMB_CACHE = 18;
 const videoThumbCache = new Map<string, VideoThumbnail>();
+const videoThumbRefCounts = new Map<string, number>();
+
+function evictUnmountedVideoThumbs() {
+  if (videoThumbCache.size <= MAX_VIDEO_THUMB_CACHE) return;
+  for (const [key, thumb] of videoThumbCache) {
+    if (videoThumbCache.size <= MAX_VIDEO_THUMB_CACHE) break;
+    if ((videoThumbRefCounts.get(key) ?? 0) > 0) continue;
+    videoThumbCache.delete(key);
+    try {
+      thumb.release();
+    } catch {
+      // Ignore release errors
+    }
+  }
+}
+
+function retainVideoThumb(uri: string) {
+  videoThumbRefCounts.set(uri, (videoThumbRefCounts.get(uri) ?? 0) + 1);
+}
+
+function releaseVideoThumbRef(uri: string) {
+  const next = (videoThumbRefCounts.get(uri) ?? 1) - 1;
+  if (next <= 0) {
+    videoThumbRefCounts.delete(uri);
+    evictUnmountedVideoThumbs();
+  } else {
+    videoThumbRefCounts.set(uri, next);
+  }
+}
 
 function setVideoThumbCacheEntry(uri: string, thumb: VideoThumbnail) {
   if (videoThumbCache.has(uri)) {
     const prev = videoThumbCache.get(uri);
     videoThumbCache.delete(uri);
-    if (prev && prev !== thumb) {
+    if (prev && prev !== thumb && (videoThumbRefCounts.get(uri) ?? 0) <= 0) {
       try {
         prev.release();
       } catch {
@@ -331,17 +360,7 @@ function setVideoThumbCacheEntry(uri: string, thumb: VideoThumbnail) {
     }
   }
   videoThumbCache.set(uri, thumb);
-  while (videoThumbCache.size > MAX_VIDEO_THUMB_CACHE) {
-    const oldestKey = videoThumbCache.keys().next().value;
-    if (oldestKey === undefined) break;
-    const oldestThumb = videoThumbCache.get(oldestKey);
-    videoThumbCache.delete(oldestKey);
-    try {
-      oldestThumb?.release();
-    } catch {
-      // Ignore release errors
-    }
-  }
+  evictUnmountedVideoThumbs();
 }
 
 function clampMediaAspectRatio(
@@ -380,6 +399,14 @@ function VideoAttachmentCard({
   const displayFallback = thumbnailUrl
     ? null
     : videoThumbCache.get(uri) ?? fallbackThumb;
+
+  useEffect(() => {
+    if (thumbnailUrl || Platform.OS === 'web') return;
+    retainVideoThumb(uri);
+    return () => {
+      releaseVideoThumbRef(uri);
+    };
+  }, [thumbnailUrl, uri]);
 
   useEffect(() => {
     if (thumbnailUrl || Platform.OS === 'web' || videoThumbCache.has(uri)) {

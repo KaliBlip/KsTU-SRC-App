@@ -22,7 +22,11 @@ export const clipKeys = {
 
 function readCachedEnvelope(): CachedClipsEnvelope | null {
   const envelope = getJSON<CachedClipsEnvelope>(CACHE_KEY);
-  if (envelope && Array.isArray(envelope.items) && envelope.items.length > 0) {
+  if (
+    envelope &&
+    Array.isArray(envelope.items) &&
+    typeof envelope.updatedAt === 'number'
+  ) {
     return envelope;
   }
   const legacy = getJSON<CampusClip[]>(LEGACY_CACHE_KEY);

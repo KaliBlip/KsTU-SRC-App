@@ -236,15 +236,27 @@ export default function WelfareFormsScreen() {
           );
         }}
         ListEmptyComponent={
-          scholarshipTypes.isLoading || claimTypes.isLoading ? (
+          (filter === 'scholarship'
+            ? scholarshipTypes.isLoading
+            : filter === 'claim'
+              ? claimTypes.isLoading
+              : scholarshipTypes.isLoading || claimTypes.isLoading) ? (
             <View style={styles.center}>
               <ActivityIndicator size="large" color={theme.primary} />
             </View>
-          ) : scholarshipTypes.isError || claimTypes.isError ? (
+          ) : (filter === 'scholarship'
+              ? scholarshipTypes.isError
+              : filter === 'claim'
+                ? claimTypes.isError
+                : scholarshipTypes.isError || claimTypes.isError) ? (
             <ErrorRetryState
               message="Could not load downloadable forms."
               onRetry={() =>
-                void Promise.all([scholarshipTypes.refetch(), claimTypes.refetch()])
+                void (filter === 'scholarship'
+                  ? scholarshipTypes.refetch()
+                  : filter === 'claim'
+                    ? claimTypes.refetch()
+                    : Promise.all([scholarshipTypes.refetch(), claimTypes.refetch()]))
               }
             />
           ) : (

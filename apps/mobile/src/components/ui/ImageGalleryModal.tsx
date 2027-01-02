@@ -426,12 +426,13 @@ export function ImageGalleryModal({
   const chromeOpacity = useSharedValue(1);
 
   useEffect(() => {
-    if (!visible || images.length === 0) return;
+    if (!visible) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset modal-local state when visibility is opened externally.
     setIsZoomed(false);
     setShowChrome(true);
     dismissProgress.value = 0;
     chromeOpacity.value = 1;
+    if (images.length === 0) return;
     const clamped = Math.max(0, Math.min(initialIndex, images.length - 1));
     setActiveIndex(clamped);
     const timer = setTimeout(() => {

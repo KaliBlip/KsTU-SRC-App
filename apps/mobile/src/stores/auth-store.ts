@@ -70,9 +70,19 @@ type AuthState = {
 let isSigningOut = false;
 
 function isDefinitiveAuthError(err: unknown): boolean {
+  if (err && typeof err === 'object') {
+    const status = (err as { status?: unknown }).status;
+    if (status === 401 || status === 403) return true;
+  }
   const msg =
-    err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+    err instanceof Error
+      ? err.message.toLowerCase()
+      : err && typeof err === 'object' && 'message' in err
+        ? String((err as { message?: unknown }).message ?? '').toLowerCase()
+        : String(err).toLowerCase();
   return (
+    msg.includes('unauthorized') ||
+    msg.includes('session expired') ||
     msg.includes('no active session') ||
     msg.includes('account is inactive') ||
     msg.includes('not authenticated') ||
@@ -93,6 +103,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   hydrate: async () => {
     let activeAccessToken: string | null = null;
+    let activeSessionUserId: string | null = null;
     try {
       const { data } = await supabase.auth.getSession();
       let session = data.session;
@@ -103,6 +114,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (!session?.access_token) throw new Error('No active session.');
 
       activeAccessToken = session.access_token;
+      activeSessionUserId = session.user?.id ?? null;
       await setToken(session.access_token).catch(() => {});
 
       const freshUser = await authApi.fetchMe();
@@ -117,11 +129,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       identifyPushUser(freshUser.id);
     } catch (err) {
       // On offline launch or transient network failure, keep a valid cached
-      // session intact instead of logging the student out and wiping drafts.
+      // session intact ONLY when the cached profile matches the persisted
+      // Supabase session identity.
       const cachedUser = getJSON<User>(StorageKeys.user);
+      const identityMatches = Boolean(
+        activeSessionUserId &&
+          cachedUser?.id != null &&
+          String(cachedUser.id) === String(activeSessionUserId),
+      );
       if (
         activeAccessToken &&
         cachedUser &&
+        identityMatches &&
         cachedUser.status === 1 &&
         !isDefinitiveAuthError(err)
       ) {
@@ -208,6 +227,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         } catch {
           // Always finish local sign-out even if remote revocation fails.
         }
+      }
+      try {
+        await supabase.auth.signOut({ scope: 'local' });
+      } catch {
+        // Ignore local session teardown errors and still clear stored tokens.
       }
       try {
         await clearToken();

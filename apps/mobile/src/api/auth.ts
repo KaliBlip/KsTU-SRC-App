@@ -113,8 +113,30 @@ export async function fetchMe(): Promise<User> {
     error: authError,
   } = await supabase.auth.getUser();
 
-  if (authError || !authUser) {
-    throw new Error('Session expired. Please sign in again.');
+  if (authError) {
+    const status = (authError as { status?: number }).status;
+    const msg = authError.message?.toLowerCase() ?? '';
+    const isNetworkErr =
+      authError.name === 'AuthRetryableFetchError' ||
+      status === 0 ||
+      msg.includes('network') ||
+      msg.includes('fetch');
+    if (isNetworkErr) {
+      throw authError;
+    }
+    const err = new Error('Session expired. Please sign in again.') as Error & {
+      status?: number;
+    };
+    err.status = status ?? 401;
+    throw err;
+  }
+
+  if (!authUser) {
+    const err = new Error('Session expired. Please sign in again.') as Error & {
+      status?: number;
+    };
+    err.status = 401;
+    throw err;
   }
 
   const { data, error } = await supabase
@@ -276,8 +298,30 @@ export async function completeAcademicProfile(
     error: authError,
   } = await supabase.auth.getUser();
 
-  if (authError || !authUser) {
-    throw new Error('Session expired. Please sign in again.');
+  if (authError) {
+    const status = (authError as { status?: number }).status;
+    const msg = authError.message?.toLowerCase() ?? '';
+    const isNetworkErr =
+      authError.name === 'AuthRetryableFetchError' ||
+      status === 0 ||
+      msg.includes('network') ||
+      msg.includes('fetch');
+    if (isNetworkErr) {
+      throw authError;
+    }
+    const err = new Error('Session expired. Please sign in again.') as Error & {
+      status?: number;
+    };
+    err.status = status ?? 401;
+    throw err;
+  }
+
+  if (!authUser) {
+    const err = new Error('Session expired. Please sign in again.') as Error & {
+      status?: number;
+    };
+    err.status = 401;
+    throw err;
   }
 
   const trimmedName = input.name.trim();

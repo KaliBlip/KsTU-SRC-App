@@ -55,6 +55,7 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
   };
 
   const resetAndClose = () => {
+    if (submitting) return;
     setQuestion('');
     setOptions(['', '']);
     setAllowMultiple(false);
@@ -87,7 +88,11 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
         allow_multiple: allowMultiple,
         is_anonymous: isAnonymous,
       });
-      resetAndClose();
+      setQuestion('');
+      setOptions(['', '']);
+      setAllowMultiple(false);
+      setIsAnonymous(false);
+      onClose();
     } catch {
       // Keep the draft open so the user can retry without losing their poll
     } finally {
@@ -101,12 +106,14 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.backdrop}>
         <Pressable
+          disabled={submitting}
           style={StyleSheet.absoluteFill}
           onPress={resetAndClose}
           accessibilityRole="button"
           accessibilityLabel="Dismiss poll creator"
         />
         <View
+          pointerEvents={submitting ? 'none' : 'auto'}
           style={[
             styles.sheet,
             {
@@ -123,6 +130,7 @@ export function PollCreatorModal({ visible, onClose, onSubmit }: Props) {
               Create Group Poll
             </Text>
             <Pressable
+              disabled={submitting}
               onPress={resetAndClose}
               accessibilityRole="button"
               accessibilityLabel="Close poll creator"

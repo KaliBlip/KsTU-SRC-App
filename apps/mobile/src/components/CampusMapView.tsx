@@ -250,8 +250,8 @@ export function CampusMapView({
           setRouteCoords(coords);
           setRouteSummary(`${formatDistance(route.distance)} · ${mins} min walk`);
           setIsFallbackLine(false);
-          if (lastFittedRouteIdRef.current !== selectedId) {
-            lastFittedRouteIdRef.current = selectedId;
+          if (lastFittedRouteIdRef.current !== selected.item.id) {
+            lastFittedRouteIdRef.current = selected.item.id;
             mapRef.current?.fitToCoordinates([userLocation, ...coords, dest], {
               edgePadding: { top: 150, right: 45, bottom: 250, left: 45 },
               animated: true,
@@ -269,8 +269,8 @@ export function CampusMapView({
         setRouteCoords([userLocation, dest]);
         setRouteSummary(`${formatDistance(dist)} · ~${mins} min`);
         setIsFallbackLine(true);
-        if (lastFittedRouteIdRef.current !== selectedId) {
-          lastFittedRouteIdRef.current = selectedId;
+        if (lastFittedRouteIdRef.current !== selected.item.id) {
+          lastFittedRouteIdRef.current = selected.item.id;
           mapRef.current?.fitToCoordinates([userLocation, dest], {
             edgePadding: { top: 150, right: 45, bottom: 250, left: 45 },
             animated: true,

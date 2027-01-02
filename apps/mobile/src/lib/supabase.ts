@@ -6,21 +6,63 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/config/env';
 
 const SECURE_STORE_CHUNK_SIZE = 1800;
 
+type ChunkMeta = {
+  gen: number;
+  count: number;
+};
+
 function chunkCountKey(key: string): string {
   return `${key}__chunks`;
 }
 
-function chunkItemKey(key: string, index: number): string {
-  return `${key}__chunk_${index}`;
+function chunkItemKey(key: string, index: number, gen = 0): string {
+  return gen === 0 ? `${key}__chunk_${index}` : `${key}__g${gen}_chunk_${index}`;
+}
+
+function parseChunkMeta(raw: string | null): ChunkMeta | null {
+  if (!raw) return null;
+  if (raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as Partial<ChunkMeta>;
+      if (
+        typeof parsed.gen === 'number' &&
+        Number.isFinite(parsed.gen) &&
+        typeof parsed.count === 'number' &&
+        Number.isFinite(parsed.count) &&
+        parsed.count > 0
+      ) {
+        return { gen: parsed.gen, count: parsed.count };
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+  const legacyCount = Number.parseInt(raw, 10);
+  if (Number.isFinite(legacyCount) && legacyCount > 0) {
+    return { gen: 0, count: legacyCount };
+  }
+  return null;
+}
+
+async function deleteGenerationChunks(
+  key: string,
+  meta: ChunkMeta,
+): Promise<void> {
+  await Promise.all(
+    Array.from({ length: meta.count }, (_, idx) =>
+      SecureStore.deleteItemAsync(chunkItemKey(key, idx, meta.gen)).catch(() => {}),
+    ),
+  );
 }
 
 /**
  * Chunk-safe SecureStore adapter for React Native (iOS Keychain / Android Keystore)
  * with web `localStorage` fallback.
  *
- * Splits values exceeding 1800 chars across indexed keys so Supabase Microsoft
- * Entra ID sessions (>2048 bytes) persist reliably without hitting SecureStore's
- * 2 KB per-key limit.
+ * Splits values exceeding 1800 chars across generation-scoped indexed keys and
+ * commits the metadata pointer only after every chunk write succeeds, so reads
+ * always observe one complete committed value.
  */
 const ExpoSecureStoreAdapter = {
   getItem: async (key: string): Promise<string | null> => {
@@ -29,18 +71,17 @@ const ExpoSecureStoreAdapter = {
       return window.localStorage.getItem(key);
     }
     try {
-      const countRaw = await SecureStore.getItemAsync(chunkCountKey(key));
-      if (countRaw) {
-        const count = Number.parseInt(countRaw, 10);
-        if (Number.isFinite(count) && count > 0) {
-          const chunks = await Promise.all(
-            Array.from({ length: count }, (_, idx) =>
-              SecureStore.getItemAsync(chunkItemKey(key, idx)),
-            ),
-          );
-          if (chunks.some((c) => c === null)) return null;
-          return chunks.join('');
-        }
+      const meta = parseChunkMeta(
+        await SecureStore.getItemAsync(chunkCountKey(key)),
+      );
+      if (meta) {
+        const chunks = await Promise.all(
+          Array.from({ length: meta.count }, (_, idx) =>
+            SecureStore.getItemAsync(chunkItemKey(key, idx, meta.gen)),
+          ),
+        );
+        if (chunks.some((c) => c === null)) return null;
+        return chunks.join('');
       }
       // Backward-compatible fallback for legacy unchunked keys
       return await SecureStore.getItemAsync(key);
@@ -55,49 +96,53 @@ const ExpoSecureStoreAdapter = {
       }
       return;
     }
+
+    const prevMeta = parseChunkMeta(
+      await SecureStore.getItemAsync(chunkCountKey(key)),
+    );
+
+    if (value.length <= SECURE_STORE_CHUNK_SIZE) {
+      await SecureStore.setItemAsync(key, value);
+      if (prevMeta) {
+        // Require count-key removal to succeed before deleting old chunks
+        await SecureStore.deleteItemAsync(chunkCountKey(key));
+        await deleteGenerationChunks(key, prevMeta);
+      }
+      return;
+    }
+
+    const chunks: string[] = [];
+    for (let i = 0; i < value.length; i += SECURE_STORE_CHUNK_SIZE) {
+      chunks.push(value.slice(i, i + SECURE_STORE_CHUNK_SIZE));
+    }
+
+    const nextGen = (prevMeta?.gen ?? 0) + 1;
+    const nextMeta: ChunkMeta = { gen: nextGen, count: chunks.length };
+
     try {
-      const prevCountRaw = await SecureStore.getItemAsync(chunkCountKey(key));
-      const prevCount = prevCountRaw ? Number.parseInt(prevCountRaw, 10) : 0;
-
-      if (value.length <= SECURE_STORE_CHUNK_SIZE) {
-        await SecureStore.setItemAsync(key, value);
-        if (prevCount > 0) {
-          await SecureStore.deleteItemAsync(chunkCountKey(key)).catch(() => {});
-          await Promise.all(
-            Array.from({ length: prevCount }, (_, idx) =>
-              SecureStore.deleteItemAsync(chunkItemKey(key, idx)).catch(() => {}),
-            ),
-          );
-        }
-        return;
-      }
-
-      const chunks: string[] = [];
-      for (let i = 0; i < value.length; i += SECURE_STORE_CHUNK_SIZE) {
-        chunks.push(value.slice(i, i + SECURE_STORE_CHUNK_SIZE));
-      }
-
       await Promise.all(
         chunks.map((chunk, idx) =>
-          SecureStore.setItemAsync(chunkItemKey(key, idx), chunk),
+          SecureStore.setItemAsync(chunkItemKey(key, idx, nextGen), chunk),
         ),
       );
-      await SecureStore.setItemAsync(chunkCountKey(key), String(chunks.length));
-      // Remove any legacy single-key entry or stale trailing chunks
-      await SecureStore.deleteItemAsync(key).catch(() => {});
-      if (prevCount > chunks.length) {
-        await Promise.all(
-          Array.from({ length: prevCount - chunks.length }, (_, offset) =>
-            SecureStore.deleteItemAsync(
-              chunkItemKey(key, chunks.length + offset),
-            ).catch(() => {}),
-          ),
-        );
-      }
+      // Commit new generation only after every replacement chunk succeeds
+      await SecureStore.setItemAsync(
+        chunkCountKey(key),
+        JSON.stringify(nextMeta),
+      );
     } catch (err) {
+      // Clean up uncommitted replacement chunks while keeping prevMeta intact
+      await deleteGenerationChunks(key, nextMeta);
       if (__DEV__) {
-        console.warn('[supabase] SecureStore write failed:', err);
+        console.warn('[supabase] SecureStore chunked write failed:', err);
       }
+      throw err;
+    }
+
+    // Best-effort cleanup of superseded single key and previous generation chunks
+    await SecureStore.deleteItemAsync(key).catch(() => {});
+    if (prevMeta) {
+      await deleteGenerationChunks(key, prevMeta);
     }
   },
   removeItem: async (key: string): Promise<void> => {
@@ -108,15 +153,14 @@ const ExpoSecureStoreAdapter = {
       return;
     }
     try {
-      const countRaw = await SecureStore.getItemAsync(chunkCountKey(key));
-      const count = countRaw ? Number.parseInt(countRaw, 10) : 0;
-      await Promise.all([
-        SecureStore.deleteItemAsync(key).catch(() => {}),
-        SecureStore.deleteItemAsync(chunkCountKey(key)).catch(() => {}),
-        ...Array.from({ length: Math.max(0, count) }, (_, idx) =>
-          SecureStore.deleteItemAsync(chunkItemKey(key, idx)).catch(() => {}),
-        ),
-      ]);
+      const meta = parseChunkMeta(
+        await SecureStore.getItemAsync(chunkCountKey(key)),
+      );
+      await SecureStore.deleteItemAsync(chunkCountKey(key)).catch(() => {});
+      await SecureStore.deleteItemAsync(key).catch(() => {});
+      if (meta) {
+        await deleteGenerationChunks(key, meta);
+      }
     } catch {
       // Ignore
     }
