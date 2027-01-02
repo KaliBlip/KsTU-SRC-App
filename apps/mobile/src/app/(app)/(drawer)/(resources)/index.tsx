@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -25,6 +26,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResourceCard } from '@/components/ResourceCard';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
+import { PressableScale } from '@/components/ui/PressableScale';
 import {
   BottomTabInset,
   roofiSpacing,
@@ -44,9 +47,11 @@ export default function ResourcesHomeScreen() {
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
 
-  const canvasBg = isDark ? '#111214' : '#F8F9FA';
-  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = CARD_SHADOW;
+  const canvasBg = theme.background;
+  const cardBg = theme.surface;
+  const cardBorder = isDark
+    ? { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border }
+    : CARD_SHADOW;
 
   const resourcesQuery = useCampusResources({
     search: search.trim() || undefined,
@@ -134,56 +139,66 @@ export default function ResourcesHomeScreen() {
         {!search.trim() ? (
           <View style={styles.bentoStack}>
             <View style={styles.heroGrid}>
-              <Pressable
-                onPress={() =>
-                  router.navigate('/past-questions')
-                }
-                style={({ pressed }) => [
-                  styles.heroTile,
-                  styles.heroTileBlue,
-                  pressed && styles.pressed,
-                ]}>
-                <View style={styles.heroTileTop}>
-                  <View style={styles.heroIconLight}>
-                    <BookOpen size={20} color="#FFFFFF" strokeWidth={2} />
+              <PressableScale
+                pressedScale={0.975}
+                accessibilityRole="button"
+                accessibilityLabel={`Past Questions, ${counts.pastQuestions} ${counts.pastQuestions === 1 ? 'paper' : 'papers'}`}
+                onPress={() => router.navigate('/past-questions')}
+                style={styles.heroTileWrap}>
+                <LinearGradient
+                  colors={['#7C3AED', '#5B21B6']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.heroTile}>
+                  <View pointerEvents="none" style={styles.heroGlowOrb} />
+                  <View style={styles.heroTileTop}>
+                    <View style={styles.heroIconLight}>
+                      <BookOpen size={20} color="#FFFFFF" strokeWidth={2} />
+                    </View>
+                    <View style={styles.heroArrowWrap}>
+                      <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
+                    </View>
                   </View>
-                  <View style={styles.heroArrowWrap}>
-                    <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
+
+                  <View style={styles.heroTileBody}>
+                    <Text style={styles.heroBadgeLight}>
+                      {counts.pastQuestions}{' '}
+                      {counts.pastQuestions === 1 ? 'paper' : 'papers'}
+                    </Text>
+                    <Text style={styles.heroTileTitle}>Past{'\n'}Questions</Text>
                   </View>
-                </View>
+                </LinearGradient>
+              </PressableScale>
 
-                <View style={styles.heroTileBody}>
-                  <Text style={styles.heroBadgeLight}>
-                    {counts.pastQuestions}{' '}
-                    {counts.pastQuestions === 1 ? 'paper' : 'papers'}
-                  </Text>
-                  <Text style={styles.heroTileTitle}>Past{'\n'}Questions</Text>
-                </View>
-              </Pressable>
-
-              <Pressable
+              <PressableScale
+                pressedScale={0.975}
+                accessibilityRole="button"
+                accessibilityLabel={`Legal Documents, ${counts.legal} ${counts.legal === 1 ? 'doc' : 'docs'}`}
                 onPress={() => router.navigate('/legal')}
-                style={({ pressed }) => [
-                  styles.heroTile,
-                  { backgroundColor: isDark ? '#252730' : '#141416' },
-                  pressed && styles.pressed,
-                ]}>
-                <View style={styles.heroTileTop}>
-                  <View style={styles.heroIconDark}>
-                    <Scale size={20} color="#F8DF45" strokeWidth={2} />
+                style={styles.heroTileWrap}>
+                <LinearGradient
+                  colors={['#D97706', '#B45309']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.heroTile}>
+                  <View pointerEvents="none" style={styles.heroGlowOrb} />
+                  <View style={styles.heroTileTop}>
+                    <View style={styles.heroIconLight}>
+                      <Scale size={20} color="#FFFFFF" strokeWidth={2} />
+                    </View>
+                    <View style={styles.heroArrowWrap}>
+                      <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
+                    </View>
                   </View>
-                  <View style={styles.heroArrowWrap}>
-                    <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
-                  </View>
-                </View>
 
-                <View style={styles.heroTileBody}>
-                  <Text style={styles.heroBadgeDark}>
-                    {counts.legal} {counts.legal === 1 ? 'doc' : 'docs'}
-                  </Text>
-                  <Text style={styles.heroTileTitle}>Legal{'\n'}Documents</Text>
-                </View>
-              </Pressable>
+                  <View style={styles.heroTileBody}>
+                    <Text style={styles.heroBadgeLight}>
+                      {counts.legal} {counts.legal === 1 ? 'doc' : 'docs'}
+                    </Text>
+                    <Text style={styles.heroTileTitle}>Legal{'\n'}Documents</Text>
+                  </View>
+                </LinearGradient>
+              </PressableScale>
             </View>
 
             <View style={styles.metricsRow}>
@@ -197,7 +212,11 @@ export default function ResourcesHomeScreen() {
                   cardBorder,
                   pressed && styles.pressed,
                 ]}>
-                <View style={styles.metricIcon}>
+                <View
+                  style={[
+                    styles.metricIcon,
+                    { backgroundColor: theme.sage.surface },
+                  ]}>
                   <CalendarClock size={17} color={theme.sage.ink} strokeWidth={2} />
                 </View>
                 <View style={styles.metricCopy}>
@@ -222,7 +241,11 @@ export default function ResourcesHomeScreen() {
                   cardBorder,
                   pressed && styles.pressed,
                 ]}>
-                <View style={styles.metricIcon}>
+                <View
+                  style={[
+                    styles.metricIcon,
+                    { backgroundColor: theme.personal.surface },
+                  ]}>
                   <FolderDown
                     size={17}
                     color={theme.personal.ink}
@@ -283,6 +306,11 @@ export default function ResourcesHomeScreen() {
             <View style={[styles.loadingCard, { backgroundColor: cardBg }, cardBorder]}>
               <ActivityIndicator color={theme.primary} />
             </View>
+          ) : resourcesQuery.isError && allItems.length === 0 ? (
+            <ErrorRetryState
+              message="Could not load campus resources."
+              onRetry={() => void resourcesQuery.refetch()}
+            />
           ) : allItems.length === 0 ? (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <View
@@ -367,6 +395,12 @@ const styles = StyleSheet.create({
   },
   bentoStack: { gap: 12 },
   heroGrid: { flexDirection: 'row', gap: 12 },
+  heroTileWrap: {
+    flex: 1,
+    borderRadius: 24,
+    borderCurve: 'continuous',
+    ...CARD_SHADOW,
+  },
   heroTile: {
     flex: 1,
     minHeight: 162,
@@ -374,9 +408,17 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     padding: 16,
     justifyContent: 'space-between',
-    ...CARD_SHADOW,
+    overflow: 'hidden',
   },
-  heroTileBlue: { backgroundColor: '#255BE6' },
+  heroGlowOrb: {
+    position: 'absolute',
+    top: -28,
+    right: -28,
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
   heroTileTop: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -387,16 +429,7 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroIconDark: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -404,19 +437,14 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroTileBody: { gap: 4 },
   heroBadgeLight: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.78)',
-    fontFamily: roofiTypography.fontFamily.body,
-  },
-  heroBadgeDark: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.68)',
+    color: 'rgba(255,255,255,0.82)',
     fontFamily: roofiTypography.fontFamily.body,
   },
   heroTileTitle: {
