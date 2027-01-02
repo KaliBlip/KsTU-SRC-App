@@ -14,14 +14,14 @@ const SCREENSHOTS: {
   mapMain?: string;
   mapAdako?: string;
   welfare?: string;
-  login?: string;
+  channels?: string;
 } = {
-  notices: undefined,
-  resources: undefined,
-  mapMain: undefined,
-  mapAdako: undefined,
-  welfare: undefined,
-  login: undefined,
+  notices: '/screenshots/notices.png',
+  resources: '/screenshots/resources.png',
+  mapMain: '/screenshots/map-main.png',
+  mapAdako: '/screenshots/map-adako.png',
+  welfare: '/screenshots/welfare.png',
+  channels: '/screenshots/channels.png',
 };
 
 const CARD_SURFACE =
@@ -445,40 +445,25 @@ export default function LandingPage() {
           </article>
 
           <article
+            id="channels"
             className={`${CARD_SURFACE} pt-7 px-6 sm:pt-8 sm:px-8 overflow-hidden flex flex-col justify-between gap-8`}
           >
             <div className="space-y-2 max-w-sm">
               <h2 className="text-2xl font-display text-slate-900">
-                Sign in in seconds.
+                Campus group chats, organized.
               </h2>
               <p className="text-[15px] text-slate-600 leading-[1.65]">
-                Use your official @kstu.edu.gh Microsoft account—no extra password needed.
+                Verified SRC general, faculty, department, and level channels.
               </p>
             </div>
 
             <div className="-mb-1">
               <IphoneFrame
-                src={SCREENSHOTS.login}
-                alt="KsTU SRC Connect Student Sign-In screen"
-                screenLabel="Student Sign-In"
-                slotHint="screenshots/login.png"
+                src={SCREENSHOTS.channels}
+                alt="KsTU SRC Connect Campus Group Chats screen"
+                screenLabel="Group Chats"
+                slotHint="screenshots/channels.png"
                 cropped
-                placeholder={
-                  <div className="space-y-2 pt-1">
-                    <div className="rounded-xl bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400 font-mono">student</span>
-                      <span className="px-1.5 py-0.5 rounded bg-[#EEF2FF] text-[#1E45FB] font-mono font-medium">
-                        @kstu.edu.gh
-                      </span>
-                    </div>
-                    <div className="rounded-xl bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] text-[11px] font-mono text-slate-400">
-                      Index number
-                    </div>
-                    <div className="rounded-xl bg-[#1E45FB] py-2 text-center text-[11px] font-ui text-white">
-                      Continue
-                    </div>
-                  </div>
-                }
               />
             </div>
           </article>
