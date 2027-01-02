@@ -230,6 +230,67 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   const latestMessageId = messages[0]?.id ?? null;
   const lastMarkedIdRef = useRef<number>(0);
   const pickingDocRef = useRef<boolean>(false);
+  const listRef = useRef<FlatList<ChatMessage>>(null);
+  const composerInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<number | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
+  }, []);
+
+  const flashMessageHighlight = useCallback((messageId: number) => {
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    setHighlightedMessageId(messageId);
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightedMessageId((curr) => (curr === messageId ? null : curr));
+    }, 1250);
+  }, []);
+
+  const handleJumpToMessage = useCallback(
+    (targetId: number) => {
+      const idx = messages.findIndex((m) => m.id === targetId);
+      if (idx !== -1) {
+        listRef.current?.scrollToIndex({
+          index: idx,
+          animated: true,
+          viewPosition: 0.5,
+        });
+        flashMessageHighlight(targetId);
+        return;
+      }
+      if (messagesQuery.hasNextPage && !messagesQuery.isFetchingNextPage) {
+        void messagesQuery.fetchNextPage().then((result) => {
+          const allLoaded = result.data?.pages.flatMap((page) => page) ?? [];
+          const nextIdx = allLoaded.findIndex((m) => m.id === targetId);
+          if (nextIdx !== -1) {
+            requestAnimationFrame(() => {
+              listRef.current?.scrollToIndex({
+                index: nextIdx,
+                animated: true,
+                viewPosition: 0.5,
+              });
+              flashMessageHighlight(targetId);
+            });
+          } else {
+            toast.info('Original message is further up in history.');
+          }
+        });
+      } else {
+        toast.info('Original message is no longer available.');
+      }
+    },
+    [flashMessageHighlight, messages, messagesQuery],
+  );
+
+  const handleStartReply = useCallback((msg: ChatMessage) => {
+    setReplyTo(msg);
+    requestAnimationFrame(() => {
+      composerInputRef.current?.focus();
+    });
+  }, []);
 
   useEffect(() => {
     lastMarkedIdRef.current = 0;
@@ -663,9 +724,25 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
         />
       ) : (
         <FlatList
+          ref={listRef}
           data={messages}
           inverted
           keyExtractor={(item) => String(item.id)}
+          onScrollToIndexFailed={(info) => {
+            listRef.current?.scrollToOffset({
+              offset: info.averageItemLength * info.index,
+              animated: true,
+            });
+            setTimeout(() => {
+              if (info.index < messages.length) {
+                listRef.current?.scrollToIndex({
+                  index: info.index,
+                  animated: true,
+                  viewPosition: 0.5,
+                });
+              }
+            }, 220);
+          }}
           contentContainerStyle={[
             styles.listContent,
             {
@@ -748,7 +825,10 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                   message={item}
                   isOwn={item.sender_id === userId}
                   isFirstInGroup={isFirstInGroup}
+                  isHighlighted={highlightedMessageId === item.id}
                   onLongPress={setActionMessage}
+                  onReply={!postingBlockedReason ? handleStartReply : undefined}
+                  onJumpToMessage={handleJumpToMessage}
                   onToggleReaction={(messageId, emoji) =>
                     reactionMutation.mutate({ messageId, emoji })
                   }
@@ -893,100 +973,93 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
           </View>
         ) : (
           <View style={styles.composerRow}>
-            {isRecordingVoice ? (
-              <VoiceNoteRecorder
-                disabled={uploadingMedia || sendMutation.isPending}
-                onRecordingStateChange={setIsRecordingVoice}
-                onRecorded={(audio) =>
-                  void handleUploadAndSend('audio', audio)
-                }
-              />
-            ) : (
-              <>
-                <PressableScale
-                  disabled={uploadingMedia}
-                  onPress={() => setAttachSheetOpen(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Attach media or poll"
-                  pressedScale={0.9}
-                  hitSlop={6}
+            {!isRecordingVoice ? (
+              <PressableScale
+                disabled={uploadingMedia}
+                onPress={() => setAttachSheetOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Attach media or poll"
+                pressedScale={0.9}
+                hitSlop={6}
+                style={[
+                  styles.plusBtn,
+                  {
+                    backgroundColor: theme.surface,
+                    borderWidth: StyleSheet.hairlineWidth,
+                    borderColor: theme.border,
+                  },
+                ]}>
+                {uploadingMedia ? (
+                  <ActivityIndicator size="small" color={theme.primary} />
+                ) : (
+                  <Plus size={20} color={theme.foreground} strokeWidth={2} />
+                )}
+              </PressableScale>
+            ) : null}
+
+            <View
+              style={[
+                styles.inputPill,
+                {
+                  backgroundColor: theme.surface,
+                  borderWidth: StyleSheet.hairlineWidth,
+                  borderColor: theme.border,
+                },
+              ]}>
+              {!isRecordingVoice ? (
+                <TextInput
+                  ref={composerInputRef}
+                  value={draft}
+                  onChangeText={setDraft}
+                  accessibilityLabel="Message"
+                  placeholder="Message"
+                  placeholderTextColor={theme.mutedText}
+                  selectionColor={theme.primary}
+                  keyboardAppearance={isDark ? 'dark' : 'light'}
+                  multiline
+                  maxLength={2000}
                   style={[
-                    styles.plusBtn,
+                    styles.textInput,
+                    draft.length === 0
+                      ? styles.textInputCollapsed
+                      : styles.textInputExpanded,
                     {
-                      backgroundColor: theme.surface,
-                      borderWidth: StyleSheet.hairlineWidth,
-                      borderColor: theme.border,
+                      color: theme.foreground,
+                      fontFamily: roofiTypography.fontFamily.body,
                     },
+                  ]}
+                />
+              ) : null}
+
+              {!isRecordingVoice && draft.trim().length > 0 ? (
+                <PressableScale
+                  disabled={sendMutation.isPending}
+                  onPress={() => void handleSendText()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Send message"
+                  pressedScale={0.88}
+                  hitSlop={4}
+                  style={[
+                    styles.sendBtn,
+                    { backgroundColor: theme.primary },
                   ]}>
-                  {uploadingMedia ? (
-                    <ActivityIndicator size="small" color={theme.primary} />
+                  {sendMutation.isPending ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
                   ) : (
-                    <Plus size={20} color={theme.foreground} strokeWidth={2} />
+                    <ArrowUp size={17} color="#FFFFFF" strokeWidth={2.5} />
                   )}
                 </PressableScale>
-
-                <View
-                  style={[
-                    styles.inputPill,
-                    {
-                      backgroundColor: theme.surface,
-                      borderWidth: StyleSheet.hairlineWidth,
-                      borderColor: theme.border,
-                    },
-                  ]}>
-                  <TextInput
-                    value={draft}
-                    onChangeText={setDraft}
-                    accessibilityLabel="Message"
-                    placeholder="Message"
-                    placeholderTextColor={theme.mutedText}
-                    selectionColor={theme.primary}
-                    keyboardAppearance={isDark ? 'dark' : 'light'}
-                    multiline
-                    maxLength={2000}
-                    style={[
-                      styles.textInput,
-                      draft.length === 0
-                        ? styles.textInputCollapsed
-                        : styles.textInputExpanded,
-                      {
-                        color: theme.foreground,
-                        fontFamily: roofiTypography.fontFamily.body,
-                      },
-                    ]}
-                  />
-
-                  {draft.trim().length > 0 ? (
-                    <PressableScale
-                      disabled={sendMutation.isPending}
-                      onPress={() => void handleSendText()}
-                      accessibilityRole="button"
-                      accessibilityLabel="Send message"
-                      pressedScale={0.88}
-                      hitSlop={4}
-                      style={[
-                        styles.sendBtn,
-                        { backgroundColor: theme.primary },
-                      ]}>
-                      {sendMutation.isPending ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
-                      ) : (
-                        <ArrowUp size={17} color="#FFFFFF" strokeWidth={2.5} />
-                      )}
-                    </PressableScale>
-                  ) : (
-                    <VoiceNoteRecorder
-                      inline
-                      disabled={uploadingMedia || sendMutation.isPending}
-                      onRecordingStateChange={setIsRecordingVoice}
-                      onRecorded={(audio) =>
-                        void handleUploadAndSend('audio', audio)
-                      }
-                    />
-                  )}
-                </View>
-              </>
-            )}
+              ) : (
+                <VoiceNoteRecorder
+                  inline
+                  disabled={uploadingMedia || sendMutation.isPending}
+                  onRecordingStateChange={setIsRecordingVoice}
+                  onRecorded={(audio) =>
+                    void handleUploadAndSend('audio', audio)
+                  }
+                />
+              )}
+            </View>
           </View>
         )}
       </View>
@@ -1098,7 +1171,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                   accessibilityRole="button"
                   accessibilityLabel="Reply to message"
                   onPress={() => {
-                    setReplyTo(actionMessage);
+                    handleStartReply(actionMessage);
                     setActionMessage(null);
                   }}
                   style={styles.actionRow}>

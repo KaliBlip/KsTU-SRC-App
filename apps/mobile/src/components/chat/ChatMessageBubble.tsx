@@ -20,10 +20,11 @@ import {
   Pause,
   Pin,
   Play,
+  Reply as ReplyIcon,
   Video as VideoIcon,
   X,
 } from '@/components/ui/icons';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -33,6 +34,17 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -55,12 +67,18 @@ type Props = {
   message: ChatMessage;
   isOwn: boolean;
   isFirstInGroup?: boolean;
+  isHighlighted?: boolean;
   onLongPress: (message: ChatMessage) => void;
+  onReply?: (message: ChatMessage) => void;
+  onJumpToMessage?: (messageId: number) => void;
   onToggleReaction: (messageId: number, emoji: string) => void;
   onVotePoll: (pollId: number, optionIds: string[]) => void;
   onOpenImage: (uri: string) => void;
   onOpenAnnouncement: (announcementId: number) => void;
 };
+
+const SWIPE_REPLY_THRESHOLD = 52;
+const SWIPE_REPLY_MAX = 74;
 
 function roleBadgeLabel(message: ChatMessage): string | null {
   if (message.sender_invite_role === 'co_moderator') return 'Invited Co-Mod';
@@ -310,6 +328,7 @@ function VideoAttachmentCard({
   height,
   isDark,
   onPress,
+  onLongPress,
 }: {
   uri: string;
   thumbnailUrl: string | null;
@@ -319,6 +338,7 @@ function VideoAttachmentCard({
   height?: number | null;
   isDark: boolean;
   onPress: () => void;
+  onLongPress: () => void;
 }) {
   const [fallbackThumb, setFallbackThumb] = useState<VideoThumbnail | null>(
     () => (thumbnailUrl ? null : videoThumbCache.get(uri) ?? null),
@@ -366,6 +386,8 @@ function VideoAttachmentCard({
       accessibilityRole="button"
       accessibilityLabel={`Play video, ${pillText}`}
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={320}
       style={styles.fullWidth}>
       <View
         style={[
@@ -648,7 +670,10 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   message,
   isOwn,
   isFirstInGroup = true,
+  isHighlighted = false,
   onLongPress,
+  onReply,
+  onJumpToMessage,
   onToggleReaction,
   onVotePoll,
   onOpenImage,
@@ -660,6 +685,110 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   const [previewDoc, setPreviewDoc] = useState<ChatAttachment | null>(null);
   const badge = roleBadgeLabel(message);
   const avatarUrl = userImageUrl(message.sender_avatar);
+
+  const highlightOpacity = useSharedValue(0);
+  useEffect(() => {
+    if (isHighlighted) {
+      highlightOpacity.value = withSequence(
+        withTiming(1, { duration: 160 }),
+        withTiming(1, { duration: 550 }),
+        withTiming(0, { duration: 450 }),
+      );
+    }
+  }, [highlightOpacity, isHighlighted]);
+
+  const highlightStyle = useAnimatedStyle(() => ({
+    opacity: highlightOpacity.value,
+  }));
+
+  const canSwipeReply = Boolean(onReply && !message.deleted_at);
+  const translateX = useSharedValue(0);
+  const thresholdCrossed = useSharedValue(false);
+
+  const triggerSwipeHaptic = useCallback(() => {
+    hapticSelection();
+  }, []);
+
+  const triggerSwipeReply = useCallback(() => {
+    onReply?.(message);
+  }, [message, onReply]);
+
+  const panGesture = Gesture.Pan()
+    .enabled(canSwipeReply)
+    .activeOffsetX([-14, 14])
+    .failOffsetY([-10, 10])
+    .onStart(() => {
+      thresholdCrossed.value = false;
+    })
+    .onUpdate((e) => {
+      if (e.translationX >= 0) {
+        translateX.value = 0;
+        if (thresholdCrossed.value) {
+          thresholdCrossed.value = false;
+        }
+        return;
+      }
+      const raw = -e.translationX;
+      const clamped =
+        raw <= SWIPE_REPLY_THRESHOLD
+          ? raw
+          : SWIPE_REPLY_THRESHOLD +
+            Math.min(
+              SWIPE_REPLY_MAX - SWIPE_REPLY_THRESHOLD,
+              (raw - SWIPE_REPLY_THRESHOLD) * 0.35,
+            );
+      translateX.value = -clamped;
+
+      if (raw >= SWIPE_REPLY_THRESHOLD && !thresholdCrossed.value) {
+        thresholdCrossed.value = true;
+        runOnJS(triggerSwipeHaptic)();
+      } else if (raw < SWIPE_REPLY_THRESHOLD && thresholdCrossed.value) {
+        thresholdCrossed.value = false;
+      }
+    })
+    .onEnd(() => {
+      if (thresholdCrossed.value) {
+        runOnJS(triggerSwipeReply)();
+      }
+    })
+    .onFinalize(() => {
+      thresholdCrossed.value = false;
+      translateX.value = withSpring(0, {
+        damping: 22,
+        stiffness: 320,
+        mass: 0.7,
+      });
+    });
+
+  const rowAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+
+  const replyIndicatorStyle = useAnimatedStyle(() => {
+    const drag = -translateX.value;
+    const opacity = interpolate(
+      drag,
+      [10, SWIPE_REPLY_THRESHOLD],
+      [0, 1],
+      Extrapolation.CLAMP,
+    );
+    const scale = interpolate(
+      drag,
+      [10, SWIPE_REPLY_THRESHOLD, SWIPE_REPLY_MAX],
+      [0.55, 1, 1.12],
+      Extrapolation.CLAMP,
+    );
+    const offsetX = interpolate(
+      drag,
+      [0, SWIPE_REPLY_THRESHOLD],
+      [18, 0],
+      Extrapolation.CLAMP,
+    );
+    return {
+      opacity,
+      transform: [{ translateX: offsetX }, { scale }],
+    };
+  });
 
   const handleOpenDocument = async (att: ChatAttachment) => {
     const url = chatMediaUrl(att.r2_key);
@@ -693,25 +822,64 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
   ];
 
   return (
-    <Pressable
-      onLongPress={() => onLongPress(message)}
-      delayLongPress={320}
-      accessibilityHint="Long-press for reactions, reply, report, or block"
-      accessibilityActions={[{ name: 'longpress', label: 'Message actions' }]}
-      onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === 'longpress') {
-          onLongPress(message);
-        }
-      }}
-      style={({ pressed }) => [
-        styles.row,
-        isOwn && styles.rowOwn,
-        {
-          paddingTop: isFirstInGroup ? 10 : 2,
-          paddingBottom: 3,
-          backgroundColor: pressed ? theme.surfaceSubtle : 'transparent',
-        },
-      ]}>
+    <View style={styles.swipeContainer}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: isDark
+              ? 'rgba(96, 165, 250, 0.18)'
+              : 'rgba(30, 69, 251, 0.12)',
+          },
+          highlightStyle,
+        ]}
+      />
+      {canSwipeReply ? (
+        <View pointerEvents="none" style={styles.swipeReplyAnchor}>
+          <Animated.View
+            style={[
+              styles.swipeReplyBadge,
+              {
+                backgroundColor: isDark
+                  ? 'rgba(255, 255, 255, 0.14)'
+                  : 'rgba(15, 23, 42, 0.08)',
+              },
+              replyIndicatorStyle,
+            ]}>
+            <ReplyIcon size={16} color={theme.foreground} strokeWidth={2.1} />
+          </Animated.View>
+        </View>
+      ) : null}
+      <GestureDetector gesture={panGesture}>
+        <Animated.View style={rowAnimatedStyle}>
+          <Pressable
+            onLongPress={() => onLongPress(message)}
+            delayLongPress={320}
+            accessibilityHint="Swipe left to reply, or long-press for reactions and actions"
+            accessibilityActions={
+              canSwipeReply
+                ? [
+                    { name: 'reply', label: 'Reply to message' },
+                    { name: 'longpress', label: 'Message actions' },
+                  ]
+                : [{ name: 'longpress', label: 'Message actions' }]
+            }
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === 'reply' && canSwipeReply) {
+                onReply?.(message);
+              } else if (e.nativeEvent.actionName === 'longpress') {
+                onLongPress(message);
+              }
+            }}
+            style={[
+              styles.row,
+              isOwn && styles.rowOwn,
+              {
+                paddingTop: isFirstInGroup ? 10 : 2,
+                paddingBottom: 3,
+              },
+            ]}>
       {/* Left 38px Avatar Column (incoming messages only) */}
       {!isOwn ? (
         isFirstInGroup ? (
@@ -850,9 +1018,21 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                 ? 'Message deleted'
                 : cleanBody || fallbackLabel;
 
+              const canJump = Boolean(message.reply_to_id && onJumpToMessage && !isDeleted);
+
               return (
-                <View
-                  style={[
+                <Pressable
+                  disabled={!canJump}
+                  accessibilityRole={canJump ? 'button' : undefined}
+                  accessibilityLabel={canJump ? 'Jump to replied message' : undefined}
+                  onPress={() => {
+                    if (!message.reply_to_id || !onJumpToMessage) return;
+                    hapticSelection();
+                    onJumpToMessage(message.reply_to_id);
+                  }}
+                  onLongPress={() => onLongPress(message)}
+                  delayLongPress={320}
+                  style={({ pressed }) => [
                     styles.replyBox,
                     isOwn && styles.replyBoxOwn,
                     {
@@ -860,6 +1040,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                         ? 'rgba(255, 255, 255, 0.06)'
                         : 'rgba(15, 23, 42, 0.045)',
                     },
+                    canJump && pressed && { opacity: 0.72 },
                   ]}>
                   <View
                     style={[
@@ -912,7 +1093,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                       </Text>
                     </View>
                   </View>
-                </View>
+                </Pressable>
               );
             })() : null}
 
@@ -950,6 +1131,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
               <PressableScale
                 pressedScale={0.985}
                 onPress={() => onOpenAnnouncement(message.shared_announcement_id!)}
+                onLongPress={() => onLongPress(message)}
+                delayLongPress={320}
                 style={styles.fullWidth}>
                 <View style={cardSurfaceStyle}>
                   <View style={styles.cardTagRow}>
@@ -1008,6 +1191,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     accessibilityLabel="View full screen photo"
                     pressedScale={0.985}
                     onPress={() => onOpenImage(url)}
+                    onLongPress={() => onLongPress(message)}
+                    delayLongPress={320}
                     style={[
                       styles.mediaCardWrap,
                       !isDark && styles.cardShadow,
@@ -1045,6 +1230,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     height={att.height}
                     isDark={isDark}
                     onPress={() => setActiveVideoUri(url)}
+                    onLongPress={() => onLongPress(message)}
                   />
                 );
               }
@@ -1062,6 +1248,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                   key={`${att.r2_key}-${idx}`}
                   pressedScale={0.985}
                   onPress={() => setPreviewDoc(att)}
+                  onLongPress={() => onLongPress(message)}
+                  delayLongPress={320}
                   style={styles.fullWidth}>
                   <View style={[...cardSurfaceStyle, styles.docRow]}>
                     <View
@@ -1342,11 +1530,33 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
           onClose={() => setPreviewDoc(null)}
         />
       ) : null}
-    </Pressable>
+          </Pressable>
+        </Animated.View>
+      </GestureDetector>
+    </View>
   );
 });
 
 const styles = StyleSheet.create({
+  swipeContainer: {
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  swipeReplyAnchor: {
+    position: 'absolute',
+    right: 16,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  swipeReplyBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
