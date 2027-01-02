@@ -835,13 +835,12 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                 onLongPress(message);
               }
             }}
-            style={({ pressed }) => [
+            style={[
               styles.row,
               isOwn && styles.rowOwn,
               {
                 paddingTop: isFirstInGroup ? 10 : 2,
                 paddingBottom: 3,
-                backgroundColor: pressed ? theme.surfaceSubtle : 'transparent',
               },
             ]}>
       {/* Left 38px Avatar Column (incoming messages only) */}
