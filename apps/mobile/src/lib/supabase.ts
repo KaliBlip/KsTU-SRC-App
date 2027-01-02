@@ -56,13 +56,31 @@ async function deleteGenerationChunks(
   );
 }
 
+const keyQueues = new Map<string, Promise<unknown>>();
+
+function withKeyLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = keyQueues.get(key) ?? Promise.resolve();
+  const next = prev.then(fn, fn);
+  const tail = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  keyQueues.set(key, tail);
+  void tail.finally(() => {
+    if (keyQueues.get(key) === tail) {
+      keyQueues.delete(key);
+    }
+  });
+  return next;
+}
+
 /**
  * Chunk-safe SecureStore adapter for React Native (iOS Keychain / Android Keystore)
  * with web `localStorage` fallback.
  *
- * Splits values exceeding 1800 chars across generation-scoped indexed keys and
- * commits the metadata pointer only after every chunk write succeeds, so reads
- * always observe one complete committed value.
+ * Operations for the same key are serialized via `withKeyLock` so reads and
+ * replacements never interleave. Values exceeding 1800 chars are written to
+ * generation-scoped keys and committed only after every write settles.
  */
 const ExpoSecureStoreAdapter = {
   getItem: async (key: string): Promise<string | null> => {
@@ -70,24 +88,26 @@ const ExpoSecureStoreAdapter = {
       if (typeof window === 'undefined') return null;
       return window.localStorage.getItem(key);
     }
-    try {
-      const meta = parseChunkMeta(
-        await SecureStore.getItemAsync(chunkCountKey(key)),
-      );
-      if (meta) {
-        const chunks = await Promise.all(
-          Array.from({ length: meta.count }, (_, idx) =>
-            SecureStore.getItemAsync(chunkItemKey(key, idx, meta.gen)),
-          ),
+    return withKeyLock(key, async () => {
+      try {
+        const meta = parseChunkMeta(
+          await SecureStore.getItemAsync(chunkCountKey(key)),
         );
-        if (chunks.some((c) => c === null)) return null;
-        return chunks.join('');
+        if (meta) {
+          const chunks = await Promise.all(
+            Array.from({ length: meta.count }, (_, idx) =>
+              SecureStore.getItemAsync(chunkItemKey(key, idx, meta.gen)),
+            ),
+          );
+          if (chunks.some((c) => c === null)) return null;
+          return chunks.join('');
+        }
+        // Backward-compatible fallback for legacy unchunked keys
+        return await SecureStore.getItemAsync(key);
+      } catch {
+        return null;
       }
-      // Backward-compatible fallback for legacy unchunked keys
-      return await SecureStore.getItemAsync(key);
-    } catch {
-      return null;
-    }
+    });
   },
   setItem: async (key: string, value: string): Promise<void> => {
     if (Platform.OS === 'web') {
@@ -96,54 +116,62 @@ const ExpoSecureStoreAdapter = {
       }
       return;
     }
+    return withKeyLock(key, async () => {
+      const prevMeta = parseChunkMeta(
+        await SecureStore.getItemAsync(chunkCountKey(key)),
+      );
 
-    const prevMeta = parseChunkMeta(
-      await SecureStore.getItemAsync(chunkCountKey(key)),
-    );
+      if (value.length <= SECURE_STORE_CHUNK_SIZE) {
+        await SecureStore.setItemAsync(key, value);
+        if (prevMeta) {
+          // Require count-key removal to succeed before deleting old chunks
+          await SecureStore.deleteItemAsync(chunkCountKey(key));
+          await deleteGenerationChunks(key, prevMeta);
+        }
+        return;
+      }
 
-    if (value.length <= SECURE_STORE_CHUNK_SIZE) {
-      await SecureStore.setItemAsync(key, value);
+      const chunks: string[] = [];
+      for (let i = 0; i < value.length; i += SECURE_STORE_CHUNK_SIZE) {
+        chunks.push(value.slice(i, i + SECURE_STORE_CHUNK_SIZE));
+      }
+
+      const nextGen = (prevMeta?.gen ?? 0) + 1;
+      const nextMeta: ChunkMeta = { gen: nextGen, count: chunks.length };
+
+      try {
+        // Wait for every native write to settle before deciding to commit or roll back
+        const results = await Promise.allSettled(
+          chunks.map((chunk, idx) =>
+            SecureStore.setItemAsync(chunkItemKey(key, idx, nextGen), chunk),
+          ),
+        );
+        const firstFailure = results.find(
+          (r): r is PromiseRejectedResult => r.status === 'rejected',
+        );
+        if (firstFailure) {
+          throw firstFailure.reason;
+        }
+        // Commit new generation only after every replacement chunk succeeds
+        await SecureStore.setItemAsync(
+          chunkCountKey(key),
+          JSON.stringify(nextMeta),
+        );
+      } catch (err) {
+        // Clean up uncommitted replacement chunks after all writes have settled
+        await deleteGenerationChunks(key, nextMeta);
+        if (__DEV__) {
+          console.warn('[supabase] SecureStore chunked write failed:', err);
+        }
+        throw err;
+      }
+
+      // Best-effort cleanup of superseded single key and previous generation chunks
+      await SecureStore.deleteItemAsync(key).catch(() => {});
       if (prevMeta) {
-        // Require count-key removal to succeed before deleting old chunks
-        await SecureStore.deleteItemAsync(chunkCountKey(key));
         await deleteGenerationChunks(key, prevMeta);
       }
-      return;
-    }
-
-    const chunks: string[] = [];
-    for (let i = 0; i < value.length; i += SECURE_STORE_CHUNK_SIZE) {
-      chunks.push(value.slice(i, i + SECURE_STORE_CHUNK_SIZE));
-    }
-
-    const nextGen = (prevMeta?.gen ?? 0) + 1;
-    const nextMeta: ChunkMeta = { gen: nextGen, count: chunks.length };
-
-    try {
-      await Promise.all(
-        chunks.map((chunk, idx) =>
-          SecureStore.setItemAsync(chunkItemKey(key, idx, nextGen), chunk),
-        ),
-      );
-      // Commit new generation only after every replacement chunk succeeds
-      await SecureStore.setItemAsync(
-        chunkCountKey(key),
-        JSON.stringify(nextMeta),
-      );
-    } catch (err) {
-      // Clean up uncommitted replacement chunks while keeping prevMeta intact
-      await deleteGenerationChunks(key, nextMeta);
-      if (__DEV__) {
-        console.warn('[supabase] SecureStore chunked write failed:', err);
-      }
-      throw err;
-    }
-
-    // Best-effort cleanup of superseded single key and previous generation chunks
-    await SecureStore.deleteItemAsync(key).catch(() => {});
-    if (prevMeta) {
-      await deleteGenerationChunks(key, prevMeta);
-    }
+    });
   },
   removeItem: async (key: string): Promise<void> => {
     if (Platform.OS === 'web') {
@@ -152,18 +180,21 @@ const ExpoSecureStoreAdapter = {
       }
       return;
     }
-    try {
-      const meta = parseChunkMeta(
-        await SecureStore.getItemAsync(chunkCountKey(key)),
-      );
+    return withKeyLock(key, async () => {
+      let meta: ChunkMeta | null = null;
+      try {
+        meta = parseChunkMeta(
+          await SecureStore.getItemAsync(chunkCountKey(key)),
+        );
+      } catch {
+        // Proceed with deleting count and original keys even if metadata read fails
+      }
       await SecureStore.deleteItemAsync(chunkCountKey(key)).catch(() => {});
       await SecureStore.deleteItemAsync(key).catch(() => {});
       if (meta) {
         await deleteGenerationChunks(key, meta);
       }
-    } catch {
-      // Ignore
-    }
+    });
   },
 };
 

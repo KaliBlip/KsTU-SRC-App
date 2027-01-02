@@ -116,12 +116,14 @@ export async function fetchMe(): Promise<User> {
   if (authError) {
     const status = (authError as { status?: number }).status;
     const msg = authError.message?.toLowerCase() ?? '';
-    const isNetworkErr =
+    const isTransientErr =
       authError.name === 'AuthRetryableFetchError' ||
       status === 0 ||
+      (typeof status === 'number' && status >= 500) ||
       msg.includes('network') ||
-      msg.includes('fetch');
-    if (isNetworkErr) {
+      msg.includes('fetch') ||
+      msg.includes('timeout');
+    if (isTransientErr) {
       throw authError;
     }
     const err = new Error('Session expired. Please sign in again.') as Error & {
@@ -301,12 +303,14 @@ export async function completeAcademicProfile(
   if (authError) {
     const status = (authError as { status?: number }).status;
     const msg = authError.message?.toLowerCase() ?? '';
-    const isNetworkErr =
+    const isTransientErr =
       authError.name === 'AuthRetryableFetchError' ||
       status === 0 ||
+      (typeof status === 'number' && status >= 500) ||
       msg.includes('network') ||
-      msg.includes('fetch');
-    if (isNetworkErr) {
+      msg.includes('fetch') ||
+      msg.includes('timeout');
+    if (isTransientErr) {
       throw authError;
     }
     const err = new Error('Session expired. Please sign in again.') as Error & {

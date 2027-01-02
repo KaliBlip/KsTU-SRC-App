@@ -26,10 +26,10 @@ export function AutoHeightImage({
 
   return (
     <Image
-      {...rest}
-      source={{ uri }}
       contentFit="cover"
       transition={200}
+      {...rest}
+      source={{ uri }}
       onLoad={(e) => {
         const { width, height } = e.source;
         if (width > 0 && height > 0) {

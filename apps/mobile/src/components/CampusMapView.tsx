@@ -208,7 +208,9 @@ export function CampusMapView({
   useEffect(() => {
     userLocationRef.current = userLocation;
   }, [userLocation]);
-  const lastFittedRouteIdRef = useRef<number | null>(null);
+  const lastFittedRouteRef = useRef<{ id: number; isFallback: boolean } | null>(
+    null,
+  );
 
   // Fetch walking route when user taps a landmark pin
   useEffect(() => {
@@ -217,7 +219,7 @@ export function CampusMapView({
       setRouteCoords([]);
       setRouteSummary(null);
       setIsFallbackLine(false);
-      lastFittedRouteIdRef.current = null;
+      lastFittedRouteRef.current = null;
       return;
     }
 
@@ -250,8 +252,15 @@ export function CampusMapView({
           setRouteCoords(coords);
           setRouteSummary(`${formatDistance(route.distance)} · ${mins} min walk`);
           setIsFallbackLine(false);
-          if (lastFittedRouteIdRef.current !== selected.item.id) {
-            lastFittedRouteIdRef.current = selected.item.id;
+          if (
+            !lastFittedRouteRef.current ||
+            lastFittedRouteRef.current.id !== selected.item.id ||
+            lastFittedRouteRef.current.isFallback
+          ) {
+            lastFittedRouteRef.current = {
+              id: selected.item.id,
+              isFallback: false,
+            };
             mapRef.current?.fitToCoordinates([userLocation, ...coords, dest], {
               edgePadding: { top: 150, right: 45, bottom: 250, left: 45 },
               animated: true,
@@ -269,8 +278,14 @@ export function CampusMapView({
         setRouteCoords([userLocation, dest]);
         setRouteSummary(`${formatDistance(dist)} · ~${mins} min`);
         setIsFallbackLine(true);
-        if (lastFittedRouteIdRef.current !== selected.item.id) {
-          lastFittedRouteIdRef.current = selected.item.id;
+        if (
+          !lastFittedRouteRef.current ||
+          lastFittedRouteRef.current.id !== selected.item.id
+        ) {
+          lastFittedRouteRef.current = {
+            id: selected.item.id,
+            isFallback: true,
+          };
           mapRef.current?.fitToCoordinates([userLocation, dest], {
             edgePadding: { top: 150, right: 45, bottom: 250, left: 45 },
             animated: true,
