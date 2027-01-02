@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -30,6 +31,7 @@ import {
 } from '@/constants/theme';
 import { SeeAllButton } from '@/components/ui/SeeAllButton';
 import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import {
   useClaimApplications,
@@ -44,9 +46,11 @@ export default function WelfareHomeScreen() {
   const isDark = theme.scheme === 'dark';
   const insets = useSafeAreaInsets();
 
-  const canvasBg = isDark ? '#111214' : '#F8F9FA';
-  const cardBg = isDark ? '#1C1D21' : '#FFFFFF';
-  const cardBorder = CARD_SHADOW;
+  const canvasBg = theme.background;
+  const cardBg = theme.surface;
+  const cardBorder = isDark
+    ? { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border }
+    : CARD_SHADOW;
 
   const scholarshipTypes = useScholarshipTypes();
   const claimTypes = useClaimTypes();
@@ -132,68 +136,80 @@ export default function WelfareHomeScreen() {
 
         {/* Primary Visual Action Bento Pair */}
         <View style={styles.heroGrid}>
-          <Pressable
+          <PressableScale
+            pressedScale={0.975}
+            accessibilityRole="button"
+            accessibilityLabel={`Apply for Scholarship, ${openScholarshipsCount} ${openScholarshipsCount === 1 ? 'programme' : 'programmes'}`}
             onPress={() =>
               router.push({
                 pathname: '/welfare/apply',
                 params: { tab: 'scholarship' },
               } as never)
             }
-            style={({ pressed }) => [
-              styles.heroTile,
-              styles.heroTileBlue,
-              pressed && styles.pressed,
-            ]}>
-            <View style={styles.heroTileTop}>
-              <View style={styles.heroIconLight}>
-                <GraduationCap size={20} color="#FFFFFF" strokeWidth={2} />
+            style={styles.heroTileWrap}>
+            <LinearGradient
+              colors={['#2563EB', '#1D4ED8']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.heroTile}>
+              <View pointerEvents="none" style={styles.heroGlowOrb} />
+              <View style={styles.heroTileTop}>
+                <View style={styles.heroIconLight}>
+                  <GraduationCap size={20} color="#FFFFFF" strokeWidth={2} />
+                </View>
+                <View style={styles.heroArrowWrap}>
+                  <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
+                </View>
               </View>
-              <View style={styles.heroArrowWrap}>
-                <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
+
+              <View style={styles.heroTileBody}>
+                <Text style={styles.heroBadgeLight}>
+                  {openScholarshipsCount}{' '}
+                  {openScholarshipsCount === 1 ? 'programme' : 'programmes'}
+                </Text>
+                <Text style={styles.heroTileTitleLight}>
+                  Apply for{'\n'}Scholarship
+                </Text>
               </View>
-            </View>
+            </LinearGradient>
+          </PressableScale>
 
-            <View style={styles.heroTileBody}>
-              <Text style={styles.heroBadgeLight}>
-                {openScholarshipsCount}{' '}
-                {openScholarshipsCount === 1 ? 'programme' : 'programmes'}
-              </Text>
-              <Text style={styles.heroTileTitleLight}>
-                Apply for{'\n'}Scholarship
-              </Text>
-            </View>
-          </Pressable>
-
-          <Pressable
+          <PressableScale
+            pressedScale={0.975}
+            accessibilityRole="button"
+            accessibilityLabel={`File Insurance Claim, ${openClaimsCount} ${openClaimsCount === 1 ? 'option' : 'options'}`}
             onPress={() =>
               router.push({
                 pathname: '/welfare/apply',
                 params: { tab: 'claim' },
               } as never)
             }
-            style={({ pressed }) => [
-              styles.heroTile,
-              { backgroundColor: isDark ? '#252730' : '#141416' },
-              pressed && styles.pressed,
-            ]}>
-            <View style={styles.heroTileTop}>
-              <View style={styles.heroIconDark}>
-                <HeartHandshake size={20} color="#F8DF45" strokeWidth={2} />
+            style={styles.heroTileWrap}>
+            <LinearGradient
+              colors={['#059669', '#047857']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.heroTile}>
+              <View pointerEvents="none" style={styles.heroGlowOrb} />
+              <View style={styles.heroTileTop}>
+                <View style={styles.heroIconLight}>
+                  <HeartHandshake size={20} color="#FFFFFF" strokeWidth={2} />
+                </View>
+                <View style={styles.heroArrowWrap}>
+                  <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
+                </View>
               </View>
-              <View style={styles.heroArrowWrap}>
-                <ArrowUpRight size={16} color="#FFFFFF" strokeWidth={2.2} />
-              </View>
-            </View>
 
-            <View style={styles.heroTileBody}>
-              <Text style={styles.heroBadgeDark}>
-                {openClaimsCount} {openClaimsCount === 1 ? 'option' : 'options'}
-              </Text>
-              <Text style={styles.heroTileTitleLight}>
-                File Insurance{'\n'}Claim
-              </Text>
-            </View>
-          </Pressable>
+              <View style={styles.heroTileBody}>
+                <Text style={styles.heroBadgeLight}>
+                  {openClaimsCount} {openClaimsCount === 1 ? 'option' : 'options'}
+                </Text>
+                <Text style={styles.heroTileTitleLight}>
+                  File Insurance{'\n'}Claim
+                </Text>
+              </View>
+            </LinearGradient>
+          </PressableScale>
         </View>
 
         {/* Compact Horizontal Metric Tiles */}
@@ -366,6 +382,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
   },
+  heroTileWrap: {
+    flex: 1,
+    borderRadius: 24,
+    borderCurve: 'continuous',
+    ...CARD_SHADOW,
+  },
   heroTile: {
     flex: 1,
     minHeight: 168,
@@ -373,10 +395,16 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     padding: 16,
     justifyContent: 'space-between',
-    ...CARD_SHADOW,
+    overflow: 'hidden',
   },
-  heroTileBlue: {
-    backgroundColor: '#255BE6',
+  heroGlowOrb: {
+    position: 'absolute',
+    top: -28,
+    right: -28,
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    backgroundColor: 'rgba(255,255,255,0.12)',
   },
   heroTileTop: {
     flexDirection: 'row',
@@ -388,16 +416,7 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroIconDark: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -405,19 +424,14 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroTileBody: { gap: 4 },
   heroBadgeLight: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.78)',
-    fontFamily: roofiTypography.fontFamily.body,
-  },
-  heroBadgeDark: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.68)',
+    color: 'rgba(255,255,255,0.82)',
     fontFamily: roofiTypography.fontFamily.body,
   },
   heroTileTitleLight: {
