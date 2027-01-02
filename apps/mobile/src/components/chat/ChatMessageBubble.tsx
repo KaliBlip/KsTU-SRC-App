@@ -328,6 +328,7 @@ function VideoAttachmentCard({
   height,
   isDark,
   onPress,
+  onLongPress,
 }: {
   uri: string;
   thumbnailUrl: string | null;
@@ -337,6 +338,7 @@ function VideoAttachmentCard({
   height?: number | null;
   isDark: boolean;
   onPress: () => void;
+  onLongPress: () => void;
 }) {
   const [fallbackThumb, setFallbackThumb] = useState<VideoThumbnail | null>(
     () => (thumbnailUrl ? null : videoThumbCache.get(uri) ?? null),
@@ -384,6 +386,8 @@ function VideoAttachmentCard({
       accessibilityRole="button"
       accessibilityLabel={`Play video, ${pillText}`}
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={320}
       style={styles.fullWidth}>
       <View
         style={[
@@ -1026,6 +1030,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     hapticSelection();
                     onJumpToMessage(message.reply_to_id);
                   }}
+                  onLongPress={() => onLongPress(message)}
+                  delayLongPress={320}
                   style={({ pressed }) => [
                     styles.replyBox,
                     isOwn && styles.replyBoxOwn,
@@ -1125,6 +1131,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
               <PressableScale
                 pressedScale={0.985}
                 onPress={() => onOpenAnnouncement(message.shared_announcement_id!)}
+                onLongPress={() => onLongPress(message)}
+                delayLongPress={320}
                 style={styles.fullWidth}>
                 <View style={cardSurfaceStyle}>
                   <View style={styles.cardTagRow}>
@@ -1183,6 +1191,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     accessibilityLabel="View full screen photo"
                     pressedScale={0.985}
                     onPress={() => onOpenImage(url)}
+                    onLongPress={() => onLongPress(message)}
+                    delayLongPress={320}
                     style={[
                       styles.mediaCardWrap,
                       !isDark && styles.cardShadow,
@@ -1220,6 +1230,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     height={att.height}
                     isDark={isDark}
                     onPress={() => setActiveVideoUri(url)}
+                    onLongPress={() => onLongPress(message)}
                   />
                 );
               }
@@ -1237,6 +1248,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                   key={`${att.r2_key}-${idx}`}
                   pressedScale={0.985}
                   onPress={() => setPreviewDoc(att)}
+                  onLongPress={() => onLongPress(message)}
+                  delayLongPress={320}
                   style={styles.fullWidth}>
                   <View style={[...cardSurfaceStyle, styles.docRow]}>
                     <View
