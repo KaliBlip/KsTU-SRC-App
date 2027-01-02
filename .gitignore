@@ -60,3 +60,8 @@ apps/*/ios/
 apps/*/android/
 /ios
 /android
+
+
+docs/dark shots/*
+docs/dark shots copy/*
+docs/light shots/*
