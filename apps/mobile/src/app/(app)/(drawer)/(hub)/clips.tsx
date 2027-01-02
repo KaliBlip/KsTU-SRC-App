@@ -1,6 +1,6 @@
-import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import {
@@ -319,7 +319,13 @@ const ReelSlide = memo(function ReelSlide({
 });
 
 export default function ClipsScreen() {
-  const navFocused = useIsFocused();
+  const [navFocused, setNavFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setNavFocused(true);
+      return () => setNavFocused(false);
+    }, []),
+  );
   const [appActive, setAppActive] = useState(
     () => AppState.currentState === 'active',
   );
