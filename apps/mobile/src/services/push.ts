@@ -145,8 +145,10 @@ export function identifyPushUser(userId: string | number) {
   mod.OneSignal.login(String(userId));
 }
 
-export function resetPushUser() {
-  pendingDeepLink = null;
+export function resetPushUser(options?: { clearPendingLink?: boolean }) {
+  if (options?.clearPendingLink !== false) {
+    pendingDeepLink = null;
+  }
   const mod = getOneSignal();
   if (!mod) return;
   mod.OneSignal.logout();

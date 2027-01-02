@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import {
@@ -152,9 +152,19 @@ export function useChannelMessages(channelId: string, isFocused = true) {
   });
 
   const isLive = Boolean(channelId && userId && isFocused && appActive);
+  const hasBeenLiveRef = useRef(false);
 
   useEffect(() => {
     if (!isLive) return;
+
+    if (hasBeenLiveRef.current) {
+      void queryClient.invalidateQueries({
+        queryKey: CHAT_KEYS.messages(channelId),
+      });
+      void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.channels });
+    } else {
+      hasBeenLiveRef.current = true;
+    }
 
     let timer: ReturnType<typeof setTimeout> | null = null;
     const refresh = () => {
@@ -324,6 +334,8 @@ export function useChannelSettingsMutations(channelId: string) {
     void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.channels });
     void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.invites(channelId) });
     void queryClient.invalidateQueries({ queryKey: CHAT_KEYS.mutes(channelId) });
+    void queryClient.invalidateQueries({ queryKey: ['chat', 'members', channelId] });
+    void queryClient.invalidateQueries({ queryKey: ['chat', 'invitable', channelId] });
   };
 
   return {

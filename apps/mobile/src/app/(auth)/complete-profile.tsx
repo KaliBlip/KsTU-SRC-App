@@ -1,6 +1,7 @@
 /* eslint react-hooks/immutability: off -- Reanimated SharedValue writes in event handlers and worklets are intentional animation state. */
 import { levelsForProgram } from '@kstu-src/shared';
 import { Image } from 'expo-image';
+import { Redirect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
   BookOpen,
@@ -79,6 +80,7 @@ type ActivePicker = 'faculty' | 'department' | 'program' | null;
 export default function CompleteProfileScreen() {
   const theme = useTheme();
   const isDark = theme.scheme === 'dark';
+  const status = useAuthStore((s) => s.status);
   const user = useAuthStore((s) => s.user);
   const skipProgramForSession = useAuthStore((s) => s.skipProgramForSession);
   const hierarchyQuery = useAcademicHierarchy();
@@ -406,6 +408,10 @@ export default function CompleteProfileScreen() {
       },
     );
   };
+
+  if (status === 'signedOut') {
+    return <Redirect href="/(auth)/login" />;
+  }
 
   return (
     <View style={[styles.root, { backgroundColor: canvasBg }]}>

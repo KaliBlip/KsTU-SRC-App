@@ -37,14 +37,15 @@ async function loadCampusMapBundle(): Promise<CampusMapBundle> {
  * on-device in MMKV, serving cached data instantaneously and refreshing silently.
  */
 export function useCampusMapBundle() {
-  const cached = getCachedCampusMap();
   return useQuery({
     queryKey: campusMapKeys.all,
     queryFn: loadCampusMapBundle,
-    initialData: cached ?? undefined,
-    initialDataUpdatedAt: cached?.updatedAt
-      ? Date.parse(cached.updatedAt)
-      : undefined,
+    networkMode: 'always',
+    initialData: () => getCachedCampusMap() ?? undefined,
+    initialDataUpdatedAt: () => {
+      const cached = getCachedCampusMap();
+      return cached?.updatedAt ? Date.parse(cached.updatedAt) : undefined;
+    },
     staleTime: 1000 * 60 * 30, // 30 minutes
     gcTime: 1000 * 60 * 60 * 24, // 24 hours
   });

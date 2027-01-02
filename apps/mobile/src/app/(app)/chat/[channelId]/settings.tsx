@@ -316,7 +316,7 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
   );
 
   const handleModeChange = (mode: ChatPostingMode) => {
-    if (channel.posting_mode === mode) return;
+    if (channel.posting_mode === mode || mutations.updateSettings.isPending) return;
     hapticSelection();
     void mutations.updateSettings
       .mutateAsync({
@@ -332,7 +332,7 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
   };
 
   const handleSlowModeChange = (seconds: number) => {
-    if (channel.slow_mode_seconds === seconds) return;
+    if (channel.slow_mode_seconds === seconds || mutations.updateSettings.isPending) return;
     hapticSelection();
     void mutations.updateSettings
       .mutateAsync({
@@ -1168,7 +1168,8 @@ function ChatChannelSettingsContent({ cid }: { cid: string }) {
                                     })
                                     .then(() =>
                                       toast.success(`${member.name} has been blocked.`),
-                                    );
+                                    )
+                                    .catch(() => {});
                                 },
                               },
                             ],

@@ -65,6 +65,14 @@ export async function listOfflineResources(): Promise<SavedOfflineResource[]> {
   }
 }
 
+let manifestQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueManifestMutation<T>(fn: () => Promise<T>): Promise<T> {
+  const run = manifestQueue.then(fn, fn);
+  manifestQueue = run.catch(() => {});
+  return run;
+}
+
 async function writeManifest(items: SavedOfflineResource[]): Promise<void> {
   const manifest = getManifestFile();
   manifest.write(JSON.stringify(items));
@@ -95,26 +103,30 @@ export async function saveResourceOffline(
     saved_at: new Date().toISOString(),
   };
 
-  const existing = await listOfflineResources();
-  const next = [entry, ...existing.filter((item) => item.id !== resource.id)];
-  await writeManifest(next);
+  await enqueueManifestMutation(async () => {
+    const existing = await listOfflineResources();
+    const next = [entry, ...existing.filter((item) => item.id !== resource.id)];
+    await writeManifest(next);
+  });
   return entry;
 }
 
 export async function removeOfflineResource(id: number): Promise<SavedOfflineResource[]> {
-  const existing = await listOfflineResources();
-  const target = existing.find((item) => item.id === id);
-  if (target) {
-    try {
-      const f = new File(target.local_uri);
-      if (f.exists) f.delete();
-    } catch {
-      // ignore missing file
+  return enqueueManifestMutation(async () => {
+    const existing = await listOfflineResources();
+    const target = existing.find((item) => item.id === id);
+    if (target) {
+      try {
+        const f = new File(target.local_uri);
+        if (f.exists) f.delete();
+      } catch {
+        // ignore missing file
+      }
     }
-  }
-  const next = existing.filter((item) => item.id !== id);
-  await writeManifest(next);
-  return next;
+    const next = existing.filter((item) => item.id !== id);
+    await writeManifest(next);
+    return next;
+  });
 }
 
 export async function openResourceDocument(

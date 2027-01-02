@@ -13,6 +13,8 @@ import type {
   ExecRoleRequest,
 } from '@kstu-src/shared';
 
+import { File } from 'expo-file-system';
+
 import { supabase } from '@/lib/supabase';
 
 export type {
@@ -180,20 +182,32 @@ export async function uploadChatMedia(
       ? MAX_CHAT_MEDIA_BYTES.default
       : MAX_CHAT_MEDIA_BYTES.file;
 
-  if (file.size && file.size > maxBytes) {
+  let knownSize = file.size;
+  if (knownSize == null) {
+    try {
+      const f = new File(file.uri);
+      if (f.exists && typeof f.size === 'number' && f.size > 0) {
+        knownSize = f.size;
+      }
+    } catch {
+      // Fallback to post-read size check for non-file URIs
+    }
+  }
+
+  if (knownSize && knownSize > maxBytes) {
     const maxMb = Math.round(maxBytes / (1024 * 1024));
     throw new Error(`Attachment exceeds the ${maxMb} MB limit.`);
   }
 
-  const mainPromise = putFileToR2(channelId, {
+  const mainUploaded = await putFileToR2(channelId, {
     uri: file.uri,
     name: file.name,
     contentType,
     maxBytes,
   });
 
-  const thumbPromise = file.thumbnailUri
-    ? putFileToR2(channelId, {
+  const thumbnailR2Key = file.thumbnailUri
+    ? await putFileToR2(channelId, {
         uri: file.thumbnailUri,
         name: `thumb_${Date.now()}.jpg`,
         contentType: 'image/jpeg',
@@ -201,12 +215,7 @@ export async function uploadChatMedia(
       })
         .then((res) => res.objectKey)
         .catch(() => null)
-    : Promise.resolve(null);
-
-  const [mainUploaded, thumbnailR2Key] = await Promise.all([
-    mainPromise,
-    thumbPromise,
-  ]);
+    : null;
 
   return {
     r2_key: mainUploaded.objectKey,
@@ -266,7 +275,7 @@ export async function markChannelRead(
     p_last_message_id: lastMessageId,
   });
   if (error) {
-    console.warn('[chat] mark_channel_read failed:', error.message);
+    throw new Error(error.message || 'Could not mark channel read.');
   }
 }
 

@@ -822,111 +822,113 @@ export default function EditProfileScreen() {
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             pointerEvents="box-none"
-            style={StyleSheet.absoluteFill}>
+            style={[StyleSheet.absoluteFill, styles.sheetKeyboardWrap]}>
             <Animated.View style={[styles.sheetContainer, sheetAnimStyle]}>
-              <GestureDetector gesture={sheetPan}>
-                <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
-                  <View
-                    style={[
-                      styles.sheetHandle,
-                      { backgroundColor: theme.border },
-                    ]}
-                  />
-                  <View style={styles.sheetHeader}>
-                    <Text
-                      accessibilityRole="header"
-                      style={[styles.sheetTitle, { color: theme.foreground }]}>
-                      {pickerConfig?.title}
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Close picker"
-                      onPress={requestClose}
-                      hitSlop={10}
-                      style={({ pressed }) => [
-                        styles.sheetClose,
-                        pressed && styles.pressed,
-                      ]}>
-                      <X size={20} color={theme.mutedText} strokeWidth={2} />
-                    </Pressable>
-                  </View>
-
-                  {pickerConfig && (
-                    <>
-                      <View
-                        style={[
-                          styles.searchRow,
-                          { backgroundColor: fieldBg, borderColor: fieldBorder },
+              <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
+                <GestureDetector gesture={sheetPan}>
+                  <View style={styles.sheetDragArea}>
+                    <View
+                      style={[
+                        styles.sheetHandle,
+                        { backgroundColor: theme.border },
+                      ]}
+                    />
+                    <View style={styles.sheetHeader}>
+                      <Text
+                        accessibilityRole="header"
+                        style={[styles.sheetTitle, { color: theme.foreground }]}>
+                        {pickerConfig?.title}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Close picker"
+                        onPress={requestClose}
+                        hitSlop={10}
+                        style={({ pressed }) => [
+                          styles.sheetClose,
+                          pressed && styles.pressed,
                         ]}>
-                        <TextInput
-                          style={[styles.searchInput, { color: theme.foreground }]}
-                          placeholder={pickerConfig.placeholder}
-                          placeholderTextColor={theme.mutedText}
-                          keyboardAppearance={isDark ? 'dark' : 'light'}
-                          value={pickerSearch}
-                          onChangeText={setPickerSearch}
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                        />
-                      </View>
+                        <X size={20} color={theme.mutedText} strokeWidth={2} />
+                      </Pressable>
+                    </View>
+                  </View>
+                </GestureDetector>
 
-                      <FlatList
-                        data={filteredPickerItems}
-                        keyExtractor={(item) => String(item.id)}
-                        keyboardShouldPersistTaps="handled"
-                        keyboardDismissMode="on-drag"
-                        showsVerticalScrollIndicator={false}
-                        style={styles.pickerList}
-                        renderItem={({ item }) => {
-                          const isSelected = item.id === pickerConfig.selectedId;
-                          return (
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityLabel={item.name}
-                              accessibilityState={{ selected: isSelected }}
-                              onPress={() => handlePickerSelect(item.id)}
-                              style={({ pressed }) => [
-                                styles.pickerItem,
+                {pickerConfig && (
+                  <>
+                    <View
+                      style={[
+                        styles.searchRow,
+                        { backgroundColor: fieldBg, borderColor: fieldBorder },
+                      ]}>
+                      <TextInput
+                        style={[styles.searchInput, { color: theme.foreground }]}
+                        placeholder={pickerConfig.placeholder}
+                        placeholderTextColor={theme.mutedText}
+                        keyboardAppearance={isDark ? 'dark' : 'light'}
+                        value={pickerSearch}
+                        onChangeText={setPickerSearch}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                      />
+                    </View>
+
+                    <FlatList
+                      data={filteredPickerItems}
+                      keyExtractor={(item) => String(item.id)}
+                      keyboardShouldPersistTaps="handled"
+                      keyboardDismissMode="on-drag"
+                      showsVerticalScrollIndicator={false}
+                      style={styles.pickerList}
+                      renderItem={({ item }) => {
+                        const isSelected = item.id === pickerConfig.selectedId;
+                        return (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={item.name}
+                            accessibilityState={{ selected: isSelected }}
+                            onPress={() => handlePickerSelect(item.id)}
+                            style={({ pressed }) => [
+                              styles.pickerItem,
+                              {
+                                backgroundColor: pressed
+                                  ? theme.surfaceSubtle
+                                  : 'transparent',
+                              },
+                            ]}>
+                            <Text
+                              style={[
+                                styles.pickerItemText,
                                 {
-                                  backgroundColor: pressed
-                                    ? theme.surfaceSubtle
-                                    : 'transparent',
+                                  color: isSelected
+                                    ? theme.primaryText
+                                    : theme.foreground,
                                 },
                               ]}>
-                              <Text
-                                style={[
-                                  styles.pickerItemText,
-                                  {
-                                    color: isSelected
-                                      ? theme.primaryText
-                                      : theme.foreground,
-                                  },
-                                ]}>
-                                {item.name}
-                              </Text>
-                              {isSelected ? (
-                                <Check
-                                  size={18}
-                                  color={theme.primaryText}
-                                  strokeWidth={2.2}
-                                />
-                              ) : null}
-                            </Pressable>
-                          );
-                        }}
-                        ListEmptyComponent={
-                          <View style={styles.pickerEmpty}>
-                            <Text
-                              style={[styles.pickerEmptyText, { color: theme.secondary }]}>
-                              No results found
+                              {item.name}
                             </Text>
-                          </View>
-                        }
-                      />
-                    </>
-                  )}
-                </View>
-              </GestureDetector>
+                            {isSelected ? (
+                              <Check
+                                size={18}
+                                color={theme.primaryText}
+                                strokeWidth={2.2}
+                              />
+                            ) : null}
+                          </Pressable>
+                        );
+                      }}
+                      ListEmptyComponent={
+                        <View style={styles.pickerEmpty}>
+                          <Text
+                            style={[styles.pickerEmptyText, { color: theme.secondary }]}>
+                            No results found
+                          </Text>
+                        </View>
+                      }
+                    />
+                  </>
+                )}
+              </View>
             </Animated.View>
           </KeyboardAvoidingView>
         </GestureHandlerRootView>
@@ -1081,12 +1083,16 @@ const styles = StyleSheet.create({
     fontFamily: roofiTypography.fontFamily.bodyBold,
   },
   pressed: { opacity: 0.85 },
+  sheetKeyboardWrap: {
+    justifyContent: 'flex-end',
+  },
   sheetContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+    width: '100%',
+    maxHeight: SCREEN_HEIGHT * 0.72,
     height: SCREEN_HEIGHT * 0.72,
+  },
+  sheetDragArea: {
+    gap: roofiSpacing[3],
   },
   sheet: {
     flex: 1,

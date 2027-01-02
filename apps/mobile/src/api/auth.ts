@@ -113,8 +113,32 @@ export async function fetchMe(): Promise<User> {
     error: authError,
   } = await supabase.auth.getUser();
 
-  if (authError || !authUser) {
-    throw new Error('Session expired. Please sign in again.');
+  if (authError) {
+    const status = (authError as { status?: number }).status;
+    const msg = authError.message?.toLowerCase() ?? '';
+    const isTransientErr =
+      authError.name === 'AuthRetryableFetchError' ||
+      status === 0 ||
+      (typeof status === 'number' && status >= 500) ||
+      msg.includes('network') ||
+      msg.includes('fetch') ||
+      msg.includes('timeout');
+    if (isTransientErr) {
+      throw authError;
+    }
+    const err = new Error('Session expired. Please sign in again.') as Error & {
+      status?: number;
+    };
+    err.status = status ?? 401;
+    throw err;
+  }
+
+  if (!authUser) {
+    const err = new Error('Session expired. Please sign in again.') as Error & {
+      status?: number;
+    };
+    err.status = 401;
+    throw err;
   }
 
   const { data, error } = await supabase
@@ -276,8 +300,32 @@ export async function completeAcademicProfile(
     error: authError,
   } = await supabase.auth.getUser();
 
-  if (authError || !authUser) {
-    throw new Error('Session expired. Please sign in again.');
+  if (authError) {
+    const status = (authError as { status?: number }).status;
+    const msg = authError.message?.toLowerCase() ?? '';
+    const isTransientErr =
+      authError.name === 'AuthRetryableFetchError' ||
+      status === 0 ||
+      (typeof status === 'number' && status >= 500) ||
+      msg.includes('network') ||
+      msg.includes('fetch') ||
+      msg.includes('timeout');
+    if (isTransientErr) {
+      throw authError;
+    }
+    const err = new Error('Session expired. Please sign in again.') as Error & {
+      status?: number;
+    };
+    err.status = status ?? 401;
+    throw err;
+  }
+
+  if (!authUser) {
+    const err = new Error('Session expired. Please sign in again.') as Error & {
+      status?: number;
+    };
+    err.status = 401;
+    throw err;
   }
 
   const trimmedName = input.name.trim();

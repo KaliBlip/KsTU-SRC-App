@@ -55,6 +55,7 @@ import { brandPalette, roofiRadii, roofiTypography } from '@/constants/theme';
 import {
   getActiveChatAudioKey,
   setActiveChatAudioKey,
+  stopActiveChatAudio,
   subscribeActiveChatAudio,
 } from '@/lib/chat-audio-coordinator';
 import { extractVideoFrame } from '@/lib/chat-media-thumbnails';
@@ -174,6 +175,12 @@ function ActiveAudioAttachmentRow({
       pendingPlayRef.current = false;
     }
   }, [status.isLoaded, player]);
+
+  useEffect(() => {
+    if (status.didJustFinish) {
+      stopActiveChatAudio();
+    }
+  }, [status.didJustFinish]);
 
   const togglePlay = async () => {
     if (status.playing) {
@@ -308,7 +315,53 @@ function AudioAttachmentRow({ attachment }: { attachment: ChatAttachment }) {
   );
 }
 
+const MAX_VIDEO_THUMB_CACHE = 18;
 const videoThumbCache = new Map<string, VideoThumbnail>();
+const videoThumbRefCounts = new Map<string, number>();
+
+function evictUnmountedVideoThumbs() {
+  if (videoThumbCache.size <= MAX_VIDEO_THUMB_CACHE) return;
+  for (const [key, thumb] of videoThumbCache) {
+    if (videoThumbCache.size <= MAX_VIDEO_THUMB_CACHE) break;
+    if ((videoThumbRefCounts.get(key) ?? 0) > 0) continue;
+    videoThumbCache.delete(key);
+    try {
+      thumb.release();
+    } catch {
+      // Ignore release errors
+    }
+  }
+}
+
+function retainVideoThumb(uri: string) {
+  videoThumbRefCounts.set(uri, (videoThumbRefCounts.get(uri) ?? 0) + 1);
+}
+
+function releaseVideoThumbRef(uri: string) {
+  const next = (videoThumbRefCounts.get(uri) ?? 1) - 1;
+  if (next <= 0) {
+    videoThumbRefCounts.delete(uri);
+    evictUnmountedVideoThumbs();
+  } else {
+    videoThumbRefCounts.set(uri, next);
+  }
+}
+
+function setVideoThumbCacheEntry(uri: string, thumb: VideoThumbnail) {
+  if (videoThumbCache.has(uri)) {
+    const prev = videoThumbCache.get(uri);
+    videoThumbCache.delete(uri);
+    if (prev && prev !== thumb && (videoThumbRefCounts.get(uri) ?? 0) <= 0) {
+      try {
+        prev.release();
+      } catch {
+        // Ignore release errors on already-disposed refs
+      }
+    }
+  }
+  videoThumbCache.set(uri, thumb);
+  evictUnmountedVideoThumbs();
+}
 
 function clampMediaAspectRatio(
   width?: number | null,
@@ -348,6 +401,14 @@ function VideoAttachmentCard({
     : videoThumbCache.get(uri) ?? fallbackThumb;
 
   useEffect(() => {
+    if (thumbnailUrl || Platform.OS === 'web') return;
+    retainVideoThumb(uri);
+    return () => {
+      releaseVideoThumbRef(uri);
+    };
+  }, [thumbnailUrl, uri]);
+
+  useEffect(() => {
     if (thumbnailUrl || Platform.OS === 'web' || videoThumbCache.has(uri)) {
       return;
     }
@@ -357,8 +418,16 @@ function VideoAttachmentCard({
     void (async () => {
       const first = await extractVideoFrame(uri);
       if (first) {
-        videoThumbCache.set(uri, first);
-        if (!cancelled) setFallbackThumb(first);
+        if (cancelled) {
+          try {
+            first.release();
+          } catch {
+            // Ignore release errors
+          }
+          return;
+        }
+        setVideoThumbCacheEntry(uri, first);
+        setFallbackThumb(first);
       }
     })();
 
@@ -715,7 +784,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
 
   const panGesture = Gesture.Pan()
     .enabled(canSwipeReply)
-    .activeOffsetX([-14, 14])
+    .activeOffsetX(-14)
+    .failOffsetX(10)
     .failOffsetY([-10, 10])
     .onStart(() => {
       thresholdCrossed.value = false;
@@ -805,6 +875,8 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
           mimeType: att.mime_type,
           dialogTitle: att.file_name,
         });
+      } else {
+        toast.info('Sharing is not available on this device.');
       }
     } catch {
       toast.error('Could not download attachment.');
@@ -854,7 +926,7 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
       <GestureDetector gesture={panGesture}>
         <Animated.View style={rowAnimatedStyle}>
           <Pressable
-            onLongPress={() => onLongPress(message)}
+            onLongPress={message.deleted_at ? undefined : () => onLongPress(message)}
             delayLongPress={320}
             accessibilityHint="Swipe left to reply, or long-press for reactions and actions"
             accessibilityActions={
@@ -1229,7 +1301,10 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     width={att.width}
                     height={att.height}
                     isDark={isDark}
-                    onPress={() => setActiveVideoUri(url)}
+                    onPress={() => {
+                      stopActiveChatAudio();
+                      setActiveVideoUri(url);
+                    }}
                     onLongPress={() => onLongPress(message)}
                   />
                 );
@@ -1526,7 +1601,15 @@ export const ChatMessageBubble = React.memo(function ChatMessageBubble({
       {previewDoc ? (
         <DocumentPreviewModal
           attachment={previewDoc}
-          onDownload={(att) => void handleOpenDocument(att)}
+          onDownload={(att) => {
+            setPreviewDoc(null);
+            // Allow iOS pageSheet Modal dismissal to complete before presenting UIActivityViewController
+            if (Platform.OS === 'ios') {
+              setTimeout(() => void handleOpenDocument(att), 240);
+            } else {
+              void handleOpenDocument(att);
+            }
+          }}
           onClose={() => setPreviewDoc(null)}
         />
       ) : null}

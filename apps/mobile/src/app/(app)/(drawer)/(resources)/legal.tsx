@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResourceCard } from '@/components/ResourceCard';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorRetryState } from '@/components/ui/ErrorRetryState';
 import {
   BottomTabInset,
   roofiSpacing,
@@ -120,6 +121,11 @@ export default function LegalDocumentsScreen() {
             <View style={styles.centered}>
               <ActivityIndicator color={theme.primary} />
             </View>
+          ) : resourcesQuery.isError ? (
+            <ErrorRetryState
+              message="Could not load legal documents."
+              onRetry={() => void resourcesQuery.refetch()}
+            />
           ) : (
             <View style={[styles.emptyCard, { backgroundColor: cardBg }, cardBorder]}>
               <EmptyState

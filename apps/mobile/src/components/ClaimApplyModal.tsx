@@ -251,7 +251,11 @@ export function ClaimApplyModal({
       toast.warning('Check dates', 'Use a valid date in YYYY-MM-DD format.');
       return;
     }
-    if (dateOfBirth.trim() && dateOfDeath.trim() && dateOfBirth > dateOfDeath) {
+    if (
+      dateOfBirth.trim() &&
+      dateOfDeath.trim() &&
+      dateOfBirth.trim() > dateOfDeath.trim()
+    ) {
       toast.warning('Check dates', 'Date of death must be after date of birth.');
       return;
     }

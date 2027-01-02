@@ -409,6 +409,8 @@ function ZoomableSlide({
   );
 }
 
+const GALLERY_VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 60 };
+
 export function ImageGalleryModal({
   visible,
   images,
@@ -430,6 +432,7 @@ export function ImageGalleryModal({
     setShowChrome(true);
     dismissProgress.value = 0;
     chromeOpacity.value = 1;
+    if (images.length === 0) return;
     const clamped = Math.max(0, Math.min(initialIndex, images.length - 1));
     setActiveIndex(clamped);
     const timer = setTimeout(() => {
@@ -514,7 +517,7 @@ export function ImageGalleryModal({
           scrollEnabled={!isZoomed}
           showsHorizontalScrollIndicator={false}
           onViewableItemsChanged={onViewableItemsChanged}
-          viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
+          viewabilityConfig={GALLERY_VIEWABILITY_CONFIG}
           getItemLayout={(_, index) => ({
             length: winWidth,
             offset: winWidth * index,

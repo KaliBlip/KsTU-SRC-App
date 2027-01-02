@@ -174,9 +174,16 @@ export async function fetchScholarshipTypes(): Promise<ApplicationType[]> {
 export async function fetchScholarshipApplications(): Promise<
   ScholarshipApplication[]
 > {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const userId = session?.user?.id;
+  if (!userId) return [];
+
   const { data, error } = await supabase
     .from('scholarship_applications')
     .select('*, scholarship_types(name), application_documents(*)')
+    .eq('student_id', userId)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -318,9 +325,16 @@ export async function fetchClaimTypes(): Promise<ApplicationType[]> {
 }
 
 export async function fetchClaimApplications(): Promise<ClaimApplication[]> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const userId = session?.user?.id;
+  if (!userId) return [];
+
   const { data, error } = await supabase
     .from('claims')
     .select('*, claim_types(name), claim_documents(*)')
+    .eq('student_id', userId)
     .order('created_at', { ascending: false });
 
   if (error) {

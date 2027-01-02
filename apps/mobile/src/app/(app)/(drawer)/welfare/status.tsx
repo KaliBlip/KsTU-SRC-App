@@ -211,7 +211,7 @@ export default function WelfareStatusScreen() {
                 );
               })}
             </View>
-            {scholarshipApps.isError || claimApps.isError ? (
+            {items.length > 0 && (scholarshipApps.isError || claimApps.isError) ? (
               <ErrorRetryState
                 message="Some application statuses could not be loaded."
                 onRetry={() => void Promise.all([scholarshipApps.refetch(), claimApps.refetch()])}
