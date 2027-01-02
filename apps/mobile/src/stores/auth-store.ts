@@ -228,11 +228,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           // Always attempt local session teardown even if remote revocation fails.
         }
       }
-      const { error: localSignOutErr } = await supabase.auth.signOut({
-        scope: 'local',
-      });
+      let localSignOutErr: unknown = null;
+      try {
+        const { error } = await supabase.auth.signOut({ scope: 'local' });
+        localSignOutErr = error ?? null;
+      } catch (err) {
+        localSignOutErr = err;
+      }
       const { data: remaining } = await supabase.auth.getSession();
-      if (localSignOutErr || remaining.session) {
+      if (remaining.session) {
         throw (
           localSignOutErr ??
           new Error('Could not clear local session. Please try signing out again.')
