@@ -230,6 +230,14 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
   const latestMessageId = messages[0]?.id ?? null;
   const lastMarkedIdRef = useRef<number>(0);
   const pickingDocRef = useRef<boolean>(false);
+  const composerInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  const handleStartReply = useCallback((msg: ChatMessage) => {
+    setReplyTo(msg);
+    requestAnimationFrame(() => {
+      composerInputRef.current?.focus();
+    });
+  }, []);
 
   useEffect(() => {
     lastMarkedIdRef.current = 0;
@@ -749,6 +757,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                   isOwn={item.sender_id === userId}
                   isFirstInGroup={isFirstInGroup}
                   onLongPress={setActionMessage}
+                  onReply={!postingBlockedReason ? handleStartReply : undefined}
                   onToggleReaction={(messageId, emoji) =>
                     reactionMutation.mutate({ messageId, emoji })
                   }
@@ -928,6 +937,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
               ]}>
               {!isRecordingVoice ? (
                 <TextInput
+                  ref={composerInputRef}
                   value={draft}
                   onChangeText={setDraft}
                   accessibilityLabel="Message"
@@ -1090,7 +1100,7 @@ function ChatRoomScreenContent({ cid }: { cid: string }) {
                   accessibilityRole="button"
                   accessibilityLabel="Reply to message"
                   onPress={() => {
-                    setReplyTo(actionMessage);
+                    handleStartReply(actionMessage);
                     setActionMessage(null);
                   }}
                   style={styles.actionRow}>
